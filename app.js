@@ -1,0 +1,1275 @@
+const API = "https://api.jikan.moe/v4";
+const CACHE_TTL = 30 * 60 * 1000;
+const REQUEST_GAP = 380;
+const GENRE_IDS = { Action: 1, Adventure: 2, Comedy: 4, Drama: 8, Fantasy: 10, Mystery: 7, Romance: 22, "Sci-Fi": 24, "Slice of Life": 36, Sports: 30, Supernatural: 37, Thriller: 41 };
+const PAGE_NAMES = {
+  home: "HOME",
+  discover: "DISCOVER",
+  "anime-manga": "ANIME & MANGA",
+  recommendations: "RECOMMENDATIONS",
+  library: "MY LIBRARY",
+  community: "COMMUNITY",
+  leaderboards: "LEADERBOARDS",
+  profile: "PROFILE",
+  settings: "SETTINGS",
+};
+const GENRES = ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller"];
+const fallbackCatalog = [
+  { mal_id: 52991, title: "Frieren: Beyond Journey’s End" },
+  { mal_id: 16498, title: "Attack on Titan" },
+  { mal_id: 40748, title: "Jujutsu Kaisen" },
+  { mal_id: 5114, title: "Fullmetal Alchemist: Brotherhood" },
+  { mal_id: 1, title: "Cowboy Bebop" },
+  { mal_id: 11061, title: "Hunter x Hunter" },
+  { mal_id: 21, title: "One Piece" },
+  { mal_id: 44511, title: "Chainsaw Man" },
+  { mal_id: 9253, title: "Steins;Gate" },
+  { mal_id: 32182, title: "Mob Psycho 100" },
+  { mal_id: 33352, title: "Violet Evergarden" },
+];
+const fallbackManga = [
+  { mal_id: 2, title: "Berserk", type: "Manga" },
+  { mal_id: 13, title: "One Piece", type: "Manga" },
+  { mal_id: 25, title: "Fullmetal Alchemist", type: "Manga" },
+  { mal_id: 1, title: "Monster", type: "Manga" },
+  { mal_id: 12, title: "Crows", type: "Manga" },
+];
+
+const state = {
+  route: "home",
+  anime: [],
+  topRated: [],
+  airing: [],
+  completed: [],
+  upcoming: [],
+  manga: [],
+  catalogReady: false,
+  catalogFailed: false,
+  searchResults: null,
+  searchLoading: false,
+  filteredResults: null,
+  searchQuery: "",
+  selectedGenres: new Set(),
+  library: readStorage("animeverse-library", []),
+  recentlyViewed: readStorage("animeverse-recently-viewed", []),
+  libraryFilter: "all",
+  catalogType: "anime",
+  catalogFilter: "popular",
+  searchType: "anime",
+  searchHistory: readStorage("animeverse-search-history", []),
+  searchTimer: null,
+  activeSearchToken: 0,
+  detail: null,
+  detailLoading: false,
+  detailError: "",
+  detailRelated: [],
+  detailCharacters: [],
+  detailReviews: [],
+  character: null,
+  characterError: "",
+  filters: { genres: [], year: "", season: "", studio: "", format: "", status: "", score: "", episodes: "", author: "" },
+  sortBy: "popularity",
+  apiLastRequest: 0,
+  apiQueue: Promise.resolve(),
+  toastTimer: null,
+};
+
+function readStorage(key, fallback) {
+  try {
+    const stored = localStorage.getItem(key);
+    return stored ? JSON.parse(stored) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function openTitleId(key, resource = "anime", pushHistory = true) {
+  const item = { mal_id: key, title: "Loading title…", type: resource === "manga" ? "Manga" : "TV" };
+  state.detail = item;
+  state.detailLoading = true;
+  state.detailError = "";
+  state.detailRelated = [];
+  state.detailCharacters = [];
+  state.detailReviews = [];
+  state.route = "anime-detail";
+  if (pushHistory) history.pushState({ route: "anime-detail", id: key, resource }, "", `#title/${resource}/${encodeURIComponent(key)}`);
+  render();
+  loadTitleDetails(item);
+}
+
+function saveStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    toast("Could not save this on your device.");
+  }
+}
+
+function icon(name, extra = "") {
+  return `<svg ${extra}><use href="#i-${name}"></use></svg>`;
+}
+
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
+}
+
+function titleOf(item) {
+  return item.title_english || item.title || "Untitled";
+}
+
+function animeImage(item) {
+  const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || item.images?.webp?.image_url || item.images?.jpg?.image_url || "";
+  return safeExternalUrl(image);
+}
+
+function animeGenres(item) {
+  return (item.genres || []).map((genre) => {
+    const name = genre.name || genre;
+    return name === "Suspense" ? "Thriller" : name;
+  });
+}
+
+function ratingOf(item) {
+  return typeof item.score === "number" ? item.score.toFixed(2) : "";
+}
+
+function animeKey(item) {
+  const resource = isManga(item) ? "manga" : "anime";
+  return `${resource}:${String(item.mal_id ?? item.id ?? titleOf(item))}`;
+}
+
+function sourceId(item) {
+  return String(item.mal_id ?? item.id ?? titleOf(item));
+}
+
+function isSaved(item) {
+  return state.library.some((entry) => animeKey(entry) === animeKey(item));
+}
+
+function uniqueItems(items) {
+  const found = new Set();
+  return items.filter((item) => {
+    const key = animeKey(item);
+    if (found.has(key)) return false;
+    found.add(key);
+    return true;
+  });
+}
+
+function fallbackImage(item) {
+  const first = titleOf(item).trim().charAt(0).toUpperCase() || "A";
+  return `<div class="poster-fallback" aria-label="${escapeHtml(titleOf(item))} poster unavailable"><span>${escapeHtml(first)}</span></div>`;
+}
+
+function card(item, { library = false } = {}) {
+  const key = escapeHtml(animeKey(item));
+  const image = animeImage(item);
+  const rating = ratingOf(item);
+  const genres = animeGenres(item).slice(0, 2).join(" · ") || item.type || "Anime";
+  const saved = isSaved(item);
+  const imageMarkup = image
+    ? `<img loading="lazy" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">`
+    : fallbackImage(item);
+  return `<article class="anime-card ${library ? "library-card" : ""}" data-anime-key="${key}" tabindex="0" role="button" aria-label="View ${escapeHtml(titleOf(item))}">
+    <div class="poster-wrap">
+      ${imageMarkup}
+      ${rating ? `<span class="poster-rating">${icon("spark")} ${rating}</span>` : ""}
+      <button type="button" class="card-save ${saved ? "is-saved" : ""}" data-save="${key}" aria-label="${saved ? "Remove from" : "Add to"} library">${icon(saved ? "check" : "plus")}</button>
+      ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
+    </div>
+    <h3 class="card-title">${escapeHtml(titleOf(item))}</h3>
+    <div class="card-meta"><span>${escapeHtml(genres)}</span>${item.year ? `<span>${escapeHtml(String(item.year))}</span>` : ""}</div>
+    ${library ? `<div class="library-progress"><span>${item.episodesWatched || 0}${item.episodes ? ` / ${item.episodes}` : ""} eps</span><span class="progress-controls"><button type="button" data-progress="-1" data-key="${key}" aria-label="Remove one episode">${icon("close")}</button><button type="button" data-progress="1" data-key="${key}" aria-label="Add one episode">${icon("plus")}</button></span></div>` : ""}
+  </article>`;
+}
+
+function cards(items, options) {
+  return uniqueItems(items || []).map((item) => card(item, options)).join("");
+}
+
+function skeletonCards(count = 6) {
+  return Array.from({ length: count }, () => `<div class="anime-card card-row-skeleton" aria-hidden="true"><div class="poster-wrap skeleton"></div><div class="skeleton" style="height:10px;width:75%;margin:10px 0 6px;border-radius:4px"></div><div class="skeleton" style="height:8px;width:50%;border-radius:4px"></div></div>`).join("");
+}
+
+function section(title, subtitle, items, route = "discover") {
+  const contents = !state.catalogReady
+    ? `<div class="card-row">${skeletonCards(6)}</div>`
+    : items?.length
+      ? `<div class="card-row">${cards(items)}</div>`
+      : `<div class="inline-state"><strong>Catalog data isn’t available right now.</strong><br>Check your connection and revisit this section later.</div>`;
+  return `<section class="section-block">
+    <div class="section-heading"><div><h2>${title}</h2>${subtitle ? `<p>${subtitle}</p>` : ""}</div><button class="section-link" type="button" data-route="${route}">Explore all ${icon("arrow")}</button></div>
+    ${contents}
+  </section>`;
+}
+
+function setHero(item) {
+  const hero = document.querySelector(".hero");
+  if (!hero || !item) return;
+  const image = animeImage(item);
+  const background = image ? `url("${image.replace(/["\\]/g, "")}")` : "radial-gradient(ellipse at 75% 30%,rgba(138,94,229,.5),transparent 33%),linear-gradient(115deg,#18121e,#312340 60%,#15131a)";
+  hero.querySelector(".hero-image").style.backgroundImage = background;
+  hero.querySelector(".hero-image").setAttribute("aria-label", `${titleOf(item)} artwork`);
+  hero.dataset.featured = animeKey(item);
+  hero.querySelector(".hero h1").textContent = titleOf(item);
+  hero.querySelector(".hero-subtitle").textContent = item.synopsis || (state.catalogFailed
+    ? "This title is in the offline index. Reconnect to load verified synopsis, artwork, and catalog details."
+    : "A story to explore. Connect to the catalog for verified synopsis and title details.");
+  const metadata = [];
+  if (item.score) metadata.push(`<span class="rating">★ ${Number(item.score).toFixed(2)}</span>`);
+  if (item.year || item.aired?.prop?.from?.year) metadata.push(`<span>${item.year || item.aired.prop.from.year}</span>`);
+  if (item.type) metadata.push(`<span>${escapeHtml(item.type)}</span>`);
+  hero.querySelector(".hero-meta").innerHTML = metadata.join('<span class="meta-dot">·</span>') || `<span>${state.catalogFailed ? "DETAILS UNAVAILABLE OFFLINE" : "TITLE DETAILS"}</span>`;
+  hero.querySelector('[data-hero="details"]').dataset.key = animeKey(item);
+  hero.querySelector('[data-hero="save"]').dataset.key = animeKey(item);
+  updateSaveButton(hero.querySelector('[data-hero="save"]'), item);
+}
+
+function homeView() {
+  const featured = state.anime[0] || fallbackCatalog[0];
+  const hiddenGems = state.anime.filter((item) => item.popularity > 10 && item.score >= 7.5).slice(0, 8);
+  const currentlyWatching = state.library.filter((item) => item.libraryStatus === "watching");
+  const trackBlock = state.library.length
+    ? `<section class="section-block"><div class="section-heading"><div><h2>${currentlyWatching.length ? "Pick up where you left off" : "Your library, at a glance"}</h2><p>${currentlyWatching.length ? "Your current stories, right where you left them." : "The anime you’ve saved for later."}</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards((currentlyWatching.length ? currentlyWatching : state.library).slice(0, 6), { library: true })}</div></section>`
+    : `<section class="section-block"><div class="section-heading"><div><h2>Your watchlist starts here</h2><p>Keep the stories you love close.</p></div></div><div class="tracking-empty"><div><strong>Nothing on your list just yet</strong>Save an anime to build your personal library.</div><button class="button button-secondary button-small" data-route="discover">Find a favorite ${icon("arrow")}</button></div></section>`;
+  const collectionSections = state.catalogFailed
+    ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Only titles and catalog IDs are available without a live connection.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Current rankings, genres, artwork, episode details, manga listings, and recommendations will appear when the data source is available.</div>`
+    : `${section("Popular anime", "Titles with strong popularity in the source catalog.", state.anime)}
+    ${section("Hidden gems", "Well-rated titles outside the most popular ranks.", hiddenGems)}
+    <div class="feature-strip">
+      <article class="feature-card"><span class="feature-icon">${icon("spark")}</span><h3>Made for your kind of story</h3><p>Tell us what you’re in the mood for and find something that feels just right.</p><button class="section-link" data-route="recommendations">Meet your next favorite ${icon("arrow")}</button></article>
+      <article class="feature-card"><span class="feature-icon">${icon("users")}</span><h3>Better when we watch together</h3><p>Find thoughtful conversations and people who love the same worlds you do.</p><button class="section-link" data-route="community">Step into the community ${icon("arrow")}</button></article>
+    </div>
+    ${section("Currently airing", "New episodes, as they land.", state.airing)}
+    ${section("Coming soon", "Stories waiting just around the corner.", state.upcoming)}
+    ${section("Recently completed", "Recently finished titles in the source catalog.", state.completed)}
+    ${section("Top-rated anime", "Highest-rated titles in the source ranking.", state.topRated)}
+    ${state.recentlyViewed.length ? section("Recently viewed", "Pick up a story you’ve already explored.", state.recentlyViewed.slice(0, 8)) : ""}
+    ${section("Manga to get lost in", "Turn the next page on something new.", state.manga, "anime-manga")}`;
+  const body = `  <div class="hero">
+      <div class="hero-image" role="img"></div><div class="hero-content">
+      <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FROM THE CATALOG" : "LOADING THE CATALOG"}</div>
+        <h1>${escapeHtml(titleOf(featured))}</h1>
+        <p class="hero-subtitle">${escapeHtml(featured.synopsis || (state.catalogFailed ? "This title is in the offline index. Reconnect to load verified synopsis, artwork, and catalog details." : "A story to explore. Connect to the catalog for verified synopsis and title details."))}</p>
+        <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
+        <div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} Explore title</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>
+      </div><div class="hero-indicator" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+    ${trackBlock}
+    ${collectionSections}
+    <section class="section-block"><div class="section-heading"><div><h2>Start a conversation</h2><p>Good stories get even better when they’re shared.</p></div><button class="section-link" data-route="community">Find your people ${icon("arrow")}</button></div>
+      <div class="community-grid"><article class="community-card"><span class="topic-label">RECOMMENDATIONS</span><h3>What anime would you watch again for the first time?</h3><p>Bring a favorite story into the conversation.</p></article><article class="community-card"><span class="topic-label">ANIME &amp; MANGA</span><h3>Which adaptation got it just right?</h3><p>Share the moments that came to life as you imagined.</p></article><article class="community-card"><span class="topic-label">JUST FOR FUN</span><h3>Build your perfect weekend watchlist.</h3><p>One cozy pick, one epic adventure, and a wildcard.</p></article></div>
+    </section>`;
+  return body;
+}
+
+function emptyState(title, message, action = "discover", label = "Explore anime") {
+  return `<div class="empty-state"><span class="empty-symbol">${icon("spark")}</span><h2>${title}</h2><p>${message}</p><button class="button button-primary button-small" data-route="${action}">${label} ${icon("arrow")}</button></div>`;
+}
+
+function listingView(title, desc, items, options = {}) {
+  if (!state.catalogReady && !items?.length) {
+    return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>${title}</h1><p>${desc}</p></div></div><div class="catalog-grid">${skeletonCards(12)}</div>`;
+  }
+  const current = items || [];
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>${title}</h1><p>${desc}</p></div></div>
+    ${options.filters || ""}
+    <div class="catalog-toolbar"><span>${current.length} titles to explore</span>${options.sort ? `<label>Sort by <select class="select-field" id="sort-catalog" aria-label="Sort titles">${sortOptions()}</select></label>` : ""}</div>
+    <div class="catalog-grid" id="catalog-grid">${cards(current)}</div>
+    ${current.length ? "" : emptyState("Nothing found this time", "Try changing the filters or searching for another title.")}`;
+}
+
+function sortOptions() {
+  const options = [["popularity", "Most popular"], ["score", "Highest rated"], ["recent", "Recently released"], ["title", "Alphabetical"], ["episodes", "Most episodes"], ["newest", "Newest additions (source ID)"]];
+  return options.map(([key, label]) => `<option value="${key}" ${state.sortBy === key ? "selected" : ""}>${label}</option>`).join("");
+}
+
+function filterGenres() {
+  return GENRES.map((genre) => `<button class="pill ${state.filters.genres.includes(genre) ? "selected" : ""}" type="button" data-filter-genre="${escapeHtml(genre)}" aria-pressed="${state.filters.genres.includes(genre)}">${genre}</button>`).join("");
+}
+
+function filterPanel(type = "anime") {
+  const manga = type === "manga";
+  const years = Array.from({ length: new Date().getFullYear() - 1940 + 1 }, (_, index) => new Date().getFullYear() - index);
+  return `<details class="filter-panel" open><summary>Refine your search <span>Multiple filters work together</span></summary>
+    <div class="filter-fields"><fieldset class="filter-genres"><legend>Genre</legend><div class="pill-row">${filterGenres()}</div></fieldset>
+      <label>${manga ? "Publication year" : "Release year"}<select class="select-field" data-filter="year"><option value="">Any year</option>${years.map((year) => `<option value="${year}" ${state.filters.year === String(year) ? "selected" : ""}>${year}</option>`).join("")}</select></label>
+      ${!manga ? `<label>Season<select class="select-field" data-filter="season"><option value="">Any season</option>${["winter", "spring", "summer", "fall"].map((season) => `<option value="${season}" ${state.filters.season === season ? "selected" : ""}>${season[0].toUpperCase()}${season.slice(1)}</option>`).join("")}</select></label>
+      <label>Studio<input class="filter-input" data-filter="studio" placeholder="Studio name" value="${escapeHtml(state.filters.studio)}"></label>` : `<label>Author<input class="filter-input" data-filter="author" placeholder="Author name" value="${escapeHtml(state.filters.author)}"></label>`}
+      <label>Format<select class="select-field" data-filter="format"><option value="">Any format</option>${(manga ? ["Manga", "Manhwa", "Manhua", "One-shot", "Light Novel"] : ["TV", "Movie", "OVA", "ONA", "Special", "Music"]).map((format) => `<option value="${escapeHtml(format)}" ${state.filters.format === format ? "selected" : ""}>${escapeHtml(format)}</option>`).join("")}</select></label>
+      <label>Status<select class="select-field" data-filter="status"><option value="">Any status</option>${(manga ? ["Publishing", "Finished", "On Hiatus", "Discontinued", "Not yet published"] : ["Currently Airing", "Finished Airing", "Not yet aired"]).map((status) => `<option value="${escapeHtml(status)}" ${state.filters.status === status ? "selected" : ""}>${escapeHtml(status)}</option>`).join("")}</select></label>
+      <label>Minimum rating<select class="select-field" data-filter="score"><option value="">Any rating</option>${[9, 8, 7, 6, 5].map((score) => `<option value="${score}" ${state.filters.score === String(score) ? "selected" : ""}>${score}+ / 10</option>`).join("")}</select></label>
+      ${manga ? "" : `<label>Minimum episodes<select class="select-field" data-filter="episodes"><option value="">Any length</option>${[[1,"1+ episodes"],[13,"13+ episodes"],[26,"26+ episodes"],[50,"50+ episodes"]].map(([value,label]) => `<option value="${value}" ${state.filters.episodes === String(value) ? "selected" : ""}>${label}</option>`).join("")}</select></label>`}
+    </div><div class="filter-actions"><button class="button button-primary button-small" type="button" data-action="apply-filters">Apply filters</button><button class="button button-secondary button-small" type="button" data-action="clear-filters">Clear all</button></div>
+  </details>`;
+}
+
+function filteredCatalog(items, type) {
+  const filters = state.filters;
+  const manga = type === "manga";
+  let results = [...(items || [])];
+  if (filters.genres.length) results = results.filter((item) => filters.genres.every((selected) => animeGenres(item).some((genre) => genre.toLowerCase() === selected.toLowerCase())));
+  if (filters.year) results = results.filter((item) => String(item.year || item.published?.prop?.from?.year || item.aired?.prop?.from?.year || "").includes(filters.year));
+  if (filters.format) results = results.filter((item) => (item.type || "").toLowerCase() === filters.format.toLowerCase());
+  if (filters.status) results = results.filter((item) => (item.status || "").toLowerCase() === filters.status.toLowerCase());
+  if (filters.score) results = results.filter((item) => Number(item.score || 0) >= Number(filters.score));
+  if (filters.episodes && !manga) results = results.filter((item) => Number(item.episodes || 0) >= Number(filters.episodes));
+  const producerText = (item) => [...(item.studios || []), ...(item.producers || [])].map((entry) => entry.name || "").join(" ").toLowerCase();
+  if (filters.studio) results = results.filter((item) => producerText(item).includes(filters.studio.toLowerCase()));
+  if (filters.author) results = results.filter((item) => [...(item.authors || [])].some((entry) => (entry.name || "").toLowerCase().includes(filters.author.toLowerCase())));
+  const sorters = {
+    popularity: (a, b) => (a.popularity || Infinity) - (b.popularity || Infinity),
+    score: (a, b) => (b.score || 0) - (a.score || 0),
+    recent: (a, b) => (b.year || b.aired?.prop?.from?.year || b.published?.prop?.from?.year || 0) - (a.year || a.aired?.prop?.from?.year || a.published?.prop?.from?.year || 0),
+    title: (a, b) => titleOf(a).localeCompare(titleOf(b)),
+    episodes: (a, b) => (b.episodes || b.chapters || 0) - (a.episodes || a.chapters || 0),
+    newest: (a, b) => (b.mal_id || 0) - (a.mal_id || 0),
+  };
+  results.sort(sorters[state.sortBy] || sorters.popularity);
+  return results;
+}
+
+function discoverView() {
+  const type = state.searchType === "manga" ? "manga" : "anime";
+  const source = state.filteredResults || state.searchResults?.[type] || (state.searchResults ? [] : type === "manga" ? state.manga : state.anime);
+  const filtered = filteredCatalog(source, type);
+  const desc = state.searchQuery
+    ? `Search results for “${escapeHtml(state.searchQuery)}”.`
+    : state.catalogFailed
+      ? "Only a small title index is available offline. Connect to load the full catalog and apply metadata filters."
+      : "Search or refine the catalog using the filters below.";
+  const tabs = `<div class="search-type-tabs">${["anime", "manga", "characters", "studios", "all"].map((value) => `<button type="button" class="${state.searchType === value ? "active" : ""}" data-search-type="${value}">${value === "all" ? "All results" : value[0].toUpperCase() + value.slice(1)}</button>`).join("")}</div>`;
+  const results = state.searchType === "characters"
+    ? (state.searchResults?.characters || []).map(characterCard).join("")
+    : state.searchType === "studios"
+      ? (state.searchResults?.studios || []).map(studioCard).join("")
+      : state.searchType === "all"
+        ? `<h2 class="search-group-title">Anime <span>${(state.searchResults?.anime || []).length}</span></h2><div class="catalog-grid">${cards(state.searchResults?.anime || [])}</div><h2 class="search-group-title">Manga <span>${(state.searchResults?.manga || []).length}</span></h2><div class="catalog-grid">${cards(state.searchResults?.manga || [])}</div><h2 class="search-group-title">Characters <span>${(state.searchResults?.characters || []).length}</span></h2><div class="catalog-grid">${(state.searchResults?.characters || []).map(characterCard).join("")}</div><h2 class="search-group-title">Studios <span>${(state.searchResults?.studios || []).length}</span></h2><div class="catalog-grid">${(state.searchResults?.studios || []).map(studioCard).join("")}</div>`
+        : `<div class="catalog-grid" id="catalog-grid">${cards(filtered)}</div>`;
+  const activeCount = state.searchType === "all"
+    ? ["anime", "manga", "characters", "studios"].reduce((total, key) => total + (state.searchResults?.[key]?.length || 0), 0)
+    : state.searchResults?.[state.searchType]?.length || 0;
+  const noResults = state.searchResults && activeCount === 0
+    ? emptyState("No matches in this search", "Try another title, character, studio, or spelling.")
+    : "";
+  const filter = ["anime", "manga"].includes(state.searchType) ? filterPanel(type) : "";
+  const searchBar = `<div class="discover-search"><label for="discover-query">Search the catalog</label><form class="discover-search-form" id="discover-search-form"><input id="discover-query" value="${escapeHtml(state.searchQuery)}" placeholder="Find anime, manga, characters, or studios..." autocomplete="off"><button type="submit" class="button button-primary button-small">${icon("search")} Search</button></form></div>`;
+  const toolbar = `<div class="catalog-toolbar"><span>${state.searchLoading ? "Searching catalog…" : state.searchResults ? `${state.searchType === "all" ? `${activeCount} search results` : `${activeCount} results`}` : `${filtered.length} titles in this catalog`}</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div>`;
+  const catalogContent = !state.catalogReady && !state.searchResults ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : results;
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>Find a story to love.</h1><p>${desc}</p></div></div>${searchBar}${tabs}${filter}${toolbar}${state.searchLoading ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : catalogContent}${noResults}`;
+}
+
+function catalogView() {
+  const manga = state.catalogType === "manga";
+  const items = state.filteredResults || (manga ? state.manga : state.anime);
+  const tabs = `<div class="search-type-tabs"><button type="button" class="${!manga ? "active" : ""}" data-catalog-type="anime">Anime</button><button type="button" class="${manga ? "active" : ""}" data-catalog-type="manga">Manga</button></div>`;
+  const desc = state.catalogFailed
+    ? "Offline title index only — metadata and current discovery data need a connection."
+    : manga ? "Find a new world between the covers." : "A handpicked starting point for your next watch.";
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> DISCOVERY DATABASE</div><h1>${manga ? "Stories worth turning pages for." : "Find your next anime."}</h1><p>${desc}</p></div></div>${tabs}${filterPanel(manga ? "manga" : "anime")}<div class="catalog-toolbar"><span>${filteredCatalog(items, manga ? "manga" : "anime").length} titles</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div><div class="catalog-grid" id="catalog-grid">${cards(filteredCatalog(items, manga ? "manga" : "anime"))}</div>`;
+}
+
+function recommendationsView() {
+  const selected = state.selectedGenres;
+  const controls = GENRES.map((genre) => `<button class="pill ${selected.has(genre) ? "selected" : ""}" data-recommend-genre="${escapeHtml(genre)}" aria-pressed="${selected.has(genre)}">${genre}</button>`).join("");
+  const filtered = state.catalogFailed ? [] : state.anime.filter((item) => !selected.size || animeGenres(item).some((genre) => selected.has(genre)));
+  const items = [...filtered].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 8);
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MAGIC, A LOT OF TASTE</div><h1>Your next favorite, found.</h1><p>Choose the genres you’re craving. We’ll find a few great places to start from the catalog.</p></div></div>
+    <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>What are you in the mood for?</h2><p>Pick as many as you like. No wrong answers here.</p></div></div><div class="genre-options">${controls}</div><div class="recommend-actions"><button class="button button-primary" data-action="recommend">${icon("spark")} Find my anime</button><span class="local-note">Your picks stay on this device. Recommendations use catalog genres and ratings.</span></div></section>
+    <div class="result-section"><h2>${selected.size ? "A few picks for you" : "A few lovely places to start"}</h2>${state.catalogFailed ? `<div class="inline-state">Recommendations need live catalog genres and ratings. Reconnect to load verified matches.</div>` : state.catalogReady ? `<div class="catalog-grid">${cards(items)}</div>` : `<div class="catalog-grid">${skeletonCards(8)}</div>`}</div>`;
+}
+
+function libraryView() {
+  const filters = ["all", "watching", "plan to watch", "completed"];
+  const filtered = state.libraryFilter === "all" ? state.library : state.library.filter((entry) => entry.libraryStatus === state.libraryFilter);
+  const tabs = `<div class="library-tabs">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : state.library.filter((entry) => entry.libraryStatus === filter).length})</span></button>`).join("")}</div>`;
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL COLLECTION</div><h1>Your library.</h1><p>A home for everything you want to watch, are watching, or can’t stop thinking about.</p></div><button class="button button-secondary button-small" data-route="discover">${icon("plus")} Find something new</button></div>
+    ${tabs}
+    ${filtered.length ? `<div class="catalog-grid">${cards(filtered, { library: true })}</div>` : emptyState(state.library.length ? "Nothing in this shelf yet" : "Your story starts with a save", state.library.length ? "Move an anime here from its details, or explore something new." : "Save the anime that catch your eye and they’ll find a place here.", "discover", "Explore the catalog")}`;
+}
+
+function communityView() {
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> FIND YOUR PEOPLE</div><h1>Stories are better shared.</h1><p>A welcoming corner for thoughtful recommendations, lively theories, and the worlds we love.</p></div></div>
+    <section class="community-banner"><h2>Your next great conversation starts here.</h2><p>Community spaces are taking shape. Pick a prompt, bring a friend, and help make this a home for anime fans.</p><button class="button button-primary" data-action="community">Explore community prompts ${icon("arrow")}</button></section>
+    <div class="section-heading"><div><h2>Start with a conversation</h2><p>No hot takes required — just a love of good stories.</p></div></div>
+    <div class="community-grid"><article class="community-card"><span class="topic-label">RECOMMENDATIONS</span><h3>What anime would you watch again for the first time?</h3><p>Share a story you wish you could experience all over again.</p></article><article class="community-card"><span class="topic-label">ANIME &amp; MANGA</span><h3>Which adaptation got it just right?</h3><p>Talk about the moments that came to life exactly as you imagined.</p></article><article class="community-card"><span class="topic-label">JUST FOR FUN</span><h3>Build your perfect weekend watchlist.</h3><p>One cozy pick, one epic adventure, and a wildcard.</p></article></div>`;
+}
+
+function leaderboardView() {
+  const ranked = [...state.topRated].filter((item) => item.score).sort((a, b) => b.score - a.score).slice(0, 10);
+  const rows = ranked.map((item, index) => `<article class="rank-row"><div class="rank-number">${String(index + 1).padStart(2, "0")}</div><div class="rank-poster">${animeImage(item) ? `<img loading="lazy" src="${escapeHtml(animeImage(item))}" alt="">` : ""}</div><div><div class="rank-title">${escapeHtml(titleOf(item))}</div><div class="rank-meta">${escapeHtml([item.type, item.year].filter(Boolean).join(" · ") || animeGenres(item).slice(0, 2).join(" · "))}</div></div><div class="rank-score">${icon("spark")} ${Number(item.score).toFixed(2)}</div></article>`).join("");
+  const empty = state.catalogFailed ? emptyState("Rankings need a live catalog", "Source scores aren’t included in the offline title index.") : emptyState("Rankings are unavailable", "The catalog hasn’t supplied scores for these titles yet.");
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A GOOD PLACE TO START</div><h1>Worlds worth your time.</h1><p>Explore top-rated anime, ranked by scores from the MyAnimeList catalog.</p></div></div><div class="rank-list">${state.catalogReady ? rows || empty : skeletonCards(6)}</div>`;
+}
+
+function profileView() {
+  const name = readStorage("animeverse-name", "Anime fan");
+  const watching = state.library.filter((item) => item.libraryStatus === "watching").length;
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR SPACE IN THE VERSE</div><h1>A little more you.</h1><p>Keep your profile feeling like home.</p></div><button class="button button-secondary button-small" data-route="settings">${icon("settings")} Edit profile</button></div>
+    <div class="profile-cover"></div><div class="profile-summary"><div class="profile-avatar">${escapeHtml(name.charAt(0).toUpperCase() || "A")}</div><div><h2>${escapeHtml(name)}</h2><p>Finding good stories, one episode at a time.</p></div></div>
+    <div class="profile-stats"><div class="profile-stat"><strong>${state.library.length}</strong><span>In your library</span></div><div class="profile-stat"><strong>${watching}</strong><span>Currently watching</span></div><div class="profile-stat"><strong>${state.selectedGenres.size}</strong><span>Favorite genres</span></div></div>
+    <section class="section-block"><div class="section-heading"><div><h2>Your collection, at a glance</h2><p>Everything you’ve saved in one place.</p></div><button class="section-link" data-route="library">Open library ${icon("arrow")}</button></div>${state.library.length ? `<div class="card-row">${cards(state.library.slice(0, 6))}</div>` : emptyState("A collection in the making", "Save titles you want to remember.", "discover", "Explore anime")}</section>`;
+}
+
+function settingsView() {
+  const name = readStorage("animeverse-name", "Anime fan");
+  const introEnabled = readStorage("animeverse-intro", true);
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR EXPERIENCE</div><h1>Make it yours.</h1><p>A few small things to make Animeverse feel like your space.</p></div></div>
+    <div class="settings-list">
+      <section class="settings-row"><div><h3>Display name</h3><p>Shown on your local profile. No account needed.</p></div><input class="text-input" id="display-name" maxlength="24" value="${escapeHtml(name)}" aria-label="Display name"></section>
+      <section class="settings-row"><div><h3>Cinematic intro</h3><p>Show the Animeverse reveal on your next visit.</p></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></section>
+      <section class="settings-row"><div><h3>Your library</h3><p>Saved locally in this browser. You can clear it whenever you like.</p></div><button class="button button-secondary button-small" data-action="clear-library">Clear library</button></section>
+      <section class="settings-row"><div><h3>Catalog data</h3><p>Anime and manga details are provided by the Jikan API, an unofficial MyAnimeList API.</p></div><a class="section-link" href="https://jikan.moe/" target="_blank" rel="noreferrer">About Jikan ${icon("arrow")}</a></section>
+    </div>`;
+}
+
+function render() {
+  const content = document.querySelector("#page-content");
+  if (!content) return;
+  const views = {
+    home: homeView,
+    discover: discoverView,
+    "anime-manga": catalogView,
+    recommendations: recommendationsView,
+    library: libraryView,
+    community: communityView,
+    leaderboards: leaderboardView,
+    profile: profileView,
+    settings: settingsView,
+    "anime-detail": detailPageView,
+    "character-detail": characterPageView,
+  };
+  content.innerHTML = (views[state.route] || homeView)();
+  content.scrollTop = 0;
+  document.querySelector("#current-section").textContent = PAGE_NAMES[state.route] || (state.route === "character-detail" ? "CHARACTER" : "TITLE DETAILS");
+  document.querySelectorAll("[data-route]").forEach((element) => {
+    const active = element.dataset.route === state.route;
+    element.classList.toggle("active", active);
+    if (element.matches("a")) {
+      if (active) element.setAttribute("aria-current", "page");
+      else element.removeAttribute("aria-current");
+    }
+  });
+  document.querySelector("#library-count").textContent = String(state.library.length);
+  document.querySelector("#mobile-library-dot").textContent = state.library.length ? "" : "";
+  document.querySelector(".mobile-nav [data-action='mobile-more']").classList.toggle("active", ["community", "leaderboards", "settings"].includes(state.route));
+  const name = readStorage("animeverse-name", "Anime fan");
+  document.querySelector("#top-name").textContent = name;
+  document.querySelector("#top-avatar").textContent = name.charAt(0).toUpperCase() || "A";
+  if (state.route === "home" && state.catalogReady) setHero(state.anime[0] || fallbackCatalog[0]);
+}
+
+async function fetchJSON(path) {
+  const cacheKey = `animeverse-api:${path}`;
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+    if (cached && Date.now() - cached.savedAt < CACHE_TTL) return cached.data;
+  } catch {
+    // Continue to the API when session storage is disabled.
+  }
+  const request = async (attempt = 0) => {
+    const waitForSlot = Math.max(0, REQUEST_GAP - (Date.now() - state.apiLastRequest));
+    if (waitForSlot) await wait(waitForSlot);
+    state.apiLastRequest = Date.now();
+    const response = await fetch(`${API}${path}`, { headers: { Accept: "application/json" } });
+    if (response.status === 429 && attempt < 2) {
+      const retryAfter = Number(response.headers.get("Retry-After")) || (2 ** (attempt + 1));
+      await wait(retryAfter * 1000);
+      return request(attempt + 1);
+    }
+    if (!response.ok) throw new Error(`Catalog request failed (${response.status})`);
+    const payload = await response.json();
+    const data = payload.data ?? [];
+    try {
+      sessionStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), data }));
+    } catch {
+      // Session cache is optional when browser storage is full or unavailable.
+    }
+    return data;
+  };
+  const queued = state.apiQueue.then(request, request);
+  state.apiQueue = queued.catch(() => {});
+  return queued;
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function loadCatalog() {
+  const requests = [
+    ["/top/anime?filter=bypopularity&limit=18", "anime"],
+    ["/top/anime?limit=18", "topRated"],
+    ["/top/anime?filter=airing&limit=10", "airing"],
+    ["/anime?status=complete&order_by=end_date&sort=desc&limit=18", "completed"],
+    ["/seasons/upcoming?limit=10", "upcoming"],
+    ["/top/manga?filter=bypopularity&limit=10", "manga"],
+  ];
+  try {
+    for (const [path, key] of requests) {
+      state[key] = await fetchJSON(path);
+      render();
+      await wait(390);
+    }
+    state.catalogReady = true;
+  } catch (error) {
+    console.warn("Animeverse catalog is unavailable:", error.message);
+    state.catalogFailed = true;
+    state.anime = state.anime.length ? state.anime : fallbackCatalog;
+    state.airing = state.airing.length ? state.airing : fallbackCatalog.filter((item) => item.status === "Currently Airing");
+    state.upcoming = state.upcoming.length ? state.upcoming : [];
+    state.manga = state.manga.length ? state.manga : fallbackManga;
+    state.catalogReady = true;
+    toast("Live catalog unavailable — showing what’s cached.");
+  }
+  render();
+}
+
+function setRoute(route) {
+  if (!PAGE_NAMES[route] && !["anime-detail", "character-detail"].includes(route)) return;
+  state.route = route;
+  if (route === "discover") state.catalogFilter = "popular";
+  if (PAGE_NAMES[route] && location.hash !== `#${route}`) history.replaceState(null, "", `#${route}`);
+  render();
+  document.querySelector("#page-content").focus({ preventScroll: true });
+  document.querySelector("#page-content").scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function findItem(key) {
+  const searchItems = state.searchResults ? Object.values(state.searchResults).flatMap((items) => Array.isArray(items) ? items : []) : [];
+  const recommendationItems = state.detailRelated.map((recommendation) => {
+    const entry = recommendation.entry || recommendation;
+    return { ...entry, title: entry.title || entry.name, type: isManga(state.detail || {}) ? "Manga" : "TV" };
+  });
+  return uniqueItems([...state.anime, ...state.topRated, ...state.airing, ...state.completed, ...state.upcoming, ...state.manga, ...state.library, ...searchItems, ...recommendationItems, ...(state.detail ? [state.detail] : []), fallbackCatalog, fallbackManga])
+    .find((item) => animeKey(item) === String(key));
+}
+
+function updateSaveButton(button, item) {
+  if (!button || !item) return;
+  const saved = isSaved(item);
+  button.classList.toggle("is-saved", saved);
+  button.innerHTML = `${icon(saved ? "check" : "plus")} ${saved ? "In your library" : "Add to library"}`;
+}
+
+function toggleLibrary(key) {
+  const item = findItem(key);
+  if (!item) return;
+  if (isSaved(item)) {
+    state.library = state.library.filter((entry) => animeKey(entry) !== animeKey(item));
+    toast("Removed from your library.");
+  } else {
+    state.library.unshift({ ...item, libraryStatus: "plan to watch", episodesWatched: 0 });
+    toast("Saved to your library.");
+  }
+  saveStorage("animeverse-library", state.library);
+  render();
+  if (document.querySelector("#modal-root .detail-modal")) openDetails(key);
+}
+
+function openDetails(key) {
+  const item = findItem(key);
+  if (!item) {
+    const [entityType, ...idParts] = String(key).split(":");
+    const resource = ["anime", "manga"].includes(entityType)
+      ? entityType
+      : state.route === "discover"
+        ? (state.searchType === "manga" ? "manga" : "anime")
+        : state.catalogType;
+    openTitleId(["anime", "manga"].includes(entityType) ? idParts.join(":") : key, resource);
+    return;
+  }
+  state.recentlyViewed = [item, ...state.recentlyViewed.filter((entry) => animeKey(entry) !== animeKey(item))].slice(0, 8);
+  saveStorage("animeverse-recently-viewed", state.recentlyViewed);
+  state.detail = { ...item };
+  state.detailLoading = true;
+  state.detailError = "";
+  state.detailRelated = [];
+  state.detailCharacters = [];
+  state.detailReviews = [];
+  state.route = "anime-detail";
+  const resource = isManga(item) ? "manga" : "anime";
+  const id = sourceId(item);
+  history.pushState({ route: "anime-detail", id, resource }, "", `#title/${resource}/${encodeURIComponent(id)}`);
+  closeModal();
+  render();
+  loadTitleDetails(item);
+}
+
+function isManga(item) {
+  return ["Manga", "Manhwa", "Manhua", "Light Novel", "Novel", "One-shot"].includes(item.type);
+}
+
+async function loadTitleDetails(item) {
+  const key = sourceId(item);
+  const resource = isManga(item) ? "manga" : "anime";
+  try {
+    const full = await fetchJSON(`/${resource}/${encodeURIComponent(key)}/full`);
+    if (state.route !== "anime-detail" || sourceId(state.detail || {}) !== key) return;
+    state.detail = full;
+    render();
+    const [relation, reviews, characters] = await Promise.allSettled([
+      fetchJSON(`/${resource}/${encodeURIComponent(key)}/recommendations`),
+      fetchJSON(`/${resource}/${encodeURIComponent(key)}/reviews?limit=5`),
+      resource === "anime" ? fetchJSON(`/anime/${encodeURIComponent(key)}/characters`) : Promise.resolve([]),
+    ]);
+    if (state.route !== "anime-detail" || sourceId(state.detail || {}) !== key) return;
+    state.detailRelated = relation.status === "fulfilled" && Array.isArray(relation.value) ? relation.value : [];
+    state.detailReviews = reviews.status === "fulfilled" && Array.isArray(reviews.value) ? reviews.value : [];
+    state.detailCharacters = characters.status === "fulfilled" && Array.isArray(characters.value) ? characters.value.slice(0, 12) : [];
+    const failed = [relation, reviews, characters].some((result) => result.status === "rejected");
+    if (failed) state.detailError = "One or more optional catalog sections could not be loaded.";
+  } catch (error) {
+    if (state.route === "anime-detail" && sourceId(state.detail || {}) === key) {
+      state.detailError = error.message;
+    }
+  } finally {
+    if (state.route === "anime-detail" && sourceId(state.detail || {}) === key) {
+      state.detailLoading = false;
+      render();
+    }
+  }
+}
+
+function safeExternalUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function safeTrailerEmbed(value) {
+  const url = safeExternalUrl(value);
+  if (!url) return "";
+  const host = new URL(url).hostname;
+  return ["youtube.com", "www.youtube.com", "www.youtube-nocookie.com"].includes(host) ? url : "";
+}
+
+function detailPageView() {
+  const item = state.detail;
+  if (!item) return `<div class="inline-state">Loading title details…</div>`;
+  const image = animeImage(item);
+  const titles = (item.title_synonyms || item.title_synonyms?.data || []).filter(Boolean);
+  const score = ratingOf(item);
+  const year = item.year || item.aired?.prop?.from?.year || item.published?.prop?.from?.year || "Not listed";
+  const season = item.season ? `${item.season} ${item.year || ""}` : "";
+  const studios = (item.studios || []).map((entry) => entry.name).filter(Boolean);
+  const producers = (item.producers || []).map((entry) => entry.name).filter(Boolean);
+  const themes = (item.themes || []).map((entry) => entry.name).filter(Boolean);
+  const userRating = readStorage("animeverse-ratings", {})[animeKey(item)] || 0;
+  const key = animeKey(item);
+  const saved = isSaved(item);
+  const favourite = readStorage("animeverse-favourites", []).includes(animeKey(item));
+  const trailerUrl = safeExternalUrl(item.trailer?.url);
+  const embedUrl = safeTrailerEmbed(item.trailer?.embed_url);
+  const related = state.detailRelated.map((entry) => {
+    const target = entry.entry || entry;
+    const known = findItem(target.mal_id);
+    return known || (target.mal_id ? { mal_id: target.mal_id, title: target.name || target.title, type: item.type, images: target.images } : null);
+  }).filter(Boolean).slice(0, 8);
+  const franchiseEntries = (item.relations || []).flatMap((relation) => (relation.entry || []).map((entry) => ({
+    mal_id: entry.mal_id,
+    title: entry.name,
+    type: entry.type === "manga" ? "Manga" : "TV",
+    url: entry.url,
+  }))).slice(0, 8);
+  const streams = (item.streaming || []).map((service) => {
+    const href = safeExternalUrl(service.url);
+    return href ? `<a class="provider-row" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true">${escapeHtml((service.name || "?").slice(0, 1))}</span><span><strong>${escapeHtml(service.name || "Streaming provider")}</strong><small>Provider listed by MyAnimeList · Region not specified</small></span>${icon("arrow")}</a>` : "";
+  }).filter(Boolean).join("");
+  const localReviews = readStorage("animeverse-reviews", {})[key] || [];
+  const reviews = [...localReviews.map((review) => ({ user: { username: readStorage("animeverse-name", "Anime fan") }, review: review.text, score: review.score, local: true })), ...(state.detailReviews || [])]
+    .map((review) => `<article class="review-card"><div class="review-heading"><strong>${escapeHtml(review.user?.username || "MyAnimeList user")}</strong><span>${review.score ? `★ ${escapeHtml(review.score)}` : "Source review"}${review.local ? " · on this device" : ""}</span></div><p>${escapeHtml(review.review || "Review text is not available.")}</p></article>`).join("");
+  const aliases = [item.title_english, item.title_japanese, ...titles].filter((title, index, list) => title && title !== item.title && list.indexOf(title) === index);
+  return `<div class="title-page">
+    <button class="back-link" type="button" data-action="back-discover">${icon("arrow")} Back to discovery</button>
+    <header class="title-hero" style="${image ? `--title-cover:url('${escapeHtml(image.replace(/['()]/g, ""))}')` : ""}">
+      <div class="title-hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> ${isManga(item) ? "MANGA" : "ANIME"} DETAIL</span>
+      <h1>${escapeHtml(titleOf(item))}</h1>${aliases.length ? `<p class="title-aliases">${aliases.map(escapeHtml).join(" · ")}</p>` : ""}
+      <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
+      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "In My Library" : "Add to My Library"}</button><button class="button button-secondary ${favourite ? "is-saved" : ""}" data-action="favourite" data-key="${escapeHtml(key)}">${icon("heart")} ${favourite ? "Favorited" : "Favourite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button></div>
+      </div>
+      <div class="title-cover">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
+    </header>
+    <div class="title-layout"><div class="title-main">
+      <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(item.synopsis || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(item.background)}</p>` : ""}</section>
+      <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
+      ${!isManga(item) ? `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Animeverse does not stream. Provider listings come from the title’s catalog record. Provider logos, subscription tier, and availability region aren’t supplied by this source; availability may vary by country.</p>${streams || `<div class="inline-state"><strong>Verified provider availability isn’t available in the catalog.</strong><br>We won’t show watch links unless a provider is supplied by a configured data source.</div>`}</section>` : ""}
+      ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2>${embedUrl ? `<div class="trailer-frame"><iframe src="${escapeHtml(embedUrl)}" title="${escapeHtml(titleOf(item))} trailer" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>` : `<a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Open trailer ${icon("arrow")}</a>`}</section>` : ""}
+      ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Jikan.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
+      <section class="detail-section"><div class="section-heading"><div><h2>${isManga(item) ? "Related manga &amp; anime" : "Similar anime"}</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">${state.detailLoading ? "Loading related titles…" : "No related-title recommendations are available."}</div>` : ""}</section>
+      <section class="detail-section"><h2>User reviews</h2>${reviews || `<div class="inline-state">${state.detailLoading ? "Loading source reviews…" : "No source reviews are available yet. You can add a local review above."}</div>`}</section>
+    </div>        <aside class="title-facts"><h2>At a glance</h2>${fact("Japanese title", item.title_japanese)}${fact("Year", year)}${fact("Season", season)}${fact("Format", item.type)}${fact(isManga(item) ? "Chapters" : "Episodes", isManga(item) ? item.chapters : item.episodes)}${fact(isManga(item) ? "Volumes" : "Duration", isManga(item) ? item.volumes : item.duration)}${fact("Status", item.status)}${fact("Age rating", item.rating)}${fact("Studios", studios.join(", "))}${fact("Producers", producers.join(", "))}${fact("Authors / artists", (item.authors || []).map((author) => `${author.name}${author.type ? ` (${author.type})` : ""}`).join(", "))}${fact("Publisher", (item.publishers || []).map((entry) => entry.name).join(", "))}${fact("Serialization", (item.serializations || []).map((entry) => entry.name).join(", "))}${fact("Source rating", score ? `${score} / 10` : "")}<div class="community-rating"><strong>${userRating ? `${userRating} / 10` : "Not rated"}</strong><span>Your rating · stored on this device</span></div>${state.detailError ? `<p class="inline-error">Some catalog sections could not load: ${escapeHtml(state.detailError)}</p>` : ""}</aside></div>
+  </div>`;
+}
+
+function fact(label, value) {
+  if (value === undefined || value === null || value === "") return "";
+  return `<div class="fact-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(Array.isArray(value) ? value.join(", ") : value)}</strong></div>`;
+}
+
+function characterCreditCard(credit) {
+  const character = credit.character || {};
+  const voice = (credit.voice_actors || []).find((actor) => actor.language === "Japanese") || (credit.voice_actors || [])[0];
+  const image = safeExternalUrl(character.images?.webp?.image_url || character.images?.jpg?.image_url || "");
+  const voiceImage = safeExternalUrl(voice?.person?.images?.jpg?.image_url || voice?.person?.images?.webp?.image_url || "");
+  return `<button type="button" class="character-credit" data-character="${escapeHtml(character.mal_id || "")}" data-character-name="${escapeHtml(character.name || "")}" data-character-image="${escapeHtml(image)}" ${character.mal_id ? "" : "disabled"}>
+    <span class="cast-image">${image ? `<img loading="lazy" src="${escapeHtml(image)}" alt="">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(character.name || "Character")}</strong><small>${escapeHtml(credit.role || "Cast")}</small><small class="voice-credit">${voiceImage ? `<img src="${escapeHtml(voiceImage)}" alt="">` : ""}${voice ? `Voice: ${escapeHtml(voice.person?.name || "Not listed")}` : "Voice actor not listed"}</small></span></button>`;
+}
+
+function characterCard(character) {
+  const image = safeExternalUrl(character.images?.webp?.image_url || character.images?.jpg?.image_url || "");
+  return `<button type="button" class="character-result" data-character="${escapeHtml(character.mal_id)}" data-character-name="${escapeHtml(character.name || "")}" data-character-image="${escapeHtml(image || "")}">${image ? `<img src="${escapeHtml(image)}" alt="">` : `<span>${icon("user")}</span>`}<strong>${escapeHtml(character.name || "Character")}</strong><small>${Number(character.favorites || 0).toLocaleString()} favorites</small></button>`;
+}
+
+function studioCard(studio) {
+  const href = safeExternalUrl(studio.url);
+  return `<article class="studio-result"><span class="provider-logo">${escapeHtml((studio.name || "?").slice(0, 1))}</span><strong>${escapeHtml(studio.name || "Studio")}</strong><small>${studio.count ? `${Number(studio.count).toLocaleString()} catalog entries` : "Production company"}</small>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noreferrer">Source profile ${icon("arrow")}</a>` : ""}</article>`;
+}
+
+function characterPageView() {
+  if (!state.character) return `<div class="inline-state">Loading character profile…</div>`;
+  const character = state.character;
+  const image = safeExternalUrl(character.images?.webp?.image_url || character.images?.jpg?.image_url || "");
+  const appearance = (character.anime || []).slice(0, 12);
+  const voices = (character.voices || []).slice(0, 8);
+  const isFavourite = readStorage("animeverse-character-favourites", []).includes(String(character.mal_id));
+  const animeMarkup = appearance.map((entry) => `<button class="character-appearance" data-action="open-related-title" data-key="${escapeHtml(entry.anime?.mal_id || "")}">${escapeHtml(entry.anime?.name || "Anime appearance")}<small>${escapeHtml(entry.role || "Appearance")}</small></button>`).join("");
+  return `<div class="page-intro"><button class="back-link" data-action="back-discover">${icon("arrow")} Back to discovery</button></div><section class="character-profile">${image ? `<img class="character-profile-image" src="${escapeHtml(image)}" alt="">` : `<span class="character-profile-image character-placeholder">${icon("user")}</span>`}<div><div class="eyebrow"><span class="eyebrow-dot"></span> CHARACTER PROFILE</div><h1>${escapeHtml(character.name || "Character")}</h1>${character.name_kanji ? `<p>${escapeHtml(character.name_kanji)}</p>` : ""}<p>${Number(character.favorites || 0).toLocaleString()} community favorites in the source catalog</p></div></section>
+    ${state.characterError ? `<div class="inline-error">Character information could not be loaded from the catalog: ${escapeHtml(state.characterError)}</div>` : ""}
+    ${character.about ? `<section class="detail-section"><h2>About</h2><p class="detail-synopsis">${escapeHtml(character.about)}</p></section>` : ""}
+    <section class="detail-section"><h2>Anime appearances</h2>${animeMarkup ? `<div class="appearance-list">${animeMarkup}</div>` : `<div class="inline-state">No anime appearances are listed in the source catalog.</div>`}</section>
+    <section class="detail-section"><h2>Voice actors</h2>${voices.length ? `<div class="character-grid">${voices.map((entry) => { const voiceImage = safeExternalUrl(entry.person?.images?.jpg?.image_url || ""); return `<article class="character-credit"><span class="cast-image">${voiceImage ? `<img src="${escapeHtml(voiceImage)}" alt="">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(entry.person?.name || "Voice actor")}</strong><small>${escapeHtml(entry.language || "Language not listed")}</small></span></article>`; }).join("")}</div>` : `<div class="inline-state">Voice actor credits are not available.</div>`}</section>
+    ${character.nicknames?.length ? `<section class="detail-section"><h2>Also known as</h2><div class="detail-tags">${character.nicknames.map((name) => `<span>${escapeHtml(name)}</span>`).join("")}</div></section>` : ""}
+    <section class="detail-section"><h2>Relationships &amp; community favorites</h2><p class="detail-synopsis">The source catalog does not provide verified relationship data for every character. Community favorites are stored locally on this device.</p><button class="button button-secondary ${isFavourite ? "is-saved" : ""}" data-action="character-favourite" data-key="${escapeHtml(character.mal_id)}">${icon("heart")} ${isFavourite ? "Favorited" : "Add to favorites"}${character.favorites ? ` · ${Number(character.favorites).toLocaleString()} source favorites` : ""}</button></section>`;
+}
+
+async function openCharacter(characterId, name = "", image = "", pushHistory = true) {
+  if (!characterId) return;
+  state.character = { mal_id: characterId, name, images: { jpg: { image_url: image } } };
+  state.characterError = "";
+  state.route = "character-detail";
+  if (pushHistory) history.pushState({ route: "character-detail", id: characterId }, "", `#character/${encodeURIComponent(characterId)}`);
+  render();
+  try {
+    const data = await fetchJSON(`/characters/${encodeURIComponent(characterId)}/full`);
+    if (state.route === "character-detail" && String(state.character?.mal_id) === String(characterId)) {
+      state.character = data;
+      render();
+    }
+  } catch (error) {
+    if (state.route === "character-detail") {
+      state.characterError = error.message;
+      render();
+    }
+  }
+}
+
+function closeOnBackdrop(event) {
+  if (event.target.id === "modal-root") closeModal();
+}
+
+function handleModalKey(event) {
+  if (event.key === "Escape") closeModal();
+}
+
+function closeModal() {
+  const root = document.querySelector("#modal-root");
+  root.removeEventListener("click", closeOnBackdrop);
+  root.innerHTML = "";
+  document.removeEventListener("keydown", handleModalKey);
+}
+
+function openReviewDialog(mode) {
+  const key = animeKey(state.detail || {});
+  const rating = readStorage("animeverse-ratings", {})[key] || "";
+  const isRating = mode === "rating";
+  const root = document.querySelector("#modal-root");
+  root.innerHTML = `<section class="form-dialog" role="dialog" aria-modal="true" aria-labelledby="review-dialog-title">
+    <button class="modal-close" type="button" data-action="close-modal" aria-label="Close">${icon("close")}</button>
+    <span class="eyebrow"><span class="eyebrow-dot"></span> ${isRating ? "YOUR RATING" : "YOUR REVIEW"}</span>
+    <h2 id="review-dialog-title">${isRating ? "How would you rate this title?" : "Share a few thoughts."}</h2>
+    <form id="local-review-form" data-review-mode="${mode}">
+      <label class="dialog-label">Your score <select class="select-field" name="score" required><option value="">Choose 1–10</option>${Array.from({ length: 10 }, (_, index) => index + 1).map((score) => `<option value="${score}" ${String(rating) === String(score) ? "selected" : ""}>${score} / 10</option>`).join("")}</select></label>
+      ${isRating ? "" : `<label class="dialog-label">Your review<textarea class="review-input" name="review" maxlength="1200" rows="5" required placeholder="What stayed with you?"></textarea></label>`}
+      <p class="modal-legal">This is saved only in this browser; it is not published to a community.</p>
+      <button class="button button-primary" type="submit">${isRating ? "Save rating" : "Save review"}</button>
+    </form>
+  </section>`;
+  root.addEventListener("click", closeOnBackdrop);
+  root.querySelector("select").focus();
+}
+
+function saveLocalReview(form) {
+  const key = animeKey(state.detail || {});
+  const data = new FormData(form);
+  const score = Number(data.get("score"));
+  const ratings = readStorage("animeverse-ratings", {});
+  ratings[key] = score;
+  saveStorage("animeverse-ratings", ratings);
+  if (form.dataset.reviewMode === "review") {
+    const reviews = readStorage("animeverse-reviews", {});
+    reviews[key] = [{ score, text: String(data.get("review") || "").trim(), savedAt: Date.now() }, ...(reviews[key] || [])].slice(0, 10);
+    saveStorage("animeverse-reviews", reviews);
+  }
+  closeModal();
+  render();
+  toast(form.dataset.reviewMode === "review" ? "Review saved on this device." : "Your rating was saved.");
+}
+
+function updateProgress(key, delta) {
+  const item = state.library.find((entry) => animeKey(entry) === key);
+  if (!item) return;
+  item.episodesWatched = Math.max(0, Math.min(item.episodes || Infinity, (item.episodesWatched || 0) + delta));
+  if (item.episodes && item.episodesWatched === item.episodes) item.libraryStatus = "completed";
+  else if (item.episodesWatched > 0) item.libraryStatus = "watching";
+  saveStorage("animeverse-library", state.library);
+  render();
+}
+
+function toast(message) {
+  const region = document.querySelector("#toast-region");
+  if (!region) return;
+  region.innerHTML = `<div class="toast">${icon("check")}<span>${escapeHtml(message)}</span></div>`;
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => { region.innerHTML = ""; }, 2500);
+}
+
+async function runSearch(query) {
+  const trimmed = query.trim();
+  if (!trimmed) return;
+  const token = ++state.activeSearchToken;
+  state.route = "discover";
+  history.pushState(null, "", "#discover");
+  state.searchQuery = trimmed;
+  state.searchResults = null;
+  state.filteredResults = null;
+  state.searchLoading = true;
+  state.searchHistory = [trimmed, ...state.searchHistory.filter((entry) => entry.toLowerCase() !== trimmed.toLowerCase())].slice(0, 8);
+  saveStorage("animeverse-search-history", state.searchHistory);
+  document.querySelector("#search-suggestions").classList.remove("open");
+  document.querySelector("#search-input").setAttribute("aria-expanded", "false");
+  render();
+  try {
+    const fetchCategory = async (type) => {
+      if (type === "anime" || type === "manga") return fetchJSON(`/${type}?q=${encodeURIComponent(trimmed)}&limit=24&sfw=true`);
+      if (type === "characters") return fetchJSON(`/characters?q=${encodeURIComponent(trimmed)}&limit=24`);
+      return fetchJSON(`/producers?q=${encodeURIComponent(trimmed)}&limit=24`);
+    };
+    if (state.searchType === "all") {
+      const [anime, manga, characters, studios] = await Promise.all(["anime", "manga", "characters", "studios"].map(fetchCategory));
+      if (token !== state.activeSearchToken) return;
+      state.searchResults = { anime, manga, characters, studios };
+    } else {
+      state.searchResults = { [state.searchType]: await fetchCategory(state.searchType) };
+    }
+  } catch (error) {
+    if (token !== state.activeSearchToken) return;
+    console.warn("Animeverse search unavailable:", error.message);
+    const matches = (items) => items.filter((item) => {
+      const haystack = [item.title, item.title_english, item.title_japanese, ...(item.title_synonyms || []), item.name].filter(Boolean).join(" ").toLowerCase();
+      return haystack.includes(trimmed.toLowerCase());
+    });
+    state.searchResults = {
+      anime: matches(state.anime.length ? state.anime : fallbackCatalog),
+      manga: matches(state.manga.length ? state.manga : fallbackManga),
+      characters: [],
+      studios: [],
+    };
+    toast("Couldn’t reach live search. Showing catalog matches.");
+  } finally {
+    if (token === state.activeSearchToken) {
+      state.searchLoading = false;
+      render();
+    }
+  }
+}
+
+function showSearchSuggestions() {
+  const input = document.querySelector("#search-input");
+  const popup = document.querySelector("#search-suggestions");
+  const query = input.value.trim().toLowerCase();
+  const localTitles = uniqueItems([...state.anime, ...state.manga])
+    .filter((item) => titleOf(item).toLowerCase().includes(query))
+    .slice(0, 4)
+    .map((item) => titleOf(item));
+  const history = state.searchHistory.filter((entry) => !query || entry.toLowerCase().includes(query)).slice(0, 4);
+  const titles = query ? localTitles : state.anime.slice(0, 5).map(titleOf);
+  const suggestions = [...new Set([...history, ...titles])].slice(0, 6);
+  const sectionName = history.length ? "Recent searches" : query ? "Suggestions" : state.catalogFailed ? "Titles to try" : "Popular from the catalog";
+  const clear = state.searchHistory.length ? `<button type="button" class="suggestion-clear" data-action="clear-search-history">Clear history</button>` : "";
+  popup.innerHTML = `${suggestions.length ? `<div class="suggestion-heading"><span>${sectionName}</span>${clear}</div>${suggestions.map((value) => `<button type="button" role="option" class="suggestion-item" data-search-query="${escapeHtml(value)}">${icon("search")}<span>${escapeHtml(value)}</span><small>Search</small></button>`).join("")}` : `<div class="suggestion-empty">No local suggestions — press Enter to search the catalog.</div>`}`;
+  popup.classList.add("open");
+  input.setAttribute("aria-expanded", "true");
+}
+
+async function applyCatalogFilters() {
+  const manga = state.route === "anime-manga" && state.catalogType === "manga" || state.route === "discover" && state.searchType === "manga";
+  const resource = manga ? "manga" : "anime";
+  const filters = state.filters;
+  const params = new URLSearchParams({ limit: "24", sfw: "true" });
+  const searchTerm = state.route === "discover" ? state.searchQuery.trim() : "";
+  if (searchTerm) params.set("q", searchTerm);
+  if (filters.genres.length) {
+    const ids = filters.genres.map((genre) => GENRE_IDS[genre]).filter(Boolean);
+    if (ids.length) params.set("genres", ids.join(","));
+  }
+  if (filters.format) params.set("type", filters.format.toLowerCase().replace("one-shot", "one_shot").replace("light novel", "lightnovel"));
+  if (filters.status) {
+    const status = filters.status.toLowerCase();
+    params.set("status", ({ "currently airing": "airing", "finished airing": "complete", finished: "complete", "not yet aired": "upcoming", "on hiatus": "hiatus", "not yet published": "upcoming" })[status] || status.replaceAll(" ", "_"));
+  }
+  if (filters.score) params.set("min_score", filters.score);
+  if (filters.episodes && !manga) params.set("episodes", `${filters.episodes}-`);
+  const orderBy = { popularity: "popularity", score: "score", recent: "start_date", title: "title", episodes: "episodes", newest: "mal_id" }[state.sortBy] || "popularity";
+  params.set("order_by", orderBy);
+  params.set("sort", ["title", "popularity", "mal_id"].includes(orderBy) ? "asc" : "desc");
+  if (filters.year) {
+    params.set("start_date", `${filters.year}-01-01`);
+    params.set("end_date", `${filters.year}-12-31`);
+  }
+  const genreOnly = !filters.year && !filters.season && !filters.format && !filters.status && !filters.score && !filters.episodes && !filters.studio && !filters.author && state.sortBy === "popularity";
+  if (genreOnly && !filters.genres.length) {
+    state.filteredResults = null;
+    render();
+    return;
+  }
+  state.searchLoading = true;
+  state.filteredResults = null;
+  render();
+  try {
+    let data;
+    if (!manga && filters.season) {
+      data = await fetchJSON(`/seasons/${filters.year || new Date().getFullYear()}/${filters.season}?${new URLSearchParams({ filter: "tv" })}`);
+    } else {
+      data = await fetchJSON(`/${resource}?${params.toString()}`);
+    }
+    state.filteredResults = Array.isArray(data) ? data : [];
+  } catch (error) {
+    console.warn("Filtered catalog request failed:", error.message);
+    const localItems = manga ? (state.manga.length ? state.manga : fallbackManga) : (state.anime.length ? state.anime : fallbackCatalog);
+    const queryFiltered = searchTerm ? localItems.filter((item) => [item.title, item.title_english, item.title_japanese, ...(item.title_synonyms || [])].filter(Boolean).join(" ").toLowerCase().includes(searchTerm.toLowerCase())) : localItems;
+    state.filteredResults = filteredCatalog(queryFiltered, resource);
+    toast("Live filters unavailable. Showing matching loaded titles.");
+  } finally {
+    state.searchLoading = false;
+    render();
+  }
+}
+
+function showIntro() {
+  const intro = document.querySelector("#intro");
+  const seen = readStorage("animeverse-intro-seen", false);
+  const enabled = readStorage("animeverse-intro", true);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (seen || !enabled || reduced) {
+    intro.classList.add("hidden");
+    return;
+  }
+  intro.setAttribute("aria-hidden", "false");
+  const dismiss = () => {
+    intro.classList.add("hidden");
+    intro.setAttribute("aria-hidden", "true");
+    saveStorage("animeverse-intro-seen", true);
+  };
+  document.querySelector("#skip-intro").addEventListener("click", dismiss, { once: true });
+  window.setTimeout(dismiss, 2050);
+}
+
+function handleClick(event) {
+  const target = event.target.closest("button,a,[data-anime-key]");
+  if (!target) return;
+  if (target.dataset.route) {
+    event.preventDefault();
+    const route = target.dataset.route;
+    document.querySelector("#mobile-more-menu").classList.remove("open");
+    document.querySelector("#mobile-more-menu").setAttribute("aria-hidden", "true");
+    document.querySelector(".mobile-nav [data-action='mobile-more']").setAttribute("aria-expanded", "false");
+    if (target.matches("a")) history.pushState(null, "", `#${route}`);
+    setRoute(route);
+    return;
+  }
+  if (target.dataset.action === "mobile-more") {
+    const menu = document.querySelector("#mobile-more-menu");
+    const open = !menu.classList.contains("open");
+    menu.classList.toggle("open", open);
+    menu.setAttribute("aria-hidden", String(!open));
+    target.setAttribute("aria-expanded", String(open));
+    return;
+  }
+  if (target.dataset.searchQuery) {
+    document.querySelector("#search-input").value = target.dataset.searchQuery;
+    document.querySelector("#search-suggestions").classList.remove("open");
+    runSearch(target.dataset.searchQuery);
+    return;
+  }
+  if (target.dataset.action === "clear-search") {
+    document.querySelector("#search-input").value = "";
+    document.querySelector("#global-clear-search").hidden = true;
+    state.searchQuery = "";
+    state.searchResults = null;
+    state.filteredResults = null;
+    if (state.route === "discover") render();
+    document.querySelector("#search-input").focus();
+    showSearchSuggestions();
+    return;
+  }
+  if (target.dataset.action === "clear-search-history") {
+    state.searchHistory = [];
+    saveStorage("animeverse-search-history", []);
+    showSearchSuggestions();
+    return;
+  }
+  if (target.dataset.searchType) {
+    state.searchType = target.dataset.searchType;
+    state.filteredResults = null;
+    if (state.searchQuery) {
+      runSearch(state.searchQuery);
+      return;
+    }
+    render();
+    return;
+  }
+  if (target.dataset.filterGenre) {
+    readFilterControls();
+    const genre = target.dataset.filterGenre;
+    state.filters.genres = state.filters.genres.includes(genre)
+      ? state.filters.genres.filter((entry) => entry !== genre)
+      : [...state.filters.genres, genre];
+    render();
+    return;
+  }
+  if (target.dataset.action === "apply-filters") {
+    readFilterControls();
+    applyCatalogFilters();
+    return;
+  }
+  if (target.dataset.action === "clear-filters") {
+    state.filters = { genres: [], year: "", season: "", studio: "", format: "", status: "", score: "", episodes: "", author: "" };
+    state.filteredResults = null;
+    render();
+    return;
+  }
+  if (target.dataset.character) {
+    openCharacter(target.dataset.character, target.dataset.characterName, target.dataset.characterImage);
+    return;
+  }
+  if (target.dataset.action === "back-discover") {
+    setRoute("discover");
+    return;
+  }
+  if (target.dataset.action === "detail-save") {
+    toggleLibrary(target.dataset.key);
+    return;
+  }
+  if (target.dataset.action === "favourite") {
+    const favorites = readStorage("animeverse-favourites", []);
+    const next = favorites.includes(target.dataset.key) ? favorites.filter((key) => key !== target.dataset.key) : [target.dataset.key, ...favorites];
+    saveStorage("animeverse-favourites", next);
+    render();
+    return;
+  }
+  if (target.dataset.action === "rate") {
+    openReviewDialog("rating");
+    return;
+  }
+  if (target.dataset.action === "review") {
+    openReviewDialog("review");
+    return;
+  }
+  if (target.dataset.action === "share") {
+    const shareData = { title: titleOf(state.detail || {}), url: location.href };
+    if (navigator.share) navigator.share(shareData).catch(() => {});
+    else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(location.href).then(() => toast("Title link copied.")).catch(() => toast("Could not copy the title link."));
+    else toast("Copy this page URL to share the title.");
+    return;
+  }
+  if (target.dataset.action === "open-related-title") {
+    openTitleId(target.dataset.key, target.dataset.resource || "anime");
+    return;
+  }
+  if (target.dataset.action === "character-favourite") {
+    const favorites = readStorage("animeverse-character-favourites", []);
+    const key = String(target.dataset.key);
+    const next = favorites.includes(key) ? favorites.filter((entry) => entry !== key) : [key, ...favorites];
+    saveStorage("animeverse-character-favourites", next);
+    render();
+    return;
+  }
+  if (target.dataset.key && target.dataset.hero === "details") {
+    openDetails(target.dataset.key);
+    return;
+  }
+  if (target.dataset.key && (target.dataset.hero === "save" || target.dataset.save)) {
+    toggleLibrary(target.dataset.key);
+    return;
+  }
+  if (target.dataset.action === "modal-save") {
+    toggleLibrary(target.dataset.key);
+    return;
+  }
+  if (target.dataset.action === "close-modal") {
+    closeModal();
+    return;
+  }
+  if (target.dataset.progress) {
+    updateProgress(target.dataset.key, Number(target.dataset.progress));
+    return;
+  }
+  if (target.dataset.genreFilter) {
+    state.catalogFilter = target.dataset.genreFilter;
+    render();
+    return;
+  }
+  if (target.dataset.recommendGenre) {
+    const genre = target.dataset.recommendGenre;
+    state.selectedGenres.has(genre) ? state.selectedGenres.delete(genre) : state.selectedGenres.add(genre);
+    saveStorage("animeverse-genres", [...state.selectedGenres]);
+    render();
+    return;
+  }
+  if (target.dataset.catalogType) {
+    state.catalogType = target.dataset.catalogType;
+    state.filteredResults = null;
+    render();
+    return;
+  }
+  if (target.dataset.libraryFilter) {
+    state.libraryFilter = target.dataset.libraryFilter;
+    render();
+    return;
+  }
+  if (target.dataset.action === "recommend") {
+    document.querySelector(".result-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    toast("Your picks are ready.");
+    return;
+  }
+  if (target.dataset.action === "community") {
+    toast("Community conversations are coming soon.");
+    return;
+  }
+  if (target.dataset.action === "clear-library") {
+    state.library = [];
+    saveStorage("animeverse-library", state.library);
+    render();
+    toast("Your library has been cleared.");
+    return;
+  }
+  if (target.dataset.setting === "intro") {
+    const next = target.getAttribute("aria-checked") !== "true";
+    target.setAttribute("aria-checked", String(next));
+    saveStorage("animeverse-intro", next);
+    if (next) localStorage.removeItem("animeverse-intro-seen");
+    return;
+  }
+  if (target.matches("[data-anime-key]") && !target.closest("button")) {
+    openDetails(target.dataset.animeKey);
+  }
+}
+
+function readFilterControls() {
+  document.querySelectorAll("[data-filter]").forEach((input) => {
+    state.filters[input.dataset.filter] = input.value.trim();
+  });
+}
+
+document.addEventListener("click", handleClick);
+document.addEventListener("error", (event) => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.closest(".anime-card")) return;
+  const item = findItem(image.closest(".anime-card").dataset.animeKey);
+  if (item) image.replaceWith(document.createRange().createContextualFragment(fallbackImage(item)));
+}, true);
+document.querySelector("#search-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  runSearch(document.querySelector("#search-input").value);
+});
+document.querySelector("#page-content").addEventListener("submit", (event) => {
+  if (event.target.id === "discover-search-form") {
+    event.preventDefault();
+    runSearch(document.querySelector("#discover-query").value);
+  }
+});
+document.querySelector("#modal-root").addEventListener("submit", (event) => {
+  if (event.target.id === "local-review-form") {
+    event.preventDefault();
+    saveLocalReview(event.target);
+  }
+});
+document.querySelector("#search-input").addEventListener("focus", showSearchSuggestions);
+document.querySelector("#search-input").addEventListener("input", (event) => {
+  showSearchSuggestions();
+  const value = event.currentTarget.value.trim();
+  document.querySelector("#global-clear-search").hidden = !value;
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".global-search")) {
+    const suggestions = document.querySelector("#search-suggestions");
+    suggestions.classList.remove("open");
+    document.querySelector("#search-input").setAttribute("aria-expanded", "false");
+  }
+});
+document.querySelector("#search-input").addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    event.currentTarget.value = "";
+    document.querySelector("#global-clear-search").hidden = true;
+    event.currentTarget.blur();
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+    event.preventDefault();
+    document.querySelector("#search-input").focus();
+  }
+  if (event.target.matches(".anime-card") && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    openDetails(event.target.dataset.animeKey);
+  }
+});
+document.querySelector("#page-content").addEventListener("input", (event) => {
+  if (event.target.id === "display-name") {
+    saveStorage("animeverse-name", event.target.value.trim() || "Anime fan");
+    document.querySelector("#top-name").textContent = event.target.value.trim() || "Anime fan";
+    document.querySelector("#top-avatar").textContent = (event.target.value.trim() || "A").charAt(0).toUpperCase();
+  }
+});
+document.querySelector("#page-content").addEventListener("change", (event) => {
+  if (event.target.id === "sort-catalog") {
+    state.sortBy = event.target.value;
+    if (state.route === "discover" || state.route === "anime-manga") {
+      readFilterControls();
+      applyCatalogFilters();
+    }
+  }
+  if (event.target.matches("[data-filter]")) state.filters[event.target.dataset.filter] = event.target.value.trim();
+});
+window.addEventListener("popstate", () => {
+  const hash = location.hash.slice(1);
+  const titleMatch = hash.match(/^title\/(anime|manga)\/(.+)$/);
+  const characterMatch = hash.match(/^character\/(.+)$/);
+  if (titleMatch) {
+    openTitleId(decodeURIComponent(titleMatch[2]), titleMatch[1], false);
+    return;
+  }
+  if (characterMatch) {
+    openCharacter(decodeURIComponent(characterMatch[1]), "", "", false);
+    return;
+  }
+  state.route = PAGE_NAMES[hash] ? hash : "home";
+  render();
+});
+
+state.selectedGenres = new Set(readStorage("animeverse-genres", []));
+const initialHash = location.hash.slice(1);
+const initialTitle = initialHash.match(/^title\/(anime|manga)\/(.+)$/);
+const initialCharacter = initialHash.match(/^character\/(.+)$/);
+if (PAGE_NAMES[initialHash]) state.route = initialHash;
+render();
+showIntro();
+loadCatalog();
+if (initialTitle) openTitleId(decodeURIComponent(initialTitle[2]), initialTitle[1], false);
+if (initialCharacter) openCharacter(decodeURIComponent(initialCharacter[1]), "", "", false);
