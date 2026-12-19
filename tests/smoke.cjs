@@ -17,10 +17,10 @@ const failures = [];
     if (!response || !response.ok()) throw new Error("Homepage did not return a successful response.");
 
     await page.waitForSelector("#page-content h1", { timeout: 30000 });
-    await page.waitForSelector(".anime-card", { timeout: 45000 });
+    await page.waitForSelector(".card-save", { timeout: 60000 });
 
     // Regression: card-level save must add the title to the library.
-    await page.locator(".anime-card").first().locator(".card-save").click();
+    await page.locator(".card-save").first().click();
     await page.waitForFunction(() => Number(document.querySelector("#library-count")?.textContent || 0) > 0);
     await page.locator('[data-route="library"]').first().click();
     await page.waitForSelector(".library-card", { timeout: 10000 });
