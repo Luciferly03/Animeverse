@@ -585,7 +585,9 @@ async function fetchJSON(path) {
       clearTimeout(timeoutId);
     }
     if (response.status === 429 && attempt < 2) {
-      const retryAfter = Number(response.headers.get("Retry-After")) || (2 ** (attempt + 1));
+      const retryHeader = Number(response.headers.get("Retry-After"));
+      if (retryHeader > 10) throw new Error("The catalog is rate-limited. Please try again shortly.");
+      const retryAfter = retryHeader || (2 ** (attempt + 1));
       await wait(retryAfter * 1000);
       return request(attempt + 1);
     }
