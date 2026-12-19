@@ -259,6 +259,10 @@
 
   window.AVSync = { client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, syncNow, queue };
   window.addEventListener("animeverse:authenticated", start);
+  window.addEventListener("animeverse:signed-out", () => {
+    state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
+    document.querySelector("#av-onboarding")?.remove();
+  });
   window.addEventListener("animeverse:local-change", queue);
   client?.auth.onAuthStateChange((event, session) => {
     if (!session?.user) {
