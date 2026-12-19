@@ -1067,7 +1067,7 @@ async function applyCatalogFilters() {
 
 function showIntro() {
   const intro = document.querySelector("#intro");
-  const seen = false;
+  const seen = readStorage("animeverse-intro-seen", false);
   const enabled = readStorage("animeverse-intro", true);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (seen || !enabled || reduced) {
