@@ -1053,3 +1053,13 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .av-account-privacy-note{margin:14px 0;color:#77717f;font-size:9px;line-height:1.6}
 .av-account-privacy-note a{color:#ff8992;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:420px){.av-birthdate-grid{grid-template-columns:.8fr 1.35fr 1fr;gap:6px}.av-birthdate-grid select{padding:0 7px;font-size:11px}}
+
+/* Destructive account action */
+.button-danger{border:1px solid rgba(255,71,87,.5)!important;color:#ff6875!important;background:rgba(255,71,87,.09)!important}
+.button-danger:hover{background:rgba(255,71,87,.17)!important;border-color:#ff4757!important}
+.settings-danger-row{border-color:rgba(255,71,87,.22)!important}
+.auth-password-wrap{position:relative;display:flex;align-items:center}
+.auth-password-wrap input{width:100%;padding-right:48px!important}
+.auth-password-eye{position:absolute;right:8px;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:#aaa;cursor:pointer}
+.auth-password-eye:hover{color:#ff6875;background:rgba(255,255,255,.06)}
+.auth-password-rules{display:block;color:#aaa2b0;font-size:11px;line-height:1.5;margin-top:-5px}
