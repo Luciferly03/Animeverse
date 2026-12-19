@@ -641,3 +641,11 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .auth-form-wrap h2 { font-size:31px; }
 }
 @media(max-width:380px) { .auth-panel { padding-right:18px; padding-left:18px; } .auth-links { align-items:flex-start; flex-direction:column; } }
+
+
+/* Official identity marks for OAuth providers. */
+.auth-social .provider-logo { width:19px; height:19px; flex:0 0 19px; display:block; }
+.auth-social .google-logo { width:18px; height:18px; }
+.auth-social .discord-logo { color:#5865F2; width:21px; height:21px; }
+.auth-social:focus-visible { outline:2px solid #FF4757; outline-offset:3px; }
+.auth-social:disabled { opacity:.6; cursor:wait; transform:none; }
