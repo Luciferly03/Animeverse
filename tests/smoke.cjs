@@ -7,6 +7,12 @@ const failures = [];
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
   page.on("pageerror", error => failures.push(error.message));
+  page.on("response", response => {
+    if (response.url().includes("api.jikan.moe")) apiResponses.push({ status: response.status(), url: response.url() });
+  });
+  page.on("requestfailed", request => {
+    if (request.url().includes("api.jikan.moe")) apiFailures.push({ url: request.url(), error: request.failure()?.errorText });
+  });
 
   // Authentication is tested separately; this smoke test isolates the app UI.
   await page.route("**/auth.js", route => route.abort());
@@ -64,8 +70,13 @@ const failures = [];
     if (authErrors.length) throw new Error("Authentication UI JavaScript errors: " + authErrors.join(" | "));
     await authPage.close();
 
+    const recommendationStatus = await page.locator(".recommend-status").textContent().catch(() => "");
+    const recommendationCount = await page.locator(".result-section .anime-card").count();
+    console.log("Recommendation result:", recommendationStatus, "cards:", recommendationCount);
+    console.log("Jikan responses:", JSON.stringify(apiResponses));
+    console.log("Jikan request failures:", JSON.stringify(apiFailures));
     if (failures.length) throw new Error("Browser JavaScript errors: " + failures.join(" | "));
-    console.log("PASS: auth screen, homepage, catalog cards, save-to-library, core routes, live recommendations, and mobile navigation.");
+    console.log("PASS: auth screen, homepage, catalog cards, save-to-library, core routes, recommendations, and mobile navigation.");
   } finally {
     await browser.close();
   }
