@@ -1,4 +1,4 @@
-const API = "https://api.jikan.moe/v4";
+const API = "https://api.tenrai.org/v1";
 const CACHE_TTL = 30 * 60 * 1000;
 const REQUEST_GAP = 380;
 const GENRE_IDS = { Action: 1, Adventure: 2, Comedy: 4, Drama: 8, Fantasy: 10, Mystery: 7, Romance: 22, "Sci-Fi": 24, "Slice of Life": 36, Sports: 30, Supernatural: 37, Thriller: 41 };
@@ -407,7 +407,7 @@ function recommendationsView() {
             : "Choose genres or save a few titles to make your suggestions more personal.";
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MAGIC, A LOT OF TASTE</div><h1>Your next favorite, found.</h1><p>Suggestions improve as you save anime and choose the genres you love.</p></div></div>
     <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>What are you in the mood for?</h2><p>Pick as many as you like. We’ll combine your choices with related titles from the catalog.</p></div></div><div class="genre-options">${controls}</div><div class="recommend-actions"><button class="button button-primary" data-action="recommend" ${state.recommendationsLoading ? "disabled" : ""}>${icon("spark")} ${state.recommendationsLoading ? "Finding your picks…" : "Find my anime"}</button><span class="local-note">Your library and genre choices stay on this device.</span></div></section>
-    <div class="result-section"><h2>${state.recommendationItems.length ? "Picked for your taste" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${items.length ? `<div class="catalog-grid">${cards(items)}</div>` : state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Jikan catalog.</div>` : state.catalogReady ? `<div class="inline-state">No matches yet. Try another genre or save a title to your library.</div>` : `<div class="catalog-grid">${skeletonCards(8)}</div>`}</div>`;
+    <div class="result-section"><h2>${state.recommendationItems.length ? "Picked for your taste" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${items.length ? `<div class="catalog-grid">${cards(items)}</div>` : state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Tenrai catalog.</div>` : state.catalogReady ? `<div class="inline-state">No matches yet. Try another genre or save a title to your library.</div>` : `<div class="catalog-grid">${skeletonCards(8)}</div>`}</div>`;
 }
 
 async function loadPersonalizedRecommendations() {
@@ -539,7 +539,7 @@ function settingsView() {
       <section class="settings-row"><div><h3>Display name</h3><p>Shown on your local profile. No account needed.</p></div><input class="text-input" id="display-name" maxlength="24" value="${escapeHtml(name)}" aria-label="Display name"></section>
       <section class="settings-row"><div><h3>Cinematic intro</h3><p>Show the Animeverse reveal on your next visit.</p></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></section>
       <section class="settings-row"><div><h3>Your library</h3><p>Saved locally in this browser. You can clear it whenever you like.</p></div><button class="button button-secondary button-small" data-action="clear-library">Clear library</button></section>
-      <section class="settings-row"><div><h3>Catalog data</h3><p>Anime and manga details are provided by the Jikan API, an unofficial MyAnimeList API.</p></div><a class="section-link" href="https://jikan.moe/" target="_blank" rel="noreferrer">About Jikan ${icon("arrow")}</a></section>
+      <section class="settings-row"><div><h3>Catalog data</h3><p>Anime and manga details are provided by the Tenrai API, an unofficial MyAnimeList API.</p></div><a class="section-link" href="https://jikan.moe/" target="_blank" rel="noreferrer">About Jikan ${icon("arrow")}</a></section>
     </div>`;
 }
 
