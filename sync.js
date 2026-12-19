@@ -223,11 +223,16 @@
     root.className = "av-overlay";
     const suggestedName = profile.display_name || state.user?.user_metadata?.display_name || "";
     const existingUsername = profile.username && !profile.username.startsWith("user_") ? profile.username : "";
+    const providers = state.user?.app_metadata?.providers || [];
+    const needsGooglePassword = providers.includes("google") && !providers.includes("email");
+    const identityStep = needsGooglePassword ? 2 : 1;
+    const profileStep = needsGooglePassword ? 3 : 2;
     root.innerHTML = `
+      ${needsGooglePassword ? '<div class="av-onboarding-step" data-step="1"><div class="av-onboarding-icon">⌑</div><h2>Create a password.</h2><p>Add a password so you can also sign in with your email.</p><label>Password<input id="av-google-password" type="password" minlength="8" autocomplete="new-password" placeholder="Create a strong password" required></label><label>Re-enter password<input id="av-google-password-confirm" type="password" minlength="8" autocomplete="new-password" placeholder="Type it again" required></label><small class="av-password-rules">At least 8 characters, one uppercase letter, one lowercase letter, and one number.</small><p class="av-form-error" id="av-password-error" aria-live="polite"></p><button type="button" class="av-primary" id="av-save-google-password">Save password <span>→</span></button></div>' : ''}
       <section class="av-dialog av-onboarding-dialog" role="dialog" aria-modal="true" aria-labelledby="av-onboarding-title">
         <div class="av-onboarding-top"><span class="av-kicker">ANIMEVERSE • ACCOUNT SETUP</span><span class="av-step-count">STEP <b id="av-step-number">1</b> OF 2</span></div>
         <div class="av-progress"><span id="av-progress-fill"></span></div>
-        <div class="av-onboarding-step" data-step="1">
+        <div class="av-onboarding-step" data-step="${identityStep}">
           <div class="av-onboarding-icon">✦</div><h2 id="av-onboarding-title">Create your identity.</h2>
           <p>This is how the ANIMEVERSE community will know you.</p>
           <label>Display name<input name="display_name" form="av-onboarding-form" maxlength="32" required value="${esc(suggestedName)}" placeholder="What should we call you?"></label>
@@ -235,7 +240,7 @@
           <p class="av-form-error" id="av-step-error" aria-live="polite"></p>
           <button type="button" class="av-primary" id="av-next-step">Continue <span>→</span></button>
         </div>
-        <form id="av-onboarding-form" class="av-onboarding-step" data-step="2" hidden>
+        <form id="av-onboarding-form" class="av-onboarding-step" data-step="${profileStep}" hidden>
           <div class="av-onboarding-icon">☾</div><h2>Make it yours.</h2>
           <p>These details are optional. You can change them later in your profile.</p>
           <label>Date of birth <span class="av-optional">OPTIONAL</span><input name="dob" type="date" max="${new Date().toISOString().slice(0,10)}" value="${esc(profile.dob || "")}"><small>Your birthday stays private and is not shown on your public profile.</small></label>
@@ -246,10 +251,12 @@
         </form>
       </section>`;
     document.body.append(root);
+    const totalSteps = needsGooglePassword ? 3 : 2;
     const showStep = step => {
       root.querySelectorAll(".av-onboarding-step").forEach(el => { el.hidden = Number(el.dataset.step) !== step; });
       root.querySelector("#av-step-number").textContent = String(step);
-      root.querySelector("#av-progress-fill").style.width = step === 1 ? "50%" : "100%";
+      root.querySelector(".av-step-count").innerHTML = `STEP <b id="av-step-number">${step}</b> OF ${totalSteps}`;
+      root.querySelector("#av-progress-fill").style.width = `${Math.round(step / totalSteps * 100)}%`;
     };
     const usernameInput = root.querySelector('[name="username"]');
     const usernameStatus = root.querySelector("#av-username-status");
@@ -283,11 +290,11 @@
       next.disabled = true; next.textContent = "Checking…";
       try {
         if (!await isUsernameAvailable(username)) throw new Error("That username is already taken. Try another one.");
-        showStep(2);
+        showStep(profileStep);
       } catch (e) { error.textContent = e.message || "Could not verify username."; }
       finally { next.disabled = false; next.innerHTML = 'Continue <span>→</span>'; }
     });
-    root.querySelector("#av-back-step").addEventListener("click", () => showStep(1));
+    root.querySelector("#av-back-step").addEventListener("click", () => showStep(identityStep));
     const avatarInput = root.querySelector("#av-onboarding-avatar");
     avatarInput.addEventListener("change", () => {
       const file = avatarInput.files?.[0];
@@ -332,7 +339,25 @@
     };
     root.querySelector("#av-finish-step").addEventListener("click", finish);
     root.querySelector("#av-skip-step").addEventListener("click", finish);
-    showStep(1);
+    if (needsGooglePassword) {
+      root.querySelector("#av-save-google-password").addEventListener("click", async () => {
+        const password = root.querySelector("#av-google-password").value;
+        const confirmation = root.querySelector("#av-google-password-confirm").value;
+        const error = root.querySelector("#av-password-error");
+        const button = root.querySelector("#av-save-google-password");
+        error.textContent = "";
+        if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) { error.textContent = "Use at least 8 characters with uppercase, lowercase, and a number."; return; }
+        if (password !== confirmation) { error.textContent = "The passwords do not match. Please re-enter them."; return; }
+        button.disabled = true; button.textContent = "Saving password…";
+        try {
+          const { error: passwordError } = await client.auth.updateUser({ password });
+          if (passwordError) throw passwordError;
+          showStep(identityStep);
+        } catch (e) { error.textContent = e.message || "Could not save your password. Please try again."; }
+        finally { button.disabled = false; button.innerHTML = 'Save password <span>→</span>'; }
+      });
+    }
+    showStep(needsGooglePassword ? 1 : identityStep);
     if (existingUsername) usernameInput.dispatchEvent(new Event("input"));
   }
 
