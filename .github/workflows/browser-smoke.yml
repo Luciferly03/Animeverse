@@ -1,0 +1,40 @@
+name: Browser smoke tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Wait for Vercel production branch alias
+        run: |
+          for attempt in $(seq 1 36); do
+            if curl -fsS https://animeverse-git-main-luciferly03.vercel.app/ >/dev/null; then
+              echo "Production branch deployment is responding."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Deployment did not become available in time."
+          exit 1
+      - name: Run browser smoke tests
+        env:
+          BASE_URL: https://animeverse-git-main-luciferly03.vercel.app
+        run: node tests/smoke.cjs
