@@ -39,6 +39,11 @@ const failures = [];
       const button = document.querySelector('[data-action="recommend"]');
       return button && !button.disabled;
     }, undefined, { timeout: 90000 });
+    await page.waitForFunction(
+      () => document.querySelectorAll(".result-section .anime-card").length > 0,
+      undefined,
+      { timeout: 45000 }
+    );
 
     // Check the responsive shell at a common phone width.
     await page.setViewportSize({ width: 390, height: 844 });
@@ -46,8 +51,21 @@ const failures = [];
     const mobileNav = await page.locator(".mobile-nav").isVisible();
     if (!mobileNav) throw new Error("Mobile navigation is not visible at 390px.");
 
+    const authPage = await browser.newPage();
+    const authErrors = [];
+    authPage.on("pageerror", error => authErrors.push(error.message));
+    await authPage.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
+    await authPage.waitForSelector("#auth-gate", { timeout: 20000 });
+    await authPage.waitForSelector('#auth-form input[name="email"]', { timeout: 10000 });
+    await authPage.waitForSelector('#auth-form input[name="password"]', { timeout: 10000 });
+    await authPage.waitForSelector('[data-provider="discord"]', { timeout: 10000 });
+    await authPage.locator('[data-mode="signup"]').click();
+    await authPage.waitForSelector('#auth-form input[name="displayName"]', { timeout: 10000 });
+    if (authErrors.length) throw new Error("Authentication UI JavaScript errors: " + authErrors.join(" | "));
+    await authPage.close();
+
     if (failures.length) throw new Error("Browser JavaScript errors: " + failures.join(" | "));
-    console.log("PASS: homepage, catalog cards, save-to-library, core routes, recommendations action, and mobile navigation.");
+    console.log("PASS: auth screen, homepage, catalog cards, save-to-library, core routes, live recommendations, and mobile navigation.");
   } finally {
     await browser.close();
   }
