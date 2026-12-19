@@ -524,3 +524,66 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Phase 2 — featured Home discovery controls */
+.hero-controls {
+  position: absolute;
+  right: 20px;
+  bottom: 19px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hero-controls > button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 50%;
+  color: #f4edf0;
+  background: rgba(13,13,18,.68);
+  font: 400 21px/1 "Inter", sans-serif;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.hero-controls > button:hover {
+  border-color: rgba(255,71,87,.72);
+  background: rgba(255,71,87,.2);
+  transform: translateY(-1px);
+}
+.hero-controls > button:focus-visible,
+.hero-indicator button:focus-visible {
+  outline: 2px solid #FF4757;
+  outline-offset: 3px;
+}
+.hero-controls .hero-indicator {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.hero-indicator button {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: rgba(255,255,255,.4);
+  cursor: pointer;
+  transition: width .18s ease, background .18s ease;
+}
+.hero-indicator button[aria-pressed="true"] {
+  width: 22px;
+  background: #FF4757;
+}
+@media (max-width: 640px) {
+  .hero-controls { right: 14px; bottom: 14px; gap: 6px; }
+  .hero-controls > button { width: 27px; height: 27px; }
+  .hero-controls .hero-indicator { gap: 4px; }
+  .hero-indicator button { width: 6px; height: 6px; }
+  .hero-indicator button[aria-pressed="true"] { width: 17px; }
+}
