@@ -570,7 +570,20 @@ async function fetchJSON(path) {
     const waitForSlot = Math.max(0, REQUEST_GAP - (Date.now() - state.apiLastRequest));
     if (waitForSlot) await wait(waitForSlot);
     state.apiLastRequest = Date.now();
-    const response = await fetch(`${API}${path}`, { headers: { Accept: "application/json" } });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
+    let response;
+    try {
+      response = await fetch(`${API}${path}`, {
+        headers: { Accept: "application/json" },
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (error.name === "AbortError") throw new Error("The catalog request timed out. Please try again.");
+      throw error;
+    } finally {
+      clearTimeout(timeoutId);
+    }
     if (response.status === 429 && attempt < 2) {
       const retryAfter = Number(response.headers.get("Retry-After")) || (2 ** (attempt + 1));
       await wait(retryAfter * 1000);
