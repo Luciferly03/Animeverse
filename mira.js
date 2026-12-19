@@ -45,7 +45,7 @@
   `;
   document.head.appendChild(style);
 
-  const launcher = document.createElement("button");
+  const launcher = document.querySelector("#mira-launcher") || document.createElement("button");
   launcher.className = "mira-launcher";
   launcher.type = "button";
   launcher.setAttribute("aria-label","Chat with Mira, your ANIMEVERSE companion");
@@ -54,7 +54,8 @@
   panel.className = "mira-panel";
   panel.setAttribute("aria-label","Mira assistant");
   panel.innerHTML = '<header class="mira-head"><span class="mira-avatar"><i class="mira-face"></i><i class="mira-bow"></i></span><div class="mira-head-copy"><strong>Mira ✦</strong><span><i class="mira-status"></i>Here in your universe</span></div><button class="mira-close" type="button" aria-label="Close Mira">×</button></header><div class="mira-messages" aria-live="polite"></div><div class="mira-quick"><button class="mira-chip" data-mood="comfort">I need comfort</button><button class="mira-chip" data-mood="mind">Mind games</button><button class="mira-chip" data-mood="hype">Give me a rush</button><button class="mira-chip" data-mood="dark">Something dark</button><button class="mira-chip" data-mood="cry">Make me feel</button></div><form class="mira-form"><input name="message" maxlength="240" placeholder="Tell me what you're in the mood for…" autocomplete="off" aria-label="Message Mira"><button class="mira-send" type="submit" aria-label="Send message">➤</button></form><div class="mira-note">Mira preview · Recommendations use the ANIMEVERSE catalog. AI conversation is coming next.</div>';
-  document.body.append(launcher, panel);
+  if (!launcher.isConnected) document.body.append(launcher);
+  document.body.append(panel);
 
   const messages = $(".mira-messages", panel);
   function say(text, who = "assistant", extra = "") {
