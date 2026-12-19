@@ -88,6 +88,8 @@ function readStorage(key, fallback) {
   }
 }
 
+document.documentElement.dataset.theme = readStorage("animeverse-theme", "dark") === "light" ? "light" : "dark";
+
 function openTitleId(key, resource = "anime", pushHistory = true) {
   const item = { mal_id: key, title: "Loading title…", type: resource === "manga" ? "Manga" : "TV" };
   state.detail = item;
