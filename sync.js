@@ -5,6 +5,7 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
   const GENRES = ["Action","Adventure","Comedy","Drama","Fantasy","Mystery","Romance","Sci-Fi","Slice of Life","Sports","Supernatural","Thriller"];
+  const COUNTRIES = ["India","United States","United Kingdom","Canada","Australia","Afghanistan","Albania","Algeria","Argentina","Austria","Bangladesh","Belgium","Bhutan","Brazil","China","Denmark","Egypt","Finland","France","Germany","Greece","Hong Kong","Indonesia","Iran","Iraq","Ireland","Israel","Italy","Japan","Kenya","Malaysia","Maldives","Mexico","Nepal","Netherlands","New Zealand","Nigeria","Norway","Pakistan","Philippines","Poland","Portugal","Qatar","Saudi Arabia","Singapore","South Africa","South Korea","Spain","Sri Lanka","Sweden","Switzerland","Thailand","Turkey","Ukraine","United Arab Emirates","Vietnam","Other"];
   const state = { user: null, profile: null, ready: false, syncing: false, timer: null, lastError: "", startPromise: null };
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; } };
   const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
@@ -32,9 +33,9 @@
       if (created.error) throw created.error;
       data = created.data;
     }
-    const { data: privateDetails, error: privateError } = await client.from("profile_private_details").select("dob").eq("user_id", user.id).maybeSingle();
+    const { data: privateDetails, error: privateError } = await client.from("profile_private_details").select("*").eq("user_id", user.id).maybeSingle();
     if (privateError) throw privateError;
-    state.profile = { ...data, dob: privateDetails?.dob || null };
+    state.profile = { ...data, dob: privateDetails?.dob || null, country_region: privateDetails?.country_region || "India", product_updates_opt_in: !!privateDetails?.product_updates_opt_in };
     data = state.profile;
     write("animeverse-name", data.display_name || "Anime fan");
     window.dispatchEvent(new CustomEvent("animeverse:profile", { detail: data }));
@@ -182,10 +183,11 @@
     const { data, error } = await client.from("profiles").update({ ...allowed, updated_at: new Date().toISOString() }).eq("id",state.user.id).select("*").single();
     if (error) throw error;
     if (Object.prototype.hasOwnProperty.call(changes, "dob")) {
-      const { error: privateError } = await client.from("profile_private_details").upsert({ user_id:state.user.id, dob:changes.dob || null, updated_at:new Date().toISOString() }, { onConflict:"user_id" });
+      const privatePayload = { user_id:state.user.id, dob:changes.dob || null, country_region:String(changes.country_region ?? state.profile?.country_region ?? "India").trim().slice(0,80) || "India", product_updates_opt_in:!!(changes.product_updates_opt_in ?? state.profile?.product_updates_opt_in), updated_at:new Date().toISOString() };
+      const { error: privateError } = await client.from("profile_private_details").upsert(privatePayload, { onConflict:"user_id" });
       if (privateError) throw privateError;
     }
-    state.profile = { ...data, dob: Object.prototype.hasOwnProperty.call(changes, "dob") ? (changes.dob || null) : (state.profile?.dob || null) };
+    state.profile = { ...data, dob: Object.prototype.hasOwnProperty.call(changes, "dob") ? (changes.dob || null) : (state.profile?.dob || null), country_region: changes.country_region ?? state.profile?.country_region ?? "India", product_updates_opt_in: changes.product_updates_opt_in ?? state.profile?.product_updates_opt_in ?? false };
     write("animeverse-name", data.display_name);
     window.dispatchEvent(new CustomEvent("animeverse:profile", { detail: state.profile }));
     return state.profile;
@@ -240,15 +242,19 @@
           <p class="av-form-error" id="av-step-error" aria-live="polite"></p>
           <button type="button" class="av-primary" id="av-next-step">Continue <span>→</span></button>
         </div>
-        <form id="av-onboarding-form" class="av-onboarding-step" data-step="${profileStep}" hidden>
-          <div class="av-onboarding-icon">☾</div><h2>Make it yours.</h2>
-          <p>These details are optional. You can change them later in your profile.</p>
-          <label>Date of birth <span class="av-optional">OPTIONAL</span><input name="dob" type="date" max="${new Date().toISOString().slice(0,10)}" value="${esc(profile.dob || "")}"><small>Your birthday stays private and is not shown on your public profile.</small></label>
-          <div class="av-avatar-picker"><div class="av-avatar-preview" id="av-onboarding-avatar-preview">${profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="Profile picture">' : 'A'}</div><div><strong>Profile picture</strong><p>Upload an image to represent you. JPG, PNG or WebP · max 2 MB.</p><label class="av-upload-label">Choose picture<input name="avatar" id="av-onboarding-avatar" type="file" accept="image/png,image/jpeg,image/webp"></label></div></div>
-          <p class="av-form-error" id="av-finish-error" aria-live="polite"></p>
-          <div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-step">Back</button><button type="button" class="av-primary" id="av-finish-step">Enter ANIMEVERSE <span>→</span></button></div>
-          <button type="button" class="av-skip-step" id="av-skip-step">Skip for now</button>
-        </form>
+        <form id="av-onboarding-form" class="av-onboarding-step av-account-details-step" data-step="${profileStep}" hidden>
+<div class="av-onboarding-icon">✦</div><h2>One last thing.</h2>
+<p>Tell us a little about you so ANIMEVERSE can keep your experience appropriate.</p>
+<label>Country/Region<select name="country_region" required>${COUNTRIES.map(country => '<option value="' + esc(country) + '"' + ((profile.country_region || "India") === country ? " selected" : "") + '>' + esc(country) + '</option>').join("")}</select></label>
+<div class="av-birthdate-field"><label>Date of birth <span class="av-optional">OPTIONAL</span></label>
+<div class="av-birthdate-grid"><select name="dob_day" aria-label="Day"><option value="">Day</option>${Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join("")}</select><select name="dob_month" aria-label="Month"><option value="">Month</option>${["January","February","March","April","May","June","July","August","September","October","November","December"].map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join("")}</select><select name="dob_year" aria-label="Year"><option value="">Year</option>${Array.from({length:new Date().getFullYear()-1900+1},(_,i)=>new Date().getFullYear()-i).map(y=>'<option value="'+y+'">'+y+'</option>').join("")}</select></div>
+<small>Your birthdate stays private and is not shown on your public profile.</small></div>
+<label class="av-consent-row"><input name="product_updates_opt_in" type="checkbox" ${profile.product_updates_opt_in ? "checked" : ""}><span><strong>I want occasional ANIMEVERSE news, tips and offers.</strong><small>Optional. You can change this preference later.</small></span></label>
+<div class="av-account-privacy-note">By continuing, you agree to our <a href="legal.html#terms" target="_blank" rel="noopener">Terms</a> and acknowledge our <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</div>
+<div class="av-avatar-picker"><div class="av-avatar-preview" id="av-onboarding-avatar-preview">${profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="Profile picture">' : "A"}</div><div><strong>Profile picture</strong><p>Optional · JPG, PNG or WebP · max 2 MB.</p><label class="av-upload-label">Choose picture<input name="avatar" id="av-onboarding-avatar" type="file" accept="image/png,image/jpeg,image/webp"></label></div></div>
+<p class="av-form-error" id="av-finish-error" aria-live="polite"></p>
+<div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-step">Back</button><button type="button" class="av-primary" id="av-finish-step">Enter ANIMEVERSE <span>→</span></button></div>
+<button type="button" class="av-skip-step" id="av-skip-step">Skip for now</button></form>
       </section>`;
     document.body.append(root);
     const totalSteps = needsGooglePassword ? 3 : 2;
@@ -318,12 +324,10 @@
         const username = usernameInput.value.trim().toLowerCase();
         if (!await isUsernameAvailable(username)) throw new Error("That username was just taken. Go back and choose another.");
         const form = root.querySelector("#av-onboarding-form");
-        const dob = form.elements.dob.value || null;
-        const saved = await updateProfile({
-          display_name: root.querySelector('[name="display_name"]').value.trim(),
-          username,
-          dob
-        });
+        const day = Number(form.elements.dob_day.value), month = Number(form.elements.dob_month.value), year = Number(form.elements.dob_year.value);
+        let dob = null;
+        if (day || month || year) { if (!day || !month || !year) throw new Error("Please complete all three birthdate fields, or leave them all blank."); const candidate = new Date(Date.UTC(year,month-1,day)); if (candidate.getUTCFullYear() !== year || candidate.getUTCMonth() !== month-1 || candidate.getUTCDate() !== day || candidate > new Date()) throw new Error("Please enter a valid birthdate."); dob = [year,String(month).padStart(2,"0"),String(day).padStart(2,"0")].join("-"); }
+        const saved = await updateProfile({ display_name:root.querySelector('[name="display_name"]').value.trim(), username, dob, country_region:form.elements.country_region.value, product_updates_opt_in:form.elements.product_updates_opt_in.checked });
         const avatar = avatarInput.files?.[0];
         if (avatar) await uploadAvatar(avatar);
         const { data, error: completeError } = await client.from("profiles").update({ onboarding_completed:true, updated_at:new Date().toISOString() }).eq("id",state.user.id).select("*").single();
