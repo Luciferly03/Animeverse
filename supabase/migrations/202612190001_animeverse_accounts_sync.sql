@@ -22,7 +22,7 @@ alter table public.profiles
   add column if not exists favorite_genres text[] not null default '{}',
   add column if not exists onboarding_completed boolean not null default false;
 
-do $
+do $$
 begin
   if exists (
     select 1 from information_schema.columns
@@ -38,7 +38,7 @@ begin
     execute 'update public.profiles set favorite_genres = favourite_genres where favorite_genres = ''{}''::text[] and favourite_genres is not null';
   end if;
 end;
-$;
+$$;
 
 create table if not exists public.library_items (
   id uuid primary key default gen_random_uuid(),
@@ -120,7 +120,7 @@ create policy "Users delete their own avatar" on storage.objects for delete to a
 
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $$
 begin
   insert into public.profiles (id, username, display_name)
   values (
@@ -131,7 +131,7 @@ begin
   on conflict (id) do nothing;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists on_auth_user_created_animeverse on auth.users;
 create trigger on_auth_user_created_animeverse after insert on auth.users
