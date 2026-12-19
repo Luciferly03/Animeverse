@@ -817,3 +817,39 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 }
 .google-signin-host > div,
 .google-signin-host iframe { max-width: 100%; }
+
+
+/* Account profile, onboarding, and cloud sync */
+.av-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(5,5,9,.84);backdrop-filter:blur(18px)}
+.av-dialog{width:min(100%,620px);max-height:min(90vh,900px);overflow:auto;padding:30px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:#14131a;box-shadow:0 30px 100px rgba(0,0,0,.55)}
+.av-kicker{color:#ff6875;font-size:10px;font-weight:800;letter-spacing:.18em}
+.av-dialog h2{margin:12px 0 7px;font-size:clamp(25px,5vw,34px)}
+.av-dialog>p{margin:0 0 22px;color:#9994a2;font-size:13px;line-height:1.6}
+#av-onboarding-form,.av-profile-form{display:grid;gap:15px}
+#av-onboarding-form>label,.av-profile-form>label{display:grid;gap:7px;color:#c9c5d0;font-size:11px;font-weight:650}
+#av-onboarding-form input:not([type=checkbox]),#av-onboarding-form textarea,.av-profile-form input:not([type=checkbox]),.av-profile-form textarea{width:100%;padding:12px 13px;border:1px solid rgba(255,255,255,.11);border-radius:9px;color:#f4f1f7;background:#0e0e14;font:inherit;font-size:13px;outline:none}
+#av-onboarding-form input:focus,#av-onboarding-form textarea:focus,.av-profile-form input:focus,.av-profile-form textarea:focus{border-color:rgba(255,71,87,.65)}
+#av-onboarding-form fieldset,.av-profile-form fieldset{padding:0;border:0}
+#av-onboarding-form legend,.av-profile-form legend{margin-bottom:10px;color:#c9c5d0;font-size:11px;font-weight:700}
+.av-genres,.av-profile-genres{display:flex;flex-wrap:wrap;gap:8px}
+.av-genres label,.av-profile-genres label{position:relative}
+.av-genres input,.av-profile-genres input{position:absolute;opacity:0}
+.av-genres span,.av-profile-genres span{display:block;padding:8px 11px;border:1px solid rgba(255,255,255,.1);border-radius:20px;color:#aaa5b2;background:#101016;font-size:10px;cursor:pointer}
+.av-genres input:checked+span,.av-profile-genres input:checked+span{border-color:rgba(255,71,87,.55);color:#ffd5d9;background:rgba(255,71,87,.13)}
+.av-primary{display:flex;justify-content:center;gap:12px;align-items:center;padding:13px 16px;border:0;border-radius:9px;color:white;background:#ff4757;font-weight:750;cursor:pointer}
+.av-primary:disabled{opacity:.6;cursor:wait}
+.av-form-error,.av-profile-message{min-height:16px;margin:0;color:#ff8992;font-size:11px}
+.av-profile-editor{margin:30px 0;padding:22px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.025)}
+.av-profile-form{max-width:720px}
+.av-profile-form>label{max-width:540px}
+.av-profile-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.av-upload-label{display:inline-flex;align-items:center;gap:10px;padding:10px 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#ddd8e3;font-size:11px;cursor:pointer}
+.av-upload-label input{max-width:190px;color:#96909e;font-size:10px}
+.av-profile-summary{align-items:flex-start}
+.av-profile-avatar{overflow:hidden;flex:0 0 68px}
+.av-profile-avatar img{width:100%;height:100%;object-fit:cover}
+.av-profile-bio{max-width:600px;line-height:1.6}
+.av-cloud-label{padding:7px 10px;border:1px solid rgba(131,214,174,.2);border-radius:20px;color:#83d6ae;font-size:9px;letter-spacing:.1em}
+.av-profile-summary h2{margin-bottom:5px}
+#top-avatar img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+@media(max-width:600px){.av-dialog{padding:22px 17px}.av-profile-editor{padding:16px}.av-profile-summary{gap:14px}.av-profile-avatar{flex-basis:54px;width:54px;height:54px}}
