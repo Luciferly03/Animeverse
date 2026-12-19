@@ -544,6 +544,7 @@ function settingsView() {
       <section class="settings-row"><div><h3>Cinematic intro</h3><p>Show the Animeverse reveal on your next visit.</p></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></section>
       <section class="settings-row"><div><h3>Your library</h3><p>Saved locally in this browser. You can clear it whenever you like.</p></div><button class="button button-secondary button-small" data-action="clear-library">Clear library</button></section>
       <section class="settings-row"><div><h3>Catalog data</h3><p>Anime and manga details are provided by the Tenrai API, an unofficial MyAnimeList API.</p></div><a class="section-link" href="https://tenrai.org/" target="_blank" rel="noreferrer">About Tenrai ${icon("arrow")}</a></section>
+      <section class="settings-row settings-danger-row"><div><h3>Delete account</h3><p>Permanently delete your ANIMEVERSE account and its cloud profile. This cannot be undone.</p></div><button class="button button-danger button-small" type="button" data-action="delete-account">Delete account</button></section>
     </div>`;
 }
 
@@ -1316,6 +1317,25 @@ function handleClick(event) {
   }
   if (target.dataset.action === "community") {
     toast("Community conversations are coming soon.");
+    return;
+  }
+  if (target.dataset.action === "delete-account") {
+    const confirmation = window.prompt('This permanently deletes your account. Type DELETE to continue.');
+    if (confirmation !== "DELETE") { toast("Account deletion cancelled."); return; }
+    const button = target;
+    button.disabled = true;
+    button.textContent = "Deleting…";
+    if (!window.AVSync?.deleteAccount) {
+      button.disabled = false;
+      button.textContent = "Delete account";
+      toast("Account deletion is unavailable. Please refresh and try again.");
+      return;
+    }
+    window.AVSync.deleteAccount().catch((error) => {
+      button.disabled = false;
+      button.textContent = "Delete account";
+      toast(error.message || "Could not delete account.");
+    });
     return;
   }
   if (target.dataset.action === "clear-library") {
