@@ -1,6 +1,6 @@
 (() => {
-  const SUPABASE_URL = "https://gjojbazctcnjqonltkoe.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_IZUMolk2wl9cUIjBW9L9xA_tZ-_e-TX";
+  const SUPABASE_URL = "https://nytgvprcjydzargtyxau.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_t-ddZ7p3PXS2yFEfvrKBxw_7eBFGHNp";
   const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   let mode = location.hash.includes("type=recovery") ? "update" : "login";
   let busy = false;
