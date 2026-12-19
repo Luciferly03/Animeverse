@@ -985,7 +985,7 @@ async function applyCatalogFilters() {
 
 function showIntro() {
   const intro = document.querySelector("#intro");
-  const seen = readStorage("animeverse-intro-seen", false);
+  const seen = false;
   const enabled = readStorage("animeverse-intro", true);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (seen || !enabled || reduced) {
@@ -999,7 +999,7 @@ function showIntro() {
     saveStorage("animeverse-intro-seen", true);
   };
   document.querySelector("#skip-intro").addEventListener("click", dismiss, { once: true });
-  window.setTimeout(dismiss, 2050);
+  window.setTimeout(dismiss, 3150);
 }
 
 function handleClick(event) {
