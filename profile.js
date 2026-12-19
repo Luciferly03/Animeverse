@@ -12,24 +12,43 @@
     };
   }
 
-  window.profileView = function() {
+window.profileView = function() {
     const profile = window.AVSync?.profile || {};
     const name = profile.display_name || localStorage.getItem("animeverse-name") || "Anime fan";
-    let library = []; try { library = JSON.parse(localStorage.getItem("animeverse-library") || "[]"); } catch { library = []; }
+    const username = profile.username || "";
+    let library = [];
+    try { library = JSON.parse(localStorage.getItem("animeverse-library") || "[]"); } catch { library = []; }
     const watching = library.filter(item => item.libraryStatus === "watching").length;
+    const completed = library.filter(item => item.libraryStatus === "completed").length;
     const avatar = profile.avatar_url
       ? '<img src="' + esc(profile.avatar_url) + '" alt="' + esc(name) + ' avatar">'
       : esc(name.charAt(0).toUpperCase() || "A");
     const selected = profile.favorite_genres || [];
-    return '<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR SPACE IN THE VERSE</div><h1>Your profile.</h1><p>Your anime identity, collection, and favourite genres.</p></div><span class="av-cloud-label">CLOUD PROFILE</span></div>' +
-      '<div class="profile-cover"></div><div class="profile-summary av-profile-summary"><div class="profile-avatar av-profile-avatar">' + avatar + '</div><div><h2>' + esc(name) + '</h2><p>' + (profile.username ? '@' + esc(profile.username) : 'Choose a username to complete your profile') + '</p><p class="av-profile-bio">' + esc(profile.bio || "Finding good stories, one episode at a time.") + '</p></div></div>' +
-      '<div class="profile-stats"><div class="profile-stat"><strong>' + library.length + '</strong><span>In your library</span></div><div class="profile-stat"><strong>' + watching + '</strong><span>Currently watching</span></div><div class="profile-stat"><strong>' + selected.length + '</strong><span>Favorite genres</span></div></div>' +
-      '<section class="av-profile-editor"><div class="section-heading"><div><h2>Edit your profile</h2><p>Changes are saved to your ANIMEVERSE account.</p></div></div>' +
-      '<form id="av-profile-form" class="av-profile-form"><label>Display name<input name="display_name" maxlength="32" required value="' + esc(name) + '"></label><label>Username<input name="username" maxlength="20" pattern="[a-zA-Z0-9_]{3,20}" value="' + esc(profile.username || "") + '" placeholder="your_handle" required></label><label>Bio<textarea name="bio" maxlength="240" rows="3" placeholder="Tell the universe about your taste">' + esc(profile.bio || "") + '</textarea></label>' +
-      '<fieldset><legend>Favourite genres</legend><div class="av-profile-genres">' + genres.map(g => '<label><input type="checkbox" name="genre" value="' + g + '"' + (selected.includes(g) ? ' checked' : '') + '><span>' + g + '</span></label>').join("") + '</div></fieldset>' +
-      '<div class="av-profile-actions"><label class="av-upload-label">Change avatar<input id="av-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="button button-primary button-small" type="submit">Save profile</button></div><p class="av-profile-message" id="av-profile-message" aria-live="polite"></p></form></section>' +
-      '<section class="section-block"><div class="section-heading"><div><h2>Your collection, at a glance</h2><p>Everything you’ve saved in one place.</p></div><button class="section-link" data-route="library">Open library →</button></div>' +
-      (library.length ? '<div class="card-row">' + library.slice(0,6).map(item => window.card(item)).join("") + '</div>' : '<div class="inline-state">Your collection is waiting. <button data-route="discover">Explore anime</button></div>') + '</section>';
+    const bio = profile.bio || "No bio yet. Tell the community what kind of stories you love.";
+    const collection = library.length
+      ? '<div class="av-profile-collection-grid">' + library.slice(0,8).map(item => window.card(item)).join("") + '</div>'
+      : '<div class="av-profile-empty"><span>✦</span><strong>Your anime shelf is empty</strong><p>Add shows and manga to start building your collection.</p><button class="button button-primary button-small" data-route="discover">Explore anime</button></div>';
+    return '<div class="av-profile-page">' +
+      '<section class="av-profile-hero">' +
+        '<div class="av-profile-banner"><div class="av-banner-orbit"></div><span class="av-banner-label">ANIMEVERSE COMMUNITY</span></div>' +
+        '<div class="av-profile-identity">' +
+          '<div class="av-profile-avatar av-profile-avatar-large">' + avatar + '</div>' +
+          '<div class="av-profile-identity-copy"><div class="av-profile-name-row"><div><h1>' + esc(name) + '</h1><p class="av-profile-handle">' + (username ? '@' + esc(username) : 'Username not set') + '</p></div><span class="av-member-pill"><i></i> MEMBER</span></div>' +
+          '<p class="av-profile-bio">' + esc(bio) + '</p></div>' +
+          '<button class="av-edit-jump" type="button" onclick="document.getElementById(\'av-profile-editor\')?.scrollIntoView({behavior:\'smooth\',block:\'start\'})">Edit profile <span>↗</span></button>' +
+        '</div>' +
+        '<div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + watching + '</strong><span>WATCHING</span></div><div><strong>' + completed + '</strong><span>COMPLETED</span></div><div><strong>' + selected.length + '</strong><span>GENRES</span></div></div>' +
+      '</section>' +
+      '<div class="av-profile-layout">' +
+        '<main class="av-profile-main">' +
+          '<section class="av-profile-panel av-profile-collection"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">YOUR ANIMEVERSE</span><h2>My collection</h2><p>Your personal shelf, all in one place.</p></div><button class="section-link" data-route="library">View all →</button></div>' + collection + '</section>' +
+          '<section class="av-profile-editor av-profile-panel" id="av-profile-editor"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">ACCOUNT CUSTOMIZATION</span><h2>Edit profile</h2><p>Make this space yours.</p></div><span class="av-settings-mark">⚙</span></div>' +
+          '<form id="av-profile-form" class="av-profile-form"><label>Display name<input name="display_name" maxlength="32" required value="' + esc(name) + '"></label><label>Username<input name="username" maxlength="20" pattern="[a-zA-Z0-9_]{3,20}" value="' + esc(username) + '" placeholder="your_handle" required><small class="av-field-hint">3–20 letters, numbers or underscores.</small></label><label>About you<textarea name="bio" maxlength="240" rows="3" placeholder="Tell the community about your anime taste">' + esc(profile.bio || "") + '</textarea></label>' +
+          '<fieldset><legend>Favourite genres</legend><div class="av-profile-genres">' + genres.map(g => '<label><input type="checkbox" name="genre" value="' + g + '"' + (selected.includes(g) ? ' checked' : '') + '><span>' + g + '</span></label>').join("") + '</div></fieldset>' +
+          '<div class="av-profile-actions"><label class="av-upload-label">Change avatar<input id="av-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="button button-primary button-small" type="submit">Save changes</button></div><p class="av-profile-message" id="av-profile-message" aria-live="polite"></p></form></section>' +
+        '</main>' +
+        '<aside class="av-profile-sidebar"><section class="av-profile-panel av-about-card"><span class="av-panel-kicker">PROFILE CARD</span><h3>About</h3><p>' + esc(bio) + '</p><div class="av-about-divider"></div><div class="av-about-row"><span>Joined the verse</span><strong>ANIMEVERSE</strong></div><div class="av-about-row"><span>Favourite genres</span><strong>' + (selected.length ? selected.length : '—') + '</strong></div><div class="av-about-genres">' + (selected.length ? selected.slice(0,5).map(g => '<span>' + esc(g) + '</span>').join("") : '<span>Pick your genres</span>') + '</div></section><section class="av-profile-panel av-profile-tip"><span class="av-tip-icon">✦</span><strong>Your space. Your taste.</strong><p>Build your collection and let your anime journey speak for itself.</p></section></aside>' +
+      '</div></div>';
   };
 
   const baseRender = window.render;
