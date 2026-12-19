@@ -47,11 +47,18 @@ const apiFailures = [];
       const button = document.querySelector('[data-action="recommend"]');
       return button && !button.disabled;
     }, undefined, { timeout: 90000 });
-    await page.waitForFunction(
-      () => document.querySelectorAll(".result-section .anime-card").length > 0,
-      undefined,
-      { timeout: 45000 }
-    );
+    try {
+      await page.waitForFunction(
+        () => document.querySelectorAll(".result-section .anime-card").length > 0,
+        undefined,
+        { timeout: 45000 }
+      );
+    } catch (error) {
+      console.log("Recommendation status at timeout:", await page.locator(".recommend-status").textContent().catch(() => ""));
+      console.log("Jikan responses:", JSON.stringify(apiResponses));
+      console.log("Jikan request failures:", JSON.stringify(apiFailures));
+      throw error;
+    }
 
     const recommendationStatus = await page.locator(".recommend-status").textContent().catch(() => "");
     const recommendationCount = await page.locator(".result-section .anime-card").count();
