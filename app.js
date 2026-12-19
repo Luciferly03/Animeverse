@@ -67,6 +67,9 @@ const state = {
   detailRelated: [],
   detailCharacters: [],
   detailReviews: [],
+  recommendationItems: [],
+  recommendationsLoading: false,
+  recommendationsError: "",
   character: null,
   characterError: "",
   filters: { genres: [], year: "", season: "", studio: "", format: "", status: "", score: "", episodes: "", author: "" },
@@ -386,11 +389,86 @@ function catalogView() {
 function recommendationsView() {
   const selected = state.selectedGenres;
   const controls = GENRES.map((genre) => `<button class="pill ${selected.has(genre) ? "selected" : ""}" data-recommend-genre="${escapeHtml(genre)}" aria-pressed="${selected.has(genre)}">${genre}</button>`).join("");
-  const filtered = state.catalogFailed ? [] : state.anime.filter((item) => !selected.size || animeGenres(item).some((genre) => selected.has(genre)));
-  const items = [...filtered].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 8);
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MAGIC, A LOT OF TASTE</div><h1>Your next favorite, found.</h1><p>Choose the genres you’re craving. We’ll find a few great places to start from the catalog.</p></div></div>
-    <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>What are you in the mood for?</h2><p>Pick as many as you like. No wrong answers here.</p></div></div><div class="genre-options">${controls}</div><div class="recommend-actions"><button class="button button-primary" data-action="recommend">${icon("spark")} Find my anime</button><span class="local-note">Your picks stay on this device. Recommendations use catalog genres and ratings.</span></div></section>
-    <div class="result-section"><h2>${selected.size ? "A few picks for you" : "A few lovely places to start"}</h2>${state.catalogFailed ? `<div class="inline-state">Recommendations need live catalog genres and ratings. Reconnect to load verified matches.</div>` : state.catalogReady ? `<div class="catalog-grid">${cards(items)}</div>` : `<div class="catalog-grid">${skeletonCards(8)}</div>`}</div>`;
+  const localMatches = state.anime.filter((item) => !selected.size || animeGenres(item).some((genre) => selected.has(genre)));
+  const items = state.recommendationItems.length
+    ? state.recommendationItems
+    : [...localMatches].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 8);
+  const libraryCount = state.library.filter((item) => item.mal_id && item.libraryStatus !== "dropped").length;
+  const status = state.recommendationsLoading
+    ? "Finding titles based on your library and taste…"
+    : state.recommendationsError
+      ? escapeHtml(state.recommendationsError)
+      : state.recommendationItems.length
+        ? "Updated using your taste and live catalog recommendations."
+        : libraryCount
+          ? "Your library is ready. Tap Find my anime to discover related titles."
+          : "Choose genres or save a few titles to make your suggestions more personal.";
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MAGIC, A LOT OF TASTE</div><h1>Your next favorite, found.</h1><p>Suggestions improve as you save anime and choose the genres you love.</p></div></div>
+    <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>What are you in the mood for?</h2><p>Pick as many as you like. We’ll combine your choices with related titles from the catalog.</p></div></div><div class="genre-options">${controls}</div><div class="recommend-actions"><button class="button button-primary" data-action="recommend" ${state.recommendationsLoading ? "disabled" : ""}>${icon("spark")} ${state.recommendationsLoading ? "Finding your picks…" : "Find my anime"}</button><span class="local-note">Your library and genre choices stay on this device.</span></div></section>
+    <div class="result-section"><h2>${state.recommendationItems.length ? "Picked for your taste" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Jikan catalog.</div>` : state.catalogReady ? `<div class="catalog-grid">${cards(items)}</div>` : `<div class="catalog-grid">${skeletonCards(8)}</div>`}</div>`;
+}
+
+async function loadPersonalizedRecommendations() {
+  if (state.recommendationsLoading) return;
+  state.recommendationsLoading = true;
+  state.recommendationsError = "";
+  render();
+  const results = [];
+  const seen = new Set(state.library.map((item) => animeKey(item)));
+  try {
+    const selectedGenreIds = [...state.selectedGenres]
+      .map((genre) => GENRE_IDS[genre])
+      .filter(Boolean);
+    if (selectedGenreIds.length) {
+      const genreResults = await fetchJSON(`/anime?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=18`);
+      for (const item of genreResults) {
+        const key = animeKey(item);
+        if (!seen.has(key)) { seen.add(key); results.push(item); }
+      }
+    }
+
+    const seeds = state.library
+      .filter((item) => item.mal_id && item.libraryStatus !== "dropped")
+      .slice(0, 4);
+    for (const seed of seeds) {
+      const resource = isManga(seed) ? "manga" : "anime";
+      try {
+        const related = await fetchJSON(`/${resource}/${encodeURIComponent(seed.mal_id)}/recommendations?limit=10`);
+        for (const recommendation of related) {
+          const entry = recommendation.entry || recommendation;
+          if (!entry?.mal_id) continue;
+          const key = `${resource}:${entry.mal_id}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          results.push({
+            ...entry,
+            type: resource === "manga" ? "Manga" : "TV",
+            recommendationSource: titleOf(seed),
+          });
+        }
+      } catch (error) {
+        console.warn("Could not load related titles for", titleOf(seed), error.message);
+      }
+    }
+
+    if (!results.length && !selectedGenreIds.length) {
+      const popular = await fetchJSON("/top/anime?filter=bypopularity&limit=18");
+      for (const item of popular) {
+        const key = animeKey(item);
+        if (!seen.has(key)) { seen.add(key); results.push(item); }
+      }
+    }
+    state.recommendationItems = results.slice(0, 24);
+    if (!state.recommendationItems.length) {
+      state.recommendationsError = "No matches yet. Try another genre or add a few titles to your library.";
+    }
+  } catch (error) {
+    console.warn("Personalized recommendations unavailable:", error.message);
+    state.recommendationsError = "Could not reach the recommendation catalog. Please try again in a moment.";
+  } finally {
+    state.recommendationsLoading = false;
+    render();
+  }
 }
 
 function libraryView() {
@@ -1177,8 +1255,7 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "recommend") {
-    document.querySelector(".result-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    toast("Your picks are ready.");
+    loadPersonalizedRecommendations();
     return;
   }
   if (target.dataset.action === "community") {
