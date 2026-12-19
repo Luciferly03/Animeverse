@@ -420,10 +420,14 @@ async function loadPersonalizedRecommendations() {
       .map((genre) => GENRE_IDS[genre])
       .filter(Boolean);
     if (selectedGenreIds.length) {
-      const genreResults = await fetchJSON(`/anime?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=18`);
-      for (const item of genreResults) {
-        const key = animeKey(item);
-        if (!seen.has(key)) { seen.add(key); results.push(item); }
+      const [animeMatches, mangaMatches] = await Promise.all([
+        fetchJSON(`/anime?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=18`),
+        fetchJSON(`/manga?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=12`),
+      ]);
+      for (const item of [...animeMatches, ...mangaMatches]) {
+        const normalized = mangaMatches.includes(item) ? { ...item, type: item.type || "Manga" } : item;
+        const key = animeKey(normalized);
+        if (!seen.has(key)) { seen.add(key); results.push(normalized); }
       }
     }
 
@@ -636,7 +640,7 @@ function findItem(key) {
     const entry = recommendation.entry || recommendation;
     return { ...entry, title: entry.title || entry.name, type: isManga(state.detail || {}) ? "Manga" : "TV" };
   });
-  return uniqueItems([...state.anime, ...state.topRated, ...state.airing, ...state.completed, ...state.upcoming, ...state.manga, ...state.library, ...searchItems, ...recommendationItems, ...(state.detail ? [state.detail] : []), fallbackCatalog, fallbackManga])
+  return uniqueItems([...state.anime, ...state.topRated, ...state.airing, ...state.completed, ...state.upcoming, ...state.manga, ...state.library, ...state.recommendationItems, ...searchItems, ...recommendationItems, ...(state.detail ? [state.detail] : []), fallbackCatalog, fallbackManga])
     .find((item) => animeKey(item) === String(key));
 }
 
@@ -1239,6 +1243,8 @@ function handleClick(event) {
   if (target.dataset.recommendGenre) {
     const genre = target.dataset.recommendGenre;
     state.selectedGenres.has(genre) ? state.selectedGenres.delete(genre) : state.selectedGenres.add(genre);
+    state.recommendationItems = [];
+    state.recommendationsError = "";
     saveStorage("animeverse-genres", [...state.selectedGenres]);
     render();
     return;
@@ -1252,6 +1258,10 @@ function handleClick(event) {
   if (target.dataset.libraryFilter) {
     state.libraryFilter = target.dataset.libraryFilter;
     render();
+    return;
+  }
+  if (target.dataset.save) {
+    toggleLibrary(target.dataset.save);
     return;
   }
   if (target.dataset.action === "recommend") {
