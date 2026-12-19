@@ -11,7 +11,6 @@
   gate.id = "auth-gate";
   document.body.append(gate);
   gate.style.visibility = "hidden";
-  window.setTimeout(() => { if (gate.isConnected) gate.style.visibility = "visible"; }, 3150);
 
   function showMessage(value, isError = false) {
     const el = gate.querySelector("#auth-message");
@@ -142,6 +141,7 @@
     if (message) showMessage(message);
   }
   function enterApp() {
+    document.querySelector("#intro")?.classList.add("hidden");
     document.body.classList.remove("auth-required");
     gate.remove();
     window.dispatchEvent(new Event("animeverse:authenticated"));
@@ -210,7 +210,10 @@
     if (event.target.id === "auth-form") { event.preventDefault(); submit(event.target); }
   });
   document.addEventListener("click", (event) => {
-    if (event.target.closest("#skip-intro")) gate.style.visibility = "visible";
+    if (event.target.closest("#skip-intro")) {
+      document.querySelector("#intro")?.classList.add("hidden");
+      gate.style.visibility = "visible";
+    }
     if (event.target.closest("[data-auth-signout]")) {
       client?.auth.signOut().then(() => window.dispatchEvent(new Event("animeverse:signed-out")));
     }
