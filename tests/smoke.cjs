@@ -47,7 +47,7 @@ const failures = [];
 
     // Check the responsive shell at a common phone width.
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator('[data-route="home"]').first().click();
+    await page.locator('.mobile-nav [data-route="home"]').click();
     const mobileNav = await page.locator(".mobile-nav").isVisible();
     if (!mobileNav) throw new Error("Mobile navigation is not visible at 390px.");
 
