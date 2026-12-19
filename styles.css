@@ -706,3 +706,6 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
  .intro-shockwave,.intro-flash,.intro-slash,.intro-copy,.intro-enter,.intro::before { animation:none!important; }
  .intro-copy,.intro-enter { opacity:1; transform:none; filter:none; }
 }
+
+/* Keep the cinematic intro visible before the auth gate is revealed. */
+.auth-required .intro { display:grid !important; }
