@@ -210,14 +210,18 @@
     return state.profile;
   }
 
-  async function deleteAccount() {
-    if (!state.user) throw new Error("Please sign in first.");
+  async function deleteAccount(password) {
+    if (!state.user?.email) throw new Error("This account does not have an email address to verify.");
+    if (!password) throw new Error("Enter your account password to continue.");
+    const verification = await client.auth.signInWithPassword({ email: state.user.email, password });
+    if (verification.error) throw new Error("That password is incorrect. Please try again.");
     const { data, error } = await client.functions.invoke("account-actions", { body: { action: "delete-account" } });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     await client.auth.signOut();
     localStorage.removeItem("animeverse-library");
     localStorage.removeItem("animeverse-name");
+    localStorage.removeItem("animeverse-theme");
     window.dispatchEvent(new Event("animeverse:signed-out"));
     location.reload();
   }
