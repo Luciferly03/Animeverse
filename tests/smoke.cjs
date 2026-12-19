@@ -51,6 +51,12 @@ const failures = [];
       { timeout: 45000 }
     );
 
+    const recommendationStatus = await page.locator(".recommend-status").textContent().catch(() => "");
+    const recommendationCount = await page.locator(".result-section .anime-card").count();
+    console.log("Recommendation result:", recommendationStatus, "cards:", recommendationCount);
+    console.log("Jikan responses:", JSON.stringify(apiResponses));
+    console.log("Jikan request failures:", JSON.stringify(apiFailures));
+
     // Check the responsive shell at a common phone width.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('.mobile-nav [data-route="home"]').click();
@@ -70,11 +76,6 @@ const failures = [];
     if (authErrors.length) throw new Error("Authentication UI JavaScript errors: " + authErrors.join(" | "));
     await authPage.close();
 
-    const recommendationStatus = await page.locator(".recommend-status").textContent().catch(() => "");
-    const recommendationCount = await page.locator(".result-section .anime-card").count();
-    console.log("Recommendation result:", recommendationStatus, "cards:", recommendationCount);
-    console.log("Jikan responses:", JSON.stringify(apiResponses));
-    console.log("Jikan request failures:", JSON.stringify(apiFailures));
     if (failures.length) throw new Error("Browser JavaScript errors: " + failures.join(" | "));
     console.log("PASS: auth screen, homepage, catalog cards, save-to-library, core routes, recommendations, and mobile navigation.");
   } finally {
