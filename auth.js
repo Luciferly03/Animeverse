@@ -118,21 +118,23 @@
 
   function render(message = "") {
     const signup = mode === "signup", reset = mode === "reset", update = mode === "update";
-    const title = signup ? "Create your account" : reset ? "Reset your password" : update ? "Choose a new password" : "Welcome to ANIMEVERSE";
-    const subtitle = signup ? "Create an account to make this universe yours." : reset ? "We’ll send you a secure password reset link." : update ? "Choose a strong new password." : "Your next favourite story is waiting.";
+    const setPassword = mode === "set-password";
+    const title = signup ? "Create your account" : reset ? "Reset your password" : update || setPassword ? "Create your password" : "Welcome to ANIMEVERSE";
+    const subtitle = signup ? "Start with your email. We’ll verify it before you create a password." : reset ? "We’ll send you a secure password reset link." : setPassword ? "Your email is verified. Now secure your ANIMEVERSE account." : update ? "Choose a strong new password." : "Your next favourite story is waiting.";
     const googleIcon = '<svg class="oauth-icon google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 18Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2Z"/></svg>';
     const discordIcon = '<svg class="oauth-icon discord-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.7 5.2a18.2 18.2 0 0 0-4.5-1.4.1.1 0 0 0-.1.1c-.2.4-.5.9-.6 1.3a16.5 16.5 0 0 0-5 0c-.2-.4-.4-.9-.6-1.3a.1.1 0 0 0-.1-.1 18.2 18.2 0 0 0-4.5 1.4.1.1 0 0 0 0 0C1.4 9 0.7 13.1 1.1 17.2a.1.1 0 0 0 0 .1 18.4 18.4 0 0 0 5.5 2.8.1.1 0 0 0 .1 0c.4-.6.8-1.2 1.1-1.9a.1.1 0 0 0 0-.1 12 12 0 0 1-1.7-.8.1.1 0 0 1 0-.2l.3-.3a.1.1 0 0 1 .1 0c3.6 1.7 7.5 1.7 11.1 0a.1.1 0 0 1 .1 0l.3.3a.1.1 0 0 1 0 .2 12 12 0 0 1-1.7.8.1.1 0 0 0 0 .1c.3.7.7 1.3 1.1 1.9a.1.1 0 0 0 .1 0 18.3 18.3 0 0 0 5.5-2.8.1.1 0 0 0 0-.1c.5-4.7-.8-8.8-3.4-12.5a.1.1 0 0 0-.1 0ZM8 14.9c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm8 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z"/></svg>';
     gate.innerHTML = '<main class="auth-screen auth-screen-clean"><div class="auth-clean-shell">' +
       '<a class="auth-clean-brand" href="#" aria-label="ANIMEVERSE home"><span class="brand-mark"><img src="assets/animeverse-mark.svg" alt="" /></span><span class="auth-clean-wordmark">ANIME<span>VERSE</span></span></a>' +
       '<section class="auth-clean-card" aria-labelledby="auth-title">' +
       '<div class="auth-clean-heading"><div class="auth-kicker">YOUR UNIVERSE STARTS HERE</div><h1 id="auth-title">' + title + '</h1><p>' + subtitle + '</p></div>' +
-      ((!reset && !update) ? '<div class="auth-mode-switch" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
+      ((!reset && !update && !setPassword) ? '<div class="auth-mode-switch" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
       '<form id="auth-form" class="auth-form auth-form-clean">' +
-      (!update ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
-      (!reset ? '<label>Password<input name="password" type="password" minlength="8" autocomplete="' + ((signup || update) ? 'new-password' : 'current-password') + '" placeholder="' + (signup || update ? 'At least 8 characters' : 'Enter your password') + '" required></label>' : '') +
+      (!update && !setPassword ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
+      ((!signup && !reset) ? '<label>Password<input name="password" type="password" minlength="8" autocomplete="' + ((update || setPassword) ? 'new-password' : 'current-password') + '" placeholder="' + (update || setPassword ? 'At least 8 characters' : 'Enter your password') + '" required></label>' : '') +
+      ((update || setPassword) ? '<label>Confirm password<input name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required></label>' : '') +
       (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : '') +
-      '<button class="auth-submit auth-submit-clean" type="submit">' + (reset ? 'Send reset link' : update ? 'Update password' : signup ? 'Create account' : 'Continue with email') + '<span>→</span></button></form>' +
-      ((!reset && !update) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><div id="google-signin-button" class="google-signin-host" aria-label="Continue with Google"></div><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
+      '<button class="auth-submit auth-submit-clean" type="submit">' + (reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Verify email' : 'Sign in') + '<span>→</span></button></form>' +
+      ((!reset && !update && !setPassword) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><div id="google-signin-button" class="google-signin-host" aria-label="Continue with Google"></div><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
       '<p id="auth-message" class="auth-message" role="status" aria-live="polite" hidden></p>' +
       '<p class="auth-terms auth-terms-clean">By continuing, you agree to ANIMEVERSE’s terms and acknowledge its privacy policy.</p></section>' +
       '<footer class="auth-clean-footer"><span>© ANIMEVERSE</span><span>DISCOVER. TRACK. CONNECT.</span></footer></div></main>';
@@ -156,6 +158,7 @@
     const data = new FormData(form);
     const email = String(data.get("email") || "").trim().toLowerCase();
     const password = String(data.get("password") || "");
+    const passwordConfirm = String(data.get("passwordConfirm") || "");
     const displayName = String(data.get("displayName") || "").trim();
     busy = true;
     const button = form.querySelector("button[type=submit]");
@@ -163,17 +166,35 @@
     try {
       let result;
       if (mode === "signup") {
-        result = await client.auth.signUp({ email, password, options: { data: { display_name: displayName }, emailRedirectTo: redirect() } });
-        if (!result.error && !result.data.session) { showMessage("Account created. Check your email to confirm your address, then sign in."); return; }
+        if (!email) throw new Error("Enter your email address.");
+        const temporaryPassword = Array.from(crypto.getRandomValues(new Uint8Array(48)), b => b.toString(16).padStart(2, "0")).join("");
+        result = await client.auth.signUp({ email, password: temporaryPassword, options: { data: { password_setup_required: true }, emailRedirectTo: redirect() } });
+        if (result.error) throw result.error;
+        if (Array.isArray(result.data.user?.identities) && result.data.user.identities.length === 0) {
+          showMessage("We couldn’t start a new signup with that address. If you already have an ANIMEVERSE account, choose Sign in or Forgot password.");
+          return;
+        }
+        showMessage("Verification email sent. Open the link in your inbox; then you’ll create your password.");
+        return;
       } else if (mode === "login") result = await client.auth.signInWithPassword({ email, password });
       else if (mode === "reset") {
         result = await client.auth.resetPasswordForEmail(email, { redirectTo: redirect() });
         if (result.error) throw result.error;
         showMessage("If an account exists for that email, a password reset link is on its way.");
         return;
-      } else if (mode === "update") {
+      } else if (mode === "update" || mode === "set-password") {
+        if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) throw new Error("Use at least 8 characters with uppercase, lowercase, and a number.");
+        if (password !== passwordConfirm) throw new Error("The passwords do not match. Please re-enter them.");
         result = await client.auth.updateUser({ password });
         if (result.error) throw result.error;
+        if (mode === "set-password") {
+          const user = (await client.auth.getUser()).data.user;
+          const metadata = { ...(user?.user_metadata || {}), password_setup_required: false };
+          const cleared = await client.auth.updateUser({ data: metadata });
+          if (cleared.error) throw cleared.error;
+          enterApp();
+          return;
+        }
         mode = "login"; render("Password updated. Sign in with your new password."); return;
       }
       if (result?.error) throw result.error;
@@ -183,7 +204,7 @@
       const submitButton = gate.querySelector(".auth-submit");
       if (submitButton) {
         submitButton.disabled = false;
-        submitButton.innerHTML = (mode === "reset" ? "Send reset link" : mode === "update" ? "Update password" : mode === "signup" ? "Create account" : "Sign in") + "<span>→</span>";
+        submitButton.innerHTML = (mode === "reset" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Verify email" : "Sign in") + "<span>→</span>";
       }
     }
   }
@@ -238,7 +259,10 @@
   }
   client.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY") { mode = "update"; render(); revealGateAfterIntro(); return; }
-    if (session?.user) enterApp();
+    if (session?.user) {
+      if (session.user.user_metadata?.password_setup_required) { mode = "set-password"; render(); gate.style.visibility = "visible"; }
+      else enterApp();
+    }
     else {
       document.body.classList.add("auth-required");
       if (!document.body.contains(gate)) document.body.append(gate);
@@ -251,7 +275,8 @@
       revealGateAfterIntro();
       showMessage("Could not verify your session. Please refresh.", true);
     } else if (data.session?.user) {
-      enterApp();
+      if (data.session.user.user_metadata?.password_setup_required) { mode = "set-password"; render(); gate.style.visibility = "visible"; }
+      else enterApp();
     } else {
       document.body.classList.add("auth-required");
       if (!document.body.contains(gate)) document.body.append(gate);
