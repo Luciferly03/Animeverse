@@ -234,6 +234,15 @@
       try {
         const profile = await loadProfile();
         if (!profile) return;
+        const previousOwner = localStorage.getItem("animeverse-cloud-owner");
+        if (previousOwner && previousOwner !== state.user.id) {
+          // Never merge one account's private local collection into another account.
+          write("animeverse-library", []);
+          write("animeverse-ratings", {});
+          write("animeverse-reviews", {});
+          write("animeverse-synced-review-fingerprints", []);
+        }
+        localStorage.setItem("animeverse-cloud-owner", state.user.id);
         await pullCloud();
         await pushLocal();
         renderOnboarding(state.profile);
