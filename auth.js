@@ -2,6 +2,7 @@
   const SUPABASE_URL = "https://nytgvprcjydzargtyxau.supabase.co";
   const SUPABASE_KEY = "sb_publishable_t-ddZ7p3PXS2yFEfvrKBxw_7eBFGHNp";
   const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  window.animeverseSupabase = client;
   let mode = location.hash.includes("type=recovery") ? "update" : "login";
   let busy = false;
   const redirect = () => location.origin + location.pathname;
@@ -143,7 +144,7 @@
   function enterApp() {
     document.body.classList.remove("auth-required");
     gate.remove();
-    
+    window.dispatchEvent(new Event("animeverse:authenticated"));
     const actions = document.querySelector(".topbar-actions");
     if (actions && !document.querySelector("[data-auth-signout]")) {
       const out = document.createElement("button");
