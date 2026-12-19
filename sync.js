@@ -131,15 +131,18 @@
     for (const row of ratingResult.data || []) ratings[mediaKey(row.media_type,row.media_id)] = Number(row.score);
     write("animeverse-ratings", ratings);
     const reviews = read("animeverse-reviews", {});
+    const syncedFingerprints = new Set(read("animeverse-synced-review-fingerprints", []));
     for (const row of reviewResult.data || []) {
       const key = mediaKey(row.media_type,row.media_id);
       const fp = [row.media_type,row.media_id,row.score,row.body].join("|");
+      syncedFingerprints.add(fp);
       if (!Array.isArray(reviews[key])) reviews[key] = [];
       if (!reviews[key].some(item => [row.media_type,row.media_id,item.score,item.text].join("|") === fp)) {
         reviews[key].push({ score: Number(row.score), text: row.body, savedAt: Date.parse(row.created_at) || Date.now() });
       }
     }
     write("animeverse-reviews", reviews);
+    write("animeverse-synced-review-fingerprints", [...syncedFingerprints].slice(-1000));
   }
 
   async function syncNow() {
@@ -240,5 +243,11 @@
   window.AVSync = { client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, syncNow, queue };
   window.addEventListener("animeverse:authenticated", start);
   window.addEventListener("animeverse:local-change", queue);
+  client?.auth.onAuthStateChange((event, session) => {
+    if (!session?.user) {
+      state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
+      document.querySelector("#av-onboarding")?.remove();
+    } else if (event === "SIGNED_IN") start();
+  });
   client?.auth.getSession().then(({data}) => { if (data.session?.user) start(); });
 })();
