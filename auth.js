@@ -128,7 +128,6 @@
       '<div class="auth-clean-heading"><div class="auth-kicker">YOUR UNIVERSE STARTS HERE</div><h1 id="auth-title">' + title + '</h1><p>' + subtitle + '</p></div>' +
       ((!reset && !update) ? '<div class="auth-mode-switch" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
       '<form id="auth-form" class="auth-form auth-form-clean">' +
-      (signup ? '<label>Display name<input name="displayName" type="text" maxlength="32" autocomplete="nickname" placeholder="Your name" required></label>' : '') +
       (!update ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
       (!reset ? '<label>Password<input name="password" type="password" minlength="8" autocomplete="' + ((signup || update) ? 'new-password' : 'current-password') + '" placeholder="' + (signup || update ? 'At least 8 characters' : 'Enter your password') + '" required></label>' : '') +
       (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : '') +
