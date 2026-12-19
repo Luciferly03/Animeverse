@@ -887,3 +887,5 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .av-skip-step{display:block;margin:12px auto 0;padding:8px;border:0;color:#aaa4b1;background:transparent;font-size:11px;cursor:pointer}
 .av-onboarding-step[hidden]{display:none!important}
 @media(max-width:480px){.av-onboarding-dialog{padding:22px 18px}.av-avatar-picker{align-items:flex-start;padding:12px}.av-avatar-preview{flex-basis:56px;width:56px;height:56px}}
+
+.av-password-input-wrap{position:relative;display:flex;align-items:center}.av-password-input-wrap input{padding-right:52px!important}.av-password-eye{position:absolute;right:8px;top:50%;display:grid;place-items:center;width:36px;height:36px;transform:translateY(-50%);border:0;border-radius:8px;color:#aaa4b1;background:transparent;cursor:pointer}.av-password-eye:hover{color:#ff6875;background:rgba(255,255,255,.06)}.av-password-eye svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.av-password-eye:focus-visible{outline:2px solid #ff4757;outline-offset:2px}
