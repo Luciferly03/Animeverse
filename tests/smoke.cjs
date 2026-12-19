@@ -10,10 +10,10 @@ const apiFailures = [];
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
   page.on("pageerror", error => failures.push(error.message));
   page.on("response", response => {
-    if (response.url().includes("api.jikan.moe")) apiResponses.push({ status: response.status(), url: response.url() });
+    if (response.url().includes("api.tenrai.org")) apiResponses.push({ status: response.status(), url: response.url() });
   });
   page.on("requestfailed", request => {
-    if (request.url().includes("api.jikan.moe")) apiFailures.push({ url: request.url(), error: request.failure()?.errorText });
+    if (request.url().includes("api.tenrai.org")) apiFailures.push({ url: request.url(), error: request.failure()?.errorText });
   });
 
   // Authentication is tested separately; this smoke test isolates the app UI.
@@ -55,16 +55,16 @@ const apiFailures = [];
       );
     } catch (error) {
       console.log("Recommendation status at timeout:", await page.locator(".recommend-status").textContent().catch(() => ""));
-      console.log("Jikan responses:", JSON.stringify(apiResponses));
-      console.log("Jikan request failures:", JSON.stringify(apiFailures));
+      console.log("Tenrai responses:", JSON.stringify(apiResponses));
+      console.log("Tenrai request failures:", JSON.stringify(apiFailures));
       throw error;
     }
 
     const recommendationStatus = await page.locator(".recommend-status").textContent().catch(() => "");
     const recommendationCount = await page.locator(".result-section .anime-card").count();
     console.log("Recommendation result:", recommendationStatus, "cards:", recommendationCount);
-    console.log("Jikan responses:", JSON.stringify(apiResponses));
-    console.log("Jikan request failures:", JSON.stringify(apiFailures));
+    console.log("Tenrai responses:", JSON.stringify(apiResponses));
+    console.log("Tenrai request failures:", JSON.stringify(apiFailures));
 
     // Check the responsive shell at a common phone width.
     await page.setViewportSize({ width: 390, height: 844 });
