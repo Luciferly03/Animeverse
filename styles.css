@@ -1081,3 +1081,37 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .av-delete-actions .button-danger:disabled{opacity:.35;cursor:not-allowed}
 @keyframes av-delete-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:480px){.av-delete-dialog{padding:23px 19px;border-radius:19px}.av-delete-dialog h2{font-size:21px}.av-delete-actions{flex-direction:column-reverse}.av-delete-actions button{width:100%}}
+
+
+/* Accessible appearance and simplified settings controls */
+.topbar-settings{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 11px;border:1px solid var(--line-strong);border-radius:8px;color:var(--text);background:var(--surface-raised);font-size:10px;font-weight:600;cursor:pointer}
+.topbar-settings svg{width:15px;height:15px;color:var(--accent)}
+.topbar-settings:hover{border-color:var(--accent);background:var(--accent-wash)}
+.theme-choice{display:flex;gap:6px;padding:4px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.theme-choice button{min-height:31px;padding:0 12px;border:1px solid transparent;border-radius:6px;color:var(--muted);background:transparent;font-size:10px;cursor:pointer}
+.theme-choice button.active{border-color:var(--accent);color:var(--text);background:var(--accent-wash)}
+.settings-danger-zone{display:grid;gap:9px;margin-top:28px;padding:16px;border:1px solid rgba(255,71,87,.3);border-radius:12px;background:rgba(255,71,87,.035)}
+.settings-danger-heading span{color:#ff6875;font-size:10px;font-weight:800;letter-spacing:.16em}
+.settings-danger-heading p{margin:5px 0 8px;color:var(--muted);font-size:10px}
+.av-delete-dialog .av-delete-label{display:block;margin:15px 0 7px}
+.av-delete-dialog input{width:100%;min-height:42px;padding:0 12px;border:1px solid var(--line-strong);border-radius:8px;color:var(--text);background:var(--surface)}
+.av-delete-dialog input::placeholder{color:var(--muted)}
+.av-delete-dialog .av-delete-hint{margin:6px 0;color:var(--muted);font-size:10px;line-height:1.5}
+html[data-theme="light"]{color-scheme:light;--bg:#f5f5f8;--surface:#fff;--surface-raised:#fff;--surface-hover:#eeeef3;--line:rgba(25,22,34,.10);--line-strong:rgba(25,22,34,.17);--text:#211f29;--muted:#6f6b79;--subtle:#9692a0;--accent:#e83d50;--accent-strong:#e83d50;--accent-wash:rgba(232,61,80,.09);--green:#16845b}
+html[data-theme="light"] body{color:var(--text);background:var(--bg)}
+html[data-theme="light"] .sidebar{background:#fff;border-right-color:var(--line)}
+html[data-theme="light"] .topbar{background:rgba(255,255,255,.9);border-bottom-color:var(--line)}
+html[data-theme="light"] .breadcrumb strong,html[data-theme="light"] .profile-button{color:var(--text)}
+html[data-theme="light"] .global-search{background:#f4f3f7;border-color:var(--line)}
+html[data-theme="light"] .global-search input{color:var(--text)}
+html[data-theme="light"] .settings-row,html[data-theme="light"] .settings-danger-zone{background:#fff;border-color:var(--line)}
+html[data-theme="light"] .settings-row p,html[data-theme="light"] .settings-danger-heading p{color:var(--muted)}
+html[data-theme="light"] .text-input,html[data-theme="light"] input.text-input,html[data-theme="light"] .theme-choice{color:var(--text);background:#fff;border-color:var(--line)}
+html[data-theme="light"] .button-secondary{color:var(--text);background:#fff;border-color:var(--line-strong)}
+html[data-theme="light"] .search-suggestions{background:#fff;border-color:var(--line)}
+html[data-theme="light"] .suggestion-item{color:var(--text)}
+html[data-theme="light"] .suggestion-item:hover{background:#f2f1f5}
+html[data-theme="light"] .mobile-more-menu,html[data-theme="light"] .mobile-nav{background:rgba(255,255,255,.96);border-color:var(--line)}
+html[data-theme="light"] .av-delete-dialog{color:var(--text);background:#fff}
+html[data-theme="light"] .av-delete-dialog input{color:var(--text);background:#f8f8fa;border-color:var(--line-strong)}
+@media(max-width:700px){.topbar-settings{min-width:34px;width:36px;justify-content:center;padding:0}.topbar-settings span{display:none}.settings-row{flex-wrap:wrap}.theme-choice{margin-left:auto}}
