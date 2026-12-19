@@ -15,6 +15,31 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+-- Compatibility for the earlier ANIMEVERSE profiles schema.
+-- Keep legacy columns, while adding the fields used by the cloud profile UI.
+alter table public.profiles
+  add column if not exists bio text not null default '',
+  add column if not exists favorite_genres text[] not null default '{}',
+  add column if not exists onboarding_completed boolean not null default false;
+
+do $
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'profiles' and column_name = 'dob'
+  ) then
+    alter table public.profiles alter column dob drop not null;
+  end if;
+
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'profiles' and column_name = 'favourite_genres'
+  ) then
+    execute 'update public.profiles set favorite_genres = favourite_genres where favorite_genres = ''{}''::text[] and favourite_genres is not null';
+  end if;
+end;
+$;
+
 create table if not exists public.library_items (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -95,14 +120,18 @@ create policy "Users delete their own avatar" on storage.objects for delete to a
 
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public
-as $$
+as $
 begin
-  insert into public.profiles (id, display_name)
-  values (new.id, left(coalesce(nullif(new.raw_user_meta_data->>'display_name',''), nullif(new.raw_user_meta_data->>'full_name',''), nullif(split_part(coalesce(new.email,''),'@',1),''), 'Anime fan'), 32))
+  insert into public.profiles (id, username, display_name)
+  values (
+    new.id,
+    'user_' || substr(replace(new.id::text, '-', ''), 1, 12),
+    left(coalesce(nullif(new.raw_user_meta_data->>'display_name',''), nullif(new.raw_user_meta_data->>'full_name',''), nullif(split_part(coalesce(new.email,''),'@',1),''), 'Anime fan'), 32)
+  )
   on conflict (id) do nothing;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists on_auth_user_created_animeverse on auth.users;
 create trigger on_auth_user_created_animeverse after insert on auth.users
