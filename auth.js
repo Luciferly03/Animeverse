@@ -146,12 +146,6 @@
     document.body.classList.remove("auth-required");
     gate.remove();
     window.dispatchEvent(new Event("animeverse:authenticated"));
-    const actions = document.querySelector(".topbar-actions");
-    if (actions && !document.querySelector("[data-auth-signout]")) {
-      const out = document.createElement("button");
-      out.type = "button"; out.className = "auth-signout"; out.dataset.authSignout = "true"; out.textContent = "Sign out";
-      actions.append(out);
-    }
   }
   async function submit(form) {
     if (!client || busy) { showMessage("Authentication is unavailable. Refresh and try again.", true); return; }
