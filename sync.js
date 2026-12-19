@@ -224,6 +224,7 @@
     root.id = "av-onboarding";
     root.className = "av-overlay";
     const suggestedName = profile.display_name || state.user?.user_metadata?.display_name || "";
+    const existingDob = profile.dob ? String(profile.dob).split("-") : [];
     const existingUsername = profile.username && !profile.username.startsWith("user_") ? profile.username : "";
     const providers = state.user?.app_metadata?.providers || [];
     const needsGooglePassword = providers.includes("google") && !providers.includes("email");
@@ -247,7 +248,7 @@
 <p>Tell us a little about you so ANIMEVERSE can keep your experience appropriate.</p>
 <label>Country/Region<select name="country_region" required>${COUNTRIES.map(country => '<option value="' + esc(country) + '"' + ((profile.country_region || "India") === country ? " selected" : "") + '>' + esc(country) + '</option>').join("")}</select></label>
 <div class="av-birthdate-field"><label>Date of birth <span class="av-optional">OPTIONAL</span></label>
-<div class="av-birthdate-grid"><select name="dob_day" aria-label="Day"><option value="">Day</option>${Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join("")}</select><select name="dob_month" aria-label="Month"><option value="">Month</option>${["January","February","March","April","May","June","July","August","September","October","November","December"].map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join("")}</select><select name="dob_year" aria-label="Year"><option value="">Year</option>${Array.from({length:new Date().getFullYear()-1900+1},(_,i)=>new Date().getFullYear()-i).map(y=>'<option value="'+y+'">'+y+'</option>').join("")}</select></div>
+<div class="av-birthdate-grid"><select name="dob_day" aria-label="Day"><option value="">Day</option>${Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'"'+(existingDob[2] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+(i+1)+'</option>').join("")}</select><select name="dob_month" aria-label="Month"><option value="">Month</option>${["January","February","March","April","May","June","July","August","September","October","November","December"].map((m,i)=>'<option value="'+(i+1)+'"'+(existingDob[1] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+m+'</option>').join("")}</select><select name="dob_year" aria-label="Year"><option value="">Year</option>${Array.from({length:new Date().getFullYear()-1900+1},(_,i)=>new Date().getFullYear()-i).map(y=>'<option value="'+y+'"'+(existingDob[0] === String(y) ? " selected" : "")+'>'+y+'</option>').join("")}</select></div>
 <small>Your birthdate stays private and is not shown on your public profile.</small></div>
 <label class="av-consent-row"><input name="product_updates_opt_in" type="checkbox" ${profile.product_updates_opt_in ? "checked" : ""}><span><strong>I want occasional ANIMEVERSE news, tips and offers.</strong><small>Optional. You can change this preference later.</small></span></label>
 <div class="av-account-privacy-note">By continuing, you agree to our <a href="legal.html#terms" target="_blank" rel="noopener">Terms</a> and acknowledge our <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</div>
