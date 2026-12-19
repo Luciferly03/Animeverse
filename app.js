@@ -1123,7 +1123,7 @@ function showIntro() {
     window.dispatchEvent(new Event("animeverse:intro-dismissed"));
   };
   document.querySelector("#skip-intro").addEventListener("click", dismiss, { once: true });
-  window.setTimeout(dismiss, 3150);
+  window.setTimeout(dismiss, 10000);
 }
 
 function handleClick(event) {
