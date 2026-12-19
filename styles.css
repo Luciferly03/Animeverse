@@ -1063,3 +1063,21 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .auth-password-eye{position:absolute;right:8px;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:#aaa;cursor:pointer}
 .auth-password-eye:hover{color:#ff6875;background:rgba(255,255,255,.06)}
 .auth-password-rules{display:block;color:#aaa2b0;font-size:11px;line-height:1.5;margin-top:-5px}
+
+/* Branded, exact-phrase account deletion confirmation */
+.av-delete-backdrop{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:20px;background:rgba(5,4,9,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.av-delete-dialog{width:min(100%,460px);padding:30px;border:1px solid rgba(255,71,87,.25);border-radius:22px;background:linear-gradient(155deg,#211820 0%,#121117 62%);box-shadow:0 28px 100px #000b;color:#f7f3f7;animation:av-delete-in .2s ease-out}
+.av-delete-icon{display:grid;place-items:center;width:46px;height:46px;margin-bottom:18px;border:1px solid rgba(255,71,87,.38);border-radius:15px;background:rgba(255,71,87,.12);color:#ff6875;font-size:25px;font-weight:800}
+.av-delete-dialog .eyebrow{margin:0 0 8px;color:#ff6875;font-size:10px;font-weight:800;letter-spacing:.16em}
+.av-delete-dialog h2{margin:0 0 12px;font-size:24px;line-height:1.2;letter-spacing:-.04em}
+.av-delete-copy{margin:0 0 22px;color:#bcb4c0;font-size:13px;line-height:1.65}
+.av-delete-label{display:block;margin-bottom:9px;color:#e8e1e9;font-size:12px}
+.av-delete-label strong{color:#ff7882;letter-spacing:.04em}
+.av-delete-dialog input{width:100%;box-sizing:border-box}
+.av-delete-dialog input:focus{border-color:#ff4757;outline:2px solid rgba(255,71,87,.16)}
+.av-delete-hint{min-height:18px;margin:8px 0 20px;color:#918996;font-size:11px}
+.av-delete-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.av-delete-actions button{min-height:42px}
+.av-delete-actions .button-danger:disabled{opacity:.35;cursor:not-allowed}
+@keyframes av-delete-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){.av-delete-dialog{padding:23px 19px;border-radius:19px}.av-delete-dialog h2{font-size:21px}.av-delete-actions{flex-direction:column-reverse}.av-delete-actions button{width:100%}}
