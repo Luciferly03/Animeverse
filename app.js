@@ -211,7 +211,7 @@ function setHero(item) {
   const hero = document.querySelector(".hero");
   if (!hero || !item) return;
   const image = animeImage(item);
-  const background = image ? `url("${image.replace(/["\\]/g, "")}")` : "radial-gradient(ellipse at 75% 30%,rgba(138,94,229,.5),transparent 33%),linear-gradient(115deg,#18121e,#312340 60%,#15131a)";
+  const background = image ? `url("${image.replace(/["\\]/g, "")}")` : "radial-gradient(ellipse at 75% 30%,rgba(255,71,87,.28),transparent 35%),linear-gradient(115deg,#171116,#29171e 60%,#111015)";
   hero.querySelector(".hero-image").style.backgroundImage = background;
   hero.querySelector(".hero-image").setAttribute("aria-label", `${titleOf(item)} artwork`);
   hero.dataset.featured = animeKey(item);
@@ -360,7 +360,9 @@ function discoverView() {
         : `<div class="catalog-grid" id="catalog-grid">${cards(filtered)}</div>`;
   const activeCount = state.searchType === "all"
     ? ["anime", "manga", "characters", "studios"].reduce((total, key) => total + (state.searchResults?.[key]?.length || 0), 0)
-    : state.searchResults?.[state.searchType]?.length || 0;
+    : state.filteredResults !== null && ["anime", "manga"].includes(state.searchType)
+      ? state.filteredResults.length
+      : state.searchResults?.[state.searchType]?.length || 0;
   const noResults = state.searchResults && activeCount === 0
     ? emptyState("No matches in this search", "Try another title, character, studio, or spelling.")
     : "";
@@ -908,7 +910,7 @@ function showSearchSuggestions() {
   const popup = document.querySelector("#search-suggestions");
   const query = input.value.trim().toLowerCase();
   const localTitles = uniqueItems([...state.anime, ...state.manga])
-    .filter((item) => titleOf(item).toLowerCase().includes(query))
+    .filter((item) => [item.title, item.title_english, item.title_japanese, ...(item.title_synonyms || [])].filter(Boolean).join(" ").toLowerCase().includes(query))
     .slice(0, 4)
     .map((item) => titleOf(item));
   const history = state.searchHistory.filter((entry) => !query || entry.toLowerCase().includes(query)).slice(0, 4);
@@ -1248,6 +1250,8 @@ document.querySelector("#search-input").addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     event.currentTarget.value = "";
     document.querySelector("#global-clear-search").hidden = true;
+    document.querySelector("#search-suggestions").classList.remove("open");
+    event.currentTarget.setAttribute("aria-expanded", "false");
     event.currentTarget.blur();
   }
 });
