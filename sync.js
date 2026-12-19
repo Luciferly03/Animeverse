@@ -5,7 +5,7 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
   const GENRES = ["Action","Adventure","Comedy","Drama","Fantasy","Mystery","Romance","Sci-Fi","Slice of Life","Sports","Supernatural","Thriller"];
-  const state = { user: null, profile: null, ready: false, syncing: false, timer: null, lastError: "" };
+  const state = { user: null, profile: null, ready: false, syncing: false, timer: null, lastError: "", startPromise: null };
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; } };
   const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
   const typeOf = item => ["Manga","Manhwa","Manhua","Light Novel","Novel","One-shot"].includes(item.type) ? "manga" : "anime";
@@ -218,18 +218,23 @@
   function esc(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 
   async function start() {
-    if (!client) return;
-    try {
-      const profile = await loadProfile();
-      if (!profile) return;
-      await pullCloud();
-      renderOnboarding(state.profile);
-      window.dispatchEvent(new CustomEvent("animeverse:cloud-ready", { detail:state.profile }));
-    } catch(error) {
-      state.lastError = error.message || "Cloud sync unavailable";
-      console.warn("ANIMEVERSE cloud sync is not ready:", state.lastError);
-      window.dispatchEvent(new CustomEvent("animeverse:sync", { detail:{ status:"error", message:state.lastError } }));
-    }
+    if (!client || state.startPromise) return state.startPromise;
+    state.startPromise = (async () => {
+      try {
+        const profile = await loadProfile();
+        if (!profile) return;
+        await pullCloud();
+        await pushLocal();
+        renderOnboarding(state.profile);
+        state.ready = true;
+        window.dispatchEvent(new CustomEvent("animeverse:cloud-ready", { detail:state.profile }));
+      } catch(error) {
+        state.lastError = error.message || "Cloud sync unavailable";
+        console.warn("ANIMEVERSE cloud sync is not ready:", state.lastError);
+        window.dispatchEvent(new CustomEvent("animeverse:sync", { detail:{ status:"error", message:state.lastError } }));
+      }
+    })();
+    return state.startPromise;
   }
 
   window.AVSync = { client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, syncNow, queue };
