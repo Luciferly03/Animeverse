@@ -210,6 +210,18 @@
     return state.profile;
   }
 
+  async function deleteAccount() {
+    if (!state.user) throw new Error("Please sign in first.");
+    const { data, error } = await client.functions.invoke("account-actions", { body: { action: "delete-account" } });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    await client.auth.signOut();
+    localStorage.removeItem("animeverse-library");
+    localStorage.removeItem("animeverse-name");
+    window.dispatchEvent(new Event("animeverse:signed-out"));
+    location.reload();
+  }
+
   async function isUsernameAvailable(username) {
     const clean = String(username || "").trim().toLowerCase();
     if (!/^[a-z0-9_]{3,20}$/.test(clean)) return false;
@@ -398,7 +410,7 @@
     return state.startPromise;
   }
 
-  window.AVSync = { client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, isUsernameAvailable, syncNow, queue };
+  window.AVSync = { client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, isUsernameAvailable, deleteAccount, syncNow, queue };
   window.addEventListener("animeverse:authenticated", start);
   window.addEventListener("animeverse:signed-out", () => {
     state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
