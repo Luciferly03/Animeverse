@@ -776,3 +776,29 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 @media(prefers-reduced-motion:reduce) {
  .oauth-button { transition:none; }
 }
+
+
+/* Mobile and desktop auth alignment: override the legacy split-screen grid. */
+#auth-gate { width:100%; max-width:100%; }
+#auth-gate .auth-screen-clean {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  min-width:0;
+  justify-items:center;
+  align-items:center;
+  margin:0 auto;
+}
+#auth-gate .auth-clean-shell {
+  width:min(100%,430px);
+  min-width:0;
+  margin-inline:auto;
+}
+@media(max-width:600px) {
+  #auth-gate .auth-screen-clean {
+    min-height:100svh;
+    padding:24px 18px;
+  }
+  #auth-gate .auth-clean-shell,
+  #auth-gate .auth-clean-card { max-width:100%; }
+}
