@@ -1022,3 +1022,5 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .site-footer-legal a:hover{color:#ff7884}
 
 .site-creator-credit{color:#77717f;font-size:10px;letter-spacing:.04em}.site-creator-credit strong{color:#ff6875;font-weight:800}
+
+/* Mira companion styles are injected by mira.js. */
