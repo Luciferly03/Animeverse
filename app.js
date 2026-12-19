@@ -1106,18 +1106,21 @@ async function applyCatalogFilters() {
 
 function showIntro() {
   const intro = document.querySelector("#intro");
-  const seen = readStorage("animeverse-intro-seen", false);
   const enabled = readStorage("animeverse-intro", true);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (seen || !enabled || reduced) {
+  if (!enabled || reduced) {
     intro.classList.add("hidden");
+    intro.setAttribute("aria-hidden", "true");
+    window.dispatchEvent(new Event("animeverse:intro-dismissed"));
     return;
   }
+  intro.classList.remove("hidden");
   intro.setAttribute("aria-hidden", "false");
   const dismiss = () => {
     intro.classList.add("hidden");
     intro.setAttribute("aria-hidden", "true");
     saveStorage("animeverse-intro-seen", true);
+    window.dispatchEvent(new Event("animeverse:intro-dismissed"));
   };
   document.querySelector("#skip-intro").addEventListener("click", dismiss, { once: true });
   window.setTimeout(dismiss, 3150);
