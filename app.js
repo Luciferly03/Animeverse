@@ -488,7 +488,11 @@ async function loadPersonalizedRecommendations() {
     }
   } catch (error) {
     console.warn("Personalized recommendations unavailable:", error.message);
-    state.recommendationsError = "Could not reach the recommendation catalog. Please try again in a moment.";
+    if (!results.length) {
+      results.push(...uniqueItems([...state.anime, ...state.manga, ...fallbackCatalog, ...fallbackManga]).slice(0, 12));
+    }
+    state.recommendationItems = results.slice(0, 24);
+    state.recommendationsError = "Live recommendations are unavailable right now; showing saved or offline title matches.";
   } finally {
     state.recommendationsLoading = false;
     render();
