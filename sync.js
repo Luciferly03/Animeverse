@@ -247,15 +247,15 @@
 <div class="av-onboarding-icon">✦</div><h2>One last thing.</h2>
 <p>Tell us a little about you so ANIMEVERSE can keep your experience appropriate.</p>
 <label>Country/Region<select name="country_region" required>${COUNTRIES.map(country => '<option value="' + esc(country) + '"' + ((profile.country_region || "India") === country ? " selected" : "") + '>' + esc(country) + '</option>').join("")}</select></label>
-<div class="av-birthdate-field"><label>Date of birth <span class="av-optional">OPTIONAL</span></label>
-<div class="av-birthdate-grid"><select name="dob_day" aria-label="Day"><option value="">Day</option>${Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'"'+(existingDob[2] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+(i+1)+'</option>').join("")}</select><select name="dob_month" aria-label="Month"><option value="">Month</option>${["January","February","March","April","May","June","July","August","September","October","November","December"].map((m,i)=>'<option value="'+(i+1)+'"'+(existingDob[1] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+m+'</option>').join("")}</select><select name="dob_year" aria-label="Year"><option value="">Year</option>${Array.from({length:new Date().getFullYear()-1900+1},(_,i)=>new Date().getFullYear()-i).map(y=>'<option value="'+y+'"'+(existingDob[0] === String(y) ? " selected" : "")+'>'+y+'</option>').join("")}</select></div>
+<div class="av-birthdate-field"><label>Date of birth</label>
+<div class="av-birthdate-grid"><select name="dob_day" aria-label="Day" required><option value="">Day</option>${Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'"'+(existingDob[2] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+(i+1)+'</option>').join("")}</select><select name="dob_month" aria-label="Month" required><option value="">Month</option>${["January","February","March","April","May","June","July","August","September","October","November","December"].map((m,i)=>'<option value="'+(i+1)+'"'+(existingDob[1] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+m+'</option>').join("")}</select><select name="dob_year" aria-label="Year" required><option value="">Year</option>${Array.from({length:new Date().getFullYear()-1900+1},(_,i)=>new Date().getFullYear()-i).map(y=>'<option value="'+y+'"'+(existingDob[0] === String(y) ? " selected" : "")+'>'+y+'</option>').join("")}</select></div>
 <small>Your birthdate stays private and is not shown on your public profile.</small></div>
 <label class="av-consent-row"><input name="product_updates_opt_in" type="checkbox" ${profile.product_updates_opt_in ? "checked" : ""}><span><strong>I want occasional ANIMEVERSE news, tips and offers.</strong><small>Optional. You can change this preference later.</small></span></label>
 <div class="av-account-privacy-note">By continuing, you agree to our <a href="legal.html#terms" target="_blank" rel="noopener">Terms</a> and acknowledge our <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</div>
 <div class="av-avatar-picker"><div class="av-avatar-preview" id="av-onboarding-avatar-preview">${profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="Profile picture">' : "A"}</div><div><strong>Profile picture</strong><p>Optional · JPG, PNG or WebP · max 2 MB.</p><label class="av-upload-label">Choose picture<input name="avatar" id="av-onboarding-avatar" type="file" accept="image/png,image/jpeg,image/webp"></label></div></div>
 <p class="av-form-error" id="av-finish-error" aria-live="polite"></p>
 <div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-step">Back</button><button type="button" class="av-primary" id="av-finish-step">Enter ANIMEVERSE <span>→</span></button></div>
-<button type="button" class="av-skip-step" id="av-skip-step">Skip for now</button></form>
+</form>
       </section>`;
     document.body.append(root);
     const totalSteps = needsGooglePassword ? 3 : 2;
@@ -327,7 +327,7 @@
         const form = root.querySelector("#av-onboarding-form");
         const day = Number(form.elements.dob_day.value), month = Number(form.elements.dob_month.value), year = Number(form.elements.dob_year.value);
         let dob = null;
-        if (day || month || year) { if (!day || !month || !year) throw new Error("Please complete all three birthdate fields, or leave them all blank."); const candidate = new Date(Date.UTC(year,month-1,day)); if (candidate.getUTCFullYear() !== year || candidate.getUTCMonth() !== month-1 || candidate.getUTCDate() !== day || candidate > new Date()) throw new Error("Please enter a valid birthdate."); dob = [year,String(month).padStart(2,"0"),String(day).padStart(2,"0")].join("-"); }
+        if (!day || !month || !year) throw new Error("Please enter your complete date of birth."); const candidate = new Date(Date.UTC(year,month-1,day)); if (candidate.getUTCFullYear() !== year || candidate.getUTCMonth() !== month-1 || candidate.getUTCDate() !== day || candidate > new Date()) throw new Error("Please enter a valid birthdate."); dob = [year,String(month).padStart(2,"0"),String(day).padStart(2,"0")].join("-");
         const saved = await updateProfile({ display_name:root.querySelector('[name="display_name"]').value.trim(), username, dob, country_region:form.elements.country_region.value, product_updates_opt_in:form.elements.product_updates_opt_in.checked });
         const avatar = avatarInput.files?.[0];
         if (avatar) await uploadAvatar(avatar);
@@ -343,7 +343,7 @@
       }
     };
     root.querySelector("#av-finish-step").addEventListener("click", finish);
-    root.querySelector("#av-skip-step").addEventListener("click", finish);
+    
     if (needsGooglePassword) {
       root.querySelectorAll(".av-password-eye").forEach(toggle => { toggle.addEventListener("click", () => { const input = root.querySelector("#" + toggle.dataset.passwordTarget); const reveal = input.type === "password"; input.type = reveal ? "text" : "password"; toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password"); toggle.setAttribute("aria-pressed", String(reveal)); }); });
       root.querySelector("#av-save-google-password").addEventListener("click", async () => {
