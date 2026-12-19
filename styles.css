@@ -853,3 +853,35 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .av-profile-summary h2{margin-bottom:5px}
 #top-avatar img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
 @media(max-width:600px){.av-dialog{padding:22px 17px}.av-profile-editor{padding:16px}.av-profile-summary{gap:14px}.av-profile-avatar{flex-basis:54px;width:54px;height:54px}}
+
+
+/* Discord-inspired, two-step account onboarding */
+.av-onboarding-dialog{width:min(100%,520px);padding:clamp(22px,5vw,38px);border-radius:22px;background:linear-gradient(160deg,#191821,#111117 72%);border-color:rgba(255,255,255,.1)}
+.av-onboarding-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.av-step-count{color:#918b9a;font-size:9px;letter-spacing:.13em}.av-step-count b{color:#ff6875}
+.av-progress{height:3px;margin:17px 0 27px;overflow:hidden;border-radius:9px;background:rgba(255,255,255,.09)}
+.av-progress span{display:block;width:50%;height:100%;border-radius:9px;background:#ff4757;transition:width .25s ease}
+.av-onboarding-icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:16px;border:1px solid rgba(255,71,87,.25);border-radius:13px;color:#ff6977;background:rgba(255,71,87,.1);font-size:22px}
+.av-onboarding-step h2{margin:0 0 8px;font-size:clamp(27px,6vw,35px);letter-spacing:-.04em}
+.av-onboarding-step>p{margin:0 0 24px;color:#a49eac;font-size:13px;line-height:1.6}
+.av-onboarding-step>label{display:grid;gap:8px;margin:17px 0;color:#e4e0e9;font-size:12px;font-weight:650}
+.av-onboarding-step input:not([type=file]){width:100%;min-height:47px;padding:12px 14px;border:1px solid rgba(255,255,255,.12);border-radius:10px;outline:none;color:#f8f6fa;background:#0c0c12;font:inherit;font-size:14px}
+.av-onboarding-step input:focus{border-color:rgba(255,71,87,.8);box-shadow:0 0 0 3px rgba(255,71,87,.09)}
+.av-username-field{display:flex;align-items:center;gap:9px;padding-left:13px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#0c0c12}
+.av-username-field:focus-within{border-color:rgba(255,71,87,.8);box-shadow:0 0 0 3px rgba(255,71,87,.09)}
+.av-username-field>span{color:#ff6875;font-size:15px}
+.av-username-field input:not([type=file]){border:0;box-shadow:none!important;padding-left:0}
+.av-onboarding-step small{display:block;color:#8f8998;font-size:10px;font-weight:450;line-height:1.5}
+#av-username-status.is-success{color:#79d9a8}#av-username-status.is-error{color:#ff8790}
+.av-onboarding-step .av-primary{width:100%;min-height:48px;margin-top:10px;border-radius:10px;font-size:13px}
+.av-optional{margin-left:6px;color:#898392;font-size:9px;letter-spacing:.1em}
+.av-avatar-picker{display:flex;align-items:center;gap:16px;margin:23px 0;padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.025)}
+.av-avatar-preview{display:grid;place-items:center;flex:0 0 66px;width:66px;height:66px;overflow:hidden;border:2px dashed rgba(255,255,255,.2);border-radius:50%;color:#ff7580;background:#24212c;font-size:24px;font-weight:800}
+.av-avatar-preview img{width:100%;height:100%;object-fit:cover}
+.av-avatar-picker strong{font-size:12px}.av-avatar-picker p{margin:5px 0 10px;color:#928c9b;font-size:10px;line-height:1.5}
+.av-avatar-picker .av-upload-label{padding:7px 10px;font-size:10px}.av-avatar-picker .av-upload-label input{max-width:150px}
+.av-onboarding-actions{display:flex;gap:10px}.av-onboarding-actions .av-primary{flex:1;margin-top:0}
+.av-secondary{padding:0 18px;border:1px solid rgba(255,255,255,.13);border-radius:10px;color:#e8e4ed;background:transparent;font-weight:650;cursor:pointer}
+.av-skip-step{display:block;margin:12px auto 0;padding:8px;border:0;color:#aaa4b1;background:transparent;font-size:11px;cursor:pointer}
+.av-onboarding-step[hidden]{display:none!important}
+@media(max-width:480px){.av-onboarding-dialog{padding:22px 18px}.av-avatar-picker{align-items:flex-start;padding:12px}.av-avatar-preview{flex-basis:56px;width:56px;height:56px}}
