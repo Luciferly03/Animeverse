@@ -32,7 +32,10 @@
       if (created.error) throw created.error;
       data = created.data;
     }
-    state.profile = data;
+    const { data: privateDetails, error: privateError } = await client.from("profile_private_details").select("dob").eq("user_id", user.id).maybeSingle();
+    if (privateError) throw privateError;
+    state.profile = { ...data, dob: privateDetails?.dob || null };
+    data = state.profile;
     write("animeverse-name", data.display_name || "Anime fan");
     window.dispatchEvent(new CustomEvent("animeverse:profile", { detail: data }));
     return data;
@@ -173,16 +176,19 @@
       display_name: String(changes.display_name ?? state.profile?.display_name ?? "Anime fan").trim().slice(0,32) || "Anime fan",
       username: changes.username ? String(changes.username).trim().toLowerCase() : (state.profile?.username || null),
       bio: String(changes.bio ?? state.profile?.bio ?? "").trim().slice(0,240),
-      dob: changes.dob === undefined ? (state.profile?.dob || null) : (changes.dob || null),
       favorite_genres: Array.isArray(changes.favorite_genres) ? changes.favorite_genres.filter(x => GENRES.includes(x)) : (state.profile?.favorite_genres || [])
     };
     if (allowed.username && !/^[a-z0-9_]{3,20}$/.test(allowed.username)) throw new Error("Username must be 3–20 characters: letters, numbers, or underscores.");
     const { data, error } = await client.from("profiles").update({ ...allowed, updated_at: new Date().toISOString() }).eq("id",state.user.id).select("*").single();
     if (error) throw error;
-    state.profile = data;
+    if (Object.prototype.hasOwnProperty.call(changes, "dob")) {
+      const { error: privateError } = await client.from("profile_private_details").upsert({ user_id:state.user.id, dob:changes.dob || null, updated_at:new Date().toISOString() }, { onConflict:"user_id" });
+      if (privateError) throw privateError;
+    }
+    state.profile = { ...data, dob: Object.prototype.hasOwnProperty.call(changes, "dob") ? (changes.dob || null) : (state.profile?.dob || null) };
     write("animeverse-name", data.display_name);
-    window.dispatchEvent(new CustomEvent("animeverse:profile", { detail: data }));
-    return data;
+    window.dispatchEvent(new CustomEvent("animeverse:profile", { detail: state.profile }));
+    return state.profile;
   }
 
   async function uploadAvatar(file) {
