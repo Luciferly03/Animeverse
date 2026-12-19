@@ -226,10 +226,20 @@
       document.body.classList.add("auth-required");
       if (!document.body.contains(gate)) document.body.append(gate);
       render();
+      gate.style.visibility = "visible";
     }
   });
   client.auth.getSession().then(({ data, error }) => {
-    if (error) showMessage("Could not verify your session. Please refresh.", true);
-    else if (data.session?.user) enterApp();
+    if (error) {
+      gate.style.visibility = "visible";
+      showMessage("Could not verify your session. Please refresh.", true);
+    } else if (data.session?.user) {
+      enterApp();
+    } else {
+      document.body.classList.add("auth-required");
+      if (!document.body.contains(gate)) document.body.append(gate);
+      render();
+      gate.style.visibility = "visible";
+    }
   });
 })();
