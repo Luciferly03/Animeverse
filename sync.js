@@ -27,7 +27,8 @@
     if (error) throw error;
     if (!data) {
       const displayName = user.user_metadata?.display_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Anime fan";
-      const created = await client.from("profiles").insert({ id: user.id, display_name: displayName }).select("*").single();
+      const generatedUsername = "user_" + user.id.replace(/-/g, "").slice(0, 12);
+      const created = await client.from("profiles").insert({ id: user.id, username: generatedUsername, display_name: displayName }).select("*").single();
       if (created.error) throw created.error;
       data = created.data;
     }
