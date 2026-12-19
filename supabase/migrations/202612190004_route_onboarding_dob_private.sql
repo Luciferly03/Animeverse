@@ -46,10 +46,8 @@ do $migration$
 declare
   function_definition text;
   old_insert text := $old$
-insert into public.profiles
-  (id, username, display_name, dob, avatar_url, favourite_genres)
-values
-  (uid, uname, btrim(p_display_name), p_dob, avatar, coalesce(p_genres, '{}'));
+  insert into public.profiles (id, username, display_name, dob, avatar_url, favourite_genres)
+  values (uid, uname, btrim(p_display_name), p_dob, avatar, coalesce(p_genres, '{}'));
 $old$;
   new_insert text := $new$
 insert into public.profiles
