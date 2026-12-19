@@ -208,9 +208,22 @@
   gate.addEventListener("submit", (event) => {
     if (event.target.id === "auth-form") { event.preventDefault(); submit(event.target); }
   });
+  const revealGateAfterIntro = () => {
+    const intro = document.querySelector("#intro");
+    if (intro && !intro.classList.contains("hidden")) {
+      window.addEventListener("animeverse:intro-dismissed", () => {
+        gate.style.visibility = "visible";
+      }, { once: true });
+    } else {
+      gate.style.visibility = "visible";
+    }
+  };
   document.addEventListener("click", (event) => {
     if (event.target.closest("#skip-intro")) {
-      document.querySelector("#intro")?.classList.add("hidden");
+      const intro = document.querySelector("#intro");
+      intro?.classList.add("hidden");
+      intro?.setAttribute("aria-hidden", "true");
+      window.dispatchEvent(new Event("animeverse:intro-dismissed"));
       gate.style.visibility = "visible";
     }
     if (event.target.closest("[data-auth-signout]")) {
@@ -218,20 +231,24 @@
     }
   });
   render();
-  if (!client) { showMessage("Could not load Supabase Auth. Check your connection and refresh.", true); return; }
+  if (!client) {
+    revealGateAfterIntro();
+    showMessage("Could not load Supabase Auth. Check your connection and refresh.", true);
+    return;
+  }
   client.auth.onAuthStateChange((event, session) => {
-    if (event === "PASSWORD_RECOVERY") { mode = "update"; render(); return; }
+    if (event === "PASSWORD_RECOVERY") { mode = "update"; render(); revealGateAfterIntro(); return; }
     if (session?.user) enterApp();
     else {
       document.body.classList.add("auth-required");
       if (!document.body.contains(gate)) document.body.append(gate);
       render();
-      gate.style.visibility = "visible";
+      revealGateAfterIntro();
     }
   });
   client.auth.getSession().then(({ data, error }) => {
     if (error) {
-      gate.style.visibility = "visible";
+      revealGateAfterIntro();
       showMessage("Could not verify your session. Please refresh.", true);
     } else if (data.session?.user) {
       enterApp();
@@ -239,7 +256,7 @@
       document.body.classList.add("auth-required");
       if (!document.body.contains(gate)) document.body.append(gate);
       render();
-      gate.style.visibility = "visible";
+      revealGateAfterIntro();
     }
   });
 })();
