@@ -170,11 +170,13 @@
   async function updateProfile(changes) {
     if (!state.user) throw new Error("Please sign in first.");
     const allowed = {
-      display_name: String(changes.display_name || "").trim().slice(0,32) || "Anime fan",
-      username: changes.username ? String(changes.username).trim().toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,20) : null,
-      bio: String(changes.bio || "").trim().slice(0,240),
+      display_name: String(changes.display_name ?? state.profile?.display_name ?? "Anime fan").trim().slice(0,32) || "Anime fan",
+      username: changes.username ? String(changes.username).trim().toLowerCase() : (state.profile?.username || null),
+      bio: String(changes.bio ?? state.profile?.bio ?? "").trim().slice(0,240),
+      dob: changes.dob === undefined ? (state.profile?.dob || null) : (changes.dob || null),
       favorite_genres: Array.isArray(changes.favorite_genres) ? changes.favorite_genres.filter(x => GENRES.includes(x)) : (state.profile?.favorite_genres || [])
     };
+    if (allowed.username && !/^[a-z0-9_]{3,20}$/.test(allowed.username)) throw new Error("Username must be 3–20 characters: letters, numbers, or underscores.");
     const { data, error } = await client.from("profiles").update({ ...allowed, updated_at: new Date().toISOString() }).eq("id",state.user.id).select("*").single();
     if (error) throw error;
     state.profile = data;
@@ -199,32 +201,132 @@
     return profile;
   }
 
+  async function isUsernameAvailable(username) {
+    const clean = String(username || "").trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(clean)) return false;
+    const { data, error } = await client.from("profiles").select("id").ilike("username", clean).neq("id", state.user.id).limit(1);
+    if (error) throw error;
+    return !data?.length;
+  }
+
   function renderOnboarding(profile) {
     if (!profile || profile.onboarding_completed || document.querySelector("#av-onboarding")) return;
     const root = document.createElement("div");
     root.id = "av-onboarding";
     root.className = "av-overlay";
-    root.innerHTML = '<section class="av-dialog"><div class="av-kicker">WELCOME TO YOUR UNIVERSE</div><h2>Let’s make it yours.</h2><p>Set up your public-facing profile and choose what you love.</p><form id="av-onboarding-form"><label>Display name<input name="display_name" maxlength="32" required value="' + esc(profile.display_name || "Anime fan") + '"></label><label>Username<input name="username" maxlength="20" pattern="[a-zA-Z0-9_]{3,20}" placeholder="your_handle" required></label><label>About you<textarea name="bio" maxlength="240" placeholder="What kind of stories do you love?"></textarea></label><fieldset><legend>Favourite genres</legend><div class="av-genres">' + GENRES.map(g => '<label><input type="checkbox" name="genre" value="' + g + '"><span>' + g + '</span></label>').join("") + '</div></fieldset><button class="av-primary" type="submit">Enter ANIMEVERSE <span>→</span></button><p class="av-form-error" aria-live="polite"></p></form></section>';
+    const suggestedName = profile.display_name || state.user?.user_metadata?.display_name || "";
+    const existingUsername = profile.username && !profile.username.startsWith("user_") ? profile.username : "";
+    root.innerHTML = `
+      <section class="av-dialog av-onboarding-dialog" role="dialog" aria-modal="true" aria-labelledby="av-onboarding-title">
+        <div class="av-onboarding-top"><span class="av-kicker">ANIMEVERSE • ACCOUNT SETUP</span><span class="av-step-count">STEP <b id="av-step-number">1</b> OF 2</span></div>
+        <div class="av-progress"><span id="av-progress-fill"></span></div>
+        <div class="av-onboarding-step" data-step="1">
+          <div class="av-onboarding-icon">✦</div><h2 id="av-onboarding-title">Create your identity.</h2>
+          <p>This is how the ANIMEVERSE community will know you.</p>
+          <label>Display name<input name="display_name" form="av-onboarding-form" maxlength="32" required value="${esc(suggestedName)}" placeholder="What should we call you?"></label>
+          <label>Unique username<div class="av-username-field"><span>@</span><input name="username" form="av-onboarding-form" maxlength="20" minlength="3" pattern="[a-zA-Z0-9_]{3,20}" required value="${esc(existingUsername)}" placeholder="your_handle" autocomplete="username"></div><small id="av-username-status">3–20 characters · letters, numbers, underscores</small></label>
+          <p class="av-form-error" id="av-step-error" aria-live="polite"></p>
+          <button type="button" class="av-primary" id="av-next-step">Continue <span>→</span></button>
+        </div>
+        <form id="av-onboarding-form" class="av-onboarding-step" data-step="2" hidden>
+          <div class="av-onboarding-icon">☾</div><h2>Make it yours.</h2>
+          <p>These details are optional. You can change them later in your profile.</p>
+          <label>Date of birth <span class="av-optional">OPTIONAL</span><input name="dob" type="date" max="${new Date().toISOString().slice(0,10)}" value="${esc(profile.dob || "")}"><small>Your birthday stays private and is not shown on your public profile.</small></label>
+          <div class="av-avatar-picker"><div class="av-avatar-preview" id="av-onboarding-avatar-preview">${profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="Profile picture">' : 'A'}</div><div><strong>Profile picture</strong><p>Upload an image to represent you. JPG, PNG or WebP · max 2 MB.</p><label class="av-upload-label">Choose picture<input name="avatar" id="av-onboarding-avatar" type="file" accept="image/png,image/jpeg,image/webp"></label></div></div>
+          <p class="av-form-error" id="av-finish-error" aria-live="polite"></p>
+          <div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-step">Back</button><button type="button" class="av-primary" id="av-finish-step">Enter ANIMEVERSE <span>→</span></button></div>
+          <button type="button" class="av-skip-step" id="av-skip-step">Skip for now</button>
+        </form>
+      </section>`;
     document.body.append(root);
-    root.querySelector("form").addEventListener("submit", async event => {
-      event.preventDefault();
-      const form = event.currentTarget, data = new FormData(form), button = form.querySelector("button[type=submit]");
-      button.disabled = true; button.textContent = "Saving your profile…";
+    const showStep = step => {
+      root.querySelectorAll(".av-onboarding-step").forEach(el => { el.hidden = Number(el.dataset.step) !== step; });
+      root.querySelector("#av-step-number").textContent = String(step);
+      root.querySelector("#av-progress-fill").style.width = step === 1 ? "50%" : "100%";
+    };
+    const usernameInput = root.querySelector('[name="username"]');
+    const usernameStatus = root.querySelector("#av-username-status");
+    let checkTimer;
+    usernameInput.addEventListener("input", () => {
+      clearTimeout(checkTimer);
+      usernameStatus.textContent = "Checking availability…";
+      usernameStatus.className = "";
+      checkTimer = setTimeout(async () => {
+        const value = usernameInput.value.trim().toLowerCase();
+        if (!/^[a-z0-9_]{3,20}$/.test(value)) {
+          usernameStatus.textContent = "Use 3–20 letters, numbers, or underscores.";
+          usernameStatus.className = "is-error";
+          return;
+        }
+        try {
+          const available = await isUsernameAvailable(value);
+          usernameStatus.textContent = available ? "✓ Username is available" : "That username is already taken.";
+          usernameStatus.className = available ? "is-success" : "is-error";
+        } catch { usernameStatus.textContent = "Could not check username. Try again."; usernameStatus.className = "is-error"; }
+      }, 350);
+    });
+    root.querySelector("#av-next-step").addEventListener("click", async () => {
+      const displayName = root.querySelector('[name="display_name"]').value.trim();
+      const username = usernameInput.value.trim().toLowerCase();
+      const error = root.querySelector("#av-step-error");
+      error.textContent = "";
+      if (displayName.length < 1 || displayName.length > 32) { error.textContent = "Display name must be 1–32 characters."; return; }
+      if (!/^[a-z0-9_]{3,20}$/.test(username)) { error.textContent = "Username must be 3–20 letters, numbers, or underscores."; return; }
+      const next = root.querySelector("#av-next-step");
+      next.disabled = true; next.textContent = "Checking…";
       try {
+        if (!await isUsernameAvailable(username)) throw new Error("That username is already taken. Try another one.");
+        showStep(2);
+      } catch (e) { error.textContent = e.message || "Could not verify username."; }
+      finally { next.disabled = false; next.innerHTML = 'Continue <span>→</span>'; }
+    });
+    root.querySelector("#av-back-step").addEventListener("click", () => showStep(1));
+    const avatarInput = root.querySelector("#av-onboarding-avatar");
+    avatarInput.addEventListener("change", () => {
+      const file = avatarInput.files?.[0];
+      if (!file) return;
+      const preview = root.querySelector("#av-onboarding-avatar-preview");
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 2 * 1024 * 1024) {
+        root.querySelector("#av-finish-error").textContent = "Choose a JPG, PNG, or WebP image under 2 MB.";
+        avatarInput.value = "";
+        return;
+      }
+      root.querySelector("#av-finish-error").textContent = "";
+      const reader = new FileReader();
+      reader.onload = () => { preview.innerHTML = '<img src="' + reader.result + '" alt="Profile picture preview">'; };
+      reader.readAsDataURL(file);
+    });
+    const finish = async () => {
+      const button = root.querySelector("#av-finish-step");
+      const error = root.querySelector("#av-finish-error");
+      button.disabled = true; button.textContent = "Creating your profile…"; error.textContent = "";
+      try {
+        const username = usernameInput.value.trim().toLowerCase();
+        if (!await isUsernameAvailable(username)) throw new Error("That username was just taken. Go back and choose another.");
+        const form = root.querySelector("#av-onboarding-form");
+        const dob = form.elements.dob.value || null;
         const saved = await updateProfile({
-          display_name:data.get("display_name"), username:data.get("username"), bio:data.get("bio"),
-          favorite_genres:data.getAll("genre")
+          display_name: root.querySelector('[name="display_name"]').value.trim(),
+          username,
+          dob
         });
-        const { error } = await client.from("profiles").update({ onboarding_completed:true }).eq("id",state.user.id);
-        if (error) throw error;
-        state.profile = { ...saved, onboarding_completed:true };
+        const avatar = avatarInput.files?.[0];
+        if (avatar) await uploadAvatar(avatar);
+        const { data, error: completeError } = await client.from("profiles").update({ onboarding_completed:true, updated_at:new Date().toISOString() }).eq("id",state.user.id).select("*").single();
+        if (completeError) throw completeError;
+        state.profile = data || { ...saved, onboarding_completed:true };
         root.remove();
         window.dispatchEvent(new CustomEvent("animeverse:profile", { detail:state.profile }));
-      } catch(error) {
-        form.querySelector(".av-form-error").textContent = error.message || "Could not save profile.";
-        button.disabled = false; button.textContent = "Try again";
+        window.dispatchEvent(new CustomEvent("animeverse:onboarding-complete", { detail:state.profile }));
+      } catch (e) {
+        error.textContent = e.message || "Could not save your profile. Please try again.";
+        button.disabled = false; button.innerHTML = 'Enter ANIMEVERSE <span>→</span>';
       }
-    });
+    };
+    root.querySelector("#av-finish-step").addEventListener("click", finish);
+    root.querySelector("#av-skip-step").addEventListener("click", finish);
+    showStep(1);
+    if (existingUsername) usernameInput.dispatchEvent(new Event("input"));
   }
 
   function esc(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
@@ -258,7 +360,7 @@
     return state.startPromise;
   }
 
-  window.AVSync = { client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, syncNow, queue };
+  window.AVSync = { client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, isUsernameAvailable, syncNow, queue };
   window.addEventListener("animeverse:authenticated", start);
   window.addEventListener("animeverse:signed-out", () => {
     state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
