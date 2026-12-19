@@ -211,7 +211,9 @@
   });
   document.addEventListener("click", (event) => {
     if (event.target.closest("#skip-intro")) gate.style.visibility = "visible";
-    if (event.target.closest("[data-auth-signout]")) client?.auth.signOut();
+    if (event.target.closest("[data-auth-signout]")) {
+      client?.auth.signOut().then(() => window.dispatchEvent(new Event("animeverse:signed-out")));
+    }
   });
   render();
   if (!client) { showMessage("Could not load Supabase Auth. Check your connection and refresh.", true); return; }
