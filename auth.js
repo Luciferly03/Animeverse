@@ -103,6 +103,7 @@
     if (event.target.id === "auth-form") { event.preventDefault(); submit(event.target); }
   });
   document.addEventListener("click", (event) => {
+    if (event.target.closest("#skip-intro")) gate.style.visibility = "visible";
     if (event.target.closest("[data-auth-signout]")) client?.auth.signOut();
   });
   render();
