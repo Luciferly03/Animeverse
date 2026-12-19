@@ -32,12 +32,13 @@ const failures = [];
     }
 
     // Recommendation action must finish and return the button to an enabled state.
+    await page.locator('[data-route="recommendations"]').first().click();
     await page.locator('[data-recommend-genre="Action"]').click();
     await page.locator('[data-action="recommend"]').click();
     await page.waitForFunction(() => {
       const button = document.querySelector('[data-action="recommend"]');
       return button && !button.disabled;
-    }, { timeout: 90000 });
+    }, undefined, { timeout: 90000 });
 
     // Check the responsive shell at a common phone width.
     await page.setViewportSize({ width: 390, height: 844 });
