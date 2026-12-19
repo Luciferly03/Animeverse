@@ -540,11 +540,9 @@ function profileView() {
 function settingsView() {
   const name = readStorage("animeverse-name", "Anime fan");
   const introEnabled = readStorage("animeverse-intro", true);
-  const theme = readStorage("animeverse-theme", "dark");
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR EXPERIENCE</div><h1>Make it yours.</h1><p>Simple controls for your ANIMEVERSE experience.</p></div></div>
     <div class="settings-list">
       <section class="settings-row"><div><h3>Display name</h3><p>Shown on your local profile.</p></div><input class="text-input" id="display-name" maxlength="24" value="${escapeHtml(name)}" aria-label="Display name"></section>
-      <section class="settings-row"><div><h3>Appearance</h3><p>Choose the look that's comfortable for you.</p></div><div class="theme-choice" role="group" aria-label="Choose theme"><button type="button" data-theme-choice="dark" class="${theme === "dark" ? "active" : ""}">☾ Dark</button><button type="button" data-theme-choice="light" class="${theme === "light" ? "active" : ""}">☀ Light</button></div></section>
       <section class="settings-row"><div><h3>Cinematic intro</h3><p>Show the ANIMEVERSE reveal on your next visit.</p></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></section>
       <section class="settings-row"><div><h3>Your library</h3><p>Saved in this browser. Clear it whenever you like.</p></div><button class="button button-secondary button-small" data-action="clear-library">Clear library</button></section>
       <section class="settings-row"><div><h3>Catalog data</h3><p>Anime and manga details are provided by the Tenrai API.</p></div><a class="section-link" href="https://tenrai.org/" target="_blank" rel="noreferrer">About Tenrai ${icon("arrow")}</a></section>
@@ -586,6 +584,17 @@ function render() {
   document.querySelector("#mobile-library-dot").textContent = state.library.length ? "" : "";
   document.querySelector(".mobile-nav [data-action='mobile-more']").classList.toggle("active", ["community", "leaderboards", "settings"].includes(state.route));
   const name = readStorage("animeverse-name", "Anime fan");
+  const activeTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
+    const nextLabel = activeTheme === "dark" ? "Light mode" : "Dark mode";
+    button.setAttribute("aria-label", "Switch to " + nextLabel.toLowerCase());
+    const label = button.querySelector("[data-theme-label]");
+    if (label) label.textContent = nextLabel;
+    const glyph = button.querySelector(".theme-glyph");
+    if (glyph) glyph.innerHTML = activeTheme === "dark"
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>'
+      : '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/>';
+  });
   document.querySelector("#top-name").textContent = name;
   document.querySelector("#top-avatar").textContent = name.charAt(0).toUpperCase() || "A";
   if (state.route === "home" && state.catalogReady) {
@@ -1387,8 +1396,8 @@ function handleClick(event) {
     toast("Your library has been cleared.");
     return;
   }
-  if (target.dataset.themeChoice) {
-    const theme = target.dataset.themeChoice === "light" ? "light" : "dark";
+  if (target.closest("[data-theme-toggle]")) {
+    const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     saveStorage("animeverse-theme", theme);
     document.documentElement.dataset.theme = theme;
     render();
