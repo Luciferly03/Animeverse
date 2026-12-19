@@ -1115,3 +1115,30 @@ html[data-theme="light"] .mobile-more-menu,html[data-theme="light"] .mobile-nav{
 html[data-theme="light"] .av-delete-dialog{color:var(--text);background:#fff}
 html[data-theme="light"] .av-delete-dialog input{color:var(--text);background:#f8f8fa;border-color:var(--line-strong)}
 @media(max-width:700px){.topbar-settings{min-width:34px;width:36px;justify-content:center;padding:0}.topbar-settings span{display:none}.settings-row{flex-wrap:wrap}.theme-choice{margin-left:auto}}
+
+
+/* Sidebar day/night quick switch */
+.theme-quick-toggle,
+.mobile-more-menu [data-theme-toggle] {
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  color: #918e9b;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.theme-quick-toggle:hover,
+.mobile-more-menu [data-theme-toggle]:hover {
+  color: var(--text);
+  background: rgba(255,255,255,.055);
+}
+.theme-glyph { width: 17px; height: 17px; flex: 0 0 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.topbar-settings svg { width: 18px; height: 18px; }
