@@ -22,7 +22,7 @@
     const title = signup ? "Create your account" : reset ? "Reset your password" : update ? "Choose a new password" : "Welcome back";
     const subtitle = signup ? "Your anime universe starts here." : reset ? "We’ll send you a secure password reset link." : update ? "Choose a strong new password." : "Sign in to continue into ANIMEVERSE.";
     gate.innerHTML = '<main class="auth-screen"><section class="auth-art"><a class="auth-brand" href="#"><span class="brand-mark"><span>A</span></span><span>ANIME<span>VERSE</span></span></a><div class="auth-art-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> DISCOVER. TRACK. CONNECT.</span><h1>Your next<br><em>obsession</em><br>starts here.</h1><p>Find stories that stay with you. Build your collection. Meet people who get it.</p></div><span class="auth-art-foot">A UNIVERSE BUILT AROUND YOUR TASTE</span></section><section class="auth-panel"><div class="auth-form-wrap"><div class="auth-mobile-brand"><span class="brand-mark"><span>A</span></span><span>ANIME<span>VERSE</span></span></div><div class="auth-kicker">YOUR PLACE IN THE VERSE</div><h2>' + title + '</h2><p class="auth-subtitle">' + subtitle + '</p>' +
-      ((!reset && !update) ? '<div class="auth-socials"><button class="auth-social" type="button" data-provider="google"><b class="google-g">G</b> Continue with Google</button><button class="auth-social" type="button" data-provider="discord"><b class="discord-g">◈</b> Continue with Discord</button></div><div class="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div>' : '') +
+      ((!reset && !update) ? '<div class="auth-socials"><button class="auth-social" type="button" data-provider="google"><svg class="provider-logo google-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.9c-.58 2.96-2.26 5.48-4.73 7.18l7.64 5.92c4.46-4.13 7.17-10.2 7.17-17.57Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.78l-7.64-5.92c-2.12 1.42-4.84 2.2-8.26 2.2-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/><path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.98-6.19Z"/><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/></svg> Continue with Google</button><button class="auth-social" type="button" data-provider="discord"><svg class="provider-logo discord-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.73 5.14A18.3 18.3 0 0 0 15.2 3.75a.07.07 0 0 0-.08.04c-.2.36-.43.84-.59 1.22a16.8 16.8 0 0 0-5.06 0c-.16-.39-.4-.86-.6-1.22a.08.08 0 0 0-.08-.04 18.2 18.2 0 0 0-4.53 1.39.07.07 0 0 0-.03.03C1.35 9.43.56 13.58.96 17.68c0 .02.01.04.03.05a18.4 18.4 0 0 0 5.55 2.8.08.08 0 0 0 .09-.03c.43-.59.81-1.21 1.14-1.87a.08.08 0 0 0-.04-.11 12.1 12.1 0 0 1-1.73-.83.08.08 0 0 1-.01-.13l.35-.28a.08.08 0 0 1 .08-.01c3.63 1.66 7.56 1.66 11.15 0a.08.08 0 0 1 .08.01l.35.28a.08.08 0 0 1-.01.13c-.55.32-1.13.6-1.73.83a.08.08 0 0 0-.04.11c.33.66.71 1.28 1.14 1.87a.08.08 0 0 0 .09.03 18.3 18.3 0 0 0 5.55-2.8.08.08 0 0 0 .03-.05c.48-4.74-.8-8.85-3.38-12.51a.06.06 0 0 0-.03-.03ZM8.02 14.9c-1.09 0-1.99-1-1.99-2.23 0-1.23.88-2.23 1.99-2.23 1.12 0 2.01 1.01 1.99 2.23 0 1.23-.88 2.23-1.99 2.23Zm7.96 0c-1.09 0-1.99-1-1.99-2.23 0-1.23.88-2.23 1.99-2.23 1.12 0 2.01 1.01 1.99 2.23 0 1.23-.87 2.23-1.99 2.23Z"/></svg> Continue with Discord</button></div><div class="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div>' : '') +
       '<form id="auth-form" class="auth-form">' +
       (signup ? '<label>Display name<input name="displayName" type="text" maxlength="32" autocomplete="nickname" placeholder="What should we call you?" required></label>' : '') +
       (!update ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>' : '') +
@@ -86,8 +86,15 @@
     if (providerButton) {
       if (!client || busy) return;
       busy = true; showMessage("Connecting to " + providerButton.dataset.provider + "…");
-      const result = await client.auth.signInWithOAuth({ provider: providerButton.dataset.provider, options: { redirectTo: redirect() } });
-      if (result.error) { busy = false; showMessage(result.error.message, true); }
+      providerButton.disabled = true;
+      try {
+        const result = await client.auth.signInWithOAuth({ provider: providerButton.dataset.provider, options: { redirectTo: redirect() } });
+        if (result.error) throw result.error;
+      } catch (error) {
+        busy = false;
+        providerButton.disabled = false;
+        showMessage(error.message || "Could not connect to this provider. Please try again.", true);
+      }
     }
   });
   gate.addEventListener("submit", (event) => {
