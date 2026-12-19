@@ -15,24 +15,24 @@ const PAGE_NAMES = {
 };
 const GENRES = ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller"];
 const fallbackCatalog = [
-  { mal_id: 52991, title: "Frieren: Beyond Journey’s End" },
-  { mal_id: 16498, title: "Attack on Titan" },
-  { mal_id: 40748, title: "Jujutsu Kaisen" },
-  { mal_id: 5114, title: "Fullmetal Alchemist: Brotherhood" },
-  { mal_id: 1, title: "Cowboy Bebop" },
-  { mal_id: 11061, title: "Hunter x Hunter" },
-  { mal_id: 21, title: "One Piece" },
-  { mal_id: 44511, title: "Chainsaw Man" },
-  { mal_id: 9253, title: "Steins;Gate" },
-  { mal_id: 32182, title: "Mob Psycho 100" },
-  { mal_id: 33352, title: "Violet Evergarden" },
+  { mal_id: 52991, title: "Frieren: Beyond Journey’s End", genres: [{ name: "Adventure" }, { name: "Drama" }, { name: "Fantasy" }] },
+  { mal_id: 16498, title: "Attack on Titan", genres: [{ name: "Action" }, { name: "Drama" }, { name: "Fantasy" }, { name: "Mystery" }] },
+  { mal_id: 40748, title: "Jujutsu Kaisen", genres: [{ name: "Action" }, { name: "Supernatural" }] },
+  { mal_id: 5114, title: "Fullmetal Alchemist: Brotherhood", genres: [{ name: "Action" }, { name: "Adventure" }, { name: "Drama" }, { name: "Fantasy" }] },
+  { mal_id: 1, title: "Cowboy Bebop", genres: [{ name: "Action" }, { name: "Sci-Fi" }] },
+  { mal_id: 11061, title: "Hunter x Hunter", genres: [{ name: "Action" }, { name: "Adventure" }, { name: "Fantasy" }] },
+  { mal_id: 21, title: "One Piece", genres: [{ name: "Action" }, { name: "Adventure" }, { name: "Fantasy" }] },
+  { mal_id: 44511, title: "Chainsaw Man", genres: [{ name: "Action" }, { name: "Supernatural" }] },
+  { mal_id: 9253, title: "Steins;Gate", genres: [{ name: "Drama" }, { name: "Sci-Fi" }, { name: "Thriller" }] },
+  { mal_id: 32182, title: "Mob Psycho 100", genres: [{ name: "Action" }, { name: "Comedy" }, { name: "Supernatural" }] },
+  { mal_id: 33352, title: "Violet Evergarden", genres: [{ name: "Drama" }, { name: "Slice of Life" }] },
 ];
 const fallbackManga = [
-  { mal_id: 2, title: "Berserk", type: "Manga" },
-  { mal_id: 13, title: "One Piece", type: "Manga" },
-  { mal_id: 25, title: "Fullmetal Alchemist", type: "Manga" },
-  { mal_id: 1, title: "Monster", type: "Manga" },
-  { mal_id: 12, title: "Crows", type: "Manga" },
+  { mal_id: 2, title: "Berserk", type: "Manga", genres: [{ name: "Action" }, { name: "Adventure" }, { name: "Drama" }, { name: "Fantasy" }] },
+  { mal_id: 13, title: "One Piece", type: "Manga", genres: [{ name: "Action" }, { name: "Adventure" }, { name: "Fantasy" }] },
+  { mal_id: 25, title: "Fullmetal Alchemist", type: "Manga", genres: [{ name: "Action" }, { name: "Adventure" }, { name: "Drama" }, { name: "Fantasy" }] },
+  { mal_id: 1, title: "Monster", type: "Manga", genres: [{ name: "Drama" }, { name: "Mystery" }, { name: "Thriller" }] },
+  { mal_id: 12, title: "Crows", type: "Manga", genres: [{ name: "Action" }] },
 ];
 
 const state = {
@@ -400,12 +400,14 @@ function recommendationsView() {
       ? escapeHtml(state.recommendationsError)
       : state.recommendationItems.length
         ? "Updated using your taste and live catalog recommendations."
-        : libraryCount
-          ? "Your library is ready. Tap Find my anime to discover related titles."
-          : "Choose genres or save a few titles to make your suggestions more personal.";
+        : state.catalogFailed && items.length
+          ? "Showing offline genre matches while the live catalog is unavailable."
+          : libraryCount
+            ? "Your library is ready. Tap Find my anime to discover related titles."
+            : "Choose genres or save a few titles to make your suggestions more personal.";
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MAGIC, A LOT OF TASTE</div><h1>Your next favorite, found.</h1><p>Suggestions improve as you save anime and choose the genres you love.</p></div></div>
     <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>What are you in the mood for?</h2><p>Pick as many as you like. We’ll combine your choices with related titles from the catalog.</p></div></div><div class="genre-options">${controls}</div><div class="recommend-actions"><button class="button button-primary" data-action="recommend" ${state.recommendationsLoading ? "disabled" : ""}>${icon("spark")} ${state.recommendationsLoading ? "Finding your picks…" : "Find my anime"}</button><span class="local-note">Your library and genre choices stay on this device.</span></div></section>
-    <div class="result-section"><h2>${state.recommendationItems.length ? "Picked for your taste" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Jikan catalog.</div>` : state.catalogReady ? `<div class="catalog-grid">${cards(items)}</div>` : `<div class="catalog-grid">${skeletonCards(8)}</div>`}</div>`;
+    <div class="result-section"><h2>${state.recommendationItems.length ? "Picked for your taste" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${items.length ? `<div class="catalog-grid">${cards(items)}</div>` : state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Jikan catalog.</div>` : state.catalogReady ? `<div class="inline-state">No matches yet. Try another genre or save a title to your library.</div>` : `<div class="catalog-grid">${skeletonCards(8)}</div>`}</div>`;
 }
 
 async function loadPersonalizedRecommendations() {
@@ -420,14 +422,28 @@ async function loadPersonalizedRecommendations() {
       .map((genre) => GENRE_IDS[genre])
       .filter(Boolean);
     if (selectedGenreIds.length) {
-      const [animeMatches, mangaMatches] = await Promise.all([
+      const [animeResult, mangaResult] = await Promise.allSettled([
         fetchJSON(`/anime?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=18`),
         fetchJSON(`/manga?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=12`),
       ]);
-      for (const item of [...animeMatches, ...mangaMatches]) {
-        const normalized = mangaMatches.includes(item) ? { ...item, type: item.type || "Manga" } : item;
+      const animeMatches = animeResult.status === "fulfilled" ? animeResult.value : [];
+      const mangaMatches = mangaResult.status === "fulfilled" ? mangaResult.value : [];
+      for (const item of animeMatches) {
+        const key = animeKey(item);
+        if (!seen.has(key)) { seen.add(key); results.push(item); }
+      }
+      for (const item of mangaMatches) {
+        const normalized = { ...item, type: item.type || "Manga" };
         const key = animeKey(normalized);
         if (!seen.has(key)) { seen.add(key); results.push(normalized); }
+      }
+      if (!animeMatches.length && !mangaMatches.length) {
+        const offlineMatches = uniqueItems([...state.anime, ...state.manga, ...fallbackCatalog, ...fallbackManga])
+          .filter((item) => animeGenres(item).some((genre) => state.selectedGenres.has(genre)));
+        for (const item of offlineMatches) {
+          const key = animeKey(item);
+          if (!seen.has(key)) { seen.add(key); results.push(item); }
+        }
       }
     }
 
