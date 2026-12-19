@@ -538,14 +538,19 @@ function profileView() {
 function settingsView() {
   const name = readStorage("animeverse-name", "Anime fan");
   const introEnabled = readStorage("animeverse-intro", true);
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR EXPERIENCE</div><h1>Make it yours.</h1><p>A few small things to make Animeverse feel like your space.</p></div></div>
+  const theme = readStorage("animeverse-theme", "dark");
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR EXPERIENCE</div><h1>Make it yours.</h1><p>Simple controls for your ANIMEVERSE experience.</p></div></div>
     <div class="settings-list">
-      <section class="settings-row"><div><h3>Display name</h3><p>Shown on your local profile. No account needed.</p></div><input class="text-input" id="display-name" maxlength="24" value="${escapeHtml(name)}" aria-label="Display name"></section>
-      <section class="settings-row"><div><h3>Cinematic intro</h3><p>Show the Animeverse reveal on your next visit.</p></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></section>
-      <section class="settings-row"><div><h3>Your library</h3><p>Saved locally in this browser. You can clear it whenever you like.</p></div><button class="button button-secondary button-small" data-action="clear-library">Clear library</button></section>
-      <section class="settings-row"><div><h3>Catalog data</h3><p>Anime and manga details are provided by the Tenrai API, an unofficial MyAnimeList API.</p></div><a class="section-link" href="https://tenrai.org/" target="_blank" rel="noreferrer">About Tenrai ${icon("arrow")}</a></section>
-      <section class="settings-row settings-danger-row"><div><h3>Delete account</h3><p>Permanently delete your ANIMEVERSE account and its cloud profile. This cannot be undone.</p></div><button class="button button-danger button-small" type="button" data-action="delete-account">Delete account</button></section>
-    </div>`;
+      <section class="settings-row"><div><h3>Display name</h3><p>Shown on your local profile.</p></div><input class="text-input" id="display-name" maxlength="24" value="${escapeHtml(name)}" aria-label="Display name"></section>
+      <section class="settings-row"><div><h3>Appearance</h3><p>Choose the look that's comfortable for you.</p></div><div class="theme-choice" role="group" aria-label="Choose theme"><button type="button" data-theme-choice="dark" class="${theme === "dark" ? "active" : ""}">☾ Dark</button><button type="button" data-theme-choice="light" class="${theme === "light" ? "active" : ""}">☀ Light</button></div></section>
+      <section class="settings-row"><div><h3>Cinematic intro</h3><p>Show the ANIMEVERSE reveal on your next visit.</p></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></section>
+      <section class="settings-row"><div><h3>Your library</h3><p>Saved in this browser. Clear it whenever you like.</p></div><button class="button button-secondary button-small" data-action="clear-library">Clear library</button></section>
+      <section class="settings-row"><div><h3>Catalog data</h3><p>Anime and manga details are provided by the Tenrai API.</p></div><a class="section-link" href="https://tenrai.org/" target="_blank" rel="noreferrer">About Tenrai ${icon("arrow")}</a></section>
+    </div>
+    <section class="settings-danger-zone"><div class="settings-danger-heading"><span> DANGER ZONE</span><p>Account actions that affect your access and data.</p></div>
+      <div class="settings-row"><div><h3>Sign out</h3><p>Sign out of this device. Your account will stay safe.</p></div><button class="button button-secondary button-small" type="button" data-auth-signout>Sign out</button></div>
+      <div class="settings-row settings-danger-row"><div><h3>Delete account</h3><p>Permanently remove your account and cloud profile. This cannot be undone.</p></div><button class="button button-danger button-small" type="button" data-action="delete-account">Delete account</button></div>
+    </section>`;
 }
 
 function render() {
@@ -1329,26 +1334,32 @@ function handleClick(event) {
           <p class="eyebrow">ACCOUNT SECURITY</p>
           <h2 id="av-delete-title">Are you sure you want to leave?</h2>
           <p class="av-delete-copy">Deleting your ANIMEVERSE account is permanent. Your account and associated cloud profile will be removed. This action cannot be undone.</p>
-          <label class="av-delete-label" for="av-delete-confirm">Type <strong>DELETE MY ACCOUNT</strong> to continue</label>
-          <input id="av-delete-confirm" class="text-input" type="text" autocomplete="off" spellcheck="false" placeholder="DELETE MY ACCOUNT">
-          <p class="av-delete-hint" aria-live="polite">The delete button unlocks when the phrase matches exactly.</p>
+          <label class="av-delete-label" for="av-delete-password">1. Enter your account password</label>
+          <input id="av-delete-password" class="text-input" type="password" autocomplete="current-password" placeholder="Your current password">
+          <p class="av-delete-hint">We check your password to make sure it's really you.</p>
+          <label class="av-delete-label" for="av-delete-confirm">2. Type <strong>DELETE MY ACCOUNT</strong></label>
+          <input id="av-delete-confirm" class="text-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type DELETE MY ACCOUNT">
+          <p class="av-delete-hint">Both fields are required to unlock permanent deletion.</p>
           <div class="av-delete-actions">
-            <button type="button" class="button button-secondary" data-delete-cancel>Keep my account</button>
-            <button type="button" class="button button-danger" data-delete-confirm disabled>Delete permanently</button>
+            <button type="button" class="button button-secondary" data-delete-cancel>Cancel</button>
+            <button type="button" class="button button-danger" data-delete-confirm disabled>Delete my account</button>
           </div>
         </section>
       </div>`;
     const input = root.querySelector("#av-delete-confirm");
+    const passwordInput = root.querySelector("#av-delete-password");
     const confirm = root.querySelector("[data-delete-confirm]");
     const cancel = root.querySelector("[data-delete-cancel]");
     const close = () => { root.innerHTML = ""; };
-    input.addEventListener("input", () => { confirm.disabled = input.value !== "DELETE MY ACCOUNT"; });
+    const validateDelete = () => { confirm.disabled = input.value !== "DELETE MY ACCOUNT" || !passwordInput.value; };
+    input.addEventListener("input", validateDelete);
+    passwordInput.addEventListener("input", validateDelete);
     cancel.addEventListener("click", close);
     root.querySelector(".av-delete-backdrop").addEventListener("click", (event) => {
       if (event.target.classList.contains("av-delete-backdrop")) close();
     });
     confirm.addEventListener("click", async () => {
-      if (input.value !== "DELETE MY ACCOUNT") return;
+      if (input.value !== "DELETE MY ACCOUNT" || !passwordInput.value) return;
       confirm.disabled = true;
       cancel.disabled = true;
       confirm.textContent = "Deleting…";
@@ -1358,7 +1369,7 @@ function handleClick(event) {
         return;
       }
       try {
-        await window.AVSync.deleteAccount();
+        await window.AVSync.deleteAccount(passwordInput.value);
       } catch (error) {
         close();
         toast(error.message || "Could not delete account.");
@@ -1372,6 +1383,14 @@ function handleClick(event) {
     saveStorage("animeverse-library", state.library);
     render();
     toast("Your library has been cleared.");
+    return;
+  }
+  if (target.dataset.themeChoice) {
+    const theme = target.dataset.themeChoice === "light" ? "light" : "dark";
+    saveStorage("animeverse-theme", theme);
+    document.documentElement.dataset.theme = theme;
+    render();
+    toast(theme === "light" ? "Light theme enabled." : "Dark theme enabled.");
     return;
   }
   if (target.dataset.setting === "intro") {
