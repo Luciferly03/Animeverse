@@ -196,8 +196,9 @@
     if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Choose a JPG, PNG, or WebP image.");
     if (file.size > 2 * 1024 * 1024) throw new Error("Avatar must be 2 MB or smaller.");
     const ext = file.type.split("/")[1].replace("jpeg","jpg");
-    const path = state.user.id + "/avatar." + ext;
-    const { error: uploadError } = await client.storage.from("avatars").upload(path,file,{ upsert:true, contentType:file.type, cacheControl:"3600" });
+    const uniqueId = window.crypto?.randomUUID?.() || (Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+    const path = state.user.id + "/avatar-" + uniqueId + "." + ext;
+    const { error: uploadError } = await client.storage.from("avatars").upload(path,file,{ upsert:false, contentType:file.type, cacheControl:"3600" });
     if (uploadError) throw uploadError;
     const { data } = client.storage.from("avatars").getPublicUrl(path);
     const { data: profile, error } = await client.from("profiles").update({ avatar_url:data.publicUrl, updated_at:new Date().toISOString() }).eq("id",state.user.id).select("*").single();
