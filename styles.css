@@ -1016,3 +1016,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
  .av-profile-form>label,.av-profile-form>label:nth-child(3),.av-profile-form>fieldset,.av-profile-form>.av-profile-actions,.av-profile-form>.av-profile-message{grid-column:1}
 }
 @media(max-width:420px){.av-profile-sidebar{grid-template-columns:1fr}.av-profile-collection-grid{gap:8px}.av-profile-panel-head h2{font-size:16px}}
+
+.site-footer-legal{display:flex;flex-wrap:wrap;gap:13px;align-items:center}
+.site-footer-legal a{color:#aaa5b1;font-size:10px;transition:color .18s}
+.site-footer-legal a:hover{color:#ff7884}
