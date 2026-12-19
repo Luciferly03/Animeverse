@@ -15,3 +15,21 @@ This repository starts as a static project with no existing application, AI inte
 ## Run locally
 
 Open `index.html` directly, or serve this directory with `python3 -m http.server 8000` and visit `http://localhost:8000`. Live catalog data and artwork require an internet connection to Tenrai.
+
+
+## Supabase accounts and cloud sync
+
+The app uses Supabase Auth for email/password, Google, and Discord sign-in. Authenticated accounts can complete a profile, choose a username and favourite genres, upload a JPG/PNG/WebP avatar (2 MB maximum), and sync their library, ratings, and reviews between devices.
+
+### Database setup
+
+Before cloud profiles and sync can work, run the SQL migration in the Supabase dashboard:
+
+1. Open the ANIMEVERSE Supabase project.
+2. Open **SQL Editor** and create a new query.
+3. Copy and run `supabase/migrations/202612190001_animeverse_accounts_sync.sql`.
+4. Confirm the `profiles`, `library_items`, `ratings`, and `reviews` tables exist and that the `avatars` storage bucket was created.
+
+The migration enables row-level security and limits library, rating, review, and avatar writes to the signed-in owner. Public profile fields are readable so profile pages can later be shared. Do not put a Supabase service-role key in the browser or repository.
+
+The migration is versioned in this repository; it is not automatically executed by Vercel. Existing browser data is merged into the account after the schema is installed and the user signs in.
