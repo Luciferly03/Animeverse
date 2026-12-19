@@ -77,6 +77,14 @@
         const { error } = await client.from("library_items").upsert(rows.items, { onConflict: "user_id,media_type,media_id" });
         if (error) throw error;
       }
+      const { data: cloudItems, error: cloudListError } = await client.from("library_items").select("media_type,media_id").eq("user_id", state.user.id);
+      if (cloudListError) throw cloudListError;
+      const localKeys = new Set(rows.items.map(item => mediaKey(item.media_type,item.media_id)));
+      const removed = (cloudItems || []).filter(item => !localKeys.has(mediaKey(item.media_type,item.media_id)));
+      for (const item of removed) {
+        const { error } = await client.from("library_items").delete().eq("user_id",state.user.id).eq("media_type",item.media_type).eq("media_id",item.media_id);
+        if (error) throw error;
+      }
       if (rows.ratingRows.length) {
         const { error } = await client.from("ratings").upsert(rows.ratingRows, { onConflict: "user_id,media_type,media_id" });
         if (error) throw error;
