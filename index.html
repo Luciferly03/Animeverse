@@ -18,7 +18,6 @@
     <script src="app.js" defer></script>
     <script src="sync.js" defer></script>
     <script src="profile.js" defer></script>
-    <script src="mira.js" defer></script>
   </head>
   <body>
     <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -107,6 +106,7 @@
               <kbd>/</kbd>
               <div class="search-suggestions" id="search-suggestions" role="listbox" aria-label="Search suggestions"></div>
             </form>
+            <button type="button" class="topbar-settings" data-route="settings"><svg><use href="#i-settings" /></svg><span>Settings</span></button>
             <button type="button" class="icon-button notification-button" aria-label="Notifications" title="Notifications coming soon">
               <svg><use href="#i-bell" /></svg>
             </button>
@@ -134,7 +134,6 @@
       <a href="#library" data-route="library"><svg><use href="#i-book" /></svg><span>Library</span><i id="mobile-library-dot"></i></a>
       <button type="button" data-action="mobile-more" aria-expanded="false"><svg><use href="#i-menu" /></svg><span>More</span></button>
     </nav>
-    <button id="mira-launcher" class="mira-launcher" type="button" aria-label="Chat with Mira, your ANIMEVERSE companion"><span class="mira-avatar"><i class="mira-face"></i><i class="mira-bow"></i></span><span class="mira-launcher-label">Mira <small>Your anime companion ✦</small></span></button>
     <div class="toast-region" id="toast-region" aria-live="polite"></div>
     <div class="modal-root" id="modal-root"></div>
   </body>
