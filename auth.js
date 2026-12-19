@@ -167,7 +167,7 @@
       let result;
       if (mode === "signup") {
         if (!email) throw new Error("Enter your email address.");
-        const temporaryPassword = Array.from(crypto.getRandomValues(new Uint8Array(48)), b => b.toString(16).padStart(2, "0")).join("");
+        const temporaryPassword = "Av9K" + Array.from(crypto.getRandomValues(new Uint8Array(28)), b => b.toString(16).padStart(2, "0")).join("");
         result = await client.auth.signUp({ email, password: temporaryPassword, options: { data: { password_setup_required: true }, emailRedirectTo: redirect() } });
         if (result.error) throw result.error;
         if (Array.isArray(result.data.user?.identities) && result.data.user.identities.length === 0) {
