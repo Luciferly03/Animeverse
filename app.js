@@ -55,6 +55,8 @@ const state = {
   libraryFilter: "all",
   catalogType: "anime",
   catalogFilter: "popular",
+  featuredIndex: 0,
+  activeFilterToken: 0,
   searchType: "anime",
   searchHistory: readStorage("animeverse-search-history", []),
   searchTimer: null,
@@ -225,10 +227,18 @@ function setHero(item) {
   hero.querySelector('[data-hero="details"]').dataset.key = animeKey(item);
   hero.querySelector('[data-hero="save"]').dataset.key = animeKey(item);
   updateSaveButton(hero.querySelector('[data-hero="save"]'), item);
+  const indicators = hero.querySelector(".hero-indicator");
+  if (indicators) indicators.innerHTML = featuredPool().map((entry, index) => `<button type="button" data-hero-step="${index}" aria-label="Show featured title ${index + 1}" aria-pressed="${animeKey(entry) === animeKey(item)}"></button>`).join("");
+}
+
+function featuredPool() {
+  const pool = uniqueItems(state.anime.length ? state.anime : fallbackCatalog);
+  return pool.slice(0, Math.min(pool.length, 5));
 }
 
 function homeView() {
-  const featured = state.anime[0] || fallbackCatalog[0];
+  const featuredItems = featuredPool();
+  const featured = featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0];
   const hiddenGems = state.anime.filter((item) => item.popularity > 10 && item.score >= 7.5).slice(0, 8);
   const currentlyWatching = state.library.filter((item) => item.libraryStatus === "watching");
   const trackBlock = state.library.length
@@ -255,7 +265,7 @@ function homeView() {
         <p class="hero-subtitle">${escapeHtml(featured.synopsis || (state.catalogFailed ? "This title is in the offline index. Reconnect to load verified synopsis, artwork, and catalog details." : "A story to explore. Connect to the catalog for verified synopsis and title details."))}</p>
         <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
         <div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} Explore title</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>
-      </div><div class="hero-indicator" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title">‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title">›</button></div>
     </div>
     ${trackBlock}
     ${collectionSections}
@@ -458,7 +468,10 @@ function render() {
   const name = readStorage("animeverse-name", "Anime fan");
   document.querySelector("#top-name").textContent = name;
   document.querySelector("#top-avatar").textContent = name.charAt(0).toUpperCase() || "A";
-  if (state.route === "home" && state.catalogReady) setHero(state.anime[0] || fallbackCatalog[0]);
+  if (state.route === "home" && state.catalogReady) {
+    const featuredItems = featuredPool();
+    setHero(featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0]);
+  }
 }
 
 async function fetchJSON(path) {
@@ -843,6 +856,7 @@ async function runSearch(query) {
   const trimmed = query.trim();
   if (!trimmed) return;
   const token = ++state.activeSearchToken;
+  state.activeFilterToken += 1;
   state.route = "discover";
   history.pushState(null, "", "#discover");
   state.searchQuery = trimmed;
@@ -908,6 +922,8 @@ function showSearchSuggestions() {
 }
 
 async function applyCatalogFilters() {
+  const token = ++state.activeFilterToken;
+  state.activeSearchToken += 1;
   const manga = state.route === "anime-manga" && state.catalogType === "manga" || state.route === "discover" && state.searchType === "manga";
   const resource = manga ? "manga" : "anime";
   const filters = state.filters;
@@ -948,16 +964,20 @@ async function applyCatalogFilters() {
     } else {
       data = await fetchJSON(`/${resource}?${params.toString()}`);
     }
-    state.filteredResults = Array.isArray(data) ? data : [];
+    if (token !== state.activeFilterToken) return;
+    state.filteredResults = filteredCatalog(Array.isArray(data) ? data : [], resource);
   } catch (error) {
+    if (token !== state.activeFilterToken) return;
     console.warn("Filtered catalog request failed:", error.message);
     const localItems = manga ? (state.manga.length ? state.manga : fallbackManga) : (state.anime.length ? state.anime : fallbackCatalog);
     const queryFiltered = searchTerm ? localItems.filter((item) => [item.title, item.title_english, item.title_japanese, ...(item.title_synonyms || [])].filter(Boolean).join(" ").toLowerCase().includes(searchTerm.toLowerCase())) : localItems;
     state.filteredResults = filteredCatalog(queryFiltered, resource);
     toast("Live filters unavailable. Showing matching loaded titles.");
   } finally {
-    state.searchLoading = false;
-    render();
+    if (token === state.activeFilterToken) {
+      state.searchLoading = false;
+      render();
+    }
   }
 }
 
@@ -1024,6 +1044,15 @@ function handleClick(event) {
     showSearchSuggestions();
     return;
   }
+  if (target.dataset.heroStep !== undefined) {
+    const pool = featuredPool();
+    if (pool.length) {
+      const requested = target.dataset.heroStep === "next" ? state.featuredIndex + 1 : target.dataset.heroStep === "-1" ? state.featuredIndex - 1 : Number(target.dataset.heroStep);
+      state.featuredIndex = (requested + pool.length) % pool.length;
+      setHero(pool[state.featuredIndex]);
+    }
+    return;
+  }
   if (target.dataset.searchType) {
     state.searchType = target.dataset.searchType;
     state.filteredResults = null;
@@ -1049,6 +1078,8 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "clear-filters") {
+    state.activeFilterToken += 1;
+    state.searchLoading = false;
     state.filters = { genres: [], year: "", season: "", studio: "", format: "", status: "", score: "", episodes: "", author: "" };
     state.filteredResults = null;
     render();
