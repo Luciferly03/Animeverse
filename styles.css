@@ -802,3 +802,18 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   #auth-gate .auth-clean-shell,
   #auth-gate .auth-clean-card { max-width:100%; }
 }
+
+
+/* Google Identity Services button: branded provider control inside the ANIMEVERSE auth layout. */
+.google-signin-host {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 7px;
+  transition: opacity .15s ease;
+}
+.google-signin-host > div,
+.google-signin-host iframe { max-width: 100%; }
