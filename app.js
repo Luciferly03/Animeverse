@@ -244,40 +244,44 @@ function homeView() {
   const featured = featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0];
   const hiddenGems = state.anime.filter((item) => item.popularity > 10 && item.score >= 7.5).slice(0, 8);
   const currentlyWatching = state.library.filter((item) => item.libraryStatus === "watching");
+  const continueItems = currentlyWatching.length ? currentlyWatching : state.recentlyViewed;
   const trackBlock = state.library.length
-    ? `<section class="section-block"><div class="section-heading"><div><h2>${currentlyWatching.length ? "Pick up where you left off" : "Your library, at a glance"}</h2><p>${currentlyWatching.length ? "Your current stories, right where you left them." : "The anime you’ve saved for later."}</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards((currentlyWatching.length ? currentlyWatching : state.library).slice(0, 6), { library: true })}</div></section>`
-    : `<section class="section-block"><div class="section-heading"><div><h2>Your watchlist starts here</h2><p>Keep the stories you love close.</p></div></div><div class="tracking-empty"><div><strong>Nothing on your list just yet</strong>Save an anime to build your personal library.</div><button class="button button-secondary button-small" data-route="discover">Find a favorite ${icon("arrow")}</button></div></section>`;
+    ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>${currentlyWatching.length ? "Pick up where you left off" : "Your library, at a glance"}</h2><p>${currentlyWatching.length ? "Your current stories are waiting for you." : "Every story you save, all in one place."}</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards((currentlyWatching.length ? currentlyWatching : state.library).slice(0, 6), { library: true })}</div></section>`
+    : `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">MAKE IT YOURS</span><h2>Your anime journey starts here</h2><p>Save a title and build a watchlist that feels like you.</p></div></div><div class="tracking-empty"><div><strong>Your library is waiting</strong>Find a story you love and keep it close.</div><button class="button button-secondary button-small" data-route="discover">Explore anime ${icon("arrow")}</button></div></section>`;
   const collectionSections = state.catalogFailed
-    ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Only titles and catalog IDs are available without a live connection.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Current rankings, genres, artwork, episode details, manga listings, and recommendations will appear when the data source is available.</div>`
-    : `${section("Popular anime", "Titles with strong popularity in the source catalog.", state.anime)}
-    ${section("Hidden gems", "Well-rated titles outside the most popular ranks.", hiddenGems)}
-    <div class="feature-strip">
-      <article class="feature-card"><span class="feature-icon">${icon("spark")}</span><h3>Made for your kind of story</h3><p>Tell us what you’re in the mood for and find something that feels just right.</p><button class="section-link" data-route="recommendations">Meet your next favorite ${icon("arrow")}</button></article>
-      <article class="feature-card"><span class="feature-icon">${icon("users")}</span><h3>Better when we watch together</h3><p>Find thoughtful conversations and people who love the same worlds you do.</p><button class="section-link" data-route="community">Step into the community ${icon("arrow")}</button></article>
+    ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Browse the titles available in the offline index.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Rankings, artwork, episode details and recommendations will return when the catalog is available.</div>`
+    : `${section("Popular anime", "The most talked-about stories to start with.", state.anime)}
+      ${hiddenGems.length ? section("Hidden gems", "Brilliant stories that deserve a place on your list.", hiddenGems) : ""}
+      ${section("Currently airing", "Fresh episodes and stories unfolding right now.", state.airing)}
+      ${section("Coming soon", "Add a little anticipation to your watchlist.", state.upcoming)}
+      ${section("Top-rated anime", "Highly rated stories from across the catalog.", state.topRated)}
+      ${state.recentlyViewed.length ? section("Recently explored", "Jump back into a title you were checking out.", state.recentlyViewed.slice(0, 8)) : ""}
+      ${section("Manga worth turning the page for", "Your next great read could be one scroll away.", state.manga, "anime-manga")}`;
+  return `<section class="home-welcome">
+      <div><div class="eyebrow"><span class="eyebrow-dot"></span> WELCOME TO YOUR ANIMEVERSE</div><h1>Find your next <span>obsession.</span></h1><p>Discover stories, follow every episode, and make this universe yours.</p></div>
+      <button class="button button-primary home-discover-cta" type="button" data-route="discover">${icon("compass")} Explore the catalog ${icon("arrow")}</button>
+    </section>
+    <div class="home-shortcuts" aria-label="Quick links">
+      <button type="button" data-route="discover"><span>${icon("compass")}</span><strong>Discover</strong><small>Explore the catalog</small></button>
+      <button type="button" data-route="recommendations"><span>${icon("spark")}</span><strong>For you</strong><small>Find your next favorite</small></button>
+      <button type="button" data-route="library"><span>${icon("book")}</span><strong>My library</strong><small>${state.library.length} saved ${state.library.length === 1 ? "title" : "titles"}</small></button>
     </div>
-    ${section("Currently airing", "New episodes, as they land.", state.airing)}
-    ${section("Coming soon", "Stories waiting just around the corner.", state.upcoming)}
-    ${section("Recently completed", "Recently finished titles in the source catalog.", state.completed)}
-    ${section("Top-rated anime", "Highest-rated titles in the source ranking.", state.topRated)}
-    ${state.recentlyViewed.length ? section("Recently viewed", "Pick up a story you’ve already explored.", state.recentlyViewed.slice(0, 8)) : ""}
-    ${section("Manga to get lost in", "Turn the next page on something new.", state.manga, "anime-manga")}`;
-  const body = `  <div class="hero">
+    <div class="hero home-hero">
       <div class="hero-image" role="img"></div><div class="hero-content">
-      <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FROM THE CATALOG" : "LOADING THE CATALOG"}</div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FEATURED STORY" : "FINDING YOUR NEXT STORY"}</div>
         <h1>${escapeHtml(titleOf(featured))}</h1>
-        <p class="hero-subtitle">${escapeHtml(featured.synopsis || (state.catalogFailed ? "This title is in the offline index. Reconnect to load verified synopsis, artwork, and catalog details." : "A story to explore. Connect to the catalog for verified synopsis and title details."))}</p>
+        <p class="hero-subtitle">${escapeHtml(featured.synopsis || (state.catalogFailed ? "This title is available in the offline index. Reconnect for verified artwork and details." : "A story worth discovering. Explore the title to see its details."))}</p>
         <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
-        <div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} Explore title</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>
+        <div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} Discover this story</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>
       </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title">‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title">›</button></div>
     </div>
     ${trackBlock}
     ${collectionSections}
-    <section class="section-block"><div class="section-heading"><div><h2>Start a conversation</h2><p>Good stories get even better when they’re shared.</p></div><button class="section-link" data-route="community">Find your people ${icon("arrow")}</button></div>
-      <div class="community-grid"><article class="community-card"><span class="topic-label">RECOMMENDATIONS</span><h3>What anime would you watch again for the first time?</h3><p>Bring a favorite story into the conversation.</p></article><article class="community-card"><span class="topic-label">ANIME &amp; MANGA</span><h3>Which adaptation got it just right?</h3><p>Share the moments that came to life as you imagined.</p></article><article class="community-card"><span class="topic-label">JUST FOR FUN</span><h3>Build your perfect weekend watchlist.</h3><p>One cozy pick, one epic adventure, and a wildcard.</p></article></div>
+    <section class="section-block home-community">
+      <div class="section-heading"><div><span class="home-kicker">MORE THAN WATCHING</span><h2>Stories are better shared.</h2><p>Bring your opinions, theories and recommendations into the conversation.</p></div><button class="section-link" type="button" data-route="community">Explore community ${icon("arrow")}</button></div>
+      <div class="community-grid"><article class="community-card"><span class="topic-label">THE BIG QUESTION</span><h3>What anime would you watch again for the first time?</h3><p>Every fan has that one unforgettable story.</p></article><article class="community-card"><span class="topic-label">HOT TAKES</span><h3>Which character deserved a better ending?</h3><p>Make your case and hear what other fans think.</p></article><article class="community-card"><span class="topic-label">YOUR WATCHLIST</span><h3>Build your perfect weekend lineup.</h3><p>One comfort pick, one epic adventure, one wildcard.</p></article></div>
     </section>`;
-  return body;
 }
-
 function emptyState(title, message, action = "discover", label = "Explore anime") {
   return `<div class="empty-state"><span class="empty-symbol">${icon("spark")}</span><h2>${title}</h2><p>${message}</p><button class="button button-primary button-small" data-route="${action}">${label} ${icon("arrow")}</button></div>`;
 }
