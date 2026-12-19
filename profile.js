@@ -15,7 +15,7 @@
   window.profileView = function() {
     const profile = window.AVSync?.profile || {};
     const name = profile.display_name || localStorage.getItem("animeverse-name") || "Anime fan";
-    const library = window.state?.library || [];
+    let library = []; try { library = JSON.parse(localStorage.getItem("animeverse-library") || "[]"); } catch { library = []; }
     const watching = library.filter(item => item.libraryStatus === "watching").length;
     const avatar = profile.avatar_url
       ? '<img src="' + esc(profile.avatar_url) + '" alt="' + esc(name) + ' avatar">'
@@ -31,6 +31,20 @@
       '<section class="section-block"><div class="section-heading"><div><h2>Your collection, at a glance</h2><p>Everything you’ve saved in one place.</p></div><button class="section-link" data-route="library">Open library →</button></div>' +
       (library.length ? '<div class="card-row">' + library.slice(0,6).map(item => window.card(item)).join("") + '</div>' : '<div class="inline-state">Your collection is waiting. <button data-route="discover">Explore anime</button></div>') + '</section>';
   };
+
+  const baseRender = window.render;
+  if (typeof baseRender === "function") {
+    window.render = function() {
+      const result = baseRender.apply(this, arguments);
+      const name = window.AVSync?.profile?.display_name || localStorage.getItem("animeverse-name") || "Anime fan";
+      const avatar = document.querySelector("#top-avatar");
+      if (avatar) {
+        if (window.AVSync?.profile?.avatar_url) avatar.innerHTML = '<img src="' + esc(window.AVSync.profile.avatar_url) + '" alt="">';
+        else avatar.textContent = name.charAt(0).toUpperCase();
+      }
+      return result;
+    };
+  }
 
   document.addEventListener("submit", async event => {
     if (event.target.id !== "av-profile-form") return;
