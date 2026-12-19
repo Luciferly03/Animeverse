@@ -2,6 +2,8 @@ const { chromium } = require("playwright");
 
 const baseURL = process.env.BASE_URL || "https://animeverse.aclclouds.online";
 const failures = [];
+const apiResponses = [];
+const apiFailures = [];
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
