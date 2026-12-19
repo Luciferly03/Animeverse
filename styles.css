@@ -1024,3 +1024,14 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .site-creator-credit{color:#77717f;font-size:10px;letter-spacing:.04em}.site-creator-credit strong{color:#ff6875;font-weight:800}
 
 /* Mira companion styles are injected by mira.js. */
+
+/* Persistent Mira launcher: visible even before her assistant script initializes. */
+#mira-launcher.mira-launcher{position:fixed!important;right:18px!important;bottom:86px!important;z-index:99999!important;display:flex!important;align-items:center!important;gap:10px!important;padding:8px 13px 8px 8px!important;border:1px solid rgba(255,105,119,.55)!important;border-radius:999px!important;color:#fff!important;background:#17131d!important;box-shadow:0 12px 38px #0009!important;cursor:pointer!important;visibility:visible!important;opacity:1!important}
+#mira-launcher .mira-avatar{position:relative;display:grid;place-items:center;width:43px;height:43px;flex:0 0 43px;border:1px solid #ff687566;border-radius:50%;background:radial-gradient(circle at 50% 75%,#3b1823,#17121b 70%);overflow:hidden}
+#mira-launcher .mira-avatar:before{content:"";position:absolute;top:5px;width:29px;height:31px;border-radius:48%;background:#17131d}
+#mira-launcher .mira-face{position:relative;z-index:1;margin-top:7px;width:22px;height:22px;border-radius:45%;background:#f0c7c3}
+#mira-launcher .mira-face:before{content:"";position:absolute;left:4px;top:9px;width:4px;height:5px;border-radius:50%;background:#b52e49;box-shadow:10px 0 #b52e49}
+#mira-launcher .mira-bow{position:absolute;z-index:2;top:4px;right:6px;width:10px;height:8px;background:#ff5365;clip-path:polygon(0 0,50% 30%,100% 0,80% 100%,50% 65%,20% 100%)}
+#mira-launcher .mira-launcher-label{font-size:12px;font-weight:700;color:#fff}
+#mira-launcher .mira-launcher-label small{display:block;margin-top:2px;color:#aaa2b0;font-size:9px;font-weight:500}
+@media(max-width:600px){#mira-launcher.mira-launcher{right:12px!important;bottom:82px!important}}
