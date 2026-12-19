@@ -1035,3 +1035,21 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 #mira-launcher .mira-launcher-label{font-size:12px;font-weight:700;color:#fff}
 #mira-launcher .mira-launcher-label small{display:block;margin-top:2px;color:#aaa2b0;font-size:9px;font-weight:500}
 @media(max-width:600px){#mira-launcher.mira-launcher{right:12px!important;bottom:82px!important}}
+
+
+/* Microsoft-inspired account details step, in ANIMEVERSE styling */
+.av-account-details-step>label:not(.av-consent-row){display:grid;gap:8px;margin:16px 0;color:#e8e4ed;font-size:12px;font-weight:650}
+.av-account-details-step select{width:100%;min-height:46px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#f7f4fa;background:#101017;font:inherit;font-size:13px;color-scheme:dark}
+.av-account-details-step select:focus{border-color:rgba(255,71,87,.8);outline:none;box-shadow:0 0 0 3px rgba(255,71,87,.09)}
+.av-birthdate-field{margin:18px 0}
+.av-birthdate-field>label{display:block;margin-bottom:9px;color:#e8e4ed;font-size:12px;font-weight:650}
+.av-birthdate-grid{display:grid;grid-template-columns:.8fr 1.5fr 1fr;gap:8px}
+.av-birthdate-field small{margin-top:8px}
+.av-consent-row{display:flex!important;align-items:flex-start;gap:11px;margin:18px 0!important;padding:13px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(255,255,255,.025);cursor:pointer}
+.av-consent-row>input{flex:0 0 17px;width:17px!important;min-height:17px!important;height:17px;margin:2px 0 0;accent-color:#ff4757}
+.av-consent-row>span{display:grid;gap:4px}
+.av-consent-row strong{color:#e8e4ed;font-size:11px;font-weight:600}
+.av-consent-row small{font-size:9px}
+.av-account-privacy-note{margin:14px 0;color:#77717f;font-size:9px;line-height:1.6}
+.av-account-privacy-note a{color:#ff8992;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:420px){.av-birthdate-grid{grid-template-columns:.8fr 1.35fr 1fr;gap:6px}.av-birthdate-grid select{padding:0 7px;font-size:11px}}
