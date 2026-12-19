@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09090d" />
+    <meta
+      name="description"
+      content="Discover your next favorite anime. Track your watchlist and find your people in Animeverse."
+    />
+    <title>Animeverse — Discover. Track. Connect.</title>
+    <link rel="preconnect" href="https://api.jikan.moe" />
+    <link rel="preconnect" href="https://cdn.myanimelist.net" crossorigin />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></symbol>
+      <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z" /></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" /></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" /></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z" /><path d="M4 5.5v14A2.5 2.5 0 0 1 6.5 17H20" /></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></symbol>
+      <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0zM7 7H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4" /></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 13h4" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14m-7-7h14" /></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7z" /></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.3-8.8 11-8.8 11s-8.8-5.7-8.8-11a4.7 4.7 0 0 1 8.8-2.2 4.7 4.7 0 0 1 8.8 2.2Z" /></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12" /></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></symbol>
+    </svg>
+
+    <div class="intro" id="intro" aria-hidden="true">
+      <div class="intro-orbit"></div>
+      <div class="intro-copy">
+        <div class="brand-mark brand-mark-large"><span>A</span></div>
+        <div class="intro-wordmark">ANIME<span>VERSE</span></div>
+        <p>DISCOVER. TRACK. CONNECT.</p>
+      </div>
+      <button class="intro-skip" id="skip-intro" type="button">Skip intro <span>↗</span></button>
+    </div>
+
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="#home" data-route="home" aria-label="Animeverse home">
+          <span class="brand-mark"><span>A</span></span>
+          <span class="brand-name">ANIME<span>VERSE</span></span>
+        </a>
+        <div class="side-label">MENU</div>
+        <nav class="side-nav" aria-label="Main navigation">
+          <a href="#home" data-route="home"><svg><use href="#i-home" /></svg><span>Home</span></a>
+          <a href="#discover" data-route="discover"><svg><use href="#i-compass" /></svg><span>Discover</span></a>
+          <a href="#anime-manga" data-route="anime-manga"><svg><use href="#i-grid" /></svg><span>Anime &amp; Manga</span></a>
+          <a href="#recommendations" data-route="recommendations"><svg><use href="#i-spark" /></svg><span>Recommendations</span><span class="nav-new">NEW</span></a>
+          <a href="#library" data-route="library"><svg><use href="#i-book" /></svg><span>My library</span><span class="library-count" id="library-count">0</span></a>
+        </nav>
+        <div class="side-label community-label">YOUR SPACE</div>
+        <nav class="side-nav" aria-label="Your space">
+          <a href="#community" data-route="community"><svg><use href="#i-users" /></svg><span>Community</span></a>
+          <a href="#leaderboards" data-route="leaderboards"><svg><use href="#i-trophy" /></svg><span>Leaderboards</span></a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="side-label">PERSONAL</div>
+          <nav class="side-nav" aria-label="Personal">
+            <a href="#profile" data-route="profile"><svg><use href="#i-user" /></svg><span>Profile</span></a>
+            <a href="#settings" data-route="settings"><svg><use href="#i-settings" /></svg><span>Settings</span></a>
+          </nav>
+          <div class="sidebar-note">
+            <span class="note-orb"><svg><use href="#i-spark" /></svg></span>
+            <div><strong>Your next favorite is out there.</strong><span>Let’s find it together.</span></div>
+            <button type="button" class="note-arrow" data-route="discover" aria-label="Explore anime"><svg><use href="#i-arrow" /></svg></button>
+          </div>
+          <div class="sidebar-foot">MADE FOR THE LOVE OF ANIME <span>✦</span></div>
+        </div>
+      </aside>
+
+      <main class="main-shell">
+        <header class="topbar">
+          <button type="button" class="mobile-brand" data-route="home" aria-label="Animeverse home">
+            <span class="brand-mark"><span>A</span></span><span class="brand-name">ANIME<span>VERSE</span></span>
+          </button>
+          <div class="breadcrumb"><span>ANIMEVERSE</span><i>/</i><strong id="current-section">HOME</strong></div>
+          <div class="topbar-actions">
+            <form class="global-search" id="search-form" role="search">
+              <svg><use href="#i-search" /></svg>
+              <input id="search-input" type="search" placeholder="Find your next anime or manga..." aria-label="Find anime, manga, characters, and studios" autocomplete="off" aria-controls="search-suggestions" aria-expanded="false" />
+              <button type="button" class="search-clear" id="global-clear-search" data-action="clear-search" aria-label="Clear search" hidden>×</button>
+              <kbd>/</kbd>
+              <div class="search-suggestions" id="search-suggestions" role="listbox" aria-label="Search suggestions"></div>
+            </form>
+            <button type="button" class="icon-button notification-button" aria-label="Notifications" title="Notifications coming soon">
+              <svg><use href="#i-bell" /></svg>
+            </button>
+            <button class="profile-button" data-route="profile" type="button">
+              <span class="avatar" id="top-avatar">A</span><span class="profile-button-name" id="top-name">Anime fan</span>
+            </button>
+          </div>
+        </header>
+        <div class="page-content" id="page-content" tabindex="-1"></div>
+        <footer class="site-footer"><span>ANIMEVERSE</span><span>Discover. Track. Connect.</span><span>Catalog by Jikan API · Artwork © respective creators</span></footer>
+      </main>
+    </div>
+
+    <div class="mobile-more-menu" id="mobile-more-menu" aria-label="More navigation" aria-hidden="true">
+      <button type="button" data-route="community"><svg><use href="#i-users" /></svg>Community</button>
+      <button type="button" data-route="leaderboards"><svg><use href="#i-trophy" /></svg>Leaderboards</button>
+      <button type="button" data-route="profile"><svg><use href="#i-user" /></svg>Profile</button>
+      <button type="button" data-route="settings"><svg><use href="#i-settings" /></svg>Settings</button>
+    </div>
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <a href="#home" data-route="home"><svg><use href="#i-home" /></svg><span>Home</span></a>
+      <a href="#discover" data-route="discover"><svg><use href="#i-compass" /></svg><span>Discover</span></a>
+      <a href="#anime-manga" data-route="anime-manga"><svg><use href="#i-grid" /></svg><span>Anime</span></a>
+      <a href="#recommendations" data-route="recommendations"><svg><use href="#i-spark" /></svg><span>For you</span></a>
+      <a href="#library" data-route="library"><svg><use href="#i-book" /></svg><span>Library</span><i id="mobile-library-dot"></i></a>
+      <button type="button" data-action="mobile-more" aria-expanded="false"><svg><use href="#i-menu" /></svg><span>More</span></button>
+    </nav>
+    <div class="toast-region" id="toast-region" aria-live="polite"></div>
+    <div class="modal-root" id="modal-root"></div>
+  </body>
+</html>
