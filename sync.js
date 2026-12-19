@@ -202,9 +202,9 @@
     const { data } = client.storage.from("avatars").getPublicUrl(path);
     const { data: profile, error } = await client.from("profiles").update({ avatar_url:data.publicUrl, updated_at:new Date().toISOString() }).eq("id",state.user.id).select("*").single();
     if (error) throw error;
-    state.profile = profile;
-    window.dispatchEvent(new CustomEvent("animeverse:profile", { detail: profile }));
-    return profile;
+    state.profile = { ...profile, dob: state.profile?.dob || null };
+    window.dispatchEvent(new CustomEvent("animeverse:profile", { detail: state.profile }));
+    return state.profile;
   }
 
   async function isUsernameAvailable(username) {
