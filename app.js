@@ -416,6 +416,7 @@ async function loadPersonalizedRecommendations() {
   state.recommendationsError = "";
   render();
   const results = [];
+  let usedOfflineMatches = false;
   const seen = new Set(state.library.map((item) => animeKey(item)));
   try {
     const selectedGenreIds = [...state.selectedGenres]
@@ -438,6 +439,7 @@ async function loadPersonalizedRecommendations() {
         if (!seen.has(key)) { seen.add(key); results.push(normalized); }
       }
       if (!animeMatches.length && !mangaMatches.length) {
+        usedOfflineMatches = true;
         const offlineMatches = uniqueItems([...state.anime, ...state.manga, ...fallbackCatalog, ...fallbackManga])
           .filter((item) => animeGenres(item).some((genre) => state.selectedGenres.has(genre)));
         for (const item of offlineMatches) {
@@ -481,6 +483,8 @@ async function loadPersonalizedRecommendations() {
     state.recommendationItems = results.slice(0, 24);
     if (!state.recommendationItems.length) {
       state.recommendationsError = "No matches yet. Try another genre or add a few titles to your library.";
+    } else if (usedOfflineMatches) {
+      state.recommendationsError = "Some live catalog results were unavailable; offline genre matches are included.";
     }
   } catch (error) {
     console.warn("Personalized recommendations unavailable:", error.message);
