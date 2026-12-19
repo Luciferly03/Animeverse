@@ -1320,22 +1320,51 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "delete-account") {
-    const confirmation = window.prompt('This permanently deletes your account. Type DELETE to continue.');
-    if (confirmation !== "DELETE") { toast("Account deletion cancelled."); return; }
-    const button = target;
-    button.disabled = true;
-    button.textContent = "Deleting…";
-    if (!window.AVSync?.deleteAccount) {
-      button.disabled = false;
-      button.textContent = "Delete account";
-      toast("Account deletion is unavailable. Please refresh and try again.");
-      return;
-    }
-    window.AVSync.deleteAccount().catch((error) => {
-      button.disabled = false;
-      button.textContent = "Delete account";
-      toast(error.message || "Could not delete account.");
+    const root = document.querySelector("#modal-root");
+    if (!root) { toast("Could not open account deletion confirmation."); return; }
+    root.innerHTML = `
+      <div class="av-delete-backdrop" role="presentation">
+        <section class="av-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="av-delete-title">
+          <div class="av-delete-icon">!</div>
+          <p class="eyebrow">ACCOUNT SECURITY</p>
+          <h2 id="av-delete-title">Are you sure you want to leave?</h2>
+          <p class="av-delete-copy">Deleting your ANIMEVERSE account is permanent. Your account and associated cloud profile will be removed. This action cannot be undone.</p>
+          <label class="av-delete-label" for="av-delete-confirm">Type <strong>DELETE MY ACCOUNT</strong> to continue</label>
+          <input id="av-delete-confirm" class="text-input" type="text" autocomplete="off" spellcheck="false" placeholder="DELETE MY ACCOUNT">
+          <p class="av-delete-hint" aria-live="polite">The delete button unlocks when the phrase matches exactly.</p>
+          <div class="av-delete-actions">
+            <button type="button" class="button button-secondary" data-delete-cancel>Keep my account</button>
+            <button type="button" class="button button-danger" data-delete-confirm disabled>Delete permanently</button>
+          </div>
+        </section>
+      </div>`;
+    const input = root.querySelector("#av-delete-confirm");
+    const confirm = root.querySelector("[data-delete-confirm]");
+    const cancel = root.querySelector("[data-delete-cancel]");
+    const close = () => { root.innerHTML = ""; };
+    input.addEventListener("input", () => { confirm.disabled = input.value !== "DELETE MY ACCOUNT"; });
+    cancel.addEventListener("click", close);
+    root.querySelector(".av-delete-backdrop").addEventListener("click", (event) => {
+      if (event.target.classList.contains("av-delete-backdrop")) close();
     });
+    confirm.addEventListener("click", async () => {
+      if (input.value !== "DELETE MY ACCOUNT") return;
+      confirm.disabled = true;
+      cancel.disabled = true;
+      confirm.textContent = "Deleting…";
+      if (!window.AVSync?.deleteAccount) {
+        close();
+        toast("Account deletion is unavailable. Please refresh and try again.");
+        return;
+      }
+      try {
+        await window.AVSync.deleteAccount();
+      } catch (error) {
+        close();
+        toast(error.message || "Could not delete account.");
+      }
+    });
+    input.focus();
     return;
   }
   if (target.dataset.action === "clear-library") {
