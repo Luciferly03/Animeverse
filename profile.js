@@ -85,6 +85,9 @@
     }
   });
 
+  window.addEventListener("animeverse:cloud-ready", () => {
+    if (document.querySelector("#current-section")?.textContent === "PROFILE") window.render?.();
+  });
   window.addEventListener("animeverse:profile", () => {
     const name = window.AVSync?.profile?.display_name || "Anime fan";
     const topName = document.querySelector("#top-name");
