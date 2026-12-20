@@ -2426,3 +2426,22 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motio
  .av-referral-qr span{font-size:7px}
 }
 @media(max-width:390px){.av-referral-panel{grid-template-columns:minmax(0,1fr) 88px}.av-referral-qr img{width:70px;height:70px}.av-social-search-hint{display:none}}
+
+/* Final Socials polish */
+.av-social-search{position:relative}
+.av-social-search-hint{display:none!important}
+.av-social-search-clear{flex:0 0 28px;width:28px;height:28px;border:0;border-radius:50%;color:var(--muted);background:rgba(255,255,255,.07);font-size:21px;line-height:1;cursor:pointer}
+.av-social-search-clear[hidden]{display:none}
+.av-search-spinner{display:inline-block;width:13px;height:13px;margin-right:8px;vertical-align:-2px;border:2px solid color-mix(in srgb,var(--accent) 28%,transparent);border-top-color:var(--accent);border-radius:50%;animation:av-social-spin .7s linear infinite}
+@keyframes av-social-spin{to{transform:rotate(360deg)}}
+.av-social-search-state{font-size:12px;line-height:1.5}
+.av-empty-find{display:inline-flex!important;width:auto!important;min-height:36px;margin:12px auto 0!important;padding:0 16px!important;border-radius:999px!important}
+.av-friends-empty{display:flex;flex-direction:column;align-items:center;text-align:center}
+.av-friends-empty p{max-width:360px}
+.av-friends-section>.av-friends-empty+.av-empty-find{display:flex!important}
+@media(max-width:767px){
+ .av-friends-page{width:100%;max-width:100%;padding-left:14px;padding-right:14px}
+ .av-friends-hero,.av-friends-section,.av-social-discover,.av-referral-panel{min-width:0}
+ .av-social-user .button{min-height:40px;padding-inline:12px}
+ .av-friends-tabs>button{min-height:54px}
+}
