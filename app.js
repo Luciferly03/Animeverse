@@ -952,7 +952,6 @@ async function openLibraryEditor(sourceItem) {
     ? Number(existing?.libraryEntry?.chapters_read ?? existing?.chaptersRead ?? 0)
     : Number(existing?.libraryEntry?.episodes_watched ?? existing?.episodesWatched ?? 0);
   const volumesRead = Number(existing?.libraryEntry?.volumes_read ?? existing?.volumesRead ?? 0);
-  const seasonNumber = Number(existing?.libraryEntry?.season_number ?? existing?.seasons ?? 0);
   const ratingMap = readStorage("animeverse-ratings", {});
   const score = existing?.libraryEntry?.score ?? ratingMap[key] ?? null;
   const startDate = existing?.libraryEntry?.start_date ?? existing?.startDate ?? "";
@@ -974,11 +973,11 @@ async function openLibraryEditor(sourceItem) {
     '<header class="av-mal-heading"><div class="av-mal-poster">' + (cover ? '<img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(titleOf(item)) + ' cover">' : '<span class="av-mal-poster-placeholder" aria-hidden="true">' + escapeHtml(titleOf(item).trim().charAt(0).toUpperCase() || 'A') + '</span>') + '</div><div class="av-mal-title"><span class="av-mal-badge">' + (manga ? 'MANGA' : 'ANIME') + '</span><h2 id="av-library-title">' + escapeHtml(titleOf(item)) + '</h2><p>' + (existing ? 'Edit your library entry' : 'Add to your library') + '</p></div></header>' +
     '<form id="library-editor-form" data-library-key="' + escapeHtml(key) + '">' +
     '<label class="av-mal-label">Status<select class="select-field" name="entryStatus" required>' + mediaStatusOptions.map(([value,label]) => '<option value="' + value + '"' + (currentStatus === value ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></label>' +
-    '<label class="av-mal-label">Score<select class="select-field" name="entryScore"><option value="">Unrated</option>' + Array.from({length:10},(_,index)=>{const n=10-index;return '<option value="' + n + '"' + (Number(score) === n ? ' selected' : '') + '>(' + n + ') ' + scoreLabels[n-1] + '</option>';}).join("") + '</select></label>' +
+    '<div class="av-mal-score-wrap"><span class="av-mal-label">Your Score</span>' + libraryWheelMarkup("score",score ?? 0,10,"Rate this title",0) + '</div>' +
     '<div class="av-mal-progress-grid">' +
     (manga
       ? stepper("chaptersRead","Chapters Read",progress,totalChapters,"ch") + stepper("volumesRead","Volumes Read",volumesRead,totalVolumes,"vol")
-      : libraryWheelMarkup("episodesWatched",progress,totalEpisodes,"Episodes Watched",0) + '<div class="av-mal-field av-mal-season-field"><label for="av-seasonNumber">Season / Part <span class="av-required-mark">REQUIRED</span></label><input class="text-input" id="av-seasonNumber" name="seasonNumber" type="number" min="1" step="1" value="' + (seasonNumber > 0 ? seasonNumber : 1) + '" placeholder="Season 1" required><small>Choose the season or part you are tracking.</small></div>') +
+      : libraryWheelMarkup("episodesWatched",progress,totalEpisodes,"Episodes Watched",0)) +
     '</div>' +
     '<div class="av-mal-date-grid">' +
     '<label class="av-mal-label">Start Date<div class="av-mal-date-row"><input class="text-input" type="date" name="startDate" value="' + escapeHtml(startDate) + '"><button type="button" data-today="startDate">Today</button></div></label>' +
@@ -993,27 +992,56 @@ async function openLibraryEditor(sourceItem) {
   const progressInput = form.elements[progressName];
   const volumeInput = manga ? form.elements.volumesRead : null;
   const setProgress = (input, delta, max) => { input.value = String(clamp(Number(input.value) + delta, max)); };
-  if (!manga) {
-    const episodeWheel = form.querySelector('[data-number-wheel="episodesWatched"]');
-    const episodeInput = form.elements.episodesWatched;
-    const syncEpisodeWheel = selected => {
-      episodeInput.value = String(clamp(selected,totalEpisodes));
-      episodeWheel.querySelectorAll("[data-wheel-number]").forEach(button => {
-        const active = Number(button.dataset.wheelNumber) === Number(episodeInput.value);
-        button.classList.toggle("is-selected",active);
-        button.setAttribute("aria-pressed",String(active));
-      });
-      const output = form.querySelector('[data-wheel-value="episodesWatched"]');
-      if (output) output.textContent = episodeInput.value;
+  const scoreLabels = ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"];
+  const syncWheel = (wheel, selected, inputName, max) => {
+    const input = form.elements[inputName];
+    if (!wheel || !input) return;
+    const value = clamp(selected,max);
+    input.value = inputName === "score" && value === 0 ? "" : String(value);
+    wheel.querySelectorAll("[data-wheel-number]").forEach(button => {
+      const active = Number(button.dataset.wheelNumber) === value;
+      button.classList.toggle("is-selected",active);
+      button.setAttribute("aria-pressed",String(active));
+    });
+    const output = form.querySelector('[data-wheel-value="' + inputName + '"]');
+    if (output) output.textContent = inputName === "score" && value === 0 ? "—" : String(value);
+    if (inputName === "score") {
+      const hint = wheel.parentElement.querySelector(".av-wheel-rating-label");
+      if (hint) hint.textContent = scoreLabels[value];
+    }
+  };
+  const bindWheel = (inputName,max) => {
+    const wheel = form.querySelector('[data-number-wheel="' + inputName + '"]');
+    if (!wheel) return;
+    const choose = button => {
+      if (!button) return;
+      syncWheel(wheel,button.dataset.wheelNumber,inputName,max);
     };
-    episodeWheel?.addEventListener("click", event => {
+    wheel.addEventListener("click",event => {
       const choice = event.target.closest("[data-wheel-number]");
       if (!choice) return;
-      syncEpisodeWheel(choice.dataset.wheelNumber);
+      choose(choice);
       choice.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
     });
-    requestAnimationFrame(() => episodeWheel?.querySelector(".is-selected")?.scrollIntoView({behavior:"instant",block:"nearest",inline:"center"}));
-  }
+    let scrollFrame = 0;
+    wheel.addEventListener("scroll",() => {
+      if (scrollFrame) cancelAnimationFrame(scrollFrame);
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        const center = wheel.getBoundingClientRect().left + wheel.clientWidth / 2;
+        const buttons = [...wheel.querySelectorAll("[data-wheel-number]")];
+        const nearest = buttons.reduce((best,button) => {
+          const rect = button.getBoundingClientRect();
+          const distance = Math.abs(rect.left + rect.width / 2 - center);
+          return !best || distance < best.distance ? {button,distance} : best;
+        },null);
+        if (nearest) choose(nearest.button);
+      });
+    },{passive:true});
+    requestAnimationFrame(() => wheel.querySelector(".is-selected")?.scrollIntoView({behavior:"instant",block:"nearest",inline:"center"}));
+  };
+  bindWheel("score",10);
+  if (!manga) bindWheel("episodesWatched",totalEpisodes || 999);
   form.addEventListener("click", event => {
     const step = event.target.closest("[data-step]");
     if (step) {
@@ -1053,13 +1081,6 @@ async function openLibraryEditor(sourceItem) {
   form.addEventListener("submit", event => {
     event.preventDefault();
     const selectedStatus = form.elements.entryStatus.value;
-    if (!manga && (!form.elements.seasonNumber.value || Number(form.elements.seasonNumber.value) < 1)) {
-      form.elements.seasonNumber.setCustomValidity("Season / Part is required.");
-      form.elements.seasonNumber.reportValidity();
-      form.elements.seasonNumber.focus();
-      return;
-    }
-    if (!manga) form.elements.seasonNumber.setCustomValidity("");
     const completed = selectedStatus === "completed";
     const nextStart = form.elements.startDate.value || null;
     let nextEnd = form.elements.endDate.value || null;
@@ -1081,7 +1102,7 @@ async function openLibraryEditor(sourceItem) {
       score: scoreValue ? Number(scoreValue) : null,
       episodes_watched: manga ? null : clamp(progressInput.value,totalEpisodes),
       total_episodes: manga ? null : totalEpisodes,
-      season_number: manga ? null : (Number(form.elements.seasonNumber.value) || null),
+      season_number: null,
       chapters_read: manga ? clamp(progressInput.value,totalChapters) : null,
       total_chapters: manga ? totalChapters : null,
       volumes_read: manga ? clamp(volumeInput.value,totalVolumes) : null,
@@ -1101,7 +1122,7 @@ async function openLibraryEditor(sourceItem) {
       chapters: entryPayload.total_chapters ?? item.chapters ?? null,
       volumesRead: entryPayload.volumes_read ?? 0,
       volumes: entryPayload.total_volumes ?? item.volumes ?? null,
-      seasons: entryPayload.season_number ?? null,
+      seasons: null,
       startDate: entryPayload.start_date || "",
       finishDate: entryPayload.end_date || "",
       libraryEntry: entryPayload
