@@ -732,11 +732,11 @@ function settingsView() {
     </div>
     <div class="settings-dashboard">
       <aside class="settings-rail" aria-label="Settings sections">
-        <a href="#settings-profile"> <span>01</span> Profile</a>
-        <a href="#settings-appearance"><span>02</span> Appearance</a>
-        <a href="#settings-experience"><span>03</span> Experience</a>
-        <a href="#settings-data"><span>04</span> Your data</a>
-        <a href="#settings-account"><span>05</span> Account</a>
+        <button type="button" data-settings-scroll="settings-profile"><span>01</span> Profile</button>
+        <button type="button" data-settings-scroll="settings-appearance"><span>02</span> Appearance</button>
+        <button type="button" data-settings-scroll="settings-experience"><span>03</span> Experience</button>
+        <button type="button" data-settings-scroll="settings-data"><span>04</span> Your data</button>
+        <button type="button" data-settings-scroll="settings-account"><span>05</span> Account</button>
       </aside>
       <div class="settings-main">
         <section class="settings-panel" id="settings-profile">
@@ -1992,6 +1992,10 @@ function handleClick(event) {
     applyUserPreferences();
     render();
     toast(theme === "light" ? "Daylight theme enabled." : "Midnight theme enabled.");
+    return;
+  }
+  if (target.dataset.settingsScroll) {
+    document.getElementById(target.dataset.settingsScroll)?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" ? "auto" : "smooth", block: "start" });
     return;
   }
   if (target.dataset.settingTheme) {
