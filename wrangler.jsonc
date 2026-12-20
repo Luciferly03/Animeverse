@@ -8,15 +8,7 @@
     "directory": ".",
     "not_found_handling": "single-page-application",
     "run_worker_first": [
-      "/",
-      "/index.html",
-      "/app.js",
-      "/profile.js",
-      "/sync.js",
-      "/auth.js",
-      "/styles.css",
-      "/u/*",
-      "/api/*"
+      "/*"
     ]
   },
   "main": "worker.js"
