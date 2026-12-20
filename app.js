@@ -978,7 +978,7 @@ async function openLibraryEditor(sourceItem) {
     '<div class="av-mal-progress-grid">' +
     (manga
       ? stepper("chaptersRead","Chapters Read",progress,totalChapters,"ch") + stepper("volumesRead","Volumes Read",volumesRead,totalVolumes,"vol")
-      : stepper("episodesWatched","Episodes Watched",progress,totalEpisodes,"ep") + '<div class="av-mal-field"><label for="av-seasonNumber">Season / Part</label><input class="text-input" id="av-seasonNumber" name="seasonNumber" type="number" min="1" step="1" value="' + (seasonNumber > 0 ? seasonNumber : "") + '" placeholder="Season 1"><small>Optional</small></div>') +
+      : libraryWheelMarkup("episodesWatched",progress,totalEpisodes,"Episodes Watched",0) + '<div class="av-mal-field av-mal-season-field"><label for="av-seasonNumber">Season / Part <span class="av-required-mark">REQUIRED</span></label><input class="text-input" id="av-seasonNumber" name="seasonNumber" type="number" min="1" step="1" value="' + (seasonNumber > 0 ? seasonNumber : 1) + '" placeholder="Season 1" required><small>Choose the season or part you are tracking.</small></div>') +
     '</div>' +
     '<div class="av-mal-date-grid">' +
     '<label class="av-mal-label">Start Date<div class="av-mal-date-row"><input class="text-input" type="date" name="startDate" value="' + escapeHtml(startDate) + '"><button type="button" data-today="startDate">Today</button></div></label>' +
@@ -993,6 +993,27 @@ async function openLibraryEditor(sourceItem) {
   const progressInput = form.elements[progressName];
   const volumeInput = manga ? form.elements.volumesRead : null;
   const setProgress = (input, delta, max) => { input.value = String(clamp(Number(input.value) + delta, max)); };
+  if (!manga) {
+    const episodeWheel = form.querySelector('[data-number-wheel="episodesWatched"]');
+    const episodeInput = form.elements.episodesWatched;
+    const syncEpisodeWheel = selected => {
+      episodeInput.value = String(clamp(selected,totalEpisodes));
+      episodeWheel.querySelectorAll("[data-wheel-number]").forEach(button => {
+        const active = Number(button.dataset.wheelNumber) === Number(episodeInput.value);
+        button.classList.toggle("is-selected",active);
+        button.setAttribute("aria-pressed",String(active));
+      });
+      const output = form.querySelector('[data-wheel-value="episodesWatched"]');
+      if (output) output.textContent = episodeInput.value;
+    };
+    episodeWheel?.addEventListener("click", event => {
+      const choice = event.target.closest("[data-wheel-number]");
+      if (!choice) return;
+      syncEpisodeWheel(choice.dataset.wheelNumber);
+      choice.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
+    });
+    requestAnimationFrame(() => episodeWheel?.querySelector(".is-selected")?.scrollIntoView({behavior:"instant",block:"nearest",inline:"center"}));
+  }
   form.addEventListener("click", event => {
     const step = event.target.closest("[data-step]");
     if (step) {
@@ -1032,6 +1053,13 @@ async function openLibraryEditor(sourceItem) {
   form.addEventListener("submit", event => {
     event.preventDefault();
     const selectedStatus = form.elements.entryStatus.value;
+    if (!manga && (!form.elements.seasonNumber.value || Number(form.elements.seasonNumber.value) < 1)) {
+      form.elements.seasonNumber.setCustomValidity("Season / Part is required.");
+      form.elements.seasonNumber.reportValidity();
+      form.elements.seasonNumber.focus();
+      return;
+    }
+    if (!manga) form.elements.seasonNumber.setCustomValidity("");
     const completed = selectedStatus === "completed";
     const nextStart = form.elements.startDate.value || null;
     let nextEnd = form.elements.endDate.value || null;
