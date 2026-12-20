@@ -1247,3 +1247,49 @@ html[data-theme="light"] .page-content .hero h3 {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* ANIMEVERSE auth polish: rounded controls and a quiet technical grid. */
+#auth-gate .auth-screen-clean {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background-color:#0D0D12;
+  background-image:
+    radial-gradient(ellipse at 50% 22%, rgba(255,71,87,.105), transparent 48%),
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size:auto, 42px 42px, 42px 42px;
+}
+#auth-gate .auth-clean-shell { position:relative; z-index:1; }
+#auth-gate .auth-clean-card {
+  border-radius:22px;
+  border-color:rgba(255,255,255,.105);
+  box-shadow:0 28px 90px rgba(0,0,0,.46), 0 1px 0 rgba(255,255,255,.04) inset;
+}
+#auth-gate .auth-mode-switch { border-radius:999px; padding:4px; }
+#auth-gate .auth-mode-switch button { border-radius:999px; }
+#auth-gate .auth-mode-switch button.active { background:#30232b; }
+#auth-gate .auth-submit-clean,
+#auth-gate .oauth-button {
+  min-height:49px;
+  border-radius:999px;
+}
+#auth-gate .auth-submit-clean {
+  background:linear-gradient(105deg,#ff4757,#e83b61);
+  box-shadow:0 7px 24px rgba(255,71,87,.22);
+}
+#auth-gate .auth-submit-clean:hover { background:linear-gradient(105deg,#ff6470,#f04c70); }
+#auth-gate .oauth-button {
+  border-color:rgba(255,255,255,.13);
+  background:rgba(25,22,29,.88);
+}
+#auth-gate .oauth-button:hover {
+  border-color:rgba(255,71,87,.48);
+  background:#211b23;
+}
+@media(prefers-reduced-motion:reduce) {
+  #auth-gate .auth-submit-clean,
+  #auth-gate .oauth-button,
+  #auth-gate .auth-mode-switch button { transition:none; }
+}
