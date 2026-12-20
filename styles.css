@@ -1142,3 +1142,38 @@ html[data-theme="light"] .av-delete-dialog input{color:var(--text);background:#f
 }
 .theme-glyph { width: 17px; height: 17px; flex: 0 0 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .topbar-settings svg { width: 18px; height: 18px; }
+
+/* Mobile settings icon and readable light-theme page headings */
+@media (max-width: 700px) {
+  .topbar-settings {
+    flex: 0 0 36px;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .topbar-settings span {
+    display: none !important;
+  }
+}
+
+html[data-theme="light"] .page-content h1,
+html[data-theme="light"] .page-content h2,
+html[data-theme="light"] .page-content h3,
+html[data-theme="light"] .page-content h4,
+html[data-theme="light"] .page-content .page-intro h1,
+html[data-theme="light"] .page-content .section-heading h2,
+html[data-theme="light"] .page-content .home-welcome h1,
+html[data-theme="light"] .page-content .home-shortcuts strong {
+  color: var(--text);
+}
+
+/* Keep headings over dark artwork/hero panels light for contrast. */
+html[data-theme="light"] .page-content .hero h1,
+html[data-theme="light"] .page-content .hero h2,
+html[data-theme="light"] .page-content .hero h3 {
+  color: #fff;
+}
