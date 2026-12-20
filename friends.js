@@ -89,18 +89,30 @@
     if (event.target.id !== "av-social-search-input") return;
     state.search = event.target.value.trim();
     clearTimeout(searchTimer);
-    if (state.search.length < 2) { state.results = []; state.searching = false; const host=document.querySelector("#av-social-search-results"); if(host) host.innerHTML='<p class="av-social-search-state">Type at least 2 characters to search.</p>'; return; }
-    state.searching = true;
-    const host=document.querySelector("#av-social-search-results"); if(host) host.innerHTML='<p class="av-social-search-state">Searching…</p>';
-    searchTimer = setTimeout(async () => {
-      try { state.results = await sync().searchUsers(state.search); }
-      catch(error) { state.results = []; if(host) host.innerHTML='<p class="av-social-search-state">'+esc(error.message || "Search unavailable.")+'</p>'; }
-      state.searching = false;
+    const clear=document.querySelector("[data-social-clear]"); if(clear) clear.hidden=!state.search;
+    if (state.search.length < 2) { state.results=[]; state.searching=false; const host=document.querySelector("#av-social-search-results"); if(host) host.innerHTML='<p class="av-social-search-state">'+(state.search ? "Type at least 2 characters to search." : "Start typing a username to discover people.")+'</p>'; return; }
+    state.searching=true;
+    const host=document.querySelector("#av-social-search-results"); if(host) host.innerHTML='<p class="av-social-search-state"><span class="av-search-spinner"></span> Searching ANIMEVERSE…</p>';
+    const query=state.search;
+    searchTimer=setTimeout(async()=>{
+      try { state.results=await sync().searchUsers(query); }
+      catch(error) { state.results=[]; if(host) host.innerHTML='<p class="av-social-search-state">'+esc(error.message || "Search unavailable. Please try again.")+'</p>'; state.searching=false; return; }
+      if(query!==state.search) return;
+      state.searching=false;
       const current=document.querySelector("#av-social-search-results");
-      if(current) current.innerHTML = state.results.length ? state.results.map(person => '<article class="av-social-user"><div class="av-friend-avatar">'+avatar(person)+'</div><div class="av-friend-copy"><strong>'+esc(person.display_name || person.username)+'</strong><span>@'+esc(person.username)+'</span></div><button type="button" class="button button-primary" data-social-add="'+esc(person.username)+'">Add friend +</button></article>').join("") : '<p class="av-social-search-state">No users found. Check the spelling and try again.</p>';
-    }, 260);
+      const center=state.center || {friends:[],incoming:[],outgoing:[]};
+      const html=state.results.map(person=>{
+        const username=String(person.username||"").toLowerCase();
+        const isFriend=(center.friends||[]).some(item=>String(item.username||"").toLowerCase()===username);
+        const isPending=(center.outgoing||[]).some(item=>String(item.username||"").toLowerCase()===username);
+        const label=isFriend?"Friends":isPending?"Pending":"Add friend +";
+        return '<article class="av-social-user"><div class="av-friend-avatar">'+avatar(person)+'</div><div class="av-friend-copy"><strong>'+esc(person.display_name || person.username)+'</strong><span>@'+esc(person.username)+'</span></div><button type="button" class="button '+(isFriend||isPending?"button-secondary":"button-primary")+'" data-social-add="'+esc(person.username)+'" '+(isFriend||isPending?"disabled":"")+'>'+label+'</button></article>';
+      }).join("");
+      if(current) current.innerHTML=html || '<p class="av-social-search-state">No anime fans found matching “'+esc(query)+'”.</p>';
+    },260);
   });
   document.addEventListener("click", event => {
+    if(event.target.closest("[data-social-clear]")){state.search="";state.results=[];const input=document.querySelector("#av-social-search-input");if(input){input.value="";input.focus();}const clear=document.querySelector("[data-social-clear]");if(clear)clear.hidden=true;const host=document.querySelector("#av-social-search-results");if(host)host.innerHTML='<p class="av-social-search-state">Start typing a username to discover people.</p>';return;}
     const add = event.target.closest("[data-social-add]");
     if (add) { void act(add,()=>sync().sendFriendRequest(add.dataset.socialAdd),"Friend invitation sent."); return; }
     if (event.target.closest("[data-referral-copy]")) { const input=document.querySelector("#av-referral-link"); input?.select(); if(input) navigator.clipboard?.writeText(input.value).then(()=>window.AVApp?.toast("Invite link copied."),()=>window.AVApp?.toast("Copy the selected link manually.")); return; }
