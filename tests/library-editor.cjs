@@ -44,10 +44,16 @@ const today = () => {
     if(await wheel.locator("[data-wheel-number]").count()!==25) throw new Error("Episode wheel does not show the complete episode range.");
     await wheel.locator('[data-wheel-number="1"]').click();
     if(await dialog.locator('[name="episodesWatched"]').inputValue()!=="1") throw new Error("Horizontal episode wheel selection failed.");
-    if(await dialog.locator('[name="seasonNumber"]').getAttribute("required")===null) throw new Error("Anime season is not required.");
-    if(await dialog.locator('[name="seasonNumber"]').inputValue()!=="1") throw new Error("New anime entry should default to Season 1.");
-    await dialog.locator('[name="entryScore"]').selectOption("10");
-    await dialog.locator('[name="seasonNumber"]').fill("2");
+    if(await dialog.locator('[name="seasonNumber"]').count()!==0) throw new Error("Anime season field should be removed.");
+    const scoreWheel=dialog.locator('[data-number-wheel="score"]');
+    await scoreWheel.locator('[data-wheel-number="10"]').click();
+    if(await dialog.locator('[name="score"]').inputValue()!=="10") throw new Error("Score wheel selection failed.");
+    await wheel.evaluate(el=>{el.scrollLeft=el.scrollWidth;el.dispatchEvent(new Event("scroll"));});
+    await page.waitForTimeout(150);
+    if(Number(await dialog.locator('[name="episodesWatched"]').inputValue())<2) throw new Error("Scrolling the episode wheel did not increase progress.");
+    await wheel.evaluate(el=>{el.scrollLeft=0;el.dispatchEvent(new Event("scroll"));});
+    await page.waitForTimeout(150);
+    if(Number(await dialog.locator('[name="episodesWatched"]').inputValue())!==0) throw new Error("Scrolling left did not decrease progress.");
     await dialog.locator('[name="entryStatus"]').selectOption("watching");
     if(await dialog.locator('[name="startDate"]').inputValue()!==today()) throw new Error("Watching did not auto-fill today's start date.");
     await dialog.locator('[name="entryStatus"]').selectOption("completed");
@@ -59,7 +65,7 @@ const today = () => {
     let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("animeverse-library")).find(x=>x.mal_id===101).libraryEntry);
     const expected=["media_id","media_type","title","cover_image","status","score","episodes_watched","total_episodes","season_number","chapters_read","total_chapters","volumes_read","total_volumes","start_date","end_date","updated_at"];
     if(JSON.stringify(Object.keys(saved))!==JSON.stringify(expected)) throw new Error("Anime entry schema keys differ: "+JSON.stringify(Object.keys(saved)));
-    if(saved.status!=="completed"||saved.episodes_watched!==24||saved.score!==10||saved.season_number!==2||saved.start_date!==today()||saved.end_date!==today()) throw new Error("Anime completion payload is incorrect: "+JSON.stringify(saved));
+    if(saved.status!=="completed"||saved.episodes_watched!==24||saved.score!==10||saved.season_number!==null||saved.start_date!==today()||saved.end_date!==today()) throw new Error("Anime completion payload is incorrect: "+JSON.stringify(saved));
 
     await page.locator('[data-edit-library="anime:101"]').click();
     await dialog.waitFor();
