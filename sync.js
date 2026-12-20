@@ -323,9 +323,9 @@
   async function isUsernameAvailable(username) {
     const clean = String(username || "").trim().toLowerCase();
     if (!validUsernameFormat(clean)) return false;
-    const { data, error } = await client.from("profiles").select("id").eq("username", clean).neq("id", state.user.id).limit(1);
+    const { data, error } = await client.rpc("is_animeverse_username_available", { p_username: clean });
     if (error) throw error;
-    return !data?.length;
+    return data === true;
   }
 
   function renderOnboarding(profile) {
