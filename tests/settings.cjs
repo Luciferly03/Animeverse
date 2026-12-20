@@ -23,6 +23,19 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     url.hash = "settings";
     await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Make yourself at home." }).waitFor({ timeout: 15000 });
+    await page.keyboard.press("Control+k");
+    if (await page.locator("#search-input").evaluate(el => document.activeElement === el) !== true) throw new Error("Ctrl+K did not focus global search.");
+    await page.locator("#search-input").blur();
+    const installEvent = await page.evaluate(() => {
+      const event = new Event("beforeinstallprompt", { cancelable: true });
+      event.prompt = async () => {};
+      event.userChoice = Promise.resolve({ outcome: "accepted", platform: "web" });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    if (!installEvent) throw new Error("PWA install prompt was not intercepted.");
+    if (await page.locator('[data-action="install-app"]').textContent() !== "Install app") throw new Error("Install app action did not appear.");
+    await page.locator('[data-action="install-app"]').click();
     for (const section of ["Your profile", "Appearance", "Experience", "Data & privacy", "Account"]) {
       if (!await page.getByRole("heading", { name: section }).isVisible()) throw new Error("Missing settings section: " + section);
     }
@@ -68,7 +81,7 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     page.once("dialog", dialog => dialog.accept());
     await page.locator('[data-action="clear-library"]').click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").length === 0);
-    console.log("Settings checks passed: responsive sections, theme, accent, compact mode, reduced motion, persistence, display name, backup export/import, and confirmed library clearing.");
+    console.log("Settings checks passed: responsive sections, keyboard search shortcut, PWA install prompt, theme, accent, compact mode, reduced motion, persistence, display name, backup export/import, and confirmed library clearing.");
   } finally {
     await browser.close();
   }
