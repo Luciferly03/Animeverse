@@ -896,7 +896,7 @@ function openLibraryEditor(item) {
     const input = root.querySelector(`input[name="${name}"]`);
     const centerSelected = (behavior = "auto") => {
       const selected = wheel.querySelector(".is-selected");
-      if (selected) wheel.scrollTo({ left: selected.offsetLeft - (wheel.clientWidth - selected.offsetWidth) / 2, behavior });
+      if (selected) { const delta = selected.getBoundingClientRect().left - wheel.getBoundingClientRect().left; wheel.scrollTo({ left: wheel.scrollLeft + delta - (wheel.clientWidth - selected.offsetWidth) / 2, behavior }); }
     };
     const setValue = value => {
       const next = Math.max(name === "score" ? 1 : 0, Math.min(Number(input.dataset.max || (name === "score" ? 10 : total || 999)), Number(value)));
@@ -910,7 +910,7 @@ function openLibraryEditor(item) {
       root.querySelector(`[data-wheel-value="${name}"]`).textContent = String(next);
       const selectedButton = wheel.querySelector(`[data-wheel-number="${next}"]`);
       if (selectedButton) {
-        const offset = selectedButton.offsetLeft - (wheel.clientWidth - selectedButton.offsetWidth) / 2;
+        const offset = wheel.scrollLeft + selectedButton.getBoundingClientRect().left - wheel.getBoundingClientRect().left - (wheel.clientWidth - selectedButton.offsetWidth) / 2;
         if (Math.abs(wheel.scrollLeft - offset) > 5) wheel.scrollTo({ left: offset, behavior: "smooth" });
       }
     };
