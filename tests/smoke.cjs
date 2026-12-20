@@ -24,7 +24,7 @@ const apiFailures = [];
   });
 
   // Authentication is tested separately; this smoke test isolates the app UI.
-  await page.route("**/auth.js", route => route.abort());
+  await page.route("**/*auth.js*", route => route.abort());
   await page.addInitScript(() => localStorage.setItem("animeverse-intro", "false"));
 
   try {
