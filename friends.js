@@ -1,0 +1,108 @@
+(() => {
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const state = { center:null, profile:null, loading:false, error:"", busy:false };
+  const sync = () => window.AVSync;
+  const avatar = person => person?.avatar_url
+    ? '<img src="' + esc(person.avatar_url) + '" alt="" loading="lazy">'
+    : '<span>' + esc(String(person?.display_name || person?.username || "?").trim().charAt(0).toUpperCase()) + '</span>';
+  const empty = (title,copy) => '<div class="av-friends-empty"><span>✦</span><strong>' + esc(title) + '</strong><p>' + esc(copy) + '</p></div>';
+  const count = value => Array.isArray(value) ? value.length : 0;
+
+  function view() {
+    if (!sync()?.state?.user) return '<section class="av-friends-page">' + empty("Sign in to connect","Your friends and invitations are linked to your ANIMEVERSE account.") + '</section>';
+    if (state.profile) return profileView(state.profile);
+    const center = state.center || { friends:[], incoming:[], outgoing:[] };
+    const incoming = center.incoming || [], outgoing = center.outgoing || [], friends = center.friends || [];
+    return '<div class="av-friends-page">' +
+      '<header class="av-friends-hero"><div><span class="av-friends-kicker">YOUR ANIMEVERSE CIRCLE</span><h1>Friends, not followers.</h1><p>Invite people you know, share your collections, and discover what they rate.</p></div><div class="av-friends-orbit"><span>✦</span><i></i><b></b></div></header>' +
+      '<section class="av-friends-invite-panel"><div><span class="av-friends-kicker">GROW YOUR CIRCLE</span><h2>Invite a friend</h2><p>Enter their exact ANIMEVERSE username. They’ll receive an invitation here.</p></div><form id="av-friend-invite-form"><label for="av-friend-username">Username</label><div class="av-friend-invite-field"><span>@</span><input id="av-friend-username" name="username" maxlength="20" minlength="3" pattern="[A-Za-z0-9_.]{3,20}" placeholder="their_username" autocomplete="off" required><button class="button button-primary" type="submit" ' + (state.busy ? "disabled" : "") + '>Send invite <span aria-hidden="true">→</span></button></div><p class="av-friend-form-message" role="status" aria-live="polite">' + esc(state.error) + '</p></form></section>' +
+      '<div class="av-friends-stats"><div><strong>' + count(friends) + '</strong><span>FRIENDS</span></div><div><strong>' + count(incoming) + '</strong><span>INVITATIONS</span></div><div><strong>' + count(outgoing) + '</strong><span>SENT</span></div><button type="button" class="button button-secondary" data-friend-refresh ' + (state.loading ? "disabled" : "") + '>↻ Refresh</button></div>' +
+      (incoming.length ? '<section class="av-friends-section"><div class="av-friends-section-head"><div><span class="av-friends-kicker">WAITING FOR YOU</span><h2>Friend invitations</h2></div><span class="av-friends-count">' + incoming.length + '</span></div><div class="av-friend-list">' + incoming.map(person => '<article class="av-friend-row"><div class="av-friend-avatar">' + avatar(person) + '</div><div class="av-friend-copy"><strong>' + esc(person.display_name || person.username) + '</strong><span>@' + esc(person.username) + '</span></div><div class="av-friend-actions"><button class="button button-primary" type="button" data-friend-accept="' + esc(person.id) + '">Accept</button><button class="button button-quiet" type="button" data-friend-decline="' + esc(person.id) + '">Decline</button></div></article>').join("") + '</div></section>' : '') +
+      '<section class="av-friends-section"><div class="av-friends-section-head"><div><span class="av-friends-kicker">YOUR PEOPLE</span><h2>Your friends</h2><p>Open a profile to browse their anime and manga collection.</p></div><span class="av-friends-count">' + friends.length + '</span></div>' +
+      (friends.length ? '<div class="av-friends-grid">' + friends.map(person => '<article class="av-friend-card"><div class="av-friend-card-top"><div class="av-friend-avatar">' + avatar(person) + '</div><span class="av-friend-status">CONNECTED</span></div><h3>' + esc(person.display_name || person.username) + '</h3><p>@' + esc(person.username) + '</p><div class="av-friend-card-actions"><button type="button" class="button button-primary" data-friend-profile="' + esc(person.username) + '">View collection →</button><button type="button" class="av-friend-remove" data-friend-remove="' + esc(person.id) + '" aria-label="Remove ' + esc(person.username) + '">Remove</button></div></article>').join("") + '</div>' : empty("Your circle starts here","Search for a friend by username and send your first invitation.")) +
+      '</section>' +
+      (outgoing.length ? '<section class="av-friends-section av-friends-outgoing"><div class="av-friends-section-head"><div><span class="av-friends-kicker">ON THEIR RADAR</span><h2>Sent invitations</h2></div><span class="av-friends-count">' + outgoing.length + '</span></div><div class="av-friend-list">' + outgoing.map(person => '<article class="av-friend-row"><div class="av-friend-avatar">' + avatar(person) + '</div><div class="av-friend-copy"><strong>' + esc(person.display_name || person.username) + '</strong><span>@' + esc(person.username) + '</span></div><span class="av-friend-pending">Waiting for response</span></article>').join("") + '</div></section>' : '') +
+      '</div>';
+  }
+
+  function profileView(data) {
+    const p = data.profile || {};
+    const library = data.library || [];
+    const ratings = new Map((data.ratings || []).map(row => [row.media_type + ":" + row.media_id, Number(row.score)]));
+    const reviews = data.reviews || [];
+    const avg = library.map(item => Number(item.score ?? ratings.get(item.media_type + ":" + item.media_id) ?? 0)).filter(score => score > 0);
+    const average = avg.length ? (avg.reduce((a,b)=>a+b,0)/avg.length).toFixed(1) : "—";
+    const list = library.length ? '<div class="av-friend-library-grid">' + library.map(item => {
+      const key = item.media_type + ":" + item.media_id;
+      const score = item.score ?? ratings.get(key);
+      const cover = item.cover_url || item.metadata?.images?.webp?.large_image_url || item.metadata?.images?.jpg?.large_image_url || "";
+      return '<article class="av-friend-title-card">' + (cover ? '<img src="' + esc(cover) + '" alt="' + esc(item.title) + ' cover" loading="lazy">' : '<div class="av-friend-title-placeholder">✦</div>') +
+        '<div class="av-friend-title-info"><strong>' + esc(item.title) + '</strong><span>' + esc(String(item.status || "In library").replaceAll("_"," ")) + '</span>' +
+        (score ? '<b>★ ' + Number(score).toFixed(1) + '/10</b>' : '<b class="av-friend-unrated">Not rated</b>') +
+        '<button type="button" data-friend-rate="' + esc(item.media_id) + '" data-friend-type="' + esc(item.media_type) + '">Open & rate ↗</button></div></article>';
+    }).join("") + '</div>' : empty("No titles shared yet","This friend hasn’t added anything to their collection.");
+    const reviewList = reviews.slice(0,8).map(review => '<article class="av-friend-review"><div><strong>' + esc(review.media_type + " · " + review.media_id) + '</strong><b>★ ' + Number(review.score).toFixed(1) + '</b></div><p>' + esc(review.body) + '</p></article>').join("");
+    return '<div class="av-friends-page av-friend-profile-page"><button type="button" class="av-friends-back" data-friend-back>← Back to friends</button><header class="av-friend-profile-hero"><div class="av-friend-profile-avatar">' + avatar(p) + '</div><div><span class="av-friends-kicker">YOUR FRIEND’S UNIVERSE</span><h1>' + esc(p.display_name || p.username) + '</h1><p>@' + esc(p.username) + '</p><div class="av-friend-bio">' + esc(p.bio || "No bio added yet.") + '</div></div></header>' +
+      '<div class="av-friend-profile-stats"><div><strong>' + library.length + '</strong><span>COLLECTION TITLES</span></div><div><strong>' + avg.length + '</strong><span>RATED TITLES</span></div><div><strong>' + average + '</strong><span>AVERAGE SCORE</span></div></div>' +
+      '<section class="av-friends-section"><div class="av-friends-section-head"><div><span class="av-friends-kicker">THEIR COLLECTION</span><h2>Anime & manga</h2><p>See what they’re watching, reading, and loving. Open a title to leave your own rating.</p></div></div>' + list + '</section>' +
+      (reviewList ? '<section class="av-friends-section"><div class="av-friends-section-head"><div><span class="av-friends-kicker">THEIR THOUGHTS</span><h2>Recent reviews</h2></div></div><div class="av-friend-reviews">' + reviewList + '</div></section>' : '') +
+      '</div>';
+  }
+
+  async function refresh() {
+    if (!sync()?.state?.user) return;
+    state.loading = true; state.error = "";
+    try { state.center = await sync().getFriendCenter(); }
+    catch(error) { state.error = error.message || "Could not load your friends."; }
+    finally { state.loading = false; }
+    if (window.AVApp?.getRoute?.() === "friends" || location.hash === "#friends") window.AVApp.render();
+  }
+
+  async function openProfile(username) {
+    state.loading = true; state.error = "";
+    try { state.profile = await sync().getFriendProfile(username); }
+    catch(error) { state.error = error.message || "Could not open this friend profile."; window.AVApp?.toast(state.error); }
+    finally { state.loading = false; }
+    window.AVApp?.render();
+  }
+
+  async function act(button, task, success) {
+    if (state.busy) return;
+    state.busy = true; button.disabled = true;
+    try { await task(); state.error = ""; if (success) window.AVApp?.toast(success); }
+    catch(error) { state.error = error.message || "That action could not be completed."; window.AVApp?.toast(state.error); }
+    finally { state.busy = false; await refresh(); }
+  }
+
+  document.addEventListener("submit", async event => {
+    if (event.target.id !== "av-friend-invite-form") return;
+    event.preventDefault();
+    const input = event.target.elements.username;
+    const button = event.target.querySelector('button[type="submit"]');
+    await act(button, async () => {
+      await sync().sendFriendRequest(input.value.trim());
+      input.value = "";
+    }, "Friend invitation sent.");
+  });
+  document.addEventListener("click", event => {
+    const target = event.target.closest("[data-friend-refresh],[data-friend-accept],[data-friend-decline],[data-friend-remove],[data-friend-profile],[data-friend-back],[data-friend-rate]");
+    if (!target) return;
+    if (target.hasAttribute("data-friend-refresh")) { void refresh(); return; }
+    if (target.dataset.friendAccept) { void act(target,()=>sync().respondFriendRequest(target.dataset.friendAccept,true),"Friend added to your circle."); return; }
+    if (target.dataset.friendDecline) { void act(target,()=>sync().respondFriendRequest(target.dataset.friendDecline,false),"Invitation declined."); return; }
+    if (target.dataset.friendRemove) {
+      if (!window.confirm("Remove this friend? They will no longer be able to view your friends-only collection.")) return;
+      void act(target,()=>sync().removeFriend(target.dataset.friendRemove),"Friend removed."); return;
+    }
+    if (target.dataset.friendProfile) { state.profile = null; void openProfile(target.dataset.friendProfile); return; }
+    if (target.hasAttribute("data-friend-back")) { state.profile = null; window.AVApp?.render(); return; }
+    if (target.dataset.friendRate && window.AVApp?.openTitle) {
+      window.AVApp.openTitle(target.dataset.friendRate,target.dataset.friendType || "anime");
+    }
+  });
+  window.AVFriends = { view, refresh, openProfile };
+  window.addEventListener("animeverse:route", event => {
+    if (event.detail === "friends") { state.profile = null; void refresh(); }
+  });
+  if (location.hash === "#friends") { window.AVApp?.render(); void refresh(); }
+})();
