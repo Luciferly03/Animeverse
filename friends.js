@@ -77,7 +77,7 @@
   }
 
   async function openProfile(username) {
-    const requested = String(username || "").trim();
+    const requested = String(username || "").trim().replace(/^@/, "");
     if (!requested) return;
     state.profile = null;
     state.profileError = "";
@@ -86,25 +86,33 @@
     window.AVApp?.render();
     try {
       const api = sync();
+      if (!api?.state?.user) throw new Error("Please sign in again to view community collections.");
+      // Use the same public-member RPC used by /u/<username> as the primary source.
+      // This avoids depending on the older friends-only profile RPC.
       let data = null;
-      let firstError = null;
-      try {
-        if (typeof api?.getFriendProfile === "function") data = await api.getFriendProfile(requested);
-        else throw new Error("Community profile service is unavailable.");
-      } catch (error) { firstError = error; }
-      if (!data?.profile && typeof api?.client?.rpc === "function") {
-        const fallback = await api.client.rpc("get_public_profile_by_username", { p_username: requested });
-        if (fallback.error) throw fallback.error;
-        data = fallback.data;
+      const publicResult = await api.client.rpc("get_public_profile_by_username", { p_username: requested });
+      if (publicResult.error) throw publicResult.error;
+      data = publicResult.data;
+      if (Array.isArray(data)) data = data[0] || null;
+      if (typeof data === "string") {
+        try { data = JSON.parse(data); } catch { /* keep the server response for validation below */ }
       }
-      if (!data?.profile) throw firstError || new Error("This member’s profile could not be found.");
+      if (!data?.profile) {
+        // Compatibility fallback for installations that still expose the legacy RPC.
+        const legacy = await api.client.rpc("animeverse_get_friend_profile", { p_username: requested });
+        if (legacy.error) throw legacy.error;
+        data = legacy.data;
+        if (Array.isArray(data)) data = data[0] || null;
+      }
+      if (!data?.profile) throw new Error("The profile RPC returned no profile. Check that the public community SQL completed successfully.");
       state.profile = data;
     } catch(error) {
       state.profileError = error?.message || "Could not load this member’s collection.";
       window.AVApp?.toast(state.profileError);
     } finally {
       state.profileLoading = false;
-      if (window.AVApp?.getRoute?.() === "friends" || location.hash === "#friends") window.AVApp?.render();
+      // Always refresh the view; route aliases and hash state can differ on mobile.
+      window.AVApp?.render();
     }
   }
 
@@ -147,6 +155,18 @@
       if(current) current.innerHTML=html || '<p class="av-social-search-state">No anime fans found matching “'+esc(query)+'”.</p>';
     },260);
   });
+  document.addEventListener("click", event => {
+    const target = event.target instanceof Element
+      ? event.target.closest("[data-social-profile], [data-friend-profile]")
+      : null;
+    if (!target) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    state.profile = null;
+    state.profileError = "";
+    state.profileFilter = "all";
+    void openProfile(target.dataset.socialProfile || target.dataset.friendProfile || "");
+  }, true);
   document.addEventListener("click", event => {
     if(event.target.closest("[data-social-incoming]")){state.tab="incoming";window.AVApp?.render();return;}
     if(event.target.closest("[data-social-clear]")){state.search="";state.results=[];const input=document.querySelector("#av-social-search-input");if(input){input.value="";input.focus();}const clear=document.querySelector("[data-social-clear]");if(clear)clear.hidden=true;const host=document.querySelector("#av-social-search-results");if(host)host.innerHTML='<p class="av-social-search-state">Start typing a username to discover people.</p>';return;}
