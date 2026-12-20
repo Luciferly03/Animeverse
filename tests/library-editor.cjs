@@ -51,12 +51,10 @@ const today = () => {
     const scoreWheel=dialog.locator('[data-number-wheel="score"]');
     await scoreWheel.locator('[data-wheel-number="10"]').click();
     if(await dialog.locator('[name="score"]').inputValue()!=="10") throw new Error("Score wheel selection failed.");
-    await wheel.evaluate(el=>{el.scrollLeft=el.scrollWidth;el.dispatchEvent(new Event("scroll"));});
-    await page.waitForTimeout(150);
-    if(Number(await dialog.locator('[name="episodesWatched"]').inputValue())<2) throw new Error("Scrolling the episode wheel did not increase progress.");
-    await wheel.evaluate(el=>{el.scrollLeft=0;el.dispatchEvent(new Event("scroll"));});
-    await page.waitForTimeout(150);
-    if(Number(await dialog.locator('[name="episodesWatched"]').inputValue())!==0) throw new Error("Scrolling left did not decrease progress.");
+    await wheel.evaluate(el=>el.scrollTo({left:el.scrollWidth,behavior:"instant"}));
+    await page.waitForFunction(()=>Number(document.querySelector('[name="episodesWatched"]')?.value)>1,{timeout:2000});
+    await wheel.evaluate(el=>el.scrollTo({left:0,behavior:"instant"}));
+    await page.waitForFunction(()=>Number(document.querySelector('[name="episodesWatched"]')?.value)===0,{timeout:2000});
     await dialog.locator('[name="entryStatus"]').selectOption("watching");
     if(await dialog.locator('[name="startDate"]').inputValue()!==today()) throw new Error("Watching did not auto-fill today's start date.");
     await dialog.locator('[name="entryStatus"]').selectOption("completed");
