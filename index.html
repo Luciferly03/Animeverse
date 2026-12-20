@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <script>
       // Keep one canonical origin so browser auth sessions are not split across domains.
-      if (location.hostname === "animeverse.aclclouds.online") {
-        location.replace("https://animeverse.animeeverse.workers.dev" + location.pathname + location.search + location.hash);
+      if (location.hostname === "animeverse.animeeverse.workers.dev" || location.hostname === "animeverse-beryl.vercel.app") {
+        location.replace("https://animeverse.aclclouds.online" + location.pathname + location.search + location.hash);
       }
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
