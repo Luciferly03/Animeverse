@@ -37,7 +37,7 @@ assert.equal(state.profileFilter, "manga");
 assert.deepEqual(cards.map(item => item.hidden), [true, false, true]);
 assert.deepEqual(buttons.map(item => item.attributes["aria-pressed"]), ["false", "false", "true"]);
 assert.deepEqual(buttons.map(item => item.classes.has("active")), [false, false, true]);
-assert.equal(empty.hidden, false);
+assert.equal(empty.hidden, true);
 assert.equal(empty.textContent, "");
 
 applyProfileFilter("anime", root);
