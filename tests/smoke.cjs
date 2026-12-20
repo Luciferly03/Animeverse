@@ -102,6 +102,7 @@ const apiFailures = [];
     if (mangaPayload.status !== "reading" || mangaPayload.chapters_read !== 1 || mangaPayload.volumes_read !== 1) throw new Error("Manga progress/status did not persist correctly.");
     await page.locator('.mobile-nav [data-route="library"]').click();
     await page.waitForSelector(".library-card", { timeout: 10000 });
+    await page.setViewportSize({ width: 1365, height: 900 });
 
     // Core navigation should render each page without an uncaught exception.
     for (const route of ["discover", "anime-manga", "recommendations", "leaderboards", "profile", "settings", "community"]) {
