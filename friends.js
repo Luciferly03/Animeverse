@@ -1,6 +1,6 @@
 (() => {
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  const state = { center:null, profile:null, loading:false, error:"", busy:false };
+  const state = { center:null, profile:null, loading:false, error:"", busy:false, search:"", results:[], searching:false, referralOpen:false };
   const sync = () => window.AVSync;
   const avatar = person => person?.avatar_url
     ? '<img src="' + esc(person.avatar_url) + '" alt="" loading="lazy">'
@@ -15,6 +15,8 @@
     const incoming = center.incoming || [], outgoing = center.outgoing || [], friends = center.friends || [];
     return '<div class="av-friends-page">' +
       '<header class="av-friends-hero"><div><span class="av-friends-kicker">YOUR ANIMEVERSE CIRCLE</span><h1>Friends, not followers.</h1><p>Invite people you know, share your collections, and discover what they rate.</p></div><div class="av-friends-orbit"><span>✦</span><i></i><b></b></div></header>' +
+      '<section class="av-social-discover"><div class="av-friends-section-head"><div><span class="av-friends-kicker">FIND YOUR PEOPLE</span><h2>Discover anime fans</h2><p>Search public ANIMEVERSE usernames and send a friend request.</p></div></div><label class="av-social-search"><span>⌕</span><input id="av-social-search-input" type="search" maxlength="20" placeholder="Search by username…" value="' + esc(state.search) + '" autocomplete="off"><span class="av-social-search-hint">USERNAME</span></label><div id="av-social-search-results" class="av-social-search-results">' + (state.searching ? '<p class="av-social-search-state">Searching…</p>' : state.results.length ? state.results.map(person => '<article class="av-social-user"><div class="av-friend-avatar">' + avatar(person) + '</div><div class="av-friend-copy"><strong>' + esc(person.display_name || person.username) + '</strong><span>@' + esc(person.username) + '</span></div><button type="button" class="button button-primary" data-social-add="' + esc(person.username) + '">Add friend +</button></article>').join("") : '<p class="av-social-search-state">Start typing a username to discover people.</p>') + '</div></section>' +
+      '<section class="av-referral-panel"><div class="av-referral-copy"><span class="av-friends-kicker">BRING YOUR CREW</span><h2>Your ANIMEVERSE invite link</h2><p>Share your personal link with friends. They can open ANIMEVERSE and find your username to connect.</p><div class="av-referral-link-row"><input id="av-referral-link" readonly value="' + esc(location.origin + '/?ref=' + encodeURIComponent(sync()?.profile?.username || '')) + '"><button type="button" class="button button-primary" data-referral-copy>Copy link</button><button type="button" class="button button-secondary" data-referral-share>Share</button></div><small class="av-referral-note">Invite link sharing is ready. Referral rewards and automatic signup attribution are not enabled.</small></div><div class="av-referral-qr"><img alt="QR code for your ANIMEVERSE invite link" loading="lazy" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=8&data=' + encodeURIComponent(location.origin + '/?ref=' + (sync()?.profile?.username || '')) + '"><span>SCAN TO JOIN</span></div></section>' +
       '<section class="av-friends-invite-panel"><div><span class="av-friends-kicker">GROW YOUR CIRCLE</span><h2>Invite a friend</h2><p>Enter their exact ANIMEVERSE username. They’ll receive an invitation here.</p></div><form id="av-friend-invite-form"><label for="av-friend-username">Username</label><div class="av-friend-invite-field"><span>@</span><input id="av-friend-username" name="username" maxlength="20" minlength="3" pattern="[A-Za-z0-9_.]{3,20}" placeholder="their_username" autocomplete="off" required><button class="button button-primary" type="submit" ' + (state.busy ? "disabled" : "") + '>Send invite <span aria-hidden="true">→</span></button></div><p class="av-friend-form-message" role="status" aria-live="polite">' + esc(state.error) + '</p></form></section>' +
       '<div class="av-friends-stats"><div><strong>' + count(friends) + '</strong><span>FRIENDS</span></div><div><strong>' + count(incoming) + '</strong><span>INVITATIONS</span></div><div><strong>' + count(outgoing) + '</strong><span>SENT</span></div><button type="button" class="button button-secondary" data-friend-refresh ' + (state.loading ? "disabled" : "") + '>↻ Refresh</button></div>' +
       (incoming.length ? '<section class="av-friends-section"><div class="av-friends-section-head"><div><span class="av-friends-kicker">WAITING FOR YOU</span><h2>Friend invitations</h2></div><span class="av-friends-count">' + incoming.length + '</span></div><div class="av-friend-list">' + incoming.map(person => '<article class="av-friend-row"><div class="av-friend-avatar">' + avatar(person) + '</div><div class="av-friend-copy"><strong>' + esc(person.display_name || person.username) + '</strong><span>@' + esc(person.username) + '</span></div><div class="av-friend-actions"><button class="button button-primary" type="button" data-friend-accept="' + esc(person.id) + '">Accept</button><button class="button button-quiet" type="button" data-friend-decline="' + esc(person.id) + '">Decline</button></div></article>').join("") + '</div></section>' : '') +
@@ -84,7 +86,28 @@
       input.value = "";
     }, "Friend invitation sent.");
   });
+  let searchTimer = null;
+  document.addEventListener("input", event => {
+    if (event.target.id !== "av-social-search-input") return;
+    state.search = event.target.value.trim();
+    clearTimeout(searchTimer);
+    if (state.search.length < 2) { state.results = []; state.searching = false; const host=document.querySelector("#av-social-search-results"); if(host) host.innerHTML='<p class="av-social-search-state">Type at least 2 characters to search.</p>'; return; }
+    state.searching = true;
+    const host=document.querySelector("#av-social-search-results"); if(host) host.innerHTML='<p class="av-social-search-state">Searching…</p>';
+    searchTimer = setTimeout(async () => {
+      try { state.results = await sync().searchUsers(state.search); }
+      catch(error) { state.results = []; if(host) host.innerHTML='<p class="av-social-search-state">'+esc(error.message || "Search unavailable.")+'</p>'; }
+      state.searching = false;
+      const current=document.querySelector("#av-social-search-results");
+      if(current) current.innerHTML = state.results.length ? state.results.map(person => '<article class="av-social-user"><div class="av-friend-avatar">'+avatar(person)+'</div><div class="av-friend-copy"><strong>'+esc(person.display_name || person.username)+'</strong><span>@'+esc(person.username)+'</span></div><button type="button" class="button button-primary" data-social-add="'+esc(person.username)+'">Add friend +</button></article>').join("") : '<p class="av-social-search-state">No users found. Check the spelling and try again.</p>';
+    }, 260);
+  });
   document.addEventListener("click", event => {
+    const add = event.target.closest("[data-social-add]");
+    if (add) { void act(add,()=>sync().sendFriendRequest(add.dataset.socialAdd),"Friend invitation sent."); return; }
+    if (event.target.closest("[data-referral-copy]")) { const input=document.querySelector("#av-referral-link"); input?.select(); if(input) navigator.clipboard?.writeText(input.value).then(()=>window.AVApp?.toast("Invite link copied."),()=>window.AVApp?.toast("Copy the selected link manually.")); return; }
+    if (event.target.closest("[data-referral-share]")) { const url=document.querySelector("#av-referral-link")?.value || ""; if(navigator.share) navigator.share({title:"Join me on ANIMEVERSE",text:"Let's connect and share our anime & manga lists!",url}).catch(()=>{}); else {navigator.clipboard?.writeText(url).then(()=>window.AVApp?.toast("Invite link copied."));} return; }
+
     const target = event.target.closest("[data-friend-refresh],[data-friend-accept],[data-friend-decline],[data-friend-remove],[data-friend-profile],[data-friend-back],[data-friend-rate]");
     if (!target) return;
     if (target.hasAttribute("data-friend-refresh")) { void refresh(); return; }
