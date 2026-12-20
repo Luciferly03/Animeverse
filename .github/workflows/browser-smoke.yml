@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   browser-smoke:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -27,10 +27,10 @@ jobs:
         run: npm install --no-save playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Wait for Cloudflare production site
+      - name: Verify deployed Worker security headers
         run: |
           for attempt in $(seq 1 36); do
-            headers="$(curl -fsSI --max-time 20 https://animeverse.animeeverse.workers.dev/ 2>/dev/null || true)"
+            headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 20 https://animeverse.animeeverse.workers.dev/ 2>/dev/null || true)"
             if printf '%s\n' "$headers" | grep -Eiq '^content-security-policy:'; then
               echo "Cloudflare Worker endpoint is serving the security policy."
               exit 0
@@ -43,7 +43,7 @@ jobs:
       - name: Report canonical alias security status
         run: |
           headers="$(curl --silent --show-error --dump-header - --output /dev/null --max-time 20 https://animeverse.aclclouds.online/ || true)"
-          if printf '%s\\n' "$headers" | grep -Eiq '^content-security-policy:'; then
+          if printf '%s\n' "$headers" | grep -Eiq '^content-security-policy:'; then
             echo "Canonical hostname is serving a Content-Security-Policy."
           else
             echo "::warning::Canonical hostname is not receiving the Worker security policy from this deployment account. The production DNS zone is managed outside the configured Worker account."
