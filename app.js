@@ -1639,7 +1639,8 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.key && (target.dataset.hero === "save" || target.dataset.save)) {
-    toggleLibrary(target.dataset.key);
+    const item = findItem(target.dataset.key);
+    if (item) openLibraryEditor(item);
     return;
   }
   if (target.dataset.action === "modal-save") {
@@ -1707,7 +1708,8 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.save) {
-    toggleLibrary(target.dataset.save);
+    const item = findItem(target.dataset.save);
+    if (item) openLibraryEditor(item);
     return;
   }
   if (target.dataset.action === "recommend") {
