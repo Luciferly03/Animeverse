@@ -78,10 +78,25 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").some(item => item.mal_id === 303));
     if (await page.locator(".settings-data-summary strong").first().textContent() !== "1") throw new Error("Restored library summary did not update.");
 
+    await page.locator("#settings-import-file").setInputFiles({
+      name: "invalid-backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "OTHER", items: [] }))
+    });
+    await page.waitForFunction(() => document.querySelector(".toast")?.textContent.includes("valid ANIMEVERSE backup"));
+    if (!await page.evaluate(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").some(item => item.mal_id === 303))) throw new Error("Invalid backup changed the existing library.");
+
+    page.once("dialog", dialog => dialog.dismiss());
+    await page.locator('[data-action="clear-library"]').click();
+    if (!await page.evaluate(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").some(item => item.mal_id === 303))) throw new Error("Cancelling clear-library confirmation still deleted data.");
+
+    await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+    if (!await page.locator(".toast").textContent().then(text => text.toLowerCase().includes("offline"))) throw new Error("Offline state notification is missing.");
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    if (!await page.locator(".toast").textContent().then(text => text.toLowerCase().includes("back online"))) throw new Error("Online recovery notification is missing.");
+
     page.once("dialog", dialog => dialog.accept());
     await page.locator('[data-action="clear-library"]').click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").length === 0);
-    console.log("Settings checks passed: responsive sections, keyboard search shortcut, PWA install prompt, theme, accent, compact mode, reduced motion, persistence, display name, backup export/import, and confirmed library clearing.");
+    console.log("Settings checks passed: responsive sections, keyboard search shortcut, PWA install prompt, theme, accent, compact mode, reduced motion, persistence, display name, backup export/import validation, safe cancel/confirm clearing, and network recovery.");
   } finally {
     await browser.close();
   }
