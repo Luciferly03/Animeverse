@@ -36,8 +36,18 @@ const apiFailures = [];
     try { await page.locator("#page-content h1:visible").first().waitFor({ timeout: 30000 }); } catch (error) { console.log("Initial render page errors:", JSON.stringify(failures)); console.log("Initial page content:", await page.locator("#page-content").innerText().catch(() => "unavailable")); throw error; }
     await page.waitForSelector(".card-save", { timeout: 60000 });
 
-    // Regression: card-level save must add the title to the library.
+    // Regression: card-level save opens the horizontal-wheel library editor.
     await page.locator(".card-save").first().click();
+    await page.waitForSelector("#library-editor-form", { timeout: 10000 });
+    if (!await page.locator('[data-number-wheel="episodesWatched"]').isVisible()) throw new Error("Horizontal episode wheel is missing.");
+    if (!await page.locator('[data-number-wheel="score"]').isVisible()) throw new Error("Horizontal score wheel is missing.");
+    const episodeWheel = page.locator('[data-number-wheel="episodesWatched"]');
+    const episodeWheelBox = await episodeWheel.boundingBox();
+    if (!episodeWheelBox || await episodeWheel.evaluate(el => getComputedStyle(el).overflowX) === "visible") throw new Error("Episode picker is not horizontally scrollable.");
+    await page.locator('[data-number-wheel="score"] [data-wheel-number="8"]').click();
+    await page.locator('#library-editor-form [name="startDate"]').fill("2026-12-20");
+    await page.locator('#library-editor-form [name="libraryStatus"]').selectOption("watching");
+    await page.locator('#library-editor-form button[type="submit"]').click();
     await page.waitForFunction(() => Number(document.querySelector("#library-count")?.textContent || 0) > 0);
     await page.locator('[data-route="library"]').first().click();
     await page.waitForSelector(".library-card", { timeout: 10000 });
