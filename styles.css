@@ -1177,3 +1177,8 @@ html[data-theme="light"] .page-content .hero h2,
 html[data-theme="light"] .page-content .hero h3 {
   color: #fff;
 }
+
+
+/* Settings control: show only the gear icon, never the text label. */
+.topbar-settings > span { display: none !important; }
+.topbar-settings { justify-content: center; gap: 0; }
