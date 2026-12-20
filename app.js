@@ -178,10 +178,12 @@ function fallbackImage(item) {
 }
 
 function libraryProgressMarkup(item, key) {
-  const total = Number(item.episodes || 0);
-  const watched = Number(item.episodesWatched || 0);
+  const manga = isManga(item);
+  const total = Number(manga ? item.chapters : item.episodes) || 0;
+  const watched = Number(manga ? item.chaptersRead : item.episodesWatched) || 0;
+  const unit = manga ? "chapters" : "episodes";
   const percent = total > 0 ? Math.min(100, Math.round((watched / total) * 100)) : 0;
-  return '<div class="library-progress"><div class="library-progress-track" role="progressbar" aria-label="' + escapeHtml(titleOf(item)) + ' episode progress" aria-valuemin="0" aria-valuemax="' + (total || 100) + '" aria-valuenow="' + (total ? watched : percent) + '"><i style="width:' + percent + '%"></i></div><span>' + watched + (total ? ' / ' + total : '') + ' eps</span><span class="progress-controls"><button type="button" data-progress="-1" data-key="' + key + '" aria-label="Remove one episode">' + icon("close") + '</button><button type="button" data-progress="1" data-key="' + key + '" aria-label="Add one episode">' + icon("plus") + '</button></span></div>';
+  return `<div class="library-progress"><div class="library-progress-track" role="progressbar" aria-label="${escapeHtml(titleOf(item))} ${unit} progress" aria-valuemin="0" aria-valuemax="${total || 100}" aria-valuenow="${total ? Math.min(watched,total) : percent}"><i style="width:${percent}%"></i></div><span>${watched}${total ? " / " + total : ""} ${unit}</span><button type="button" class="av-progress-edit" data-edit-library="${escapeHtml(key)}">Edit progress</button></div>`;
 }
 
 function card(item, { library = false } = {}) {
@@ -613,7 +615,7 @@ async function loadPersonalizedRecommendations() {
 }
 
 function libraryView() {
-  const filters = ["all", "plan to watch", "watching", "completed", "dropped"];
+  const filters = ["all", "plan to watch", "watching", "on hold", "completed", "dropped"];
   const filtered = state.libraryFilter === "all" ? state.library : state.library.filter((entry) => entry.libraryStatus === state.libraryFilter);
   const tabs = `<div class="library-tabs">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : state.library.filter((entry) => entry.libraryStatus === filter).length})</span></button>`).join("")}</div>`;
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL COLLECTION</div><h1>Your library.</h1><p>A home for everything you want to watch, are watching, or can’t stop thinking about.</p></div><button class="button button-secondary button-small" data-route="discover">${icon("plus")} Find something new</button></div>
@@ -859,59 +861,76 @@ async function restoreSavedTitlesOffline() {
   }
 }
 
-function libraryWheelMarkup(name, value, max, label) {
-  const safeMax = Math.max(name === "score" ? 10 : 1, Math.min(5000, Number(max) || (name === "score" ? 10 : 999)));
-  const min = name === "score" ? 1 : 0;
+function libraryWheelMarkup(name, value, max, label, min = 0) {
+  const safeMax = Math.max(min, Math.min(5000, Number(max) || (name === "score" ? 10 : 999)));
   const current = Math.max(min, Math.min(safeMax, Number(value) || min));
   const options = Array.from({ length: safeMax - min + 1 }, (_, index) => min + index);
-  return `<div class="av-wheel-field"><div class="av-wheel-heading"><span>${escapeHtml(label)}</span><strong data-wheel-value="${name}">${current}</strong></div><div class="av-number-wheel" data-number-wheel="${name}" role="group" aria-label="${escapeHtml(label)}; swipe horizontally to choose"><div class="av-wheel-spacer" aria-hidden="true"></div>${options.map(number => `<button type="button" class="av-wheel-number ${number === current ? "is-selected" : ""}" data-wheel-number="${number}" aria-pressed="${number === current}">${number}</button>`).join("")}<div class="av-wheel-spacer" aria-hidden="true"></div></div><input type="hidden" name="${name}" value="${current}"><small>${name === "episodesWatched" ? (Number(max) ? `of ${safeMax} episodes` : "Total episodes not listed — choose your progress") : "Your personal score out of 10"}</small></div>`;
+  return `<div class="av-wheel-field"><div class="av-wheel-heading"><span>${escapeHtml(label)}</span><strong data-wheel-value="${name}">${current}</strong></div><div class="av-number-wheel" data-number-wheel="${name}" role="group" aria-label="${escapeHtml(label)}; swipe horizontally to choose"><div class="av-wheel-spacer" aria-hidden="true"></div>${options.map(number => `<button type="button" class="av-wheel-number ${number === current ? "is-selected" : ""}" data-wheel-number="${number}" aria-pressed="${number === current}">${number}</button>`).join("")}<div class="av-wheel-spacer" aria-hidden="true"></div></div><input type="hidden" name="${name}" value="${current}" data-max="${safeMax}"><small>${name === "score" ? "Your personal score out of 10" : `Catalog total: ${safeMax}`}</small></div>`;
 }
 
-function openLibraryEditor(item) {
-  const key = animeKey(item);
+async function openLibraryEditor(sourceItem) {
+  const key = animeKey(sourceItem);
+  const resource = isManga(sourceItem) ? "manga" : "anime";
+  let item = { ...sourceItem };
   const existing = state.library.find(entry => animeKey(entry) === key);
-  const entry = existing || { ...item, libraryStatus: "plan to watch", episodesWatched: 0 };
-  const today = new Date().toISOString().slice(0, 10);
-  const total = Number(entry.episodes || item.episodes || 0);
-  const watched = Number(entry.episodesWatched || 0);
-  const rating = readStorage("animeverse-ratings", {})[key] || 0;
+  const entry = existing || { ...item, libraryStatus: "plan to watch", episodesWatched: 0, chaptersRead: 0 };
+  const id = sourceId(item);
   const root = document.querySelector("#modal-root");
+  root.innerHTML = `<div class="av-library-backdrop"><section class="av-library-editor av-library-loading" role="dialog" aria-modal="true"><div class="av-library-loader"></div><p>Checking official catalog counts…</p></section></div>`;
+  try {
+    const full = await fetchJSON(`/${resource}/${encodeURIComponent(id)}/full`);
+    if (full && Number(full.mal_id) === Number(id)) item = { ...item, ...full };
+  } catch (error) {
+    console.warn("Could not refresh library metadata:", error.message);
+  }
+  if (!document.querySelector("#modal-root .av-library-backdrop")) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const total = Number(resource === "manga" ? item.chapters : item.episodes) || 0;
+  const seasons = Math.max(1, Number(entry.seasons || item.seasons || 1));
+  const watched = Number(resource === "manga" ? entry.chaptersRead : entry.episodesWatched) || 0;
+  const rating = readStorage("animeverse-ratings", {})[key] || 0;
   const status = entry.libraryStatus || "plan to watch";
   const startDate = entry.startDate || (status !== "plan to watch" ? today : "");
   const finishDate = entry.finishDate || (status === "completed" ? today : "");
+  const progressField = resource === "manga" ? "chaptersRead" : "episodesWatched";
+  const progressLabel = resource === "manga" ? "Chapters read" : "Episodes watched";
+  const unit = resource === "manga" ? "chapters" : "episodes";
   root.innerHTML = `<div class="av-library-backdrop" data-library-backdrop><section class="av-library-editor" role="dialog" aria-modal="true" aria-labelledby="av-library-title">
     <button class="modal-close" type="button" data-action="close-modal" aria-label="Close">${icon("close")}</button>
     <div class="av-library-editor-heading"><span class="eyebrow"><span class="eyebrow-dot"></span> YOUR COLLECTION</span><h2 id="av-library-title">${existing ? "Update your progress" : "Add to your library"}</h2><p>${escapeHtml(titleOf(item))}</p></div>
     <form id="library-editor-form" data-library-key="${escapeHtml(key)}">
-      <label class="av-library-label">Watching status<select class="select-field" name="libraryStatus"><option value="plan to watch" ${status==="plan to watch"?"selected":""}>Plan to Watch</option><option value="watching" ${status==="watching"?"selected":""}>Watching</option><option value="completed" ${status==="completed"?"selected":""}>Completed</option><option value="dropped" ${status==="dropped"?"selected":""}>Dropped</option></select></label>
-      <div class="av-library-wheel-card">${libraryWheelMarkup("episodesWatched", watched, total || 999, isManga(item) ? "Chapters read" : "Episodes watched")}</div>
-      <div class="av-library-wheel-card">${libraryWheelMarkup("score", rating || 1, 10, "Your score")}</div>
+      <label class="av-library-label">Your status<select class="select-field" name="libraryStatus"><option value="plan to watch" ${status==="plan to watch"?"selected":""}>Plan to Watch</option><option value="watching" ${status==="watching"?"selected":""}>Watching / Reading</option><option value="on hold" ${status==="on hold"?"selected":""}>On Hold</option><option value="dropped" ${status==="dropped"?"selected":""}>Dropped</option><option value="completed" ${status==="completed"?"selected":""}>Completed</option></select></label>
+      <div class="av-library-wheel-card">${libraryWheelMarkup("seasons", seasons, 50, "Number of seasons", 1)}<p class="av-library-note">Season count is editable because the public catalog does not consistently provide a verified season total.</p></div>
+      <div class="av-library-wheel-card">${libraryWheelMarkup("progressCount", watched, total || 999, progressLabel, 0)}${!total ? `<p class="av-library-note av-library-warning">The catalog has no confirmed ${unit} total for this title. Progress is not capped until a total is available.</p>` : ""}</div>
+      <div class="av-library-wheel-card">${libraryWheelMarkup("score", rating || 1, 10, "Your score", 1)}</div>
       <div class="av-library-dates"><label class="av-library-label">Start date<input class="text-input" type="date" name="startDate" value="${escapeHtml(startDate)}"></label><label class="av-library-label">Finish date<input class="text-input" type="date" name="finishDate" value="${escapeHtml(finishDate)}"></label></div>
-      <p class="av-library-hint">${total ? `Catalog total: ${total} ${isManga(item) ? "chapters" : "episodes"}.` : "The catalog has not supplied a total yet, so progress remains editable."} Your score and dates are saved with this title.</p>
+      <p class="av-library-hint">${total ? `Verified catalog total: ${total} ${unit}.` : `No ${unit} total is published by the catalog for this entry.`} Progress is saved separately for each title.</p>
       <div class="av-library-actions"><button class="button button-secondary" type="button" data-action="close-modal">Cancel</button><button class="button button-primary" type="submit">${existing ? "Save changes" : "Add to Library"}</button></div>
     </form>
   </section></div>`;
   root.querySelectorAll("[data-number-wheel]").forEach(wheel => {
     const name = wheel.dataset.numberWheel;
     const input = root.querySelector(`input[name="${name}"]`);
-    const centerSelected = (behavior = "auto") => {
+    const center = (behavior = "auto") => {
       const selected = wheel.querySelector(".is-selected");
-      if (selected) { const delta = selected.getBoundingClientRect().left - wheel.getBoundingClientRect().left; wheel.scrollTo({ left: wheel.scrollLeft + delta - (wheel.clientWidth - selected.offsetWidth) / 2, behavior }); }
+      if (selected) {
+        const delta = selected.getBoundingClientRect().left - wheel.getBoundingClientRect().left;
+        wheel.scrollTo({ left: wheel.scrollLeft + delta - (wheel.clientWidth - selected.offsetWidth) / 2, behavior });
+      }
     };
-    const setValue = value => {
-      const next = Math.max(name === "score" ? 1 : 0, Math.min(Number(input.dataset.max || (name === "score" ? 10 : total || 999)), Number(value)));
+    const setValue = (value, markTouched = true) => {
+      const next = Math.max(Number(input.min || (name === "score" || name === "seasons" ? 1 : 0)), Math.min(Number(input.dataset.max), Number(value)));
       input.value = String(next);
-      input.dataset.touched = "true";
+      if (markTouched) input.dataset.touched = "true";
       wheel.querySelectorAll(".av-wheel-number").forEach(button => {
         const selected = Number(button.dataset.wheelNumber) === next;
         button.classList.toggle("is-selected", selected);
         button.setAttribute("aria-pressed", String(selected));
       });
       root.querySelector(`[data-wheel-value="${name}"]`).textContent = String(next);
-      const selectedButton = wheel.querySelector(`[data-wheel-number="${next}"]`);
-      if (selectedButton) {
-        const offset = wheel.scrollLeft + selectedButton.getBoundingClientRect().left - wheel.getBoundingClientRect().left - (wheel.clientWidth - selectedButton.offsetWidth) / 2;
-        if (Math.abs(wheel.scrollLeft - offset) > 5) wheel.scrollTo({ left: offset, behavior: "smooth" });
+      if (name === "progressCount" && total && next >= total) {
+        const select = root.querySelector('[name="libraryStatus"]');
+        if (select.value !== "completed") select.value = "completed";
       }
     };
     wheel.addEventListener("click", event => {
@@ -922,33 +941,30 @@ function openLibraryEditor(item) {
     wheel.addEventListener("scroll", () => {
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(() => {
-        const center = wheel.getBoundingClientRect().left + wheel.clientWidth / 2;
-        const closest = [...wheel.querySelectorAll(".av-wheel-number")].sort((a,b) => Math.abs(a.getBoundingClientRect().left+a.offsetWidth/2-center)-Math.abs(b.getBoundingClientRect().left+b.offsetWidth/2-center))[0];
-        if (closest) setValue(closest.dataset.wheelNumber);
-      }, 100);
+        const centerX = wheel.getBoundingClientRect().left + wheel.clientWidth / 2;
+        const closest = [...wheel.querySelectorAll(".av-wheel-number")].reduce((best, button) => {
+          const distance = Math.abs(button.getBoundingClientRect().left + button.offsetWidth / 2 - centerX);
+          return !best || distance < best.distance ? { button, distance } : best;
+        }, null);
+        if (closest) setValue(closest.button.dataset.wheelNumber);
+      }, 90);
     }, { passive: true });
-    centerSelected();
+    requestAnimationFrame(() => center());
   });
   const statusSelect = root.querySelector('[name="libraryStatus"]');
   statusSelect.addEventListener("change", () => {
-    const finish = root.querySelector('[name="finishDate"]');
     const start = root.querySelector('[name="startDate"]');
+    const finish = root.querySelector('[name="finishDate"]');
     if (statusSelect.value !== "plan to watch" && !start.value) start.value = today;
     if (statusSelect.value === "completed") {
       if (total) {
-        const watchedInput = root.querySelector('[name="episodesWatched"]');
-        watchedInput.value = String(total);
-        const wheel = root.querySelector('[data-number-wheel="episodesWatched"]');
-        wheel.querySelectorAll(".av-wheel-number").forEach(button => {
-          const selected = Number(button.dataset.wheelNumber) === total;
-          button.classList.toggle("is-selected", selected);
-          button.setAttribute("aria-pressed", String(selected));
-        });
-        root.querySelector('[data-wheel-value="episodesWatched"]').textContent = String(total);
-        wheel.querySelector(`[data-wheel-number="${total}"]`)?.scrollIntoView({ block:"nearest", inline:"center", behavior:"smooth" });
+        const wheel = root.querySelector('[data-number-wheel="progressCount"]');
+        const button = wheel.querySelector(`[data-wheel-number="${total}"]`);
+        if (button) button.click();
       }
       if (!finish.value) finish.value = today;
-    } else if (finish.value && statusSelect.value !== "completed") finish.value = "";
+    } else finish.value = "";
+    if (statusSelect.value === "plan to watch") { start.value = ""; finish.value = ""; }
   });
   root.addEventListener("click", event => {
     if (event.target.matches("[data-library-backdrop]")) closeModal();
@@ -958,23 +974,24 @@ function openLibraryEditor(item) {
     const form = event.currentTarget;
     const data = new FormData(form);
     const nextStatus = String(data.get("libraryStatus"));
-    const nextWatched = Number(data.get("episodesWatched") || 0);
+    const nextProgress = Number(data.get("progressCount") || 0);
     const nextScore = Number(data.get("score") || 0);
+    const nextSeasons = Number(data.get("seasons") || 1);
     const nextStart = String(data.get("startDate") || "");
     const nextFinish = String(data.get("finishDate") || "");
-    if (nextStatus === "completed" && total && nextWatched !== total) {
-      toast("Completed titles must match the catalog episode total.");
+    if (total && nextProgress > total) { toast(`Progress cannot exceed ${total} ${unit}.`); return; }
+    if (nextStatus === "completed" && total && nextProgress !== total) {
+      toast(`Set progress to all ${total} ${unit} before marking completed.`);
       return;
     }
-    if (nextStart && nextFinish && nextFinish < nextStart) {
-      toast("Finish date cannot be before the start date.");
-      return;
-    }
-    const updated = { ...entry, libraryStatus: nextStatus, episodesWatched: nextWatched, startDate: nextStart, finishDate: nextFinish };
+    if (nextStart && nextFinish && nextFinish < nextStart) { toast("Finish date cannot be before the start date."); return; }
+    const updated = { ...entry, ...item, libraryStatus: nextStatus, seasons: nextSeasons, [progressField]: nextProgress, startDate: nextStart, finishDate: nextFinish };
     if (nextStatus === "completed" && !updated.finishDate) updated.finishDate = today;
     if (nextStatus !== "plan to watch" && !updated.startDate) updated.startDate = today;
-    if (nextStatus === "plan to watch") { updated.episodesWatched = 0; updated.finishDate = ""; }
-    if (nextStatus === "completed" && total) updated.episodesWatched = total;
+    if (nextStatus === "plan to watch") { updated[progressField] = 0; updated.finishDate = ""; }
+    if (nextStatus === "completed" && total) updated[progressField] = total;
+    if (resource === "manga") updated.chapters = item.chapters || entry.chapters || null;
+    else updated.episodes = item.episodes || entry.episodes || null;
     const index = state.library.findIndex(saved => animeKey(saved) === key);
     if (index >= 0) state.library[index] = updated;
     else state.library.unshift(updated);
@@ -991,21 +1008,6 @@ function openLibraryEditor(item) {
   });
   root.querySelector('[name="libraryStatus"]').focus();
 }
-
-function toggleLibrary(key) {
-  const item = findItem(key);
-  if (!item) return;
-  if (isSaved(item)) {
-    state.library = state.library.filter((entry) => animeKey(entry) !== animeKey(item));
-    saveStorage("animeverse-library", state.library);
-    void cacheSavedTitlesOffline();
-    render();
-    toast("Removed from your library.");
-  } else {
-    openLibraryEditor(item);
-  }
-}
-
 function openDetails(key) {
   const item = findItem(key);
   if (!item) {
@@ -1118,7 +1120,7 @@ function detailPageView() {
   const key = animeKey(item);
   const saved = isSaved(item);
   const savedEntry = state.library.find((entry) => animeKey(entry) === key);
-  const statusPicker = savedEntry ? `<label class="detail-status-picker">My status <select class="select-field" data-library-status="${escapeHtml(key)}" aria-label="Change my status for ${escapeHtml(titleOf(item))}">${["plan to watch", "watching", "completed", "dropped"].map((status) => `<option value="${status}" ${savedEntry.libraryStatus === status ? "selected" : ""}>${status.replace(/\\b\\w/g, (char) => char.toUpperCase())}</option>`).join("")}</select></label>` : "";
+  const statusPicker = savedEntry ? `<label class="detail-status-picker">My status <select class="select-field" data-library-status="${escapeHtml(key)}" aria-label="Change my status for ${escapeHtml(titleOf(item))}">${["plan to watch", "watching", "on hold", "completed", "dropped"].map((status) => `<option value="${status}" ${savedEntry.libraryStatus === status ? "selected" : ""}>${status.replace(/\\b\\w/g, (char) => char.toUpperCase())}</option>`).join("")}</select></label>` : "";
   const favourite = readStorage("animeverse-favourites", []).includes(animeKey(item));
   const trailerUrl = safeExternalUrl(item.trailer?.url);
   const embedUrl = safeTrailerEmbed(item.trailer?.embed_url);
@@ -1286,7 +1288,7 @@ function saveLocalReview(form) {
 function updateProgress(key, delta) {
   const item = state.library.find((entry) => animeKey(entry) === key);
   if (!item) return;
-  item.episodesWatched = Math.max(0, Math.min(item.episodes || Infinity, (item.episodesWatched || 0) + delta));
+  const manga = isManga(item);\n  const field = manga ? "chaptersRead" : "episodesWatched";\n  const total = Number(manga ? item.chapters : item.episodes) || 0;\n  item[field] = Math.max(0, Math.min(total || Infinity, (item[field] || 0) + delta));
   if (delta > 0) {
     const now = new Date();
     const today = now.toISOString().slice(0,10);
