@@ -244,7 +244,8 @@ function setHero(item) {
     : "A story to explore. Connect to the catalog for verified synopsis and title details.");
   const metadata = [];
   if (item.score) metadata.push(`<span class="rating">★ ${Number(item.score).toFixed(2)}</span>`);
-  if (item.year || item.aired?.prop?.from?.year) metadata.push(`<span>${item.year || item.aired.prop.from.year}</span>`);
+  const releaseYear = item.year || item.aired?.prop?.from?.year;
+  if (releaseYear) metadata.push(`<span>${escapeHtml(releaseYear)}</span>`);
   if (item.type) metadata.push(`<span>${escapeHtml(item.type)}</span>`);
   hero.querySelector(".hero-meta").innerHTML = metadata.join('<span class="meta-dot">·</span>') || `<span>${state.catalogFailed ? "DETAILS UNAVAILABLE OFFLINE" : "TITLE DETAILS"}</span>`;
   hero.querySelector('[data-hero="details"]').dataset.key = animeKey(item);
