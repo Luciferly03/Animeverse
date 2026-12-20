@@ -34,7 +34,7 @@ const apiFailures = [];
     await page.waitForFunction(async () => !!(await navigator.serviceWorker?.getRegistration()), undefined, { timeout: 20000 });
 
     try { await page.waitForFunction(() => !!document.querySelector("#page-content .home-welcome h1")?.textContent.includes("Find your next")); } catch (error) { console.log("Initial render page errors:", JSON.stringify(failures)); console.log("Initial page content:", await page.locator("#page-content").innerText().catch(() => "unavailable")); throw error; }
-    await page.locator('[data-route="discover"]').first().click();
+    await page.locator(".home-discover-cta").click();
     await page.waitForSelector(".catalog-grid .card-save", { timeout: 60000 });
 
     // Regression: a catalogue card opens the MAL-style Add to Library form.
