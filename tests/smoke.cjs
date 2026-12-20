@@ -31,7 +31,7 @@ const apiFailures = [];
     if (manifest.display !== "standalone" || !Array.isArray(manifest.icons) || !manifest.icons.length) throw new Error("PWA manifest is missing install metadata.");
     const serviceWorkerResponse = await page.request.get(new URL("/sw.js", baseURL).toString());
     if (!serviceWorkerResponse.ok()) throw new Error("Offline service worker did not load.");
-    await page.waitForFunction(async () => !!(await navigator.serviceWorker?.getRegistration()), { timeout: 20000 });
+    await page.waitForFunction(async () => !!(await navigator.serviceWorker?.getRegistration()), undefined, { timeout: 20000 });
 
     await page.waitForSelector("#page-content h1", { timeout: 30000 });
     await page.waitForSelector(".card-save", { timeout: 60000 });
