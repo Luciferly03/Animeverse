@@ -681,22 +681,33 @@ async function loadCatalog() {
     ["/seasons/upcoming?limit=10", "upcoming"],
     ["/top/manga?filter=bypopularity&limit=10", "manga"],
   ];
-  try {
-    for (const [path, key] of requests) {
-      state[key] = await fetchJSON(path);
-      render();
-      await wait(390);
+  let loaded = 0;
+  let failed = 0;
+  for (const [path, key] of requests) {
+    try {
+      const data = await fetchJSON(path);
+      state[key] = Array.isArray(data) ? data : [];
+      loaded += 1;
+    } catch (error) {
+      failed += 1;
+      console.warn("Catalog section " + key + " could not load:", error.message);
+      if (key === "anime" && !state.anime.length) state.anime = fallbackCatalog;
+      if (key === "topRated" && !state.topRated.length) state.topRated = fallbackCatalog;
+      if (key === "airing" && !state.airing.length) state.airing = fallbackCatalog.filter((item) => item.status === "Currently Airing");
+      if (key === "completed" && !state.completed.length) state.completed = fallbackCatalog.filter((item) => item.status === "Finished Airing");
+      if (key === "manga" && !state.manga.length) state.manga = fallbackManga;
     }
-    state.catalogReady = true;
-  } catch (error) {
-    console.warn("Animeverse catalog is unavailable:", error.message);
-    state.catalogFailed = true;
+    render();
+    await wait(390);
+  }
+  state.catalogFailed = loaded === 0;
+  state.catalogReady = true;
+  if (loaded > 0 && failed > 0) toast(failed + " catalog section" + (failed === 1 ? "" : "s") + " could not load. Showing available sections.");
+  if (loaded === 0) {
     state.anime = state.anime.length ? state.anime : fallbackCatalog;
-    state.airing = state.airing.length ? state.airing : fallbackCatalog.filter((item) => item.status === "Currently Airing");
-    state.upcoming = state.upcoming.length ? state.upcoming : [];
+    state.topRated = state.topRated.length ? state.topRated : fallbackCatalog;
     state.manga = state.manga.length ? state.manga : fallbackManga;
-    state.catalogReady = true;
-    toast("Live catalog unavailable — showing what’s cached.");
+    toast("Live catalog unavailable — showing cached titles.");
   }
   render();
 }
