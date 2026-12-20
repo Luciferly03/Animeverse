@@ -395,7 +395,7 @@ function homeView() {
       ${section("Currently airing", "Fresh episodes and stories unfolding right now.", state.airing)}
       ${section("Coming soon", "The next releases to keep on your radar.", state.upcoming)}
       ${section("Next year: " + (new Date().getFullYear() + 1), "A first look at the anime scheduled for next year.", state.upcomingNextYear)}
-      ${section("Top-rated anime", "Highly rated stories from across the catalog.", state.topRated)}
+      ${section("Top-rated new-generation anime", "Highly rated favourites from the latest generations.", newGenAnime(state.topRated))}
       ${state.recentlyViewed.length ? section("Recently explored", "Jump back into a title you were checking out.", state.recentlyViewed.slice(0, 8)) : ""}
       ${section("Manga worth turning the page for", "Your next great read could be one scroll away.", state.manga, "anime-manga")}`;
   return `<section class="home-welcome">
