@@ -1,6 +1,14 @@
 name: Library feature checks
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "app.js"
+      - "styles.css"
+      - "index.html"
+      - "tests/library-ui.cjs"
+      - ".github/workflows/library-ui.yml"
   pull_request:
     paths:
       - "app.js"
