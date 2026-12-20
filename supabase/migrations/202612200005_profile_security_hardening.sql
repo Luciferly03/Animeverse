@@ -74,3 +74,47 @@ drop trigger if exists profiles_validate_profile_text on public.profiles;
 create trigger profiles_validate_profile_text
 before insert or update of username, display_name, avatar_url on public.profiles
 for each row execute function public.validate_animeverse_profile_text();
+
+
+-- Restrict avatar uploads and mutations to each authenticated user's own folder.
+-- The bucket is public so profile images can be displayed by public profile pages;
+-- public read access does not grant write access.
+insert into storage.buckets (id, name, public)
+values ('avatars', 'avatars', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "Users can upload their own ANIMEVERSE avatars" on storage.objects;
+create policy "Users can upload their own ANIMEVERSE avatars"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'avatars'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+drop policy if exists "Users can update their own ANIMEVERSE avatars" on storage.objects;
+create policy "Users can update their own ANIMEVERSE avatars"
+on storage.objects for update to authenticated
+using (
+  bucket_id = 'avatars'
+  and (storage.foldername(name))[1] = auth.uid()::text
+)
+with check (
+  bucket_id = 'avatars'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+drop policy if exists "Users can delete their own ANIMEVERSE avatars" on storage.objects;
+create policy "Users can delete their own ANIMEVERSE avatars"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'avatars'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+drop policy if exists "Users can read their own ANIMEVERSE avatars" on storage.objects;
+create policy "Users can read their own ANIMEVERSE avatars"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'avatars'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
