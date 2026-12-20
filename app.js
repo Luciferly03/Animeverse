@@ -1998,28 +1998,31 @@ function handleClick(event) {
     document.getElementById(target.dataset.settingsScroll)?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" ? "auto" : "smooth", block: "start" });
     return;
   }
-  if (target.dataset.settingTheme) {
-    saveStorage("animeverse-theme", target.dataset.settingTheme);
+  const selectedTheme = target.getAttribute("data-setting-theme");
+  if (selectedTheme === "dark" || selectedTheme === "light") {
+    saveStorage("animeverse-theme", selectedTheme);
     applyUserPreferences();
     render();
-    toast(target.dataset.settingTheme === "light" ? "Daylight theme enabled." : "Midnight theme enabled.");
+    toast(selectedTheme === "light" ? "Daylight theme enabled." : "Midnight theme enabled.");
     return;
   }
-  if (target.dataset.settingAccent) {
-    saveStorage("animeverse-accent", target.dataset.settingAccent);
+  const selectedAccent = target.getAttribute("data-setting-accent");
+  if (["crimson", "violet", "ocean", "emerald", "amber"].includes(selectedAccent)) {
+    saveStorage("animeverse-accent", selectedAccent);
     applyUserPreferences();
     render();
-    toast(target.dataset.settingAccent + " accent applied.");
+    toast(selectedAccent + " accent applied.");
     return;
   }
-  if (target.dataset.setting) {
+  const settingName = target.getAttribute("data-setting");
+  if (["intro", "compact", "reduced-motion"].includes(settingName)) {
     const next = target.getAttribute("aria-checked") !== "true";
-    const key = target.dataset.setting === "intro" ? "animeverse-intro" : target.dataset.setting === "compact" ? "animeverse-compact" : "animeverse-reduced-motion";
+    const key = settingName === "intro" ? "animeverse-intro" : settingName === "compact" ? "animeverse-compact" : "animeverse-reduced-motion";
     saveStorage(key, next);
-    if (target.dataset.setting === "intro" && next) localStorage.removeItem("animeverse-intro-seen");
+    if (settingName === "intro" && next) localStorage.removeItem("animeverse-intro-seen");
     applyUserPreferences();
     render();
-    toast(target.dataset.setting === "intro" ? (next ? "Cinematic intro enabled." : "Cinematic intro disabled.") : target.dataset.setting === "compact" ? (next ? "Compact layout enabled." : "Comfortable layout enabled.") : (next ? "Reduced motion enabled." : "Full motion enabled."));
+    toast(settingName === "intro" ? (next ? "Cinematic intro enabled." : "Cinematic intro disabled.") : settingName === "compact" ? (next ? "Compact layout enabled." : "Comfortable layout enabled.") : (next ? "Reduced motion enabled." : "Full motion enabled."));
     return;
   }
   if (target.dataset.action === "reset-preferences") {
