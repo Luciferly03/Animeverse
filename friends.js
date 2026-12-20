@@ -1,6 +1,6 @@
 (() => {
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  const state = { center:null, profile:null, loading:false, error:"", busy:false, search:"", results:[], searching:false, referralOpen:false, tab:"friends", profileFilter:"all" };
+  const state = { center:null, profile:null, profileLoading:false, profileError:"", loading:false, error:"", busy:false, search:"", results:[], searching:false, referralOpen:false, tab:"friends", profileFilter:"all" };
   const sync = () => window.AVSync;
   const avatar = person => person?.avatar_url
     ? '<img src="' + esc(person.avatar_url) + '" alt="" loading="lazy">'
@@ -24,6 +24,8 @@
 
   function view() {
     if (!sync()?.state?.user) return '<section class="av-friends-page">' + empty("Sign in to connect","Your friends and invitations are linked to your ANIMEVERSE account.") + '</section>';
+    if (state.profileLoading) return '<section class="av-friends-page"><div class="av-friends-empty"><span class="av-search-spinner"></span><strong>Opening collection…</strong><p>Loading this member’s anime, manga, ratings and reviews.</p></div></section>';
+    if (state.profileError) return '<section class="av-friends-page"><button type="button" class="av-friends-back" data-friend-back>← Back to Socials</button>' + empty("Could not open this collection", state.profileError) + '<button type="button" class="button button-primary" data-profile-retry>Try again</button></section>';
     if (state.profile) return profileView(state.profile);
     const center = state.center || { friends:[], incoming:[], outgoing:[] };
     const incoming = center.incoming || [], outgoing = center.outgoing || [], friends = center.friends || [];
@@ -75,11 +77,35 @@
   }
 
   async function openProfile(username) {
-    state.loading = true; state.error = "";
-    try { state.profile = await sync().getFriendProfile(username); }
-    catch(error) { state.error = error.message || "Could not open this friend profile."; window.AVApp?.toast(state.error); }
-    finally { state.loading = false; }
+    const requested = String(username || "").trim();
+    if (!requested) return;
+    state.profile = null;
+    state.profileError = "";
+    state.profileLoading = true;
+    state.lastProfileUsername = requested;
     window.AVApp?.render();
+    try {
+      const api = sync();
+      let data = null;
+      let firstError = null;
+      try {
+        if (typeof api?.getFriendProfile === "function") data = await api.getFriendProfile(requested);
+        else throw new Error("Community profile service is unavailable.");
+      } catch (error) { firstError = error; }
+      if (!data?.profile && typeof api?.client?.rpc === "function") {
+        const fallback = await api.client.rpc("get_public_profile_by_username", { p_username: requested });
+        if (fallback.error) throw fallback.error;
+        data = fallback.data;
+      }
+      if (!data?.profile) throw firstError || new Error("This member’s profile could not be found.");
+      state.profile = data;
+    } catch(error) {
+      state.profileError = error?.message || "Could not load this member’s collection.";
+      window.AVApp?.toast(state.profileError);
+    } finally {
+      state.profileLoading = false;
+      if (window.AVApp?.getRoute?.() === "friends" || location.hash === "#friends") window.AVApp?.render();
+    }
   }
 
   async function act(button, task, success) {
@@ -125,7 +151,7 @@
     if(event.target.closest("[data-social-incoming]")){state.tab="incoming";window.AVApp?.render();return;}
     if(event.target.closest("[data-social-clear]")){state.search="";state.results=[];const input=document.querySelector("#av-social-search-input");if(input){input.value="";input.focus();}const clear=document.querySelector("[data-social-clear]");if(clear)clear.hidden=true;const host=document.querySelector("#av-social-search-results");if(host)host.innerHTML='<p class="av-social-search-state">Start typing a username to discover people.</p>';return;}
     const publicProfile = event.target.closest("[data-social-profile]");
-    if (publicProfile) { state.profile = null; state.profileFilter = "all"; void openProfile(publicProfile.dataset.socialProfile); return; }
+    if (publicProfile) { state.profile = null; state.profileError = ""; state.profileFilter = "all"; void openProfile(publicProfile.dataset.socialProfile); return; }
     const add = event.target.closest("[data-social-add]");
     if (add) { void act(add,()=>sync().sendFriendRequest(add.dataset.socialAdd),"Friend invitation sent."); return; }
     if (event.target.closest("[data-referral-copy]")) { const input=document.querySelector("#av-referral-link"); if(!input) return; input.select(); const value=input.value; if(navigator.clipboard?.writeText) navigator.clipboard.writeText(value).then(()=>window.AVApp?.toast("Invite link copied."),()=>window.AVApp?.toast("Select and copy your invite link.")); else window.AVApp?.toast("Select and copy your invite link."); return; }
@@ -144,8 +170,9 @@
       void act(target,()=>sync().removeFriend(target.dataset.friendRemove),"Friend removed."); return;
     }
     if (target.dataset.profileFilter) { state.profileFilter = target.dataset.profileFilter; window.AVApp?.render(); return; }
-    if (target.dataset.friendProfile) { state.profile = null; state.profileFilter = "all"; void openProfile(target.dataset.friendProfile); return; }
-    if (target.hasAttribute("data-friend-back")) { state.profile = null; state.profileFilter = "all"; window.AVApp?.render(); return; }
+    if (target.dataset.friendProfile) { state.profile = null; state.profileError = ""; state.profileFilter = "all"; void openProfile(target.dataset.friendProfile); return; }
+    if (target.hasAttribute("data-friend-back")) { state.profile = null; state.profileError = ""; state.profileLoading = false; state.profileFilter = "all"; window.AVApp?.render(); return; }
+    if (target.hasAttribute("data-profile-retry")) { void openProfile(state.lastProfileUsername); return; }
     if (target.dataset.friendRate && window.AVApp?.openTitle) {
       window.AVApp.openTitle(target.dataset.friendRate,target.dataset.friendType || "anime");
     }
