@@ -4,6 +4,18 @@
   const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
+
+  const blockedProfileWords = new Set(["fuck","shit","bitch","bastard","asshole","dick","pussy","cunt","motherfucker","slut","whore","rape","nazi","terrorist","chutiya","madarchod","behenchod","bhosdi","gaand","randi","harami","kamina"]);
+  function profileTextError(value, label) {
+    const clean = String(value || "").toLowerCase()
+      .replace(/[0@]/g, "o").replace(/[1!]/g, "i").replace(/[3]/g, "e")
+      .replace(/[4@]/g, "a").replace(/[5$]/g, "s").replace(/[7]/g, "t");
+    const words = clean.split(/[^a-z0-9]+/).filter(Boolean);
+    if (words.some(word => blockedProfileWords.has(word))) {
+      return label + " contains language that isn't allowed on ANIMEVERSE.";
+    }
+    return "";
+  }
   const GENRES = ["Action","Adventure","Comedy","Drama","Fantasy","Mystery","Romance","Sci-Fi","Slice of Life","Sports","Supernatural","Thriller"];
   const COUNTRIES = ["India","United States","United Kingdom","Canada","Australia","Afghanistan","Albania","Algeria","Argentina","Austria","Bangladesh","Belgium","Bhutan","Brazil","China","Denmark","Egypt","Finland","France","Germany","Greece","Hong Kong","Indonesia","Iran","Iraq","Ireland","Israel","Italy","Japan","Kenya","Malaysia","Maldives","Mexico","Nepal","Netherlands","New Zealand","Nigeria","Norway","Pakistan","Philippines","Poland","Portugal","Qatar","Saudi Arabia","Singapore","South Africa","South Korea","Spain","Sri Lanka","Sweden","Switzerland","Thailand","Turkey","Ukraine","United Arab Emirates","Vietnam","Other"];
   const state = { user: null, profile: null, ready: false, syncing: false, timer: null, lastError: "", startPromise: null };
@@ -179,7 +191,12 @@
       bio: String(changes.bio ?? state.profile?.bio ?? "").trim().slice(0,240),
       favorite_genres: Array.isArray(changes.favorite_genres) ? changes.favorite_genres.filter(x => GENRES.includes(x)) : (state.profile?.favorite_genres || [])
     };
+    const nameError = profileTextError(allowed.display_name, "Display name");
+    if (nameError) throw new Error(nameError);
+    const usernameError = profileTextError(allowed.username, "Username");
+    if (usernameError) throw new Error(usernameError);
     if (allowed.username && !/^[a-z0-9_]{3,20}$/.test(allowed.username)) throw new Error("Username must be 3–20 characters: letters, numbers, or underscores.");
+    if (allowed.username && allowed.username !== state.profile?.username && !await isUsernameAvailable(allowed.username)) throw new Error("That username is already taken. Try another one.");
     const { data, error } = await client.from("profiles").update({ ...allowed, updated_at: new Date().toISOString() }).eq("id",state.user.id).select("*").single();
     if (error) throw error;
     if (Object.prototype.hasOwnProperty.call(changes, "dob")) {
@@ -229,7 +246,7 @@
   async function isUsernameAvailable(username) {
     const clean = String(username || "").trim().toLowerCase();
     if (!/^[a-z0-9_]{3,20}$/.test(clean)) return false;
-    const { data, error } = await client.from("profiles").select("id").ilike("username", clean).neq("id", state.user.id).limit(1);
+    const { data, error } = await client.from("profiles").select("id").eq("username", clean).neq("id", state.user.id).limit(1);
     if (error) throw error;
     return !data?.length;
   }
@@ -296,6 +313,8 @@
           return;
         }
         try {
+          const blocked = profileTextError(value, "Username");
+          if (blocked) { usernameStatus.textContent = blocked; usernameStatus.className = "is-error"; return; }
           const available = await isUsernameAvailable(value);
           usernameStatus.textContent = available ? "✓ Username is available" : "That username is already taken.";
           usernameStatus.className = available ? "is-success" : "is-error";
@@ -308,6 +327,12 @@
       const error = root.querySelector("#av-step-error");
       error.textContent = "";
       if (displayName.length < 1 || displayName.length > 32) { error.textContent = "Display name must be 1–32 characters."; return; }
+      const displayError = profileTextError(displayName, "Display name");
+      const usernameError = profileTextError(username, "Username");
+      if (displayError || usernameError) { error.textContent = displayError || usernameError; return; }
+      const displayError = profileTextError(displayName, "Display name");
+      const usernameError = profileTextError(username, "Username");
+      if (displayError || usernameError) { error.textContent = displayError || usernameError; return; }
       if (!/^[a-z0-9_]{3,20}$/.test(username)) { error.textContent = "Username must be 3–20 letters, numbers, or underscores."; return; }
       const next = root.querySelector("#av-next-step");
       next.disabled = true; next.textContent = "Checking…";
@@ -414,7 +439,7 @@
     return state.startPromise;
   }
 
-  window.AVSync = { client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, isUsernameAvailable, deleteAccount, syncNow, queue };
+  window.AVSync = { validateProfileText: profileTextError, client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, isUsernameAvailable, deleteAccount, syncNow, queue };
   window.addEventListener("animeverse:authenticated", start);
   window.addEventListener("animeverse:signed-out", () => {
     state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
