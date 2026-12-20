@@ -54,15 +54,15 @@ Run this against a staging project or a local Supabase database before productio
 
 ## Cloudflare response hardening
 
-The Cloudflare Worker now applies security headers to the app and legal pages:
+Cloudflare Workers Static Assets applies the repository's `_headers` rules to the app and legal pages:
 - Content Security Policy with same-origin scripts and the single required Supabase JS CDN origin; no inline or eval-based JavaScript.
 - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, HSTS, a strict referrer policy, and a restrictive Permissions Policy.
 - The CSP only permits the Tenrai and Supabase API origins for connections and YouTube origins for embedded trailers.
-- HTML is never cached by browsers; versioned JS/CSS assets can be cached immutably, and the service worker shell is versioned separately.
+- HTML is not stored in the browser cache; versioned JS/CSS assets are cached immutably, while the service worker and manifest are revalidated.
 
 The legacy legal page and app use inline CSS and a few dynamic style properties, so `style-src 'unsafe-inline'` remains temporarily. This does not permit inline JavaScript. Keep `script-src` free of `unsafe-inline` and `unsafe-eval`; move remaining inline styles into static CSS before tightening style policy further.
 
-The canonical-origin redirect is now a same-origin external script so it does not require an inline-script CSP exception. The deployment workflow verifies the security headers on both the Worker URL and the production hostname, and the browser smoke suite checks the production CSP and core app flows.
+The canonical-origin redirect is now a same-origin external script so it does not require an inline-script CSP exception. The deployment workflow verifies headers on the Worker endpoint. The custom hostname is managed outside the configured Worker DNS zone; the smoke workflow reports whether that alias also receives the policy, and tests the Worker endpoint directly.
 
 ## Production checklist
 
