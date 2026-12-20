@@ -2,6 +2,14 @@
   const genres = ["Action","Adventure","Comedy","Drama","Fantasy","Mystery","Romance","Sci-Fi","Slice of Life","Sports","Supernatural","Thriller"];
   const avatarPresets = [{id:"moon",icon:"🌙",label:"Moon"},{id:"fox",icon:"🦊",label:"Fox"},{id:"fire",icon:"🔥",label:"Flame"},{id:"sakura",icon:"🌸",label:"Sakura"},{id:"sword",icon:"⚔️",label:"Sword"},{id:"dragon",icon:"🐉",label:"Dragon"},{id:"star",icon:"🌟",label:"Star"},{id:"mask",icon:"🎭",label:"Mask"}];
   const defaultPreferences = { format:"both", length:"medium", audio:"sub", vibes:[] };
+  const tasteSummary = (prefs, selectedGenres) => {
+    const format = ({anime:"Anime",manga:"Manga",both:"Anime & Manga"})[prefs.format] || "Anime & Manga";
+    const length = ({short:"Short series",medium:"Medium-length series",long:"Long-running series"})[prefs.length] || "Medium-length series";
+    const audio = ({sub:"Subbed",dub:"Dubbed",either:"Sub or dub"})[prefs.audio] || "Subbed";
+    const vibes = (prefs.vibes || []).slice(0,2);
+    const genresText = selectedGenres?.length ? selectedGenres.slice(0,2).join(" & ") : "stories of every kind";
+    return "You enjoy " + length.toLowerCase() + " " + format + " with " + audio + " audio, especially " + genresText + (vibes.length ? " and " + vibes.join(" / ") + " vibes." : ".");
+  };
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const originalSave = window.saveStorage;
   if (typeof originalSave === "function") {
@@ -36,9 +44,10 @@ window.profileView = function() {
       : preset ? '<span class="av-avatar-emoji" aria-label="' + esc(preset.label) + ' avatar">' + preset.icon + '</span>' : esc(name.charAt(0).toUpperCase() || "A");
     const selected = profile.favorite_genres || [];
     const bio = profile.bio || "No bio yet. Tell the community what kind of stories you love.";
-    const collection = library.length
-      ? '<div class="av-profile-collection-grid">' + library.slice(0,8).map(item => window.card(item)).join("") + '</div>'
-      : '<div class="av-profile-empty"><span>✦</span><strong>Your anime shelf is empty</strong><p>Add shows and manga to start building your collection.</p><button class="button button-primary button-small" data-route="discover">Explore anime</button></div>';
+    const collection = '<div class="av-profile-collection-grid">' +
+      (library.length ? library.slice(0,8).map(item => window.card(item)).join("") : '') +
+      Array.from({length: Math.max(0, Math.min(4, 4 - (library.length % 4 || 4)))}, () => '<div class="av-collection-placeholder"><span>＋</span><strong>More stories await</strong><button type="button" data-route="discover">+ Add title</button></div>').join("") +
+      '</div>';
     return '<div class="av-profile-page">' +
       '<section class="av-profile-hero">' +
         '<div class="av-profile-banner"><div class="av-banner-orbit"></div><span class="av-banner-label">ANIMEVERSE COMMUNITY</span></div>' +
@@ -46,14 +55,14 @@ window.profileView = function() {
           '<div class="av-profile-avatar av-profile-avatar-large">' + avatar + '</div>' +
           '<div class="av-profile-identity-copy"><div class="av-profile-name-row"><div><h1>' + esc(name) + '</h1><p class="av-profile-handle">' + (username ? '@' + esc(username) : 'Username not set') + '</p></div><span class="av-member-pill"><i></i> MEMBER</span></div>' +
           '<p class="av-profile-bio">' + esc(bio) + '</p></div>' +
-          '<button class="av-edit-jump" type="button" onclick="document.getElementById(\'av-profile-editor\')?.scrollIntoView({behavior:\'smooth\',block:\'start\'})">Edit profile <span>↗</span></button>' +
+          '<button class="av-edit-jump" type="button" data-action="toggle-profile-editor" aria-controls="av-profile-editor" aria-expanded="false">Edit profile <span>↗</span></button>' +
         '</div>' +
         '<div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + watching + '</strong><span>WATCHING</span></div><div><strong>' + completed + '</strong><span>COMPLETED</span></div><div><strong>' + selected.length + '</strong><span>GENRES</span></div></div>' +
       '</section>' +
       '<div class="av-profile-layout">' +
         '<main class="av-profile-main">' +
           '<section class="av-profile-panel av-profile-collection"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">YOUR ANIMEVERSE</span><h2>My collection</h2><p>Your personal shelf, all in one place.</p></div><button class="section-link" data-route="library">View all →</button></div>' + collection + '</section>' +
-          '<section class="av-profile-editor av-profile-panel" id="av-profile-editor"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">ACCOUNT CUSTOMIZATION</span><h2>Edit profile</h2><p>Make this space yours.</p></div><span class="av-settings-mark">⚙</span></div>' +
+          '<section class="av-profile-editor av-profile-panel" id="av-profile-editor" hidden><div class="av-profile-panel-head"><div><span class="av-panel-kicker">ACCOUNT CUSTOMIZATION</span><h2>Edit profile</h2><p>Make this space yours.</p></div><span class="av-settings-mark">⚙</span></div>' +
           '<form id="av-profile-form" class="av-profile-form"><label>Display name<input name="display_name" maxlength="32" required value="' + esc(name) + '"></label><label>Username<input name="username" maxlength="20" pattern="' + (window.AVSync?.state?.user?.email?.toLowerCase() === "animeversesupport@gmail.com" ? "[a-zA-Z0-9_.]{3,20}" : "[a-zA-Z0-9_]{3,20}") + '" value="' + esc(username) + '" placeholder="your_handle" required ' + (usernameLocked ? 'readonly aria-describedby="av-username-hint"' : '') + '><small class="av-field-hint" id="av-username-hint">' + esc(usernameHint) + '</small><small class="av-field-hint" id="av-username-availability" aria-live="polite"></small></label><label>About you<textarea name="bio" maxlength="240" rows="3" placeholder="Tell the community about your anime taste">' + esc(profile.bio || "") + '</textarea></label>' +
           '<fieldset><legend>Favourite genres</legend><div class="av-profile-genres">' + genres.map(g => '<label><input type="checkbox" name="genre" value="' + g + '"' + (selected.includes(g) ? ' checked' : '') + '><span>' + g + '</span></label>').join("") + '</div></fieldset>' +
           '<div class="av-preference-grid">' +
@@ -63,9 +72,9 @@ window.profileView = function() {
             '<fieldset><legend>Vibes you love</legend><div class="av-profile-genres">' + ["Dark Fantasy","OP Protagonist","Plot Twists","Emotional","World Building","10/10 Endings","Mind Games","Romance"].map(v=>'<label><input type="checkbox" name="vibe" value="'+v+'"'+((preferences.vibes||[]).includes(v)?' checked':'')+'><span>'+v+'</span></label>').join("") + '</div></fieldset>' +
           '</div>' +
           '<fieldset class="av-avatar-fieldset"><legend>Choose an avatar</legend><div class="av-avatar-presets">' + avatarPresets.map(item=>'<button type="button" class="av-avatar-preset'+(preferences.avatar_preset===item.id?' is-selected':'')+'" data-avatar-preset="'+item.id+'" aria-label="Choose '+esc(item.label)+' avatar" aria-pressed="'+(preferences.avatar_preset===item.id?'true':'false')+'"><span>'+item.icon+'</span></button>').join("") + '</div><label class="av-upload-label" for="av-avatar-file">Upload your own photo</label><input class="av-avatar-file" id="av-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"><small class="av-field-hint">JPG, PNG or WebP · up to 2 MB</small></fieldset>' +
-          '<div class="av-profile-actions"><button class="button button-primary button-small" type="submit">Save changes</button></div><p class="av-profile-message" id="av-profile-message" aria-live="polite"></p></form></section>'
+          '<div class="av-profile-actions"><button class="button button-primary button-small" type="submit">Save changes</button><button class="button button-secondary button-small" type="button" data-action="toggle-profile-editor">Cancel</button></div><p class="av-profile-message" id="av-profile-message" aria-live="polite"></p></form></section>' +
         '</main>' +
-        '<aside class="av-profile-sidebar"><section class="av-profile-panel av-about-card"><span class="av-panel-kicker">PROFILE CARD</span><h3>About</h3><p>' + esc(bio) + '</p><div class="av-about-divider"></div><div class="av-about-row"><span>Joined the verse</span><strong>ANIMEVERSE</strong></div><div class="av-about-row"><span>Favourite genres</span><strong>' + (selected.length ? selected.length : '—') + '</strong></div><div class="av-about-genres">' + (selected.length ? selected.slice(0,5).map(g => '<span>' + esc(g) + '</span>').join("") : '<span>Pick your genres</span>') + '</div></section><section class="av-profile-panel av-profile-tip"><span class="av-tip-icon">✦</span><strong>Your space. Your taste.</strong><p>Build your collection and let your anime journey speak for itself.</p></section></aside>' +
+        '<aside class="av-profile-sidebar"><section class="av-profile-panel av-taste-card"><span class="av-panel-kicker">YOUR TASTE</span><h3>Taste summary</h3><p id="av-taste-summary">' + esc(tasteSummary(preferences, selected)) + '</p><div class="av-about-divider"></div><div class="av-about-row"><span>Favourite genres</span><strong>' + (selected.length ? selected.length : '—') + '</strong></div><div class="av-about-genres">' + (selected.length ? selected.slice(0,6).map(g => '<span>' + esc(g) + '</span>').join("") : '<span>Pick your genres</span>') + '</div><div class="av-taste-vibes">' + ((preferences.vibes || []).length ? preferences.vibes.slice(0,4).map(v => '<span>' + esc(v) + '</span>').join("") : '<span>Add your favourite vibes</span>') + '</div></section><section class="av-profile-panel av-profile-tip"><span class="av-tip-icon">✦</span><strong>Your space. Your taste.</strong><p>Your profile is your anime journey, one title at a time.</p></section></aside>' +
       '</div></div>';
   };
 
@@ -146,9 +155,9 @@ window.profileView = function() {
         favorite_genres: data.getAll("genre"),
         preferences: { format:data.get("pref_format") || "both", length:data.get("pref_length") || "medium", audio:data.get("pref_audio") || "sub", vibes:data.getAll("vibe"), avatar_preset:window.AVSync.profile?.preferences?.avatar_preset || "" }
       });
-      message.textContent = "Profile saved to your account.";
-      window.render?.();
       window.dispatchEvent(new Event("animeverse:profile-updated"));
+      window.render?.();
+      window.toast?.("Profile updated!");
     } catch (error) {
       message.textContent = error.message || "Could not save your profile.";
       button.disabled = false; button.textContent = "Save profile";
@@ -156,6 +165,19 @@ window.profileView = function() {
   });
 
   document.addEventListener("click", async event => {
+    const editorToggle = event.target.closest("[data-action='toggle-profile-editor']");
+    if (editorToggle) {
+      const editor = document.querySelector("#av-profile-editor");
+      if (editor) {
+        editor.hidden = !editor.hidden;
+        document.querySelectorAll("[data-action='toggle-profile-editor']").forEach(button => {
+          button.setAttribute("aria-expanded", String(!editor.hidden));
+          if (button.classList.contains("av-edit-jump")) button.innerHTML = editor.hidden ? "Edit profile <span>↗</span>" : "Close editor <span>×</span>";
+        });
+        if (!editor.hidden) editor.scrollIntoView({behavior:"smooth",block:"start"});
+      }
+      return;
+    }
     const presetButton = event.target.closest("[data-avatar-preset]");
     if (!presetButton || !window.AVSync) return;
     const current = window.AVSync.profile?.preferences || {};
@@ -168,6 +190,26 @@ window.profileView = function() {
       if (message) message.textContent = error.message || "Could not update avatar.";
       presetButton.disabled = false;
     }
+  });
+
+  const updateTastePreview = () => {
+    const form = document.querySelector("#av-profile-form");
+    const summary = document.querySelector("#av-taste-summary");
+    if (!form || !summary) return;
+    const prefs = {
+      format: form.querySelector('[name="pref_format"]:checked')?.value || "both",
+      length: form.querySelector('[name="pref_length"]:checked')?.value || "medium",
+      audio: form.querySelector('[name="pref_audio"]:checked')?.value || "sub",
+      vibes: [...form.querySelectorAll('[name="vibe"]:checked')].map(input => input.value)
+    };
+    const genres = [...form.querySelectorAll('[name="genre"]:checked')].map(input => input.value);
+    summary.textContent = tasteSummary(prefs, genres);
+  };
+  document.addEventListener("change", event => {
+    if (event.target.closest("#av-profile-form")) updateTastePreview();
+  });
+  document.addEventListener("input", event => {
+    if (event.target.closest("#av-profile-form")) updateTastePreview();
   });
 
   document.addEventListener("change", async event => {
