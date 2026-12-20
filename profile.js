@@ -50,7 +50,7 @@ window.profileView = function() {
         '<main class="av-profile-main">' +
           '<section class="av-profile-panel av-profile-collection"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">YOUR ANIMEVERSE</span><h2>My collection</h2><p>Your personal shelf, all in one place.</p></div><button class="section-link" data-route="library">View all →</button></div>' + collection + '</section>' +
           '<section class="av-profile-editor av-profile-panel" id="av-profile-editor"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">ACCOUNT CUSTOMIZATION</span><h2>Edit profile</h2><p>Make this space yours.</p></div><span class="av-settings-mark">⚙</span></div>' +
-          '<form id="av-profile-form" class="av-profile-form"><label>Display name<input name="display_name" maxlength="32" required value="' + esc(name) + '"></label><label>Username<input name="username" maxlength="20" pattern="[a-zA-Z0-9_]{3,20}" value="' + esc(username) + '" placeholder="your_handle" required ' + (usernameLocked ? 'readonly aria-describedby="av-username-hint"' : '') + '><small class="av-field-hint" id="av-username-hint">' + esc(usernameHint) + '</small></label><label>About you<textarea name="bio" maxlength="240" rows="3" placeholder="Tell the community about your anime taste">' + esc(profile.bio || "") + '</textarea></label>' +
+          '<form id="av-profile-form" class="av-profile-form"><label>Display name<input name="display_name" maxlength="32" required value="' + esc(name) + '"></label><label>Username<input name="username" maxlength="20" pattern="[a-zA-Z0-9_]{3,20}" value="' + esc(username) + '" placeholder="your_handle" required ' + (usernameLocked ? 'readonly aria-describedby="av-username-hint"' : '') + '><small class="av-field-hint" id="av-username-hint">' + esc(usernameHint) + '</small><small class="av-field-hint" id="av-username-availability" aria-live="polite"></small></label><label>About you<textarea name="bio" maxlength="240" rows="3" placeholder="Tell the community about your anime taste">' + esc(profile.bio || "") + '</textarea></label>' +
           '<fieldset><legend>Favourite genres</legend><div class="av-profile-genres">' + genres.map(g => '<label><input type="checkbox" name="genre" value="' + g + '"' + (selected.includes(g) ? ' checked' : '') + '><span>' + g + '</span></label>').join("") + '</div></fieldset>' +
           '<div class="av-profile-actions"><label class="av-upload-label">Change avatar<input id="av-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="button button-primary button-small" type="submit">Save changes</button></div><p class="av-profile-message" id="av-profile-message" aria-live="polite"></p></form></section>' +
         '</main>' +
@@ -71,6 +71,44 @@ window.profileView = function() {
       return result;
     };
   }
+
+
+  let profileUsernameCheck = 0;
+  document.addEventListener("input", event => {
+    if (event.target.form?.id !== "av-profile-form" || event.target.name !== "username") return;
+    const input = event.target;
+    const status = input.closest("label")?.querySelector("#av-username-availability");
+    if (!status || input.readOnly) return;
+    const value = input.value.trim().toLowerCase();
+    const checkId = ++profileUsernameCheck;
+    if (value === String(window.AVSync?.profile?.username || "").toLowerCase()) {
+      status.textContent = "This is your current username.";
+      status.className = "av-field-hint";
+      return;
+    }
+    if (!/^[a-z0-9_]{3,20}$/.test(value)) {
+      status.textContent = "Use 3–20 letters, numbers, or underscores.";
+      status.className = "av-field-hint is-error";
+      return;
+    }
+    status.textContent = "Checking availability…";
+    status.className = "av-field-hint";
+    clearTimeout(window.__avProfileUsernameTimer);
+    window.__avProfileUsernameTimer = setTimeout(async () => {
+      try {
+        const blocked = window.AVSync?.validateProfileText?.(value, "Username");
+        if (blocked) throw new Error(blocked);
+        const available = await window.AVSync.isUsernameAvailable(value);
+        if (checkId !== profileUsernameCheck) return;
+        status.textContent = available ? "✓ Username is available" : "That username is already taken.";
+        status.className = "av-field-hint " + (available ? "is-success" : "is-error");
+      } catch (error) {
+        if (checkId !== profileUsernameCheck) return;
+        status.textContent = error.message || "Could not check availability. Try again.";
+        status.className = "av-field-hint is-error";
+      }
+    }, 350);
+  });
 
   document.addEventListener("submit", async event => {
     if (event.target.id !== "av-profile-form") return;
