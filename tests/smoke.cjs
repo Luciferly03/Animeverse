@@ -33,7 +33,7 @@ const apiFailures = [];
     if (!serviceWorkerResponse.ok()) throw new Error("Offline service worker did not load.");
     await page.waitForFunction(async () => !!(await navigator.serviceWorker?.getRegistration()), undefined, { timeout: 20000 });
 
-    await page.locator("#page-content h1:visible").first().waitFor({ timeout: 30000 });
+    try { await page.locator("#page-content h1:visible").first().waitFor({ timeout: 30000 }); } catch (error) { console.log("Initial render page errors:", JSON.stringify(failures)); console.log("Initial page content:", await page.locator("#page-content").innerText().catch(() => "unavailable")); throw error; }
     await page.waitForSelector(".card-save", { timeout: 60000 });
 
     // Regression: card-level save must add the title to the library.
