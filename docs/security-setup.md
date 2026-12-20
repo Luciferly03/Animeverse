@@ -41,6 +41,18 @@ This is an important privacy hardening step:
 
 The browser code prefers the boolean-only username availability RPC. While the migration is not yet installed, it has a temporary fallback that reads only the matching profile ID; after the migration, the RPC is used and direct profile-table reads remain owner-only. Do not restore public table reads.
 
+## MAL-style anime and manga library entries
+
+Run `supabase/migrations/202612200009_mal_library_entry_fields.sql` after the account-sync migration and the profile-security migrations.
+
+This migration extends the existing `public.library_items` table rather than creating a parallel library:
+- Adds the MAL entry fields for cover image, score, anime episode/season progress, manga chapter/volume progress, and start/finish dates.
+- Converts legacy status strings (`plan to watch`, `plan to read`, `on hold`) to the canonical API values (`plan_to_watch`, `plan_to_read`, `on_hold`).
+- Enforces valid statuses, score range, non-negative progress, and date ordering.
+- Preserves existing rows and backfills cover/progress fields from the previous columns.
+
+The browser editor writes the same normalized entry shape to `libraryEntry` in local storage and the sync layer maps it to these database columns. The SQL migration is committed but must still be applied in the Supabase SQL Editor; a successful Cloudflare deploy does not run database migrations.
+
 ## Database policy tests
 
 The pgTAP checks in `supabase/tests/profile_privacy.test.sql` verify the key grants and RLS configuration. With the Supabase CLI linked to the project, run:
