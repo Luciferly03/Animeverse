@@ -1048,6 +1048,10 @@ function updateProgress(key, delta) {
   const item = state.library.find((entry) => animeKey(entry) === key);
   if (!item) return;
   item.episodesWatched = Math.max(0, Math.min(item.episodes || Infinity, (item.episodesWatched || 0) + delta));
+  if (delta > 0) {
+    const today = new Date().toISOString().slice(0,10);
+    item.progressDates = [...new Set([...(Array.isArray(item.progressDates) ? item.progressDates : []), today])].slice(-90);
+  }
   if (item.episodes && item.episodesWatched === item.episodes) item.libraryStatus = "completed";
   else if (item.episodesWatched > 0) item.libraryStatus = "watching";
   saveStorage("animeverse-library", state.library);
