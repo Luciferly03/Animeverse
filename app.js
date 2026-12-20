@@ -1644,7 +1644,8 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "modal-save") {
-    toggleLibrary(target.dataset.key);
+    const item = findItem(target.dataset.key);
+    if (item) openLibraryEditor(item);
     return;
   }
   if (target.dataset.action === "close-modal") {
@@ -1656,7 +1657,8 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "detail-save") {
-    toggleLibrary(target.dataset.key);
+    const item = findItem(target.dataset.key);
+    if (item) openLibraryEditor(item);
     return;
   }
   if (target.dataset.genreFilter) {
