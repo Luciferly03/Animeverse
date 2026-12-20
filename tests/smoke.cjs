@@ -7,7 +7,13 @@ const apiFailures = [];
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+  // Keep the UI smoke test unauthenticated without letting a previously
+  // registered service worker serve auth.js from cache and recreate the gate.
+  const context = await browser.newContext({
+    viewport: { width: 1365, height: 900 },
+    serviceWorkers: "block"
+  });
+  const page = await context.newPage();
   page.on("pageerror", error => failures.push(error.stack || error.message));
   page.on("response", response => {
     if (response.url().includes("api.tenrai.org")) apiResponses.push({ status: response.status(), url: response.url() });
