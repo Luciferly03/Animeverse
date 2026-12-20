@@ -65,6 +65,30 @@ const apiFailures = [];
     await page.locator('[data-route="library"]').first().click();
     await page.waitForSelector(".library-card", { timeout: 10000 });
 
+    // Exercise the manga branch separately, including its own progress fields and payload.
+    await page.locator('[data-route="discover"]').first().click();
+    await page.locator('[data-catalog-type="manga"]').click();
+    await page.waitForFunction(() => document.querySelectorAll("#catalog-grid .anime-card button.card-save").length > 0, undefined, { timeout: 60000 });
+    await page.locator("#catalog-grid .anime-card button.card-save").first().evaluate(button => button.click());
+    await page.waitForSelector("#library-editor-form", { timeout: 15000 });
+    if (!await page.locator('[name="chaptersRead"]').isVisible()) throw new Error("Manga chapter counter is missing.");
+    if (!await page.locator('[name="volumesRead"]').isVisible()) throw new Error("Manga volume counter is missing.");
+    const mangaStatuses = await page.locator('[name="entryStatus"] option').evaluateAll(options => options.map(option => option.value));
+    if (JSON.stringify(mangaStatuses) !== JSON.stringify(["reading","completed","on_hold","dropped","plan_to_read"])) throw new Error("Manga status options are incorrect: " + mangaStatuses.join(","));
+    await page.locator('[name="entryStatus"]').selectOption("reading");
+    await page.locator('[name="chaptersRead"]').fill("12");
+    await page.locator('[name="volumesRead"]').fill("2");
+    await page.locator('#library-editor-form button[type="submit"]').click();
+    const mangaPayload = await page.evaluate(() => {
+      const library = JSON.parse(localStorage.getItem("animeverse-library") || "[]");
+      return library.find(item => item.libraryEntry?.media_type === "manga")?.libraryEntry || null;
+    });
+    const requiredEntryKeys = ["media_id","media_type","title","cover_image","status","score","episodes_watched","total_episodes","season_number","chapters_read","total_chapters","volumes_read","total_volumes","start_date","end_date","updated_at"];
+    if (!mangaPayload || requiredEntryKeys.some(key => !Object.prototype.hasOwnProperty.call(mangaPayload,key))) throw new Error("Manga entry did not save the exact required payload schema.");
+    if (mangaPayload.status !== "reading" || mangaPayload.chapters_read !== 12 || mangaPayload.volumes_read !== 2) throw new Error("Manga progress/status did not persist correctly.");
+    await page.locator('[data-route="library"]').first().click();
+    await page.waitForSelector(".library-card", { timeout: 10000 });
+
     // Core navigation should render each page without an uncaught exception.
     for (const route of ["discover", "anime-manga", "recommendations", "leaderboards", "profile", "settings", "community"]) {
       await page.locator('[data-route="' + route + '"]').first().click();
