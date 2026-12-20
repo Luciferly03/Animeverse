@@ -1,5 +1,7 @@
 (() => {
   const genres = ["Action","Adventure","Comedy","Drama","Fantasy","Mystery","Romance","Sci-Fi","Slice of Life","Sports","Supernatural","Thriller"];
+  const avatarPresets = [{id:"moon",icon:"🌙",label:"Moon"},{id:"fox",icon:"🦊",label:"Fox"},{id:"fire",icon:"🔥",label:"Flame"},{id:"sakura",icon:"🌸",label:"Sakura"},{id:"sword",icon:"⚔️",label:"Sword"},{id:"dragon",icon:"🐉",label:"Dragon"},{id:"star",icon:"🌟",label:"Star"},{id:"mask",icon:"🎭",label:"Mask"}];
+  const defaultPreferences = { format:"both", length:"medium", audio:"sub", vibes:[] };
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const originalSave = window.saveStorage;
   if (typeof originalSave === "function") {
@@ -27,9 +29,11 @@ window.profileView = function() {
     try { library = JSON.parse(localStorage.getItem("animeverse-library") || "[]"); } catch { library = []; }
     const watching = library.filter(item => item.libraryStatus === "watching").length;
     const completed = library.filter(item => item.libraryStatus === "completed").length;
+    const preferences = { ...defaultPreferences, ...(profile.preferences || {}) };
+    const preset = avatarPresets.find(item => item.id === preferences.avatar_preset);
     const avatar = profile.avatar_url
       ? '<img src="' + esc(profile.avatar_url) + '" alt="' + esc(name) + ' avatar">'
-      : esc(name.charAt(0).toUpperCase() || "A");
+      : preset ? '<span class="av-avatar-emoji" aria-label="' + esc(preset.label) + ' avatar">' + preset.icon + '</span>' : esc(name.charAt(0).toUpperCase() || "A");
     const selected = profile.favorite_genres || [];
     const bio = profile.bio || "No bio yet. Tell the community what kind of stories you love.";
     const collection = library.length
@@ -52,7 +56,14 @@ window.profileView = function() {
           '<section class="av-profile-editor av-profile-panel" id="av-profile-editor"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">ACCOUNT CUSTOMIZATION</span><h2>Edit profile</h2><p>Make this space yours.</p></div><span class="av-settings-mark">⚙</span></div>' +
           '<form id="av-profile-form" class="av-profile-form"><label>Display name<input name="display_name" maxlength="32" required value="' + esc(name) + '"></label><label>Username<input name="username" maxlength="20" pattern="' + (window.AVSync?.state?.user?.email?.toLowerCase() === "animeversesupport@gmail.com" ? "[a-zA-Z0-9_.]{3,20}" : "[a-zA-Z0-9_]{3,20}") + '" value="' + esc(username) + '" placeholder="your_handle" required ' + (usernameLocked ? 'readonly aria-describedby="av-username-hint"' : '') + '><small class="av-field-hint" id="av-username-hint">' + esc(usernameHint) + '</small><small class="av-field-hint" id="av-username-availability" aria-live="polite"></small></label><label>About you<textarea name="bio" maxlength="240" rows="3" placeholder="Tell the community about your anime taste">' + esc(profile.bio || "") + '</textarea></label>' +
           '<fieldset><legend>Favourite genres</legend><div class="av-profile-genres">' + genres.map(g => '<label><input type="checkbox" name="genre" value="' + g + '"' + (selected.includes(g) ? ' checked' : '') + '><span>' + g + '</span></label>').join("") + '</div></fieldset>' +
-          '<div class="av-profile-actions"><label class="av-upload-label">Change avatar<input id="av-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="button button-primary button-small" type="submit">Save changes</button></div><p class="av-profile-message" id="av-profile-message" aria-live="polite"></p></form></section>' +
+          '<div class="av-preference-grid">' +
+            '<fieldset><legend>What do you enjoy?</legend><div class="av-profile-genres">' + [{v:"anime",t:"Anime"},{v:"manga",t:"Manga"},{v:"both",t:"Both"}].map(x=>'<label><input type="radio" name="pref_format" value="'+x.v+'"'+(preferences.format===x.v?' checked':'')+'><span>'+x.t+'</span></label>').join("") + '</div></fieldset>' +
+            '<fieldset><legend>Preferred length</legend><div class="av-profile-genres">' + [{v:"short",t:"Short · 12–24 eps"},{v:"medium",t:"Medium"},{v:"long",t:"Long-running"}].map(x=>'<label><input type="radio" name="pref_length" value="'+x.v+'"'+(preferences.length===x.v?' checked':'')+'><span>'+x.t+'</span></label>').join("") + '</div></fieldset>' +
+            '<fieldset><legend>Audio preference</legend><div class="av-profile-genres">' + [{v:"sub",t:"Sub"},{v:"dub",t:"Dub"},{v:"either",t:"Either"}].map(x=>'<label><input type="radio" name="pref_audio" value="'+x.v+'"'+(preferences.audio===x.v?' checked':'')+'><span>'+x.t+'</span></label>').join("") + '</div></fieldset>' +
+            '<fieldset><legend>Vibes you love</legend><div class="av-profile-genres">' + ["Dark Fantasy","OP Protagonist","Plot Twists","Emotional","World Building","10/10 Endings","Mind Games","Romance"].map(v=>'<label><input type="checkbox" name="vibe" value="'+v+'"'+((preferences.vibes||[]).includes(v)?' checked':'')+'><span>'+v+'</span></label>').join("") + '</div></fieldset>' +
+          '</div>' +
+          '<fieldset class="av-avatar-fieldset"><legend>Choose an avatar</legend><div class="av-avatar-presets">' + avatarPresets.map(item=>'<button type="button" class="av-avatar-preset'+(preferences.avatar_preset===item.id?' is-selected':'')+'" data-avatar-preset="'+item.id+'" aria-label="Choose '+esc(item.label)+' avatar" aria-pressed="'+(preferences.avatar_preset===item.id?'true':'false')+'"><span>'+item.icon+'</span></button>').join("") + '</div><label class="av-upload-label" for="av-avatar-file">Upload your own photo</label><input class="av-avatar-file" id="av-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"><small class="av-field-hint">JPG, PNG or WebP · up to 2 MB</small></fieldset>' +
+          '<div class="av-profile-actions"><button class="button button-primary button-small" type="submit">Save changes</button></div><p class="av-profile-message" id="av-profile-message" aria-live="polite"></p></form></section>'
         '</main>' +
         '<aside class="av-profile-sidebar"><section class="av-profile-panel av-about-card"><span class="av-panel-kicker">PROFILE CARD</span><h3>About</h3><p>' + esc(bio) + '</p><div class="av-about-divider"></div><div class="av-about-row"><span>Joined the verse</span><strong>ANIMEVERSE</strong></div><div class="av-about-row"><span>Favourite genres</span><strong>' + (selected.length ? selected.length : '—') + '</strong></div><div class="av-about-genres">' + (selected.length ? selected.slice(0,5).map(g => '<span>' + esc(g) + '</span>').join("") : '<span>Pick your genres</span>') + '</div></section><section class="av-profile-panel av-profile-tip"><span class="av-tip-icon">✦</span><strong>Your space. Your taste.</strong><p>Build your collection and let your anime journey speak for itself.</p></section></aside>' +
       '</div></div>';
@@ -86,7 +97,8 @@ window.profileView = function() {
       status.className = "av-field-hint";
       return;
     }
-    if (!/^[a-z0-9_]{3,20}$/.test(value)) {
+    const ownerDotAllowed = String(window.AVSync?.state?.user?.email || "").toLowerCase() === "animeversesupport@gmail.com" && value === "lucifer.ly";
+    if (!/^[a-z0-9_]{3,20}$/.test(value) && !ownerDotAllowed) {
       status.textContent = "Use 3–20 letters, numbers, or underscores.";
       status.className = "av-field-hint is-error";
       return;
@@ -131,7 +143,8 @@ window.profileView = function() {
         display_name: data.get("display_name"),
         username: data.get("username"),
         bio: data.get("bio"),
-        favorite_genres: data.getAll("genre")
+        favorite_genres: data.getAll("genre"),
+        preferences: { format:data.get("pref_format") || "both", length:data.get("pref_length") || "medium", audio:data.get("pref_audio") || "sub", vibes:data.getAll("vibe"), avatar_preset:window.AVSync.profile?.preferences?.avatar_preset || "" }
       });
       message.textContent = "Profile saved to your account.";
       window.render?.();
@@ -139,6 +152,21 @@ window.profileView = function() {
     } catch (error) {
       message.textContent = error.message || "Could not save your profile.";
       button.disabled = false; button.textContent = "Save profile";
+    }
+  });
+
+  document.addEventListener("click", async event => {
+    const presetButton = event.target.closest("[data-avatar-preset]");
+    if (!presetButton || !window.AVSync) return;
+    const current = window.AVSync.profile?.preferences || {};
+    const message = document.querySelector("#av-profile-message");
+    presetButton.disabled = true;
+    try {
+      await window.AVSync.updateProfile({ preferences:{ ...current, avatar_preset:presetButton.dataset.avatarPreset } });
+      window.render?.();
+    } catch (error) {
+      if (message) message.textContent = error.message || "Could not update avatar.";
+      presetButton.disabled = false;
     }
   });
 
