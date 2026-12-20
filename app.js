@@ -9,7 +9,7 @@ const PAGE_NAMES = {
   recommendations: "RECOMMENDATIONS",
   library: "MY LIBRARY",
   community: "COMMUNITY",
-  friends: "FRIENDS",
+  friends: "SOCIALS",
   leaderboards: "LEADERBOARDS",
   profile: "PROFILE",
   settings: "SETTINGS",
@@ -240,12 +240,12 @@ function skeletonCards(count = 6) {
   return Array.from({ length: count }, () => `<div class="anime-card card-row-skeleton" aria-hidden="true"><div class="poster-wrap skeleton"></div><div class="skeleton" style="height:10px;width:75%;margin:10px 0 6px;border-radius:4px"></div><div class="skeleton" style="height:8px;width:50%;border-radius:4px"></div></div>`).join("");
 }
 
-function section(title, subtitle, items, route = "discover") {
+function section(title, subtitle, items, route = "discover", emptyMessage = "Catalog data isn’t available right now.") {
   const contents = !state.catalogReady
     ? `<div class="card-row">${skeletonCards(6)}</div>`
     : items?.length
       ? `<div class="card-row">${cards(items)}</div>`
-      : `<div class="inline-state"><strong>Catalog data isn’t available right now.</strong><br>Check your connection and revisit this section later.</div>`;
+      : `<div class="inline-state"><strong>${escapeHtml(emptyMessage)}</strong><br>${emptyMessage.includes("confirmed") ? "New announcements will appear here as studios confirm release dates." : "Check your connection and revisit this section later."}</div>`;
   return `<section class="section-block">
     <div class="section-heading"><div><h2>${title}</h2>${subtitle ? `<p>${subtitle}</p>` : ""}</div><button class="section-link" type="button" data-route="${route}">Explore all ${icon("arrow")}</button></div>
     ${contents}
@@ -395,7 +395,7 @@ function homeView() {
       ${hiddenGems.length ? section("Hidden gems", "Brilliant stories that deserve a place on your list.", hiddenGems) : ""}
       ${section("Currently airing", "Fresh episodes and stories unfolding right now.", state.airing)}
       ${section("Coming soon", "The next releases to keep on your radar.", state.upcoming)}
-      ${section("Next year: " + (new Date().getFullYear() + 1), "A first look at the anime scheduled for next year.", state.upcomingNextYear)}
+      ${section("Next year: " + (new Date().getFullYear() + 1), "A first look at the anime scheduled for next year.", state.upcomingNextYear, "discover", "No confirmed anime releases are available for next year yet.")}
       ${section("Top-rated new-generation anime", "Highly rated favourites from the latest generations.", newGenAnime(state.topRated))}
       ${state.recentlyViewed.length ? section("Recently explored", "Jump back into a title you were checking out.", state.recentlyViewed.slice(0, 8)) : ""}
       ${section("Manga worth turning the page for", "Your next great read could be one scroll away.", state.manga, "anime-manga")}`;
@@ -927,7 +927,20 @@ async function loadCatalog() {
   let failed = 0;
   for (const [path, key] of requests) {
     try {
-      const data = await fetchJSON(path);
+      let data;
+      try { data = await fetchJSON(path); }
+      catch (primaryError) {
+        if (key !== "upcomingNextYear") throw primaryError;
+        const year = new Date().getFullYear() + 1;
+        data = await fetchJSON("/anime?status=upcoming&start_date=" + year + "-01-01&end_date=" + year + "-12-31&order_by=popularity&sort=asc&limit=24");
+      }
+      if (key === "upcomingNextYear" && (!Array.isArray(data) || !data.length)) {
+        const year = new Date().getFullYear() + 1;
+        try {
+          const fallback = await fetchJSON("/anime?status=upcoming&start_date=" + year + "-01-01&end_date=" + year + "-12-31&order_by=popularity&sort=asc&limit=24");
+          if (Array.isArray(fallback) && fallback.length) data = fallback;
+        } catch (fallbackError) { console.warn("Next-year fallback catalog unavailable:", fallbackError.message); }
+      }
       state[key] = Array.isArray(data) ? data : [];
       loaded += 1;
     } catch (error) {
