@@ -115,6 +115,15 @@ const apiFailures = [];
     await page.waitForFunction(() => Number(document.querySelector("#library-count")?.textContent || 0) > 0);
     await page.locator('[data-route="library"]').first().click();
     await page.waitForSelector(".library-card", { timeout: 10000 });
+    await page.waitForSelector(".library-overview", { timeout: 5000 });
+    if (await page.locator(".library-stat").count() < 5) throw new Error("Library overview is missing its collection summary cards.");
+    if (!await page.locator('[data-library-filter="reading"]').isVisible()) throw new Error("Library is missing its manga Reading shelf.");
+    if (!await page.locator('[data-library-filter="plan to read"]').isVisible()) throw new Error("Library is missing its manga Plan to read shelf.");
+    const backupDownload = page.waitForEvent("download");
+    await page.locator('[data-action="export-library"]').click();
+    const backup = await backupDownload;
+    if (!/^animeverse-backup-\\d{4}-\\d{2}-\\d{2}\\.json$/.test(backup.suggestedFilename())) throw new Error("Library backup download filename is invalid.");
+
 
     // Exercise the manga branch separately, including its own progress fields and payload.
     await page.locator('[data-route="anime-manga"]').first().click();
