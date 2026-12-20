@@ -1772,3 +1772,35 @@ html[data-theme="light"] .page-content .hero h3 {
 .library-progress{gap:9px;flex-wrap:wrap}
 .library-progress-track{flex:1 1 100px}
 @keyframes av-library-spin{to{transform:rotate(360deg)}}
+
+
+/* MAL-style library entry editor */
+.av-mal-editor{width:min(560px,calc(100vw - 28px));max-height:min(90dvh,820px);overflow-y:auto;background:#0d0d10;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:22px;color:#f5f3f5;box-shadow:0 24px 90px rgba(0,0,0,.58)}
+.av-mal-heading{display:flex;align-items:center;gap:14px;padding:2px 34px 18px 0;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:17px}
+.av-mal-poster{width:58px;height:78px;flex:0 0 58px;overflow:hidden;border-radius:8px;background:#16161c}
+.av-mal-poster img{width:100%;height:100%;object-fit:cover}
+.av-mal-poster .poster-fallback{height:100%;display:grid;place-items:center}
+.av-mal-title{min-width:0}
+.av-mal-title h2{font-size:18px;line-height:1.25;margin:7px 0 4px;overflow-wrap:anywhere}
+.av-mal-title p{font-size:11px;color:#aaa5af;margin:0}
+.av-mal-badge{display:inline-flex;padding:4px 8px;border-radius:999px;background:rgba(225,29,72,.14);color:#ff718f;font-size:9px;font-weight:800;letter-spacing:.12em}
+.av-mal-label,.av-mal-field>label{display:block;color:#d8d4dc;font-size:11px;font-weight:700;margin:0 0 7px}
+.av-mal-editor .select-field,.av-mal-editor .text-input{width:100%;min-width:0;background:#16161c;border:1px solid rgba(255,255,255,.08);color:#f5f3f5;border-radius:9px;min-height:40px;padding:9px 11px}
+.av-mal-editor form>.av-mal-label{margin-bottom:13px}
+.av-mal-progress-grid,.av-mal-date-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:13px 0}
+.av-mal-field{min-width:0;background:#16161c;border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:11px}
+.av-mal-field small{display:block;color:#9993a0;font-size:10px;margin-top:5px}
+.av-mal-stepper{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;gap:5px}
+.av-mal-stepper button{height:34px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:#22222b;color:#fff;font-size:20px;line-height:1}
+.av-mal-stepper button:last-child{background:rgba(225,29,72,.16);border-color:rgba(225,29,72,.35);color:#ff6b8c}
+.av-mal-stepper input{width:100%;min-width:0;text-align:center;background:transparent;border:0;color:#fff;font-size:17px;font-weight:750;outline:none;appearance:textfield}
+.av-mal-stepper input::-webkit-inner-spin-button,.av-mal-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.av-mal-date-row{display:flex;gap:5px;align-items:center}
+.av-mal-date-row input{min-width:0;flex:1}
+.av-mal-date-row button{flex:0 0 auto;border:1px solid rgba(225,29,72,.3);border-radius:8px;background:rgba(225,29,72,.1);color:#ff7895;padding:0 8px;height:40px;font-size:10px;font-weight:700}
+.av-mal-note{font-size:10px;line-height:1.5;color:#96909b;margin:9px 0 16px}
+.av-mal-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:14px}
+.av-mal-actions>div{display:flex;gap:8px}
+.av-mal-remove{border:0;background:none;color:#f07183;font-size:11px;font-weight:700;padding:9px 0}
+.av-mal-editor .button{min-height:38px;padding:9px 13px;font-size:11px}
+@media(max-width:440px){.av-mal-editor{width:calc(100vw - 18px);max-height:92dvh;padding:16px;border-radius:15px}.av-mal-progress-grid,.av-mal-date-grid{gap:8px}.av-mal-field{padding:8px}.av-mal-stepper{grid-template-columns:27px minmax(0,1fr) 27px;gap:3px}.av-mal-stepper button{height:31px}.av-mal-date-row{flex-wrap:wrap}.av-mal-date-row button{height:29px}.av-mal-title h2{font-size:16px}.av-mal-actions{align-items:flex-end}.av-mal-actions>div{gap:5px}.av-mal-actions .button{padding:8px 10px;font-size:10px}}
