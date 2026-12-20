@@ -9,6 +9,7 @@ const PAGE_NAMES = {
   recommendations: "RECOMMENDATIONS",
   library: "MY LIBRARY",
   community: "COMMUNITY",
+  friends: "FRIENDS",
   leaderboards: "LEADERBOARDS",
   profile: "PROFILE",
   settings: "SETTINGS",
@@ -819,6 +820,7 @@ function render(force = false) {
     recommendations: recommendationsView,
     library: libraryView,
     community: communityView,
+    friends: () => window.AVFriends?.view() || `<div class="av-friends-page"><p>Loading your friends…</p></div>`,
     leaderboards: leaderboardView,
     profile: profileView,
     settings: settingsView,
@@ -838,7 +840,7 @@ function render(force = false) {
   });
   document.querySelector("#library-count").textContent = String(state.library.length);
   document.querySelector("#mobile-library-dot").textContent = state.library.length ? "" : "";
-  document.querySelector(".mobile-more-toggle")?.classList.toggle("active", ["community", "leaderboards", "settings"].includes(state.route));
+  document.querySelector(".mobile-more-toggle")?.classList.toggle("active", ["community", "friends", "leaderboards", "settings"].includes(state.route));
   const name = readStorage("animeverse-name", "Anime fan");
   const activeTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
@@ -961,12 +963,20 @@ function setRoute(route) {
     state.activeFilterToken += 1;
   }
   state.route = route;
+  window.dispatchEvent(new CustomEvent("animeverse:route", { detail:route }));
   if (route === "discover") state.catalogFilter = "popular";
   if (PAGE_NAMES[route] && location.hash !== `#${route}`) history.replaceState(null, "", `#${route}`);
   render();
   document.querySelector("#page-content").focus({ preventScroll: true });
   document.querySelector("#page-content").scrollTo({ top: 0, behavior: "smooth" });
 }
+
+window.AVApp = {
+  render: () => render(true),
+  getRoute: () => state.route,
+  toast,
+  openTitle: (id, type = "anime") => openTitleId(id, type)
+};
 
 function findItem(key) {
   const searchItems = state.searchResults ? Object.values(state.searchResults).flatMap((items) => Array.isArray(items) ? items : []) : [];
