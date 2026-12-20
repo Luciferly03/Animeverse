@@ -70,13 +70,17 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     const restoreBackup = JSON.stringify({
       app: "ANIMEVERSE", schemaVersion: 1, exportedAt: new Date().toISOString(),
       items: [{ mal_id: 303, title: "Restored Test Title", type: "TV", episodes: 8, episodesWatched: 2, libraryStatus: "watching" }],
-      ratings: {}, reviews: {}, favourites: [], characterFavourites: [], preferredGenres: []
+      ratings: {}, reviews: {}, favourites: [], characterFavourites: [], preferredGenres: [],
+      preferences: { displayName: "Restored Fan", theme: "dark", accent: "ocean", intro: false, compact: false, reducedMotion: false }
     });
     page.once("dialog", dialog => dialog.accept());
     await page.locator("#settings-import-file").setInputFiles({
       name: "animeverse-test-backup.json", mimeType: "application/json", buffer: Buffer.from(restoreBackup)
     });
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").some(item => item.mal_id === 303));
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark" && document.documentElement.dataset.density === "comfortable" && document.documentElement.dataset.motion === "full");
+    if (await page.locator("#display-name").inputValue() !== "Restored Fan") throw new Error("Backup did not restore display name.");
+    if (await page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--accent").trim()) !== "#38BDF8") throw new Error("Backup did not restore accent color.");
     if (await page.locator(".settings-data-summary strong").first().textContent() !== "1") throw new Error("Restored library summary did not update.");
 
     await page.locator("#settings-import-file").setInputFiles({
