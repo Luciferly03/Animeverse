@@ -80,7 +80,9 @@ const state = {
   apiLastRequest: 0,
   apiQueue: Promise.resolve(),
   toastTimer: null,
+  installAvailable: false,
 };
+let deferredInstallPrompt = null;
 let renderPending = false;
 let libraryEditorRequestId = 0;
 
@@ -761,6 +763,7 @@ function settingsView() {
             <div class="settings-preference"><div class="settings-preference-icon">${icon("grid")}</div><div class="settings-preference-copy"><strong>Compact layout</strong><small>Fit more titles and information on screen.</small></div><button class="toggle" type="button" role="switch" aria-checked="${compact}" data-setting="compact" aria-label="Compact layout"></button></div>
             <div class="settings-preference"><div class="settings-preference-icon">${icon("check")}</div><div class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit animated transitions and movement.</small></div><button class="toggle" type="button" role="switch" aria-checked="${reducedMotion}" data-setting="reduced-motion" aria-label="Reduce motion"></button></div>
           </div>
+          <div class="settings-install-card"><div class="settings-install-art"><span>AV</span><i></i><i></i><i></i></div><div class="settings-install-copy"><strong>Take your universe with you</strong><small>Install ANIMEVERSE on your home screen for a clean, app-like experience.</small></div><button class="button button-secondary button-small" type="button" data-action="install-app">${state.installAvailable ? "Install app" : "How to install"}</button></div>
         </section>
         <section class="settings-panel" id="settings-data">
           <div class="settings-panel-heading"><div><span class="settings-overline">YOUR COLLECTION</span><h2>Data & privacy</h2><p>Your saved titles stay yours. Keep a backup or move your data.</p></div><span class="settings-panel-icon">${icon("book")}</span></div>
@@ -1899,6 +1902,20 @@ function handleClick(event) {
     render();
     return;
   }
+  if (target.dataset.action === "install-app") {
+    if (!deferredInstallPrompt) {
+      toast("In your browser menu, choose Install app or Add to Home screen.");
+      return;
+    }
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(choice => {
+      if (choice.outcome === "accepted") toast("ANIMEVERSE is being installed.");
+      deferredInstallPrompt = null;
+      state.installAvailable = false;
+      if (state.route === "settings") render();
+    }).catch(() => toast("Could not open the install prompt. Try your browser menu."));
+    return;
+  }
   if (target.dataset.action === "export-library") {
     exportLibraryBackup();
     return;
@@ -2135,8 +2152,23 @@ document.querySelector("#search-input").addEventListener("keydown", (event) => {
   }
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && document.querySelector("#modal-root")?.childElementCount) {
-    closeModal();
+  if (event.key === "Escape") {
+    if (document.querySelector("#modal-root")?.childElementCount) {
+      closeModal();
+      return;
+    }
+    const moreMenu = document.querySelector("#mobile-more-menu");
+    if (moreMenu?.classList.contains("open")) {
+      moreMenu.classList.remove("open");
+      moreMenu.setAttribute("aria-hidden", "true");
+      document.querySelector(".mobile-more-toggle")?.setAttribute("aria-expanded", "false");
+    }
+    document.querySelector("#search-suggestions")?.classList.remove("open");
+    document.querySelector("#search-input")?.setAttribute("aria-expanded", "false");
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    document.querySelector("#search-input")?.focus();
     return;
   }
   if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
@@ -2232,6 +2264,26 @@ if (initialCharacter) openCharacter(decodeURIComponent(initialCharacter[1]), "",
 
 
 void restoreSavedTitlesOffline().then(() => cacheSavedTitlesOffline()).catch(error => console.warn("Saved titles offline cache could not be updated:", error.message));
+
+window.addEventListener("online", () => {
+  toast("You're back online. Refreshing catalog availability…");
+  if (state.catalogFailed) loadCatalog();
+});
+window.addEventListener("offline", () => {
+  toast("You're offline. Your saved library is still available on this device.");
+});
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  state.installAvailable = true;
+  if (state.route === "settings") render();
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  state.installAvailable = false;
+  toast("ANIMEVERSE was added to your home screen.");
+  if (state.route === "settings") render();
+});
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("/sw.js").catch(error => console.warn("ANIMEVERSE offline shell could not be installed:", error.message));
