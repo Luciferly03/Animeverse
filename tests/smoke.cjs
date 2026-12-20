@@ -50,6 +50,10 @@ const apiFailures = [];
 
     // Recommendation action must finish and return the button to an enabled state.
     await page.locator('[data-route="recommendations"]').first().click();
+    await page.locator('[data-mood="Cozy"]').click();
+    await page.waitForFunction(() => [...document.querySelectorAll("[data-recommend-genre]")].filter(button => button.getAttribute("aria-pressed") === "true").length >= 2);
+    await page.locator('[data-mood="Cozy"]').click();
+    await page.waitForFunction(() => [...document.querySelectorAll("[data-recommend-genre]")].every(button => button.getAttribute("aria-pressed") !== "true"));
     await page.locator('[data-recommend-genre="Action"]').click();
     await page.locator('[data-action="recommend"]').click();
     await page.waitForFunction(() => {
