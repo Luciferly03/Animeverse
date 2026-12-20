@@ -156,9 +156,19 @@
     },260);
   });
   document.addEventListener("click", event => {
-    const target = event.target instanceof Element
-      ? event.target.closest("[data-social-profile], [data-friend-profile]")
-      : null;
+    const clicked = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const filter = clicked?.closest("[data-profile-filter]");
+    if (filter) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const next = String(filter.dataset.profileFilter || "all").toLowerCase();
+      if (["all", "anime", "manga"].includes(next)) {
+        state.profileFilter = next;
+        window.AVApp?.render();
+      }
+      return;
+    }
+    const target = clicked?.closest("[data-social-profile], [data-friend-profile]");
     if (!target) return;
     event.preventDefault();
     event.stopImmediatePropagation();
