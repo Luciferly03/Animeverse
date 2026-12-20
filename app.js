@@ -744,7 +744,7 @@ function settingsView() {
         <section class="settings-panel" id="settings-profile">
           <div class="settings-panel-heading"><div><span class="settings-overline">IDENTITY</span><h2>Your profile</h2><p>Set how you show up around your universe.</p></div><span class="settings-panel-icon">${icon("user")}</span></div>
           <div class="settings-profile-card"><div class="settings-profile-avatar" id="settings-avatar">${escapeHtml((name || "A").charAt(0).toUpperCase())}</div><div class="settings-profile-copy"><strong>${escapeHtml(name)}</strong><span>ANIMEVERSE MEMBER</span></div><span class="settings-local-pill">LOCAL PROFILE</span></div>
-          <label class="settings-field"><span><strong>Display name</strong><small>This name appears on your profile and in the app header.</small></span><input class="text-input" id="display-name" maxlength="24" value="${escapeHtml(name)}" aria-label="Display name" placeholder="Your display name"></label>
+          <label class="settings-field"><span><strong>Display name</strong><small>Personalize the name shown in your app header on this device.</small></span><input class="text-input" id="display-name" maxlength="24" value="${escapeHtml(name)}" aria-label="Display name" placeholder="Your display name"></label>
         </section>
         <section class="settings-panel" id="settings-appearance">
           <div class="settings-panel-heading"><div><span class="settings-overline">LOOK & FEEL</span><h2>Appearance</h2><p>Give your interface the right atmosphere.</p></div><span class="settings-panel-icon">${icon("settings")}</span></div>
@@ -777,7 +777,7 @@ function settingsView() {
           <div class="settings-preference"><div class="settings-preference-icon">${icon("arrow")}</div><div class="settings-preference-copy"><strong>Sign out</strong><small>Sign out of this device. Your account stays intact.</small></div><button class="button button-secondary button-small" type="button" data-auth-signout>Sign out</button></div>
           <div class="settings-danger-action settings-account-delete"><div><strong>Delete account</strong><small>Permanently remove your account and cloud profile. This cannot be undone.</small></div><button class="button button-danger button-small" type="button" data-action="delete-account">Delete account</button></div>
         </section>
-        <div class="settings-footer"><span>ANIMEVERSE · PERSONAL SETTINGS</span><button type="button" data-action="reset-preferences">Reset preferences</button></div>
+        <div class="settings-footer"><span>ANIMEVERSE · CTRL/⌘ K SEARCH · / QUICK SEARCH · ESC CLOSE</span><button type="button" data-action="reset-preferences">Reset preferences</button></div>
       </div>
     </div>`;
 }
