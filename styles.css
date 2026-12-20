@@ -2235,3 +2235,8 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motio
  .settings-danger-action .button{align-self:flex-start}
  .settings-footer{font-size:6px}
 }
+
+.settings-rail button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 9px;border:0;border-radius:8px;color:var(--muted);background:transparent;text-align:left;font-size:10px;cursor:pointer;transition:background .18s,color .18s}
+.settings-rail button span{color:#66616f;font:700 8px "Inter",sans-serif}
+.settings-rail button:hover{color:var(--text);background:rgba(255,255,255,.045)}
+@media(max-width:760px){.settings-rail button{flex:0 0 auto;width:auto;white-space:nowrap;padding:9px}.settings-rail button span{display:none}}
