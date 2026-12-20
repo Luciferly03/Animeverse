@@ -52,7 +52,7 @@ window.profileView = function() {
       '</div>';
     return '<div class="av-profile-page">' +
       '<section class="av-profile-hero">' +
-        '<div class="av-profile-banner"><div class="av-banner-orbit"></div><span class="av-banner-label">ANIMEVERSE COMMUNITY</span></div>' +
+        '<div class="av-profile-banner" data-banner-preset="' + esc(bannerPreset) + '"><div class="av-banner-orbit"></div><span class="av-banner-label">ANIMEVERSE COMMUNITY</span></div>' +
         '<div class="av-profile-identity">' +
           '<div class="av-profile-avatar av-profile-avatar-large">' + avatar + '</div>' +
           '<div class="av-profile-identity-copy"><div class="av-profile-name-row"><div><h1>' + esc(name) + '</h1><p class="av-profile-handle">' + (username ? '@' + esc(username) : 'Username not set') + '</p></div><span class="av-member-pill"><i></i> MEMBER</span></div>' +
