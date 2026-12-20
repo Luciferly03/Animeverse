@@ -215,6 +215,12 @@ window.profileView = function() {
     }
   });
 
+  const persistTop4 = async keys => {
+    localStorage.setItem("animeverse-top4", JSON.stringify(keys.slice(0,4)));
+    const current = window.AVSync?.profile?.preferences || {};
+    if (window.AVSync?.state?.user) await window.AVSync.updateProfile({ preferences:{ ...current, top4:keys.slice(0,4) } });
+  };
+
   document.addEventListener("click", async event => {
     const tabButton = event.target.closest("[data-editor-tab]");
     if (tabButton) {
@@ -227,6 +233,54 @@ window.profileView = function() {
       editor?.querySelectorAll("[data-editor-panel]").forEach(panel => {
         panel.hidden = panel.dataset.editorPanel !== tabButton.dataset.editorTab;
       });
+      return;
+    }
+    const pinToggle = event.target.closest("[data-pin-toggle]");
+    if (pinToggle) {
+      const key = pinToggle.dataset.pinToggle;
+      const current = Array.isArray(window.AVSync?.profile?.preferences?.top4) ? [...window.AVSync.profile.preferences.top4] : (() => { try { return JSON.parse(localStorage.getItem("animeverse-top4") || "[]"); } catch { return []; } })();
+      const next = current.includes(key) ? current.filter(item => item !== key) : current.length < 4 ? [...current, key] : null;
+      if (!next) { window.toast?.("Your Top 4 is full. Unpin one title first."); return; }
+      try { await persistTop4(next); window.render?.(); } catch (error) { window.toast?.(error.message || "Could not update your Top 4."); }
+      return;
+    }
+    const pinMove = event.target.closest("[data-pin-move]");
+    if (pinMove) {
+      const current = Array.isArray(window.AVSync?.profile?.preferences?.top4) ? [...window.AVSync.profile.preferences.top4] : (() => { try { return JSON.parse(localStorage.getItem("animeverse-top4") || "[]"); } catch { return []; } })();
+      const index = current.indexOf(pinMove.dataset.pinKey);
+      const targetIndex = index + Number(pinMove.dataset.pinMove);
+      if (index >= 0 && targetIndex >= 0 && targetIndex < current.length) {
+        [current[index], current[targetIndex]] = [current[targetIndex], current[index]];
+        try { await persistTop4(current); window.render?.(); } catch (error) { window.toast?.(error.message || "Could not reorder your Top 4."); }
+      }
+      return;
+    }
+    const bannerButton = event.target.closest("[data-banner-preset]");
+    if (bannerButton) {
+      const current = window.AVSync?.profile?.preferences || {};
+      try { await window.AVSync.updateProfile({ preferences:{ ...current, banner_preset:bannerButton.dataset.bannerPreset } }); window.render?.(); }
+      catch (error) { window.toast?.(error.message || "Could not update your banner."); }
+      return;
+    }
+    if (event.target.closest("[data-action='toggle-public-profile']")) {
+      const current = window.AVSync?.profile;
+      if (!current || !window.AVSync?.state?.user) { window.toast?.("Sign in to change profile visibility."); return; }
+      try { await window.AVSync.updateProfile({ is_public:current.is_public === false }); window.render?.(); window.toast?.(current.is_public === false ? "Your profile is public." : "Your profile is private."); }
+      catch (error) { window.toast?.(error.message || "Could not update profile visibility."); }
+      return;
+    }
+    if (event.target.closest("[data-action='share-profile']")) {
+      const username = window.AVSync?.profile?.username;
+      if (!username) { window.toast?.("Choose a username before sharing your profile."); return; }
+      const link = location.origin + "/u/" + encodeURIComponent(username);
+      try { await navigator.clipboard.writeText(link); window.toast?.("Profile link copied."); }
+      catch { window.prompt("Copy your ANIMEVERSE profile link:", link); }
+      return;
+    }
+    const statButton = event.target.closest("[data-profile-stat]");
+    if (statButton) {
+      const messages = { episodes:"Episodes watched from your saved titles.", hours:"Hours are calculated only where episode duration is available.", rating:"Average of your ratings for titles in your library.", streak:"Consecutive days with episode progress recorded on this device." };
+      window.toast?.(messages[statButton.dataset.profileStat] || "Your profile stat.");
       return;
     }
     const editorToggle = event.target.closest("[data-action='toggle-profile-editor']");
@@ -261,6 +315,26 @@ window.profileView = function() {
       if (message) message.textContent = error.message || "Could not update avatar.";
       presetButton.disabled = false;
     }
+  });
+
+  document.addEventListener("dragstart", event => {
+    const item = event.target.closest("[data-pinned-key]");
+    if (item && event.dataTransfer) event.dataTransfer.setData("text/plain", item.dataset.pinnedKey);
+  });
+  document.addEventListener("dragover", event => {
+    if (event.target.closest("[data-pinned-key]")) event.preventDefault();
+  });
+  document.addEventListener("drop", async event => {
+    const target = event.target.closest("[data-pinned-key]");
+    if (!target || !event.dataTransfer) return;
+    event.preventDefault();
+    const draggedKey = event.dataTransfer.getData("text/plain");
+    const targetKey = target.dataset.pinnedKey;
+    const current = Array.isArray(window.AVSync?.profile?.preferences?.top4) ? [...window.AVSync.profile.preferences.top4] : (() => { try { return JSON.parse(localStorage.getItem("animeverse-top4") || "[]"); } catch { return []; } })();
+    const from = current.indexOf(draggedKey), to = current.indexOf(targetKey);
+    if (from < 0 || to < 0 || from === to) return;
+    current.splice(to, 0, current.splice(from, 1)[0]);
+    try { await persistTop4(current); window.render?.(); } catch (error) { window.toast?.(error.message || "Could not reorder your Top 4."); }
   });
 
   const profileFormSnapshot = form => {
