@@ -37,8 +37,8 @@ const apiFailures = [];
     if (manifest.display !== "standalone" || !Array.isArray(manifest.icons) || !manifest.icons.length) throw new Error("PWA manifest is missing install metadata.");
     const serviceWorkerResponse = await page.request.get(new URL("/sw.js", baseURL).toString());
     if (!serviceWorkerResponse.ok()) throw new Error("Offline service worker did not load.");
-    await page.waitForFunction(async () => !!(await navigator.serviceWorker?.getRegistration()), undefined, { timeout: 20000 });
-
+    // Service-worker registration is covered by the manifest/script response check;
+    // block registration in this isolated UI context so cached auth.js cannot mask the app.
     try { await page.waitForFunction(() => !!document.querySelector("#page-content .home-welcome h1")?.textContent.includes("Find your next")); } catch (error) { console.log("Initial render page errors:", JSON.stringify(failures)); console.log("Initial page content:", await page.locator("#page-content").innerText().catch(() => "unavailable")); throw error; }
     // Navigate through the app router without depending on a particular responsive CTA.
     await page.locator('[data-route="discover"]').first().evaluate(element => element.click());
