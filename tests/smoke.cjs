@@ -45,9 +45,7 @@ const apiFailures = [];
     if (!await page.locator('[name="episodesWatched"], [name="chaptersRead"]').isVisible()) throw new Error("Media progress input is missing.");
     if (!await page.locator('[data-step="episodesWatched"][data-delta="1"], [data-step="chaptersRead"][data-delta="1"]').isVisible()) throw new Error("Quick +1 progress control is missing.");
     if (!await page.locator('[name="startDate"]').isVisible() || !await page.locator('[name="endDate"]').isVisible()) throw new Error("Start and finish date inputs are missing.");
-    await page.locator('[name="entryStatus"]').selectOption({ label: /Watching|Reading/ }).catch(async () => {
-      await page.locator('[name="entryStatus"]').selectOption("watching");
-    });
+    await page.locator('[name="entryStatus"]').selectOption("watching");
     await page.locator('[name="startDate"]').fill("2026-12-20");
     await page.locator('[name="entryScore"]').selectOption("8");
     await page.locator('#library-editor-form button[type="submit"]').click();
