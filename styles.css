@@ -2672,3 +2672,9 @@ input,select,textarea { accent-color: var(--accent); }
  .av-friend-profile-hero{gap:12px;padding:17px}
  .av-friend-profile-avatar{width:55px;height:55px;border-radius:16px}
 }
+
+
+/* Public member collection actions */
+.av-social-user-actions{display:flex;align-items:center;gap:7px;margin-left:auto;flex:0 0 auto}
+.av-social-user-actions .button{padding:8px 11px;font-size:8px;white-space:nowrap}
+@media(max-width:680px){.av-social-user-actions{width:100%;margin-left:54px}.av-social-user-actions .button{flex:1;margin-left:0;min-width:0}}
