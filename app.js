@@ -863,12 +863,18 @@ function detailPageView() {
     type: entry.type === "manga" ? "Manga" : "TV",
     url: entry.url,
   }))).slice(0, 8);
-  const providerList = (state.detailProviders || []).map((service) => {
-    const href = safeExternalUrl(service.link);
+  const providerList = (Array.isArray(state.detailProviders) ? state.detailProviders : []).map((service) => {
+    if (!service || typeof service !== "object") return "";
+    const href = safeExternalUrl(service.link || service.url);
     if (!href) return "";
-    const providerName = service.name || "Streaming provider";
-    const logo = safeExternalUrl(service.logo);
-    return `<a class="provider-row" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true">${logo ? `<img src="${escapeHtml(logo)}" alt="" loading="lazy">` : escapeHtml(providerName.slice(0, 1))}</span><span><strong>${escapeHtml(providerName)}</strong><small>${escapeHtml((service.types || ["Available"]).join(" · "))}</small></span>${icon("arrow")}</a>`;
+    const rawName = service.name;
+    const providerName = typeof rawName === "string" ? rawName : rawName && typeof rawName === "object"
+      ? (rawName.name || rawName.provider_name || rawName.title || "Streaming provider")
+      : "Streaming provider";
+    const logo = safeExternalUrl(service.logo || service.logo_path);
+    const rawTypes = Array.isArray(service.types) ? service.types : [];
+    const types = rawTypes.map((type) => typeof type === "string" ? type : type && typeof type === "object" ? (type.label || type.name || type.type || "") : "").filter(Boolean);
+    return `<a class="provider-row" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true">${logo ? `<img src="${escapeHtml(logo)}" alt="" loading="lazy">` : escapeHtml(String(providerName).slice(0, 1))}</span><span><strong>${escapeHtml(providerName)}</strong><small>${escapeHtml((types.length ? types : ["Availability listed"]).join(" · "))}</small></span>${icon("arrow")}</a>`;
   }).filter(Boolean);
   const visibleProviders = state.detailProvidersExpanded ? providerList : providerList.slice(0, 2);
   const streams = visibleProviders.join("");
