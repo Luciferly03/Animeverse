@@ -18,6 +18,8 @@ on:
   pull_request:
     paths:
       - "app.js"
+      - "friends.js"
+      - "supabase/migrations/202612200010_friends_system.sql"
       - "styles.css"
       - "index.html"
       - "tests/library-ui.cjs"
