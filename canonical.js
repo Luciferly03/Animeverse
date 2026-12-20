@@ -5,7 +5,8 @@
     "animeverse.animeeverse.workers.dev",
     "animeverse-beryl.vercel.app",
   ]);
-  if (alternateHosts.has(window.location.hostname)) {
+  const workerSmokeMode = new URL(window.location.href).searchParams.get("__worker_smoke") === "1";
+  if (!workerSmokeMode && alternateHosts.has(window.location.hostname)) {
     window.location.replace(
       canonicalOrigin + window.location.pathname + window.location.search + window.location.hash
     );
