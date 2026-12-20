@@ -25,7 +25,7 @@ const apiFailures = [];
     const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
     if (!response || !response.ok()) throw new Error("Homepage did not return a successful response.");
 
-    const manifestResponse = await page.request.get(new URL("/manifest.webmanifest", baseURL).toString());
+    const manifestResponse = await page.request.get(new URL("/manifest.json", baseURL).toString());
     if (!manifestResponse.ok()) throw new Error("PWA manifest did not load.");
     const manifest = await manifestResponse.json();
     if (manifest.display !== "standalone" || !Array.isArray(manifest.icons) || !manifest.icons.length) throw new Error("PWA manifest is missing install metadata.");
