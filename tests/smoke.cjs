@@ -122,7 +122,7 @@ const apiFailures = [];
     const backupDownload = page.waitForEvent("download");
     await page.locator('[data-action="export-library"]').click();
     const backup = await backupDownload;
-    if (!/^animeverse-backup-\\d{4}-\\d{2}-\\d{2}\\.json$/.test(backup.suggestedFilename())) throw new Error("Library backup download filename is invalid.");
+    if (!/^animeverse-backup-\d{4}-\d{2}-\d{2}\.json$/.test(backup.suggestedFilename())) throw new Error("Library backup download filename is invalid.");
 
 
     // Exercise the manga branch separately, including its own progress fields and payload.
