@@ -2542,3 +2542,133 @@ input,select,textarea { accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* SOCIALS — community command center refresh */
+.av-friends-page{gap:20px;max-width:1160px}
+.av-friends-hero{min-height:235px;padding:34px 38px;border-radius:20px;background:radial-gradient(ellipse at 78% 50%,rgba(255,71,87,.22),transparent 40%),radial-gradient(ellipse at 12% 110%,rgba(116,50,91,.18),transparent 45%),linear-gradient(115deg,#141219 0%,#1b151d 54%,#101017 100%);box-shadow:0 22px 60px rgba(0,0,0,.22)}
+.av-friends-hero:before{position:absolute;inset:0;content:"";pointer-events:none;background:linear-gradient(90deg,rgba(10,10,15,.18),transparent 70%),repeating-linear-gradient(135deg,transparent 0 42px,rgba(255,255,255,.018) 43px 44px)}
+.av-social-hero-copy{position:relative;z-index:1}
+.av-friends-hero h1{font-size:clamp(32px,5vw,48px);line-height:1.02;letter-spacing:-.06em}
+.av-friends-hero h1 em{color:#ff6472;font-style:normal}
+.av-friends-hero p{max-width:475px;margin-top:12px;font-size:12px;line-height:1.8}
+.av-social-hero-meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:20px;color:#9b929f;font:800 8px "Inter",sans-serif;letter-spacing:.13em}
+.av-social-hero-meta span{display:flex;align-items:center;gap:7px}
+.av-social-hero-meta i{width:6px;height:6px;border-radius:50%;background:#75d9a8;box-shadow:0 0 10px #75d9a8}
+.av-friends-orbit{width:150px;height:150px;margin-right:24px;background:radial-gradient(circle,rgba(255,71,87,.22),transparent 70%)}
+.av-friends-orbit span{font-size:46px}
+.av-friends-orbit small{position:absolute;bottom:25px;color:#d5c4ce;font:800 7px "Inter",sans-serif;letter-spacing:.2em}
+.av-social-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(190px,1.4fr);gap:10px}
+.av-social-overview-card,.av-social-overview-note{display:flex;align-items:center;gap:12px;min-width:0;padding:15px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,rgba(255,255,255,.04),rgba(255,255,255,.012))}
+.av-social-overview-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border:1px solid rgba(255,71,87,.22);border-radius:11px;color:#ff7b86;background:rgba(255,71,87,.1);font-size:18px}
+.av-social-overview-card>div{display:grid;gap:3px}
+.av-social-overview-card strong{font:800 21px "Plus Jakarta Sans",sans-serif;color:#f5f1f5}
+.av-social-overview-card span:last-child{color:#918b98;font:800 7px "Inter",sans-serif;letter-spacing:.13em}
+.av-social-overview-note{background:linear-gradient(110deg,rgba(255,71,87,.09),rgba(255,255,255,.018))}
+.av-social-overview-note>span{color:#ff7b86;font-size:22px}
+.av-social-overview-note div{display:grid;gap:4px;min-width:0}
+.av-social-overview-note strong{font-size:10px}
+.av-social-overview-note small{color:var(--muted);font-size:9px;line-height:1.5}
+.av-social-discover,.av-referral-panel{border-radius:16px;box-shadow:0 12px 34px rgba(0,0,0,.12)}
+.av-social-discover{gap:16px;padding:22px}
+.av-social-discover .av-friends-section-head h2,.av-referral-copy h2,.av-friends-section h2{font-size:20px;letter-spacing:-.04em}
+.av-social-search{min-height:54px;border-color:rgba(255,71,87,.22);border-radius:12px;background:linear-gradient(110deg,#111116,#15131a)!important;box-shadow:inset 0 1px rgba(255,255,255,.025)}
+.av-social-search:focus-within{border-color:rgba(255,71,87,.62);box-shadow:0 0 0 3px rgba(255,71,87,.09)}
+.av-social-search>span:first-child{font-size:23px}
+.av-social-search input,.av-social-search input[type=search]{font-size:13px}
+.av-social-search-state{padding:18px 12px}
+.av-social-user{padding:13px;border-radius:12px;background:rgba(255,255,255,.025);transition:border-color .18s,background .18s,transform .18s}
+.av-social-user:hover{border-color:rgba(255,71,87,.24);background:rgba(255,71,87,.045);transform:translateY(-1px)}
+.av-social-user .av-friend-avatar{width:42px;height:42px;flex:0 0 42px}
+.av-social-user-state{color:#77717e;font:800 7px "Inter",sans-serif;letter-spacing:.1em}
+.av-social-user .button{min-height:36px;border-radius:8px;padding:0 14px;font-size:9px}
+.av-friends-tabs{padding:5px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.018)}
+.av-friends-tabs>button:not(.button){border:1px solid transparent;border-radius:10px;background:transparent;transition:background .18s,border-color .18s}
+.av-friends-tabs>button.active{border-color:rgba(255,71,87,.3);background:linear-gradient(145deg,rgba(255,71,87,.14),rgba(255,71,87,.045))}
+.av-friends-tabs>button strong{font:800 21px "Plus Jakarta Sans",sans-serif}
+.av-friends-tabs>button span{font-size:7px;font-weight:800}
+.av-friends-section{padding:2px 0}
+.av-friends-section-head{margin-bottom:15px}
+.av-friends-section-head h2{font-size:21px}
+.av-friends-section-head p{font-size:11px}
+.av-friends-grid{grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+.av-friend-card{position:relative;overflow:hidden;padding:17px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(155deg,rgba(255,255,255,.045),rgba(255,255,255,.012));transition:transform .2s,border-color .2s,box-shadow .2s}
+.av-friend-card:before{position:absolute;top:0;left:18px;right:18px;height:1px;content:"";background:linear-gradient(90deg,transparent,rgba(255,71,87,.5),transparent)}
+.av-friend-card:hover{transform:translateY(-3px);border-color:rgba(255,71,87,.28);box-shadow:0 16px 35px rgba(0,0,0,.2)}
+.av-friend-card-top{margin-bottom:14px}
+.av-friend-card .av-friend-avatar{width:54px;height:54px;border-radius:16px}
+.av-friend-status{padding:5px 8px;border:1px solid rgba(117,217,168,.17);border-radius:999px;color:#83d6ae;background:rgba(117,217,168,.06);font-size:7px;letter-spacing:.1em}
+.av-friend-card h3{font-size:14px;letter-spacing:-.02em}
+.av-friend-card>p{font-size:10px}
+.av-friend-card-actions{margin-top:16px;gap:8px}
+.av-friend-card-actions .button{min-height:38px;flex:1;border-radius:9px;font-size:9px}
+.av-friend-remove{padding:0 8px;color:#8e8794;font-size:9px}
+.av-friend-remove:hover{color:#ff7b86}
+.av-friend-row{padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+.av-friend-actions .button{min-height:36px;border-radius:8px}
+.av-referral-panel{grid-template-columns:minmax(0,1fr) 160px;padding:22px;background:radial-gradient(ellipse at 95% 5%,rgba(255,71,87,.13),transparent 42%),linear-gradient(120deg,#15131a,#111116)}
+.av-referral-qr{box-shadow:0 8px 26px rgba(0,0,0,.2)}
+.av-friend-profile-hero{border-radius:17px;padding:28px}
+.av-friend-profile-avatar{width:78px;height:78px;border-radius:22px}
+.av-friend-profile-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.018)}
+.av-friend-profile-stats>div{padding:8px 12px;border-right:1px solid var(--line)}
+.av-friend-profile-stats>div:last-child{border:0}
+.av-friend-profile-stats strong{font:800 22px "Plus Jakarta Sans",sans-serif}
+.av-friend-profile-stats span{font-size:7px;letter-spacing:.12em}
+.av-social-collection-head{align-items:flex-end;gap:15px}
+.av-social-filter{display:flex;gap:5px;padding:4px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025)}
+.av-social-filter button{padding:8px 11px;border:0;border-radius:7px;color:var(--muted);background:transparent;font-size:9px;font-weight:750;cursor:pointer}
+.av-social-filter button.active{color:#fff;background:rgba(255,71,87,.18);box-shadow:inset 0 0 0 1px rgba(255,71,87,.2)}
+.av-social-filter button span{margin-left:3px;color:#ff9aa3}
+.av-friend-title-card{border-radius:13px;transition:transform .18s,border-color .18s}
+.av-friend-title-card:hover{transform:translateY(-2px);border-color:rgba(255,71,87,.25)}
+.av-friend-title-info{gap:7px;padding:12px}
+.av-friend-title-info strong{font-size:11px}
+.av-friend-title-info span,.av-friend-title-info b{font-size:9px}
+.av-friend-title-info button{min-height:34px;border-radius:8px;font-size:9px}
+.av-friend-review{padding:15px;border-radius:12px}
+.av-friend-review>div{font-size:10px}
+.av-friend-review p{font-size:11px;line-height:1.75}
+@media(max-width:760px){
+ .av-social-overview{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .av-social-overview-card{flex-direction:column;align-items:flex-start;gap:7px;padding:11px}
+ .av-social-overview-icon{width:30px;height:30px;flex-basis:30px;font-size:15px}
+ .av-social-overview-card strong{font-size:18px}
+ .av-social-overview-card span:last-child{font-size:6px}
+ .av-social-overview-note{grid-column:1/-1;padding:11px 13px}
+ .av-social-hero-meta{gap:9px;font-size:7px}
+ .av-friends-tabs{padding:4px}
+ .av-friends-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .av-friend-card{padding:13px}
+ .av-friend-card .av-friend-avatar{width:46px;height:46px}
+ .av-friend-card h3{font-size:12px}
+ .av-friend-card-actions{flex-wrap:wrap}
+ .av-friend-card-actions .button{flex-basis:100%}
+ .av-social-collection-head{align-items:flex-start;flex-direction:column}
+ .av-social-filter{width:100%}
+ .av-social-filter button{flex:1}
+ .av-friend-profile-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .av-friend-profile-stats>div{padding:7px 4px;text-align:center;border-right:0}
+ .av-friend-profile-stats strong{font-size:19px}
+ .av-friend-profile-stats span{font-size:6px}
+ .av-social-user-state{display:none}
+}
+@media(max-width:430px){
+ .av-friends-hero{min-height:190px;padding:22px 18px}
+ .av-friends-orbit{width:70px;height:70px;flex-basis:70px;margin-right:0}
+ .av-friends-orbit span{font-size:25px}
+ .av-friends-orbit small{bottom:10px;font-size:5px}
+ .av-friends-hero h1{font-size:30px}
+ .av-friends-hero p{max-width:270px;font-size:10px}
+ .av-social-overview-card{padding:9px}
+ .av-social-overview-card span:last-child{letter-spacing:.06em}
+ .av-friends-grid{grid-template-columns:1fr}
+ .av-friend-card{padding:14px}
+ .av-friend-card-actions{flex-wrap:nowrap}
+ .av-friend-card-actions .button{flex:1}
+ .av-referral-panel{grid-template-columns:minmax(0,1fr) 82px;gap:8px}
+ .av-referral-qr img{width:64px;height:64px}
+ .av-referral-link-row .button{min-height:38px}
+ .av-friend-profile-hero{gap:12px;padding:17px}
+ .av-friend-profile-avatar{width:55px;height:55px;border-radius:16px}
+}
