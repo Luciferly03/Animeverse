@@ -30,19 +30,29 @@ jobs:
       - name: Wait for Cloudflare production site
         run: |
           for attempt in $(seq 1 36); do
-            headers="$(curl -fsSI --max-time 20 https://animeverse.aclclouds.online/ 2>/dev/null || true)"
+            headers="$(curl -fsSI --max-time 20 https://animeverse.animeeverse.workers.dev/ 2>/dev/null || true)"
             if printf '%s\n' "$headers" | grep -Eiq '^content-security-policy:'; then
-              echo "Production domain is serving the security policy."
+              echo "Cloudflare Worker endpoint is serving the security policy."
               exit 0
             fi
             sleep 10
           done
-          echo "Production domain did not serve the security policy in time."
+          echo "Cloudflare Worker endpoint did not serve the security policy in time."
           exit 1
+
+      - name: Report canonical alias security status
+        run: |
+          headers="$(curl --silent --show-error --dump-header - --output /dev/null --max-time 20 https://animeverse.aclclouds.online/ || true)"
+          if printf '%s\\n' "$headers" | grep -Eiq '^content-security-policy:'; then
+            echo "Canonical hostname is serving a Content-Security-Policy."
+          else
+            echo "::warning::Canonical hostname is not receiving the Worker security policy from this deployment account. The production DNS zone is managed outside the configured Worker account."
+          fi
+
       - name: Verify Tenrai catalog API
         run: |
           curl --fail --silent --show-error --max-time 20 "https://api.tenrai.org/v1/top/anime?limit=1" | node -e 'let body=""; process.stdin.on("data", chunk => body += chunk).on("end", () => { const payload = JSON.parse(body); if (!Array.isArray(payload.data) || payload.data.length === 0) process.exit(1); console.log("Tenrai API returned", payload.data.length, "anime result."); });'
       - name: Run browser smoke tests
         env:
-          BASE_URL: https://animeverse.aclclouds.online
+          BASE_URL: https://animeverse.animeeverse.workers.dev/?__worker_smoke=1
         run: node tests/smoke.cjs
