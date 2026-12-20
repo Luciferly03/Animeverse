@@ -96,9 +96,13 @@ window.profileView = function() {
     clearTimeout(window.__avProfileUsernameTimer);
     window.__avProfileUsernameTimer = setTimeout(async () => {
       try {
-        const blocked = window.AVSync?.validateProfileText?.(value, "Username");
+        const profileService = window.AVSync;
+        if (typeof profileService?.isUsernameAvailable !== "function") {
+          throw new Error("Profile service isn't ready. Please refresh the page and try again.");
+        }
+        const blocked = profileService.validateProfileText?.(value, "Username");
         if (blocked) throw new Error(blocked);
-        const available = await window.AVSync.isUsernameAvailable(value);
+        const available = await profileService.isUsernameAvailable(value);
         if (checkId !== profileUsernameCheck) return;
         status.textContent = available ? "✓ Username is available" : "That username is already taken.";
         status.className = "av-field-hint " + (available ? "is-success" : "is-error");
