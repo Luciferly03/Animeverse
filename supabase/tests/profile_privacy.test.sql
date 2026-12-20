@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(19);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.profiles'::regclass),
@@ -40,6 +40,26 @@ select ok(
 select ok(
   not has_table_privilege('anon', 'public.profile_private_details', 'SELECT'),
   'anonymous clients cannot read private profile details'
+);
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.profile_private_details'::regclass),
+  'private profile details has row-level security enabled'
+);
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.ratings'::regclass),
+  'ratings has row-level security enabled'
+);
+select ok(
+  not has_table_privilege('anon', 'public.ratings', 'SELECT'),
+  'anonymous clients cannot read private ratings'
+);
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.reviews'::regclass),
+  'reviews has row-level security enabled'
+);
+select ok(
+  not has_table_privilege('anon', 'public.reviews', 'SELECT'),
+  'anonymous clients cannot read private reviews'
 );
 select ok(
   has_function_privilege('anon', 'public.get_public_profile_by_username(text)', 'EXECUTE'),
