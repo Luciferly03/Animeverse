@@ -85,18 +85,21 @@ const apiFailures = [];
     await page.waitForSelector("#library-editor-form", { timeout: 15000 });
     if (!await page.locator('[name="chaptersRead"]').isVisible()) throw new Error("Manga chapter counter is missing.");
     if (!await page.locator('[name="volumesRead"]').isVisible()) throw new Error("Manga volume counter is missing.");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const modalBounds = await page.locator(".av-mal-editor").boundingBox();
+    if (!modalBounds || modalBounds.x < 0 || modalBounds.x + modalBounds.width > 390) throw new Error("MAL editor overflows the 390px mobile viewport.");
     const mangaStatuses = await page.locator('[name="entryStatus"] option').evaluateAll(options => options.map(option => option.value));
     if (JSON.stringify(mangaStatuses) !== JSON.stringify(["reading","completed","on_hold","dropped","plan_to_read"])) throw new Error("Manga status options are incorrect: " + mangaStatuses.join(","));
     await page.locator('[name="entryStatus"]').selectOption("reading");
-    await page.locator('[name="chaptersRead"]').fill("12");
-    await page.locator('[name="volumesRead"]').fill("2");
+    await page.locator('[name="chaptersRead"]').fill("1");
+    await page.locator('[name="volumesRead"]').fill("1");
     await page.locator('#library-editor-form button[type="submit"]').click();
     const mangaPayload = await page.evaluate(() => {
       const library = JSON.parse(localStorage.getItem("animeverse-library") || "[]");
       return library.find(item => item.libraryEntry?.media_type === "manga")?.libraryEntry || null;
     });
     if (!mangaPayload || requiredEntryKeys.some(key => !Object.prototype.hasOwnProperty.call(mangaPayload,key))) throw new Error("Manga entry did not save the exact required payload schema.");
-    if (mangaPayload.status !== "reading" || mangaPayload.chapters_read !== 12 || mangaPayload.volumes_read !== 2) throw new Error("Manga progress/status did not persist correctly.");
+    if (mangaPayload.status !== "reading" || mangaPayload.chapters_read !== 1 || mangaPayload.volumes_read !== 1) throw new Error("Manga progress/status did not persist correctly.");
     await page.locator('[data-route="library"]').first().click();
     await page.waitForSelector(".library-card", { timeout: 10000 });
 
