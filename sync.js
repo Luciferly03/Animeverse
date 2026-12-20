@@ -520,7 +520,44 @@
     return state.startPromise;
   }
 
-  window.AVSync = { validateProfileText: profileTextError, client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, isUsernameAvailable, deleteAccount, syncNow, queue };
+  async function findFriend(username) {
+    if (!state.user) throw new Error("Please sign in first.");
+    const { data, error } = await client.rpc("animeverse_find_user", { p_username:String(username || "").trim() });
+    if (error) throw error;
+    return data;
+  }
+  async function sendFriendRequest(username) {
+    if (!state.user) throw new Error("Please sign in first.");
+    const { data, error } = await client.rpc("animeverse_send_friend_request", { p_username:String(username || "").trim() });
+    if (error) throw error;
+    return data;
+  }
+  async function getFriendCenter() {
+    if (!state.user) throw new Error("Please sign in first.");
+    const { data, error } = await client.rpc("animeverse_friend_center");
+    if (error) throw error;
+    return data || { friends:[], incoming:[], outgoing:[] };
+  }
+  async function respondFriendRequest(requestId, accept) {
+    if (!state.user) throw new Error("Please sign in first.");
+    const { data, error } = await client.rpc("animeverse_respond_friend_request", { p_request_id:requestId, p_accept:!!accept });
+    if (error) throw error;
+    return data;
+  }
+  async function removeFriend(friendId) {
+    if (!state.user) throw new Error("Please sign in first.");
+    const { data, error } = await client.rpc("animeverse_remove_friend", { p_friend_id:friendId });
+    if (error) throw error;
+    return data;
+  }
+  async function getFriendProfile(username) {
+    if (!state.user) throw new Error("Please sign in first.");
+    const { data, error } = await client.rpc("animeverse_get_friend_profile", { p_username:String(username || "").trim() });
+    if (error) throw error;
+    return data;
+  }
+
+  window.AVSync = { validateProfileText: profileTextError, client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, isUsernameAvailable, deleteAccount, syncNow, queue, findFriend, sendFriendRequest, getFriendCenter, respondFriendRequest, removeFriend, getFriendProfile };
   window.addEventListener("animeverse:authenticated", start);
   window.addEventListener("animeverse:signed-out", () => {
     state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
