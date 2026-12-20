@@ -106,6 +106,7 @@ function applyUserPreferences() {
   };
   const accent = accents[readStorage("animeverse-accent", "crimson")] || accents.crimson;
   document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#F6F5F8" : "#0D0D12");
   document.documentElement.dataset.density = readStorage("animeverse-compact", false) ? "compact" : "comfortable";
   document.documentElement.dataset.motion = readStorage("animeverse-reduced-motion", false) ? "reduce" : "full";
   document.documentElement.style.setProperty("--accent", accent);
