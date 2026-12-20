@@ -1870,3 +1870,28 @@ button:disabled { cursor: not-allowed; opacity: .62; }
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Library insights dashboard */
+.library-overview{margin:22px 0 20px;padding:22px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,rgba(255,71,87,.075),rgba(255,255,255,.018) 48%,rgba(130,110,255,.045));}
+.library-overview-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}
+.library-overview-heading h2{margin:5px 0 4px;font:700 19px "Plus Jakarta Sans","Inter",sans-serif;letter-spacing:-.04em}
+.library-overview-heading p{margin:0;color:var(--muted,#918c99);font-size:11px}
+.library-overview-actions{display:flex;align-items:center;gap:14px}
+.library-average{display:grid;justify-items:center;gap:2px;min-width:48px}
+.library-average strong{font:800 22px "Plus Jakarta Sans","Inter",sans-serif;color:var(--accent,#ff4757)}
+.library-average small{font-size:8px;letter-spacing:.1em;color:var(--muted,#918c99)}
+.library-stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.library-stat{min-width:0;padding:13px;border:1px solid var(--line);border-radius:11px;background:rgba(0,0,0,.12)}
+.library-stat>span,.library-stat>small{display:block;color:var(--muted,#918c99);font-size:9px}
+.library-stat strong{display:block;margin:5px 0 3px;font:750 23px "Plus Jakarta Sans","Inter",sans-serif;letter-spacing:-.04em}
+.library-progress-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.library-progress-card{min-width:0;padding:13px;border:1px solid var(--line);border-radius:11px;background:rgba(0,0,0,.1)}
+.library-progress-card-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:9px;font-size:10px}
+.library-progress-card-top strong{color:var(--accent,#ff4757)}
+.library-overview-track{height:7px;overflow:hidden;border-radius:99px;background:rgba(150,145,160,.16)}
+.library-overview-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff4757,#ff8791);transition:width .25s ease}
+.library-progress-card>small{display:block;margin-top:8px;color:var(--muted,#918c99);font-size:9px}
+.library-tabs button[aria-pressed="true"]{outline:1px solid rgba(255,71,87,.22)}
+@media(max-width:900px){.library-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.library-overview{padding:15px;margin:16px 0}.library-overview-heading{align-items:flex-start;flex-direction:column}.library-overview-actions{width:100%;justify-content:space-between}.library-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.library-stat:last-child{grid-column:span 2}.library-progress-overview{grid-template-columns:1fr}.library-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}.library-tabs button{flex:0 0 auto}}

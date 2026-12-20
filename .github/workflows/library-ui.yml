@@ -1,0 +1,49 @@
+name: Library feature checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app.js"
+      - "styles.css"
+      - "index.html"
+      - "tests/library-ui.cjs"
+      - ".github/workflows/library-ui.yml"
+  pull_request:
+    paths:
+      - "app.js"
+      - "styles.css"
+      - "index.html"
+      - "tests/library-ui.cjs"
+      - ".github/workflows/library-ui.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  library-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start static app server
+        run: |
+          python3 -m http.server 4173 > /tmp/animeverse-server.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/animeverse-server.log
+          exit 1
+      - name: Test library insights and backup export
+        run: node tests/library-ui.cjs
