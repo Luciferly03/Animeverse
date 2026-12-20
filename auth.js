@@ -19,102 +19,6 @@
     el.hidden = !value;
     el.classList.toggle("is-error", isError);
   }
-  const GOOGLE_CLIENT_ID = "536499053717-gqvf9htcjd1t0pcaki74t9kd2dqbth54.apps.googleusercontent.com";
-  let googleScriptPromise = null;
-  let googleNonce = null;
-  let googleSetupSequence = 0;
-
-  function loadGoogleIdentity() {
-    if (window.google?.accounts?.id) return Promise.resolve();
-    if (googleScriptPromise) return googleScriptPromise;
-    googleScriptPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.async = true;
-      script.defer = true;
-      script.onload = () => window.google?.accounts?.id ? resolve() : reject(new Error("Google Sign-In could not initialize."));
-      script.onerror = () => reject(new Error("Could not load Google Sign-In. Check your connection and try again."));
-      document.head.appendChild(script);
-    }).catch((error) => {
-      googleScriptPromise = null;
-      throw error;
-    });
-    return googleScriptPromise;
-  }
-
-  async function createGoogleNonce() {
-    const bytes = crypto.getRandomValues(new Uint8Array(32));
-    const nonce = btoa(String.fromCharCode(...bytes));
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce));
-    const hashedNonce = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-    return { nonce, hashedNonce };
-  }
-
-  async function setupGoogleButton() {
-    const sequence = ++googleSetupSequence;
-    const host = gate.querySelector("#google-signin-button");
-    if (!host) return;
-    host.textContent = "Loading Google sign-in…";
-    try {
-      await loadGoogleIdentity();
-      const { nonce, hashedNonce } = await createGoogleNonce();
-      if (sequence !== googleSetupSequence || !host.isConnected) return;
-      googleNonce = nonce;
-      host.replaceChildren();
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: handleGoogleCredential,
-        nonce: hashedNonce,
-        ux_mode: "popup",
-        auto_select: false,
-        cancel_on_tap_outside: true
-      });
-      window.google.accounts.id.renderButton(host, {
-        type: "standard",
-        theme: "filled_black",
-        size: "large",
-        text: "continue_with",
-        shape: "rectangular",
-        logo_alignment: "left",
-        width: Math.min(360, Math.max(200, Math.floor(host.getBoundingClientRect().width || 360)))
-      });
-    } catch (error) {
-      if (sequence === googleSetupSequence && host.isConnected) {
-        host.textContent = "Google sign-in unavailable";
-        showMessage(error.message || "Could not load Google sign-in. Please refresh and try again.", true);
-      }
-    }
-  }
-
-  async function handleGoogleCredential(response) {
-    if (!client || busy || !response?.credential || !googleNonce) {
-      if (!response?.credential) showMessage("Google did not return a sign-in credential. Please try again.", true);
-      return;
-    }
-    const nonce = googleNonce;
-    googleNonce = null;
-    busy = true;
-    const host = gate.querySelector("#google-signin-button");
-    if (host) { host.style.opacity = ".55"; host.style.pointerEvents = "none"; }
-    showMessage("Signing in with Google…");
-    try {
-      const { error } = await client.auth.signInWithIdToken({
-        provider: "google",
-        token: response.credential,
-        nonce
-      });
-      if (error) throw error;
-    } catch (error) {
-      showMessage(error.message || "Google sign-in failed. Please try again.", true);
-    } finally {
-      busy = false;
-      if (host?.isConnected) {
-        host.style.opacity = "";
-        host.style.pointerEvents = "";
-        setupGoogleButton();
-      }
-    }
-  }
 
   function render(message = "") {
     const signup = mode === "signup", reset = mode === "reset", update = mode === "update";
@@ -134,11 +38,10 @@
       ((update || setPassword) ? '<label>Confirm password<input name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required></label>' : '') +
       (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : '') +
       '<button class="auth-submit auth-submit-clean" type="submit">' + (reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Verify email' : 'Sign in') + '<span>→</span></button></form>' +
-      ((!reset && !update && !setPassword) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><div id="google-signin-button" class="google-signin-host" aria-label="Continue with Google"></div><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
+      ((!reset && !update && !setPassword) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><button class="oauth-button" type="button" data-provider="google">' + googleIcon + '<span>Continue with Google</span></button><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
       '<p id="auth-message" class="auth-message" role="status" aria-live="polite" hidden></p>' +
       '<p class="auth-terms auth-terms-clean">By continuing, you agree to ANIMEVERSE’s terms and acknowledge its privacy policy.</p></section>' +
       '<footer class="auth-clean-footer"><span>© ANIMEVERSE</span><span>DISCOVER. TRACK. CONNECT.</span></footer></div></main>';
-    setupGoogleButton();
     if (message) showMessage(message);
   }
   function enterApp() {
