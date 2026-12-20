@@ -37,12 +37,3 @@ The migration is versioned in this repository; it is not automatically executed 
 
 ## Regional streaming availability
 
-The title page uses TMDB's country-specific watch-provider data. Cloudflare detects the visitor's country and the Worker requests the matching region; the TMDB key stays server-side.
-
-To enable it, create a free TMDB API key, then add it as a Worker secret (never commit it to this repository):
-
-```sh
-npx wrangler secret put TMDB_API_KEY
-```
-
-Paste the TMDB API key when Wrangler prompts, then redeploy with `npx wrangler deploy`. If the secret is absent, the app shows a clear unavailable message rather than inventing provider availability. TMDB provider links and logos are used as returned by the regional watch-provider endpoint.
