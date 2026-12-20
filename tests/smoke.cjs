@@ -33,7 +33,7 @@ const apiFailures = [];
     if (!serviceWorkerResponse.ok()) throw new Error("Offline service worker did not load.");
     await page.waitForFunction(async () => !!(await navigator.serviceWorker?.getRegistration()), undefined, { timeout: 20000 });
 
-    try { await page.locator("#page-content .home-welcome:visible").waitFor({ timeout: 30000 }); } catch (error) { console.log("Initial render page errors:", JSON.stringify(failures)); console.log("Initial page content:", await page.locator("#page-content").innerText().catch(() => "unavailable")); throw error; }
+    try { await page.waitForFunction(() => !!document.querySelector("#page-content .home-welcome h1")?.textContent.includes("Find your next")); } catch (error) { console.log("Initial render page errors:", JSON.stringify(failures)); console.log("Initial page content:", await page.locator("#page-content").innerText().catch(() => "unavailable")); throw error; }
     await page.waitForSelector(".card-save", { timeout: 60000 });
 
     // Regression: card-level save opens the MAL-style Add to Library form.
@@ -56,7 +56,7 @@ const apiFailures = [];
     // Core navigation should render each page without an uncaught exception.
     for (const route of ["discover", "anime-manga", "recommendations", "leaderboards", "profile", "settings", "community"]) {
       await page.locator('[data-route="' + route + '"]').first().click();
-      await page.waitForFunction(route => document.querySelector("#current-section")?.textContent.trim().toLowerCase() === route, route);
+      await page.waitForFunction(route => document.querySelector("#current-section")?.textContent.trim().toLowerCase() === (route === "anime-manga" ? "anime & manga" : route), route);
       await page.waitForFunction(() => !!document.querySelector("#page-content")?.innerText.trim());
     }
 
