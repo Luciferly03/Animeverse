@@ -787,7 +787,7 @@ async function loadTitleDetails(item) {
     state.detailReviews = reviews.status === "fulfilled" && Array.isArray(reviews.value) ? reviews.value : [];
     state.detailCharacters = characters.status === "fulfilled" && Array.isArray(characters.value) ? characters.value.slice(0, 12) : [];
     state.detailProviders = regionalProviders.status === "fulfilled" ? (regionalProviders.value.providers || []) : [];
-    state.detailProvidersRegion = regionalProviders.status === "fulfilled" ? (regionalProviders.value.region || "") : "";
+    state.detailProvidersRegion = regionalProviders.status === "fulfilled" ? (regionalProviders.value.regionName || regionalProviders.value.region || "") : "";
     state.detailProvidersError = regionalProviders.status === "fulfilled" ? (regionalProviders.value.error || "") : "Regional availability could not be loaded.";
     const failed = [relation, reviews, characters].some((result) => result.status === "rejected");
     if (failed) state.detailError = "One or more optional catalog sections could not be loaded.";
