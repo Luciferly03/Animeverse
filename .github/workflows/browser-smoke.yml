@@ -27,6 +27,12 @@ jobs:
         run: npm install --no-save playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+
+      - name: Validate JavaScript syntax
+        run: |
+          for file in app.js auth.js sync.js profile.js canonical.js sw.js; do
+            node --check "$file"
+          done
       - name: Verify deployed Worker security headers
         run: |
           for attempt in $(seq 1 36); do
