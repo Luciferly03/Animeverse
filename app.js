@@ -868,7 +868,7 @@ function libraryWheelMarkup(name, value, max, label, min = 0) {
   return `<div class="av-wheel-field"><div class="av-wheel-heading"><span>${escapeHtml(label)}</span><strong data-wheel-value="${name}">${current}</strong></div><div class="av-number-wheel" data-number-wheel="${name}" role="group" aria-label="${escapeHtml(label)}; swipe horizontally to choose"><div class="av-wheel-spacer" aria-hidden="true"></div>${options.map(number => `<button type="button" class="av-wheel-number ${number === current ? "is-selected" : ""}" data-wheel-number="${number}" aria-pressed="${number === current}">${number}</button>`).join("")}<div class="av-wheel-spacer" aria-hidden="true"></div></div><input type="hidden" name="${name}" value="${current}" data-max="${safeMax}"><small>${name === "score" ? "Your personal score out of 10" : `Catalog total: ${safeMax}`}</small></div>`;
 }
 
-async async function openLibraryEditor(sourceItem) {
+async function openLibraryEditor(sourceItem) {
   const key = animeKey(sourceItem);
   const resource = isManga(sourceItem) ? "manga" : "anime";
   let item = { ...sourceItem };
