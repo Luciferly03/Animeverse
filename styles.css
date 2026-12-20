@@ -2240,3 +2240,11 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motio
 .settings-rail button span{color:#66616f;font:700 8px "Inter",sans-serif}
 .settings-rail button:hover{color:var(--text);background:rgba(255,255,255,.045)}
 @media(max-width:760px){.settings-rail button{flex:0 0 auto;width:auto;white-space:nowrap;padding:9px}.settings-rail button span{display:none}}
+
+.settings-install-card{display:flex;align-items:center;gap:13px;margin-top:14px;padding:13px;border:1px solid color-mix(in srgb,var(--accent) 24%,var(--line));border-radius:11px;background:linear-gradient(110deg,var(--accent-wash),rgba(255,255,255,.012))}
+.settings-install-art{position:relative;display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;overflow:hidden;border:1px solid rgba(255,255,255,.16);border-radius:13px;color:white;background:linear-gradient(145deg,var(--accent),#4b1f36);font:800 14px "Plus Jakarta Sans","Inter",sans-serif;letter-spacing:-.1em;box-shadow:0 6px 20px color-mix(in srgb,var(--accent) 22%,transparent)}
+.settings-install-art i{position:absolute;width:1px;height:65px;top:-8px;left:12px;transform:rotate(35deg);background:rgba(255,255,255,.25)}
+.settings-install-art i:nth-child(2){left:24px}.settings-install-art i:nth-child(3){left:36px}
+.settings-install-copy{display:grid;gap:4px;flex:1;min-width:0}
+.settings-install-copy strong{font-size:9px}.settings-install-copy small{max-width:390px;color:var(--muted);font-size:8px;line-height:1.55}
+@media(max-width:480px){.settings-install-card{align-items:flex-start;flex-wrap:wrap}.settings-install-copy{min-width:calc(100% - 65px)}.settings-install-card .button{margin-left:61px}}
