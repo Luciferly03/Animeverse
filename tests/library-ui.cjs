@@ -18,7 +18,7 @@ const fs = require("node:fs/promises");
     await page.goto((process.env.BASE_URL || "http://127.0.0.1:4173") + "/#library", { waitUntil: "domcontentloaded" });
     await page.waitForSelector(".library-overview", { timeout: 15000 });
     const stats = await page.locator(".library-stat").allTextContents();
-    if (stats.length !== 5 || !stats.some(text => text.includes("In progress") && text.includes("2")) || !stats.some(text => text.includes("Planned") && text.includes("1")) || !stats.some(text => text.includes("Total titles") && text.includes("3"))) {
+    if (stats.length !== 5 || !stats.some(text => text.includes("In progress") && text.includes("2")) || !stats.some(text => text.includes("Planning") && text.includes("1")) || !stats.some(text => text.includes("Total titles") && text.includes("3"))) {
       throw new Error("Library status summary is incorrect: " + JSON.stringify(stats));
     }
     const average = await page.locator(".library-average strong").textContent();
