@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "app.js"
+      - "friends.js"
+      - "supabase/migrations/202612200010_friends_system.sql"
       - "styles.css"
       - "index.html"
       - "tests/library-ui.cjs"
@@ -47,7 +49,7 @@ jobs:
 
       - name: Validate JavaScript syntax
         run: |
-          for file in app.js auth.js sync.js profile.js canonical.js sw.js; do
+          for file in app.js auth.js sync.js profile.js friends.js canonical.js sw.js; do
             node --check "$file"
           done
       - name: Start static app server
