@@ -563,7 +563,7 @@
     return data;
   }
 
-  window.AVSync = { validateProfileText: profileTextError, client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, isUsernameAvailable, deleteAccount, syncNow, queue, findFriend, searchUsers, sendFriendRequest, getFriendCenter, respondFriendRequest, removeFriend, getFriendProfile };
+  window.AVSync = { validateProfileText: profileTextError, client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, isUsernameAvailable, deleteAccount, syncNow, queue, findFriend, searchUsers, sendFriendRequest, getFriendCenter, getFriendsCenter:getFriendCenter, getFriends:getFriendCenter, respondFriendRequest, removeFriend, getFriendProfile };
   window.addEventListener("animeverse:authenticated", start);
   window.addEventListener("animeverse:signed-out", () => {
     state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
