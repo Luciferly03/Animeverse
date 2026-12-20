@@ -2,10 +2,10 @@ const CACHE_NAME = "animeverse-shell-v1";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/styles.css?v=20261220-2",
-  "/app.js?v=20261220-2",
-  "/sync.js?v=20261220-2",
-  "/profile.js?v=20261220-2",
+  "/styles.css?v=20261220-pwa",
+  "/app.js?v=20261220-pwa",
+  "/sync.js?v=20261220-pwa",
+  "/profile.js?v=20261220-pwa",
   "/auth.js",
   "/manifest.webmanifest",
   "/icons/animeverse.svg"
