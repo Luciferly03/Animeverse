@@ -93,6 +93,18 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     await page.locator('[data-action="clear-library"]').click();
     if (!await page.evaluate(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").some(item => item.mal_id === 303))) throw new Error("Cancelling clear-library confirmation still deleted data.");
 
+    const crossTabItems = [
+      { mal_id: 303, title: "Restored Test Title", type: "TV", episodes: 8, episodesWatched: 2, libraryStatus: "watching" },
+      { mal_id: 404, title: "Another Tab Title", type: "Manga", chapters: 20, chaptersRead: 5, libraryStatus: "reading" }
+    ];
+    await page.evaluate(items => {
+      const value = JSON.stringify(items);
+      localStorage.setItem("animeverse-library", value);
+      window.dispatchEvent(new StorageEvent("storage", { key: "animeverse-library", newValue: value }));
+    }, crossTabItems);
+    await page.waitForFunction(() => document.querySelector(".settings-data-summary strong")?.textContent === "2");
+    if (!await page.evaluate(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").some(item => item.mal_id === 404))) throw new Error("Cross-tab library update was not applied.");
+
     await page.evaluate(() => window.dispatchEvent(new Event("offline")));
     if (!await page.locator(".toast").textContent().then(text => text.toLowerCase().includes("offline"))) throw new Error("Offline state notification is missing.");
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
