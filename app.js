@@ -1769,7 +1769,11 @@ function handleClick(event) {
     render();
     return;
   }
-  if (target.dataset.action === "export-library") {\n    exportLibraryBackup();\n    return;\n  }\n  if (target.dataset.libraryFilter) {
+  if (target.dataset.action === "export-library") {
+    exportLibraryBackup();
+    return;
+  }
+  if (target.dataset.libraryFilter) {
     state.libraryFilter = target.dataset.libraryFilter;
     render();
     return;
