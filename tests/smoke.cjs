@@ -81,7 +81,20 @@ const apiFailures = [];
     await authPage.waitForSelector('#auth-form input[name="password"]', { timeout: 10000 });
     await authPage.waitForSelector('[data-provider="discord"]', { timeout: 10000 });
     await authPage.locator('[data-mode="signup"]').click();
-    await authPage.waitForSelector('#auth-form input[name="displayName"]', { timeout: 10000 });
+    await authPage.waitForSelector('#auth-form input[name="email"]', { timeout: 10000 });
+    await authPage.waitForFunction(() => {
+      const form = document.querySelector("#auth-form");
+      const submit = form?.querySelector('button[type="submit"]');
+      return !!form &&
+        !form.querySelector('input[name="password"]') &&
+        !form.querySelector('input[name="displayName"]') &&
+        submit?.textContent.includes("Verify email");
+    }, undefined, { timeout: 10000 });
+
+    // Signup is intentionally email-first: password setup happens only after email verification.
+    await authPage.locator('[data-mode="login"]').click();
+    await authPage.waitForSelector('#auth-form input[name="password"]', { timeout: 10000 });
+    await authPage.waitForSelector('#auth-form input[name="email"]', { timeout: 10000 });
     if (authErrors.length) throw new Error("Authentication UI JavaScript errors: " + authErrors.join(" | "));
     await authPage.close();
 
