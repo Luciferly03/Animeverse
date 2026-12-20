@@ -1,8 +1,9 @@
 name: Browser smoke tests
 
 on:
-  push:
-    branches: [main]
+  workflow_run:
+    workflows: [Deploy ANIMEVERSE to Cloudflare]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -10,11 +11,14 @@ permissions:
 
 jobs:
   browser-smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out source
+      - name: Check out deployed source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -23,10 +27,10 @@ jobs:
         run: npm install --no-save playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Wait for Vercel production branch alias
+      - name: Wait for Cloudflare production site
         run: |
           for attempt in $(seq 1 36); do
-            if curl -fsS https://animeverse-git-main-luciferly03.vercel.app/ >/dev/null; then
+            if curl -fsS https://animeverse.aclclouds.online/ >/dev/null; then
               echo "Production branch deployment is responding."
               exit 0
             fi
@@ -39,5 +43,5 @@ jobs:
           curl --fail --silent --show-error --max-time 20 "https://api.tenrai.org/v1/top/anime?limit=1" | node -e 'let body=""; process.stdin.on("data", chunk => body += chunk).on("end", () => { const payload = JSON.parse(body); if (!Array.isArray(payload.data) || payload.data.length === 0) process.exit(1); console.log("Tenrai API returned", payload.data.length, "anime result."); });'
       - name: Run browser smoke tests
         env:
-          BASE_URL: https://animeverse-git-main-luciferly03.vercel.app
+          BASE_URL: https://animeverse.aclclouds.online
         run: node tests/smoke.cjs
