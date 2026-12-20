@@ -8,9 +8,10 @@ const apiFailures = [];
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
-  page.on("pageerror", error => failures.push(error.message));
+  page.on("pageerror", error => failures.push(error.stack || error.message));
   page.on("response", response => {
     if (response.url().includes("api.tenrai.org")) apiResponses.push({ status: response.status(), url: response.url() });
+    if (response.url().includes("profile.js")) console.log("Profile asset:", response.url(), "cache:", response.headers()["cache-control"] || "unset");
   });
   page.on("requestfailed", request => {
     if (request.url().includes("api.tenrai.org")) apiFailures.push({ url: request.url(), error: request.failure()?.errorText });
@@ -74,7 +75,7 @@ const apiFailures = [];
 
     const authPage = await browser.newPage();
     const authErrors = [];
-    authPage.on("pageerror", error => authErrors.push(error.message));
+    authPage.on("pageerror", error => authErrors.push(error.stack || error.message));
     await authPage.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
     await authPage.waitForSelector("#auth-gate", { timeout: 20000 });
     await authPage.waitForSelector('#auth-form input[name="email"]', { timeout: 10000 });
