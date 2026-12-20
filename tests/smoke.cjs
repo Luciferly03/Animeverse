@@ -59,6 +59,24 @@ const apiFailures = [];
     // Service-worker registration is covered by the manifest/script response check;
     // block registration in this isolated UI context so cached auth.js cannot mask the app.
     try { await page.waitForFunction(() => !!document.querySelector("#page-content .home-welcome h1")?.textContent.includes("Find your next")); } catch (error) { console.log("Initial render page errors:", JSON.stringify(failures)); console.log("Initial page content:", await page.locator("#page-content").innerText().catch(() => "unavailable")); throw error; }
+
+    await page.keyboard.press("Tab");
+    const firstKeyboardTargetIsSkipLink = await page.evaluate(() => document.activeElement?.classList?.contains("skip-link") === true);
+    if (!firstKeyboardTargetIsSkipLink) throw new Error("Skip-to-content link is not the first keyboard focus target.");
+
+    for (const width of [320, 360, 390, 768, 1365]) {
+      await page.setViewportSize({ width, height: 900 });
+      const dimensions = await page.evaluate(() => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+        body: document.body.scrollWidth,
+      }));
+      if (dimensions.document > dimensions.viewport + 1 || dimensions.body > dimensions.viewport + 1) {
+        throw new Error("Homepage overflows horizontally at " + width + "px: " + JSON.stringify(dimensions));
+      }
+    }
+    await page.setViewportSize({ width: 1365, height: 900 });
+
     // Navigate through the app router without depending on a particular responsive CTA.
     await page.locator('[data-route="discover"]').first().evaluate(element => element.click());
     await page.waitForFunction(() => document.querySelector("#current-section")?.textContent.trim().toLowerCase() === "discover");
