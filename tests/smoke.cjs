@@ -37,10 +37,14 @@ const apiFailures = [];
     // Navigate through the app router without depending on a particular responsive CTA.
     await page.locator('[data-route="discover"]').first().evaluate(element => element.click());
     await page.waitForFunction(() => document.querySelector("#current-section")?.textContent.trim().toLowerCase() === "discover");
-    await page.waitForSelector(".catalog-grid .card-save", { timeout: 60000 });
+    await page.waitForSelector("#catalog-grid .anime-card", { state: "visible", timeout: 60000 });
 
-    // Regression: a visible catalogue card opens the MAL-style Add to Library form.
-    await page.locator(".catalog-grid .card-save:visible").first().click();
+    // Hover the first real catalogue card so its poster action is revealed on desktop.
+    const firstCatalogCard = page.locator("#catalog-grid .anime-card").first();
+    await firstCatalogCard.hover();
+    const firstSaveButton = firstCatalogCard.locator("button.card-save");
+    await firstSaveButton.waitFor({ state: "visible", timeout: 10000 });
+    await firstSaveButton.click();
     await page.waitForSelector("#library-editor-form", { timeout: 15000 });
     if (!await page.locator(".av-mal-heading").isVisible()) throw new Error("MAL-style title header is missing.");
     if (!await page.locator('[name="entryStatus"]').isVisible()) throw new Error("Required status dropdown is missing.");
