@@ -152,10 +152,11 @@ const apiFailures = [];
     await page.setViewportSize({ width: 1365, height: 900 });
 
     // Core navigation should render each page without an uncaught exception.
-    for (const route of ["discover", "anime-manga", "recommendations", "leaderboards", "profile", "settings", "community"]) {
+    for (const route of ["discover", "anime-manga", "recommendations", "leaderboards", "profile", "settings", "community", "friends"]) {
       await page.locator('[data-route="' + route + '"]').first().click();
       await page.waitForFunction(route => document.querySelector("#current-section")?.textContent.trim().toLowerCase() === (route === "anime-manga" ? "anime & manga" : route), route);
       await page.waitForFunction(() => !!document.querySelector("#page-content")?.innerText.trim());
+      if (route === "friends" && !document.querySelector("#page-content")?.innerText.includes("Sign in to connect")) throw new Error("Friends route did not show the signed-out privacy state.");
     }
 
     // Recommendation action must finish and return the button to an enabled state.
@@ -222,7 +223,7 @@ const apiFailures = [];
     await authPage.close();
 
     if (failures.length) throw new Error("Browser JavaScript errors: " + failures.join(" | "));
-    console.log("PASS: auth screen, homepage, catalog cards, save-to-library, core routes, recommendations, and mobile navigation.");
+    console.log("PASS: auth screen, homepage, catalog cards, save-to-library, core routes including Friends, recommendations, and mobile navigation.");
   } finally {
     await browser.close();
   }
