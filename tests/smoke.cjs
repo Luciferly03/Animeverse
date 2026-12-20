@@ -41,6 +41,7 @@ const apiFailures = [];
     }
     if (securityHeaders["x-content-type-options"] !== "nosniff") throw new Error("X-Content-Type-Options is not nosniff.");
     if (securityHeaders["x-frame-options"] !== "DENY") throw new Error("X-Frame-Options is not DENY.");
+    if (!securityHeaders["cache-control"]?.includes("no-store")) throw new Error("HTML app shell must not be stored in the browser cache.");
     const csp = securityHeaders["content-security-policy"];
     const scriptPolicy = csp.split(";").map(part => part.trim()).find(part => part.startsWith("script-src "));
     if (!scriptPolicy || scriptPolicy.includes("'unsafe-inline'") || scriptPolicy.includes("'unsafe-eval'")) throw new Error("CSP script-src is missing or permits unsafe inline/eval scripts.");
@@ -56,6 +57,11 @@ const apiFailures = [];
     if (manifest.display !== "standalone" || !Array.isArray(manifest.icons) || !manifest.icons.length) throw new Error("PWA manifest is missing install metadata.");
     const serviceWorkerResponse = await page.request.get(new URL("/sw.js", baseURL).toString());
     if (!serviceWorkerResponse.ok()) throw new Error("Offline service worker did not load.");
+    const swCache = serviceWorkerResponse.headers()["cache-control"] || "";
+    if (!swCache.includes("no-cache") || swCache.includes("immutable")) throw new Error("Service worker must be revalidated rather than cached immutably.");
+    const appScriptSrc = await page.locator('script[src*="app.js"]').getAttribute("src");
+    const appScriptResponse = await page.request.get(new URL(appScriptSrc, baseURL).toString());
+    if (!appScriptResponse.ok() || !(appScriptResponse.headers()["cache-control"] || "").includes("immutable")) throw new Error("Versioned app bundle is not cached immutably.");
     // Service-worker registration is covered by the manifest/script response check;
     // block registration in this isolated UI context so cached auth.js cannot mask the app.
     try { await page.waitForFunction(() => !!document.querySelector("#page-content .home-welcome h1")?.textContent.includes("Find your next")); } catch (error) { console.log("Initial render page errors:", JSON.stringify(failures)); console.log("Initial page content:", await page.locator("#page-content").innerText().catch(() => "unavailable")); throw error; }
