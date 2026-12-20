@@ -10,6 +10,9 @@ create table if not exists public.friend_requests (
 );
 create unique index if not exists friend_requests_one_pending_pair
   on public.friend_requests(sender_id, recipient_id) where status = 'pending';
+create unique index if not exists friend_requests_one_pending_unordered_pair
+  on public.friend_requests(least(sender_id,recipient_id),greatest(sender_id,recipient_id))
+  where status = 'pending';
 create index if not exists friend_requests_recipient_pending_idx
   on public.friend_requests(recipient_id, created_at desc) where status = 'pending';
 
