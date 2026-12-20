@@ -8,7 +8,7 @@
   const blockedProfileWords = new Set(["fuck","shit","bitch","bastard","asshole","dick","pussy","cunt","motherfucker","slut","whore","rape","nazi","terrorist","chutiya","madarchod","behenchod","bhosdi","gaand","randi","harami","kamina"]);
   function profileTextError(value, label) {
     const clean = String(value || "").toLowerCase()
-      .replace(/[0@]/g, "o").replace(/[1!]/g, "i").replace(/[3]/g, "e")
+      .replace(/[0]/g, "o").replace(/[1!]/g, "i").replace(/[3]/g, "e")
       .replace(/[4@]/g, "a").replace(/[5$]/g, "s").replace(/[7]/g, "t");
     const words = clean.split(/[^a-z0-9]+/).filter(Boolean);
     if (words.some(word => blockedProfileWords.has(word))) {
