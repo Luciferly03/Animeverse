@@ -990,7 +990,8 @@ async function openLibraryEditor(sourceItem) {
     }
     if (nextStart && nextFinish && nextFinish < nextStart) { toast("Finish date cannot be before the start date."); return; }
     const updated = { ...entry, ...item, libraryStatus: nextStatus, [progressField]: nextProgress, startDate: nextStart, finishDate: nextFinish };
-    if (resource === "anime") updated.seasons = nextSeasons;\n    else { updated.volumesRead = nextVolumesRead; updated.volumes = item.volumes || entry.volumes || null; }
+    if (resource === "anime") updated.seasons = nextSeasons;
+    else { updated.volumesRead = nextVolumesRead; updated.volumes = item.volumes || entry.volumes || null; }
     if (nextStatus === "completed" && !updated.finishDate) updated.finishDate = today;
     if (nextStatus !== "plan to watch" && !updated.startDate) updated.startDate = today;
     if (nextStatus === "plan to watch") { updated[progressField] = 0; updated.finishDate = ""; }
@@ -1293,7 +1294,10 @@ function saveLocalReview(form) {
 function updateProgress(key, delta) {
   const item = state.library.find((entry) => animeKey(entry) === key);
   if (!item) return;
-  const manga = isManga(item);\n  const field = manga ? "chaptersRead" : "episodesWatched";\n  const total = Number(manga ? item.chapters : item.episodes) || 0;\n  item[field] = Math.max(0, Math.min(total || Infinity, (item[field] || 0) + delta));
+  const manga = isManga(item);
+  const field = manga ? "chaptersRead" : "episodesWatched";
+  const total = Number(manga ? item.chapters : item.episodes) || 0;
+  item[field] = Math.max(0, Math.min(total || Infinity, (item[field] || 0) + delta));
   if (delta > 0) {
     const now = new Date();
     const today = now.toISOString().slice(0,10);
