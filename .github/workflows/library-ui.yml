@@ -9,6 +9,9 @@ on:
       - "index.html"
       - "tests/library-ui.cjs"
       - "tests/library-editor.cjs"
+      - "tests/settings.cjs"
+      - "tests/smoke.cjs"
+      - "sw.js"
       - ".github/workflows/library-ui.yml"
   pull_request:
     paths:
@@ -38,6 +41,12 @@ jobs:
         run: npm install --no-save playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+
+      - name: Validate JavaScript syntax
+        run: |
+          for file in app.js auth.js sync.js profile.js canonical.js sw.js; do
+            node --check "$file"
+          done
       - name: Start static app server
         run: |
           python3 -m http.server 4173 > /tmp/animeverse-server.log 2>&1 &
@@ -51,3 +60,7 @@ jobs:
         run: node tests/library-ui.cjs
       - name: Test MAL anime and manga editor
         run: node tests/library-editor.cjs
+      - name: Test professional settings and data backup
+        env:
+          BASE_URL: http://127.0.0.1:4173/?__worker_smoke=1
+        run: node tests/settings.cjs
