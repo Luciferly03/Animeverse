@@ -67,6 +67,7 @@ const state = {
   detailRelated: [],
   detailCharacters: [],
   detailReviews: [],
+  detailProvidersExpanded: false,
   recommendationItems: [],
   recommendationsLoading: false,
   recommendationsError: "",
@@ -98,6 +99,7 @@ function openTitleId(key, resource = "anime", pushHistory = true) {
   state.detailRelated = [];
   state.detailCharacters = [];
   state.detailReviews = [];
+  state.detailProvidersExpanded = false;
   state.route = "anime-detail";
   if (pushHistory) history.pushState({ route: "anime-detail", id: key, resource }, "", `#title/${resource}/${encodeURIComponent(key)}`);
   render();
@@ -802,8 +804,12 @@ function safeExternalUrl(value) {
 function safeTrailerEmbed(value) {
   const url = safeExternalUrl(value);
   if (!url) return "";
-  const host = new URL(url).hostname;
-  return ["youtube.com", "www.youtube.com", "www.youtube-nocookie.com"].includes(host) ? url : "";
+  const parsed = new URL(url);
+  const host = parsed.hostname;
+  if (!["youtube.com", "www.youtube.com", "www.youtube-nocookie.com"].includes(host)) return "";
+  parsed.searchParams.set("autoplay", "0");
+  parsed.searchParams.delete("mute");
+  return parsed.href;
 }
 
 function detailPageView() {
@@ -834,10 +840,16 @@ function detailPageView() {
     type: entry.type === "manga" ? "Manga" : "TV",
     url: entry.url,
   }))).slice(0, 8);
-  const streams = (item.streaming || []).map((service) => {
+  const providerList = (item.streaming || []).map((service) => {
     const href = safeExternalUrl(service.url);
-    return href ? `<a class="provider-row" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true">${escapeHtml((service.name || "?").slice(0, 1))}</span><span><strong>${escapeHtml(service.name || "Streaming provider")}</strong><small>Provider listed by MyAnimeList · Region not specified</small></span>${icon("arrow")}</a>` : "";
-  }).filter(Boolean).join("");
+    if (!href) return "";
+    const providerName = service.name || "Streaming provider";
+    const favicon = `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(new URL(href).origin)}&sz=64`;
+    return `<a class="provider-row" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true"><img src="${escapeHtml(favicon)}" alt="" loading="lazy"><span>${escapeHtml(providerName.slice(0, 1))}</span></span><span><strong>${escapeHtml(providerName)}</strong><small>Provider listed by MyAnimeList · Region not specified</small></span>${icon("arrow")}</a>`;
+  }).filter(Boolean);
+  const visibleProviders = state.detailProvidersExpanded ? providerList : providerList.slice(0, 2);
+  const streams = visibleProviders.join("");
+  const providerToggle = providerList.length > 2 ? `<button class="button button-secondary button-small provider-more" type="button" data-action="toggle-providers">${state.detailProvidersExpanded ? "Show less" : `See more (${providerList.length - 2})`}</button>` : "";
   const localReviews = readStorage("animeverse-reviews", {})[key] || [];
   const reviews = [...localReviews.map((review) => ({ user: { username: readStorage("animeverse-name", "Anime fan") }, review: review.text, score: review.score, local: true })), ...(state.detailReviews || [])]
     .map((review) => `<article class="review-card"><div class="review-heading"><strong>${escapeHtml(review.user?.username || "MyAnimeList user")}</strong><span>${review.score ? `★ ${escapeHtml(review.score)}` : "Source review"}${review.local ? " · on this device" : ""}</span></div><p>${escapeHtml(review.review || "Review text is not available.")}</p></article>`).join("");
@@ -855,7 +867,7 @@ function detailPageView() {
     <div class="title-layout"><div class="title-main">
       <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(item.synopsis || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(item.background)}</p>` : ""}</section>
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
-      ${!isManga(item) ? `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Animeverse does not stream. Provider listings come from the title’s catalog record. Provider logos, subscription tier, and availability region aren’t supplied by this source; availability may vary by country.</p>${streams || `<div class="inline-state"><strong>Verified provider availability isn’t available in the catalog.</strong><br>We won’t show watch links unless a provider is supplied by a configured data source.</div>`}</section>` : ""}
+      ${!isManga(item) ? `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Streaming options listed for this title. Availability may vary by country.</p>${streams || `<div class="inline-state"><strong>Verified provider availability isn’t available in the catalog.</strong><br>We won’t show watch links unless a provider is supplied by a configured data source.</div>`}${providerToggle}</section>` : ""}
       ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2>${embedUrl ? `<div class="trailer-frame"><iframe src="${escapeHtml(embedUrl)}" title="${escapeHtml(titleOf(item))} trailer" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>` : `<a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Open trailer ${icon("arrow")}</a>`}</section>` : ""}
       ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Tenrai.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
       <section class="detail-section"><div class="section-heading"><div><h2>${isManga(item) ? "Related manga &amp; anime" : "Similar anime"}</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">${state.detailLoading ? "Loading related titles…" : "No related-title recommendations are available."}</div>` : ""}</section>
@@ -1234,6 +1246,11 @@ function handleClick(event) {
   }
   if (target.dataset.character) {
     openCharacter(target.dataset.character, target.dataset.characterName, target.dataset.characterImage);
+    return;
+  }
+  if (target.dataset.action === "toggle-providers") {
+    state.detailProvidersExpanded = !state.detailProvidersExpanded;
+    render();
     return;
   }
   if (target.dataset.action === "back-discover") {
