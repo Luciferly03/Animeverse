@@ -1,6 +1,6 @@
 (() => {
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  const state = { center:null, profile:null, loading:false, error:"", busy:false, search:"", results:[], searching:false, referralOpen:false, tab:"friends" };
+  const state = { center:null, profile:null, loading:false, error:"", busy:false, search:"", results:[], searching:false, referralOpen:false, tab:"friends", profileFilter:"all" };
   const sync = () => window.AVSync;
   const avatar = person => person?.avatar_url
     ? '<img src="' + esc(person.avatar_url) + '" alt="" loading="lazy">'
@@ -14,7 +14,8 @@
     const center = state.center || { friends:[], incoming:[], outgoing:[] };
     const incoming = center.incoming || [], outgoing = center.outgoing || [], friends = center.friends || [];
     return '<div class="av-friends-page">' +
-      '<header class="av-friends-hero"><div><span class="av-friends-kicker">YOUR ANIMEVERSE CIRCLE</span><h1>Your anime socials.</h1><p>Invite people you know, share your collections, and discover what they rate.</p></div><div class="av-friends-orbit"><span>✦</span><i></i><b></b></div></header>' +
+      '<header class="av-friends-hero"><div class="av-social-hero-copy"><span class="av-friends-kicker">THE ANIMEVERSE COMMUNITY</span><h1>Your people.<br><em>Your universe.</em></h1><p>Build your anime circle, trade recommendations, and explore the collections behind every rating.</p><div class="av-social-hero-meta"><span><i></i> YOUR COMMUNITY SPACE</span><span>✦ MADE TO CONNECT</span></div></div><div class="av-friends-orbit"><span>✦</span><i></i><b></b><small>AV / SOCIAL</small></div></header>' +
+      '<section class="av-social-overview"><div class="av-social-overview-card"><span class="av-social-overview-icon">♧</span><div><strong>' + count(friends) + '</strong><span>YOUR CIRCLE</span></div></div><div class="av-social-overview-card"><span class="av-social-overview-icon">✉</span><div><strong>' + count(incoming) + '</strong><span>TO RESPOND</span></div></div><div class="av-social-overview-card"><span class="av-social-overview-icon">↗</span><div><strong>' + count(outgoing) + '</strong><span>REQUESTS SENT</span></div></div><div class="av-social-overview-note"><span>✦</span><div><strong>Anime is better together.</strong><small>Find fans who love the same stories you do.</small></div></div></section>' +
       '<section class="av-social-discover"><div class="av-friends-section-head"><div><span class="av-friends-kicker">FIND YOUR PEOPLE</span><h2>Find your people</h2><p>Search by username to find and connect with anime fans.</p></div></div><label class="av-social-search"><span>⌕</span><input id="av-social-search-input" type="search" maxlength="20" placeholder="Search by username…" value="' + esc(state.search) + '" autocomplete="off"><button type="button" class="av-social-search-clear" data-social-clear aria-label="Clear search" hidden>×</button></label><div id="av-social-search-results" class="av-social-search-results">' + (state.searching ? '<p class="av-social-search-state">Searching…</p>' : state.results.length ? state.results.map(person => '<article class="av-social-user"><div class="av-friend-avatar">' + avatar(person) + '</div><div class="av-friend-copy"><strong>' + esc(person.display_name || person.username) + '</strong><span>@' + esc(person.username) + '</span></div><button type="button" class="button button-primary" data-social-add="' + esc(person.username) + '">Send request</button></article>').join("") : '<p class="av-social-search-state">Start typing a username to discover people.</p>') + '</div></section>' +
       '<section class="av-referral-panel"><div class="av-referral-copy"><span class="av-friends-kicker">BRING YOUR CREW</span><h2>Your ANIMEVERSE invite link</h2><p>Share your link or let friends scan your QR code to connect with you.</p><div class="av-referral-link-row"><input id="av-referral-link" readonly value="' + esc(location.origin + '/?ref=' + encodeURIComponent(sync()?.profile?.username || sync()?.state?.user?.user_metadata?.username || sync()?.state?.user?.user_metadata?.preferred_username || sync()?.state?.user?.email?.split('@')[0] || '')) + '"><button type="button" class="button button-primary" data-referral-copy>Copy link</button><button type="button" class="button button-secondary" data-referral-share>Share</button></div></div><div class="av-referral-qr"><img alt="QR code for your ANIMEVERSE invite link" loading="lazy" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=8&data=' + encodeURIComponent(location.origin + '/?ref=' + (sync()?.profile?.username || sync()?.state?.user?.user_metadata?.username || sync()?.state?.user?.user_metadata?.preferred_username || sync()?.state?.user?.email?.split('@')[0] || '')) + '"><span>SCAN TO JOIN</span></div></section>' +
       '<div class="av-friends-stats av-friends-tabs"><button type="button" data-friend-tab="friends" class="' + (state.tab === "friends" ? "active" : "") + '"><strong>' + count(friends) + '</strong><span>FRIENDS</span></button><button type="button" data-friend-tab="incoming" class="' + (state.tab === "incoming" ? "active" : "") + '"><strong>' + count(incoming) + '</strong><span>INVITATIONS</span></button><button type="button" data-friend-tab="outgoing" class="' + (state.tab === "outgoing" ? "active" : "") + '"><strong>' + count(outgoing) + '</strong><span>SENT</span></button><button type="button" class="button button-secondary" data-friend-refresh ' + (state.loading ? "disabled" : "") + '>↻ Refresh</button></div>' +
@@ -30,9 +31,10 @@
     const library = data.library || [];
     const ratings = new Map((data.ratings || []).map(row => [row.media_type + ":" + row.media_id, Number(row.score)]));
     const reviews = data.reviews || [];
+    const filteredLibrary = state.profileFilter === "all" ? library : library.filter(item => String(item.media_type || "anime").toLowerCase() === state.profileFilter);
     const avg = library.map(item => Number(item.score ?? ratings.get(item.media_type + ":" + item.media_id) ?? 0)).filter(score => score > 0);
     const average = avg.length ? (avg.reduce((a,b)=>a+b,0)/avg.length).toFixed(1) : "—";
-    const list = library.length ? '<div class="av-friend-library-grid">' + library.map(item => {
+    const list = filteredLibrary.length ? '<div class="av-friend-library-grid">' + filteredLibrary.map(item => {
       const key = item.media_type + ":" + item.media_id;
       const score = item.score ?? ratings.get(key);
       const cover = item.cover_url || item.metadata?.images?.webp?.large_image_url || item.metadata?.images?.jpg?.large_image_url || "";
@@ -41,10 +43,10 @@
         (score ? '<b>★ ' + Number(score).toFixed(1) + '/10</b>' : '<b class="av-friend-unrated">Not rated</b>') +
         '<button type="button" data-friend-rate="' + esc(item.media_id) + '" data-friend-type="' + esc(item.media_type) + '">Open & rate ↗</button></div></article>';
     }).join("") + '</div>' : empty("No titles shared yet","This friend hasn’t added anything to their collection.");
-    const reviewList = reviews.slice(0,8).map(review => '<article class="av-friend-review"><div><strong>' + esc(review.media_type + " · " + review.media_id) + '</strong><b>★ ' + Number(review.score).toFixed(1) + '</b></div><p>' + esc(review.body) + '</p></article>').join("");
+    const reviewList = reviews.slice(0,8).map(review => { const title = library.find(item => String(item.media_id) === String(review.media_id) && item.media_type === review.media_type)?.title || (String(review.media_type || "anime").toUpperCase() + " · " + review.media_id); return '<article class="av-friend-review"><div><strong>' + esc(title) + '</strong><b>★ ' + Number(review.score).toFixed(1) + '</b></div><p>' + esc(review.body) + '</p></article>'; }).join("");
     return '<div class="av-friends-page av-friend-profile-page"><button type="button" class="av-friends-back" data-friend-back>← Back to friends</button><header class="av-friend-profile-hero"><div class="av-friend-profile-avatar">' + avatar(p) + '</div><div><span class="av-friends-kicker">YOUR FRIEND’S UNIVERSE</span><h1>' + esc(p.display_name || p.username) + '</h1><p>@' + esc(p.username) + '</p><div class="av-friend-bio">' + esc(p.bio || "No bio added yet.") + '</div></div></header>' +
-      '<div class="av-friend-profile-stats"><div><strong>' + library.length + '</strong><span>COLLECTION TITLES</span></div><div><strong>' + avg.length + '</strong><span>RATED TITLES</span></div><div><strong>' + average + '</strong><span>AVERAGE SCORE</span></div></div>' +
-      '<section class="av-friends-section"><div class="av-friends-section-head"><div><span class="av-friends-kicker">THEIR COLLECTION</span><h2>Anime & manga</h2><p>See what they’re watching, reading, and loving. Open a title to leave your own rating.</p></div></div>' + list + '</section>' +
+      '<div class="av-friend-profile-stats"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + library.filter(item => item.media_type === "anime").length + '</strong><span>ANIME</span></div><div><strong>' + library.filter(item => item.media_type === "manga").length + '</strong><span>MANGA</span></div><div><strong>' + avg.length + '</strong><span>RATED</span></div><div><strong>' + average + '</strong><span>AVG. SCORE</span></div></div>' +
+      '<section class="av-friends-section"><div class="av-friends-section-head av-social-collection-head"><div><span class="av-friends-kicker">THEIR COLLECTION</span><h2>Explore their universe</h2><p>Browse their anime and manga list. Open a title to leave your own rating.</p></div><div class="av-social-filter" role="group" aria-label="Filter collection"><button type="button" data-profile-filter="all" class="' + (state.profileFilter === "all" ? "active" : "") + '">All <span>' + library.length + '</span></button><button type="button" data-profile-filter="anime" class="' + (state.profileFilter === "anime" ? "active" : "") + '">Anime</button><button type="button" data-profile-filter="manga" class="' + (state.profileFilter === "manga" ? "active" : "") + '">Manga</button></div></div>' + list + '</section>' +
       (reviewList ? '<section class="av-friends-section"><div class="av-friends-section-head"><div><span class="av-friends-kicker">THEIR THOUGHTS</span><h2>Recent reviews</h2></div></div><div class="av-friend-reviews">' + reviewList + '</div></section>' : '') +
       '</div>';
   }
@@ -105,17 +107,20 @@
         const username=String(person.username||"").toLowerCase();
         const isFriend=(center.friends||[]).some(item=>String(item.username||"").toLowerCase()===username);
         const isPending=(center.outgoing||[]).some(item=>String(item.username||"").toLowerCase()===username);
-        const label=isFriend?"Friends":isPending?"Pending":"Add friend +";
-        return '<article class="av-social-user"><div class="av-friend-avatar">'+avatar(person)+'</div><div class="av-friend-copy"><strong>'+esc(person.display_name || person.username)+'</strong><span>@'+esc(person.username)+'</span></div><button type="button" class="button '+(isFriend||isPending?"button-secondary":"button-primary")+'" data-social-add="'+esc(person.username)+'" '+(isFriend||isPending?"disabled":"")+'>'+label+'</button></article>';
+        const requestedYou=(center.incoming||[]).some(item=>String(item.username||"").toLowerCase()===username);
+        const label=isFriend?"Connected":isPending?"Request sent":requestedYou?"Respond":"Add friend";
+        const stateClass=isFriend||isPending||requestedYou?"button-secondary":"button-primary";
+        return '<article class="av-social-user"><div class="av-friend-avatar">'+avatar(person)+'</div><div class="av-friend-copy"><strong>'+esc(person.display_name || person.username)+'</strong><span>@'+esc(person.username)+'</span></div><span class="av-social-user-state">'+(isFriend?"IN YOUR CIRCLE":isPending?"AWAITING REPLY":requestedYou?"REQUEST RECEIVED":"ANIMEVERSE MEMBER")+'</span><button type="button" class="button '+stateClass+'" '+(isFriend||isPending?"disabled":requestedYou?'data-social-incoming="1"':'data-social-add="'+esc(person.username)+'"')+'>'+label+'</button></article>';
       }).join("");
       if(current) current.innerHTML=html || '<p class="av-social-search-state">No anime fans found matching “'+esc(query)+'”.</p>';
     },260);
   });
   document.addEventListener("click", event => {
+    if(event.target.closest("[data-social-incoming]")){state.tab="incoming";window.AVApp?.render();return;}
     if(event.target.closest("[data-social-clear]")){state.search="";state.results=[];const input=document.querySelector("#av-social-search-input");if(input){input.value="";input.focus();}const clear=document.querySelector("[data-social-clear]");if(clear)clear.hidden=true;const host=document.querySelector("#av-social-search-results");if(host)host.innerHTML='<p class="av-social-search-state">Start typing a username to discover people.</p>';return;}
     const add = event.target.closest("[data-social-add]");
     if (add) { void act(add,()=>sync().sendFriendRequest(add.dataset.socialAdd),"Friend invitation sent."); return; }
-    if (event.target.closest("[data-referral-copy]")) { const input=document.querySelector("#av-referral-link"); input?.select(); if(input) navigator.clipboard?.writeText(input.value).then(()=>window.AVApp?.toast("Invite link copied."),()=>window.AVApp?.toast("Copy the selected link manually.")); return; }
+    if (event.target.closest("[data-referral-copy]")) { const input=document.querySelector("#av-referral-link"); if(!input) return; input.select(); const value=input.value; if(navigator.clipboard?.writeText) navigator.clipboard.writeText(value).then(()=>window.AVApp?.toast("Invite link copied."),()=>window.AVApp?.toast("Select and copy your invite link.")); else window.AVApp?.toast("Select and copy your invite link."); return; }
     if (event.target.closest("[data-referral-share]")) { const url=document.querySelector("#av-referral-link")?.value || ""; if(navigator.share) navigator.share({title:"Join me on ANIMEVERSE",text:"Let's connect and share our anime & manga lists!",url}).catch(()=>{}); else {navigator.clipboard?.writeText(url).then(()=>window.AVApp?.toast("Invite link copied."));} return; }
 
     const tab = event.target.closest("[data-friend-tab]");
@@ -130,8 +135,9 @@
       if (!window.confirm("Remove this friend? They will no longer be able to view your friends-only collection.")) return;
       void act(target,()=>sync().removeFriend(target.dataset.friendRemove),"Friend removed."); return;
     }
-    if (target.dataset.friendProfile) { state.profile = null; void openProfile(target.dataset.friendProfile); return; }
-    if (target.hasAttribute("data-friend-back")) { state.profile = null; window.AVApp?.render(); return; }
+    if (target.dataset.profileFilter) { state.profileFilter = target.dataset.profileFilter; window.AVApp?.render(); return; }
+    if (target.dataset.friendProfile) { state.profile = null; state.profileFilter = "all"; void openProfile(target.dataset.friendProfile); return; }
+    if (target.hasAttribute("data-friend-back")) { state.profile = null; state.profileFilter = "all"; window.AVApp?.render(); return; }
     if (target.dataset.friendRate && window.AVApp?.openTitle) {
       window.AVApp.openTitle(target.dataset.friendRate,target.dataset.friendType || "anime");
     }
