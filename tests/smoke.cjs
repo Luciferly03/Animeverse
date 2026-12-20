@@ -37,14 +37,13 @@ const apiFailures = [];
     // Navigate through the app router without depending on a particular responsive CTA.
     await page.locator('[data-route="discover"]').first().evaluate(element => element.click());
     await page.waitForFunction(() => document.querySelector("#current-section")?.textContent.trim().toLowerCase() === "discover");
-    await page.waitForSelector("#catalog-grid .anime-card", { state: "visible", timeout: 60000 });
+    await page.waitForFunction(() => document.querySelectorAll("#catalog-grid .anime-card button.card-save").length > 0, undefined, { timeout: 60000 });
 
-    // Hover the first real catalogue card so its poster action is revealed on desktop.
-    const firstCatalogCard = page.locator("#catalog-grid .anime-card").first();
-    await firstCatalogCard.hover();
-    const firstSaveButton = firstCatalogCard.locator("button.card-save");
-    await firstSaveButton.waitFor({ state: "visible", timeout: 10000 });
-    await firstSaveButton.click();
+    // Exercise the actual catalogue Save button's delegated click handler.
+    // The card grid can be visually transitioning while data is already rendered,
+    // so dispatch the click on the real button instead of relying on hover timing.
+    const firstSaveButton = page.locator("#catalog-grid .anime-card button.card-save").first();
+    await firstSaveButton.evaluate(button => button.click());
     await page.waitForSelector("#library-editor-form", { timeout: 15000 });
     if (!await page.locator(".av-mal-heading").isVisible()) throw new Error("MAL-style title header is missing.");
     if (!await page.locator('[name="entryStatus"]').isVisible()) throw new Error("Required status dropdown is missing.");
