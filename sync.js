@@ -83,8 +83,8 @@
         total_chapters: type === "manga" ? (saved.total_chapters ?? item.chapters ?? null) : null,
         volumes_read: type === "manga" ? Number(saved.volumes_read ?? item.volumesRead ?? 0) : null,
         total_volumes: type === "manga" ? (saved.total_volumes ?? item.volumes ?? null) : null,
-        start_date: saved.start_date ?? item.startDate ?? null,
-        end_date: saved.end_date ?? item.finishDate ?? null,
+        start_date: saved.start_date || item.startDate || null,
+        end_date: saved.end_date || item.finishDate || null,
         updated_at: saved.updated_at || new Date().toISOString()
       };
       return {
@@ -133,6 +133,14 @@
       }
       if (rows.ratingRows.length) {
         const { error } = await client.from("ratings").upsert(rows.ratingRows, { onConflict: "user_id,media_type,media_id" });
+        if (error) throw error;
+      }
+      const { data: cloudRatings, error: cloudRatingsError } = await client.from("ratings").select("media_type,media_id").eq("user_id", state.user.id);
+      if (cloudRatingsError) throw cloudRatingsError;
+      const localRatingKeys = new Set(rows.ratingRows.map(row => mediaKey(row.media_type,row.media_id)));
+      for (const row of cloudRatings || []) {
+        if (localRatingKeys.has(mediaKey(row.media_type,row.media_id))) continue;
+        const { error } = await client.from("ratings").delete().eq("user_id",state.user.id).eq("media_type",row.media_type).eq("media_id",row.media_id);
         if (error) throw error;
       }
       if (rows.reviewRows.length) {
@@ -233,7 +241,10 @@
   function queue() {
     if (!state.user) return;
     clearTimeout(state.timer);
-    state.timer = setTimeout(() => pushLocal(), 900);
+    state.timer = setTimeout(() => {
+      if (state.syncing) { queue(); return; }
+      void pushLocal();
+    }, 900);
   }
 
   async function updateProfile(changes) {
