@@ -5,7 +5,8 @@
   window.animeverseSupabase = client;
   let mode = location.hash.includes("type=recovery") ? "update" : "login";
   let busy = false;
-  const redirect = () => location.origin + location.pathname;
+  const CANONICAL_ORIGIN = "https://animeverse.animeeverse.workers.dev";
+  const redirect = () => CANONICAL_ORIGIN + location.pathname;
   document.body.classList.add("auth-required");
   const gate = document.createElement("div");
   gate.id = "auth-gate";
