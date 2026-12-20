@@ -68,6 +68,9 @@ const state = {
   detailCharacters: [],
   detailReviews: [],
   detailProvidersExpanded: false,
+  detailProviders: null,
+  detailProvidersError: "",
+  detailProvidersRegion: "",
   recommendationItems: [],
   recommendationsLoading: false,
   recommendationsError: "",
@@ -100,6 +103,9 @@ function openTitleId(key, resource = "anime", pushHistory = true) {
   state.detailCharacters = [];
   state.detailReviews = [];
   state.detailProvidersExpanded = false;
+  state.detailProviders = null;
+  state.detailProvidersError = "";
+  state.detailProvidersRegion = "";
   state.route = "anime-detail";
   if (pushHistory) history.pushState({ route: "anime-detail", id: key, resource }, "", `#title/${resource}/${encodeURIComponent(key)}`);
   render();
@@ -769,15 +775,20 @@ async function loadTitleDetails(item) {
     if (state.route !== "anime-detail" || sourceId(state.detail || {}) !== key) return;
     state.detail = full;
     render();
-    const [relation, reviews, characters] = await Promise.allSettled([
+    const providerRequest = resource === "anime" ? fetchRegionalProviders(full).catch((error) => ({ error: error.message, providers: [], region: "" })) : Promise.resolve({ providers: [], region: "" });
+    const [relation, reviews, characters, regionalProviders] = await Promise.allSettled([
       fetchJSON(`/${resource}/${encodeURIComponent(key)}/recommendations`),
       fetchJSON(`/${resource}/${encodeURIComponent(key)}/reviews?limit=5`),
       resource === "anime" ? fetchJSON(`/anime/${encodeURIComponent(key)}/characters`) : Promise.resolve([]),
+      providerRequest,
     ]);
     if (state.route !== "anime-detail" || sourceId(state.detail || {}) !== key) return;
     state.detailRelated = relation.status === "fulfilled" && Array.isArray(relation.value) ? relation.value : [];
     state.detailReviews = reviews.status === "fulfilled" && Array.isArray(reviews.value) ? reviews.value : [];
     state.detailCharacters = characters.status === "fulfilled" && Array.isArray(characters.value) ? characters.value.slice(0, 12) : [];
+    state.detailProviders = regionalProviders.status === "fulfilled" ? (regionalProviders.value.providers || []) : [];
+    state.detailProvidersRegion = regionalProviders.status === "fulfilled" ? (regionalProviders.value.region || "") : "";
+    state.detailProvidersError = regionalProviders.status === "fulfilled" ? (regionalProviders.value.error || "") : "Regional availability could not be loaded.";
     const failed = [relation, reviews, characters].some((result) => result.status === "rejected");
     if (failed) state.detailError = "One or more optional catalog sections could not be loaded.";
   } catch (error) {
@@ -790,6 +801,18 @@ async function loadTitleDetails(item) {
       render();
     }
   }
+}
+
+async function fetchRegionalProviders(item) {
+  const title = titleOf(item).trim();
+  if (!title) return { providers: [], region: "" };
+  const params = new URLSearchParams({ title, type: item.type === "Movie" ? "movie" : "tv" });
+  const year = item.year || item.aired?.prop?.from?.year;
+  if (year) params.set("year", String(year));
+  const response = await fetch(`/api/watch-providers?${params.toString()}`, { headers: { Accept: "application/json" } });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Regional availability is temporarily unavailable.");
+  return data;
 }
 
 function safeExternalUrl(value) {
@@ -840,12 +863,12 @@ function detailPageView() {
     type: entry.type === "manga" ? "Manga" : "TV",
     url: entry.url,
   }))).slice(0, 8);
-  const providerList = (item.streaming || []).map((service) => {
-    const href = safeExternalUrl(service.url);
+  const providerList = (state.detailProviders || []).map((service) => {
+    const href = safeExternalUrl(service.link);
     if (!href) return "";
     const providerName = service.name || "Streaming provider";
-    const favicon = `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(new URL(href).origin)}&sz=64`;
-    return `<a class="provider-row" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true"><img src="${escapeHtml(favicon)}" alt="" loading="lazy"><span>${escapeHtml(providerName.slice(0, 1))}</span></span><span><strong>${escapeHtml(providerName)}</strong><small>Provider listed by MyAnimeList · Region not specified</small></span>${icon("arrow")}</a>`;
+    const logo = safeExternalUrl(service.logo);
+    return `<a class="provider-row" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true">${logo ? `<img src="${escapeHtml(logo)}" alt="" loading="lazy">` : escapeHtml(providerName.slice(0, 1))}</span><span><strong>${escapeHtml(providerName)}</strong><small>${escapeHtml((service.types || ["Available"]).join(" · "))}</small></span>${icon("arrow")}</a>`;
   }).filter(Boolean);
   const visibleProviders = state.detailProvidersExpanded ? providerList : providerList.slice(0, 2);
   const streams = visibleProviders.join("");
@@ -867,7 +890,7 @@ function detailPageView() {
     <div class="title-layout"><div class="title-main">
       <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(item.synopsis || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(item.background)}</p>` : ""}</section>
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
-      ${!isManga(item) ? `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Streaming options listed for this title. Availability may vary by country.</p>${streams || `<div class="inline-state"><strong>Verified provider availability isn’t available in the catalog.</strong><br>We won’t show watch links unless a provider is supplied by a configured data source.</div>`}${providerToggle}</section>` : ""}
+      ${!isManga(item) ? `<section class="detail-section"><h2>Where to watch${state.detailProvidersRegion ? ` · ${escapeHtml(state.detailProvidersRegion)}` : ""}</h2><p class="section-caption">Streaming services available in your region. Availability can change.</p>${state.detailProviders === null ? `<div class="inline-state">Checking regional availability…</div>` : streams || `<div class="inline-state"><strong>${escapeHtml(state.detailProvidersError || "No streaming providers were found for this title in your region.")}</strong></div>`}${providerToggle}<small class="provider-attribution">Availability data powered by TMDB. Watch links open the provider listings.</small></section>` : ""}
       ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2>${embedUrl ? `<div class="trailer-frame"><iframe src="${escapeHtml(embedUrl)}" title="${escapeHtml(titleOf(item))} trailer" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>` : `<a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Open trailer ${icon("arrow")}</a>`}</section>` : ""}
       ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Tenrai.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
       <section class="detail-section"><div class="section-heading"><div><h2>${isManga(item) ? "Related manga &amp; anime" : "Similar anime"}</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">${state.detailLoading ? "Loading related titles…" : "No related-title recommendations are available."}</div>` : ""}</section>
