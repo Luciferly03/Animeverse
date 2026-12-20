@@ -2297,6 +2297,37 @@ if (initialCharacter) openCharacter(decodeURIComponent(initialCharacter[1]), "",
 
 void restoreSavedTitlesOffline().then(() => cacheSavedTitlesOffline()).catch(error => console.warn("Saved titles offline cache could not be updated:", error.message));
 
+window.addEventListener("storage", event => {
+  if (!event.key) return;
+  const preferenceKeys = new Set(["animeverse-theme","animeverse-accent","animeverse-compact","animeverse-reduced-motion","animeverse-intro","animeverse-name"]);
+  if (event.key === "animeverse-library") {
+    try {
+      const updatedLibrary = event.newValue ? JSON.parse(event.newValue) : [];
+      if (!Array.isArray(updatedLibrary)) return;
+      state.library = updatedLibrary;
+      void cacheSavedTitlesOffline();
+      render();
+      toast("Your library was updated in another tab.");
+    } catch {
+      console.warn("Could not read library changes from another tab.");
+    }
+    return;
+  }
+  if (preferenceKeys.has(event.key)) {
+    applyUserPreferences();
+    if (event.key === "animeverse-name") {
+      const name = readStorage("animeverse-name", "Anime fan") || "Anime fan";
+      const topName = document.querySelector("#top-name");
+      const topAvatar = document.querySelector("#top-avatar");
+      if (topName) topName.textContent = name;
+      if (topAvatar) topAvatar.textContent = name.charAt(0).toUpperCase();
+    }
+    if (state.route === "settings") render();
+  } else if (["animeverse-ratings","animeverse-reviews","animeverse-favourites","animeverse-character-favourites","animeverse-genres"].includes(event.key)) {
+    if (event.key === "animeverse-genres") state.selectedGenres = new Set(readStorage("animeverse-genres", []));
+    render();
+  }
+});
 window.addEventListener("online", () => {
   toast("You're back online. Refreshing catalog availability…");
   if (state.catalogFailed) loadCatalog();
