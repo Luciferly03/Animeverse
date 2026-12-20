@@ -1595,8 +1595,11 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "detail-save") {
-    if (state.detail && isSaved(state.detail)) openLibraryEditor(state.detail);
-    else toggleLibrary(target.dataset.key);
+    const item = (state.detail && animeKey(state.detail) === target.dataset.key)
+      ? state.detail
+      : findItem(target.dataset.key);
+    if (item) openLibraryEditor(item);
+    else toast("This title could not be loaded. Please reopen its details and try again.");
     return;
   }
   if (target.dataset.action === "favourite") {
