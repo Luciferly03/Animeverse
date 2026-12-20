@@ -38,8 +38,14 @@ const today = () => {
     const animeStatuses=await dialog.locator('[name="entryStatus"] option').evaluateAll(nodes=>nodes.map(n=>n.value));
     if(JSON.stringify(animeStatuses)!==JSON.stringify(["watching","completed","on_hold","dropped","plan_to_watch"])) throw new Error("Anime status options are incorrect.");
     if(await dialog.locator('[name="episodesWatched"]').getAttribute("max")!=="24") throw new Error("Anime episode maximum is missing.");
-    await dialog.locator('[data-step="episodesWatched"][data-delta="1"]').click();
-    if(await dialog.locator('[name="episodesWatched"]').inputValue()!=="1") throw new Error("Anime +1 stepper failed.");
+    const wheel=dialog.locator('[data-number-wheel="episodesWatched"]');
+    const wheelStyle=await wheel.evaluate(el=>({display:getComputedStyle(el).display,overflowX:getComputedStyle(el).overflowX}));
+    if(wheelStyle.display!=="flex"||!["auto","scroll"].includes(wheelStyle.overflowX)) throw new Error("Episode selector is not a horizontal wheel: "+JSON.stringify(wheelStyle));
+    if(await wheel.locator("[data-wheel-number]").count()!==25) throw new Error("Episode wheel does not show the complete episode range.");
+    await wheel.locator('[data-wheel-number="1"]').click();
+    if(await dialog.locator('[name="episodesWatched"]').inputValue()!=="1") throw new Error("Horizontal episode wheel selection failed.");
+    if(await dialog.locator('[name="seasonNumber"]').getAttribute("required")===null) throw new Error("Anime season is not required.");
+    if(await dialog.locator('[name="seasonNumber"]').inputValue()!=="1") throw new Error("New anime entry should default to Season 1.");
     await dialog.locator('[name="entryScore"]').selectOption("10");
     await dialog.locator('[name="seasonNumber"]').fill("2");
     await dialog.locator('[name="entryStatus"]').selectOption("watching");
