@@ -1717,6 +1717,12 @@ function handleClick(event) {
     closeModal();
     return;
   }
+  if (target.dataset.editLibrary) {
+    const item = state.library.find(saved => animeKey(saved) === target.dataset.editLibrary);
+    if (item) openLibraryEditor(item);
+    else toast("That library entry could not be found. Refresh and try again.");
+    return;
+  }
   if (target.dataset.progress) {
     updateProgress(target.dataset.key, Number(target.dataset.progress));
     return;

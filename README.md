@@ -29,7 +29,7 @@ Before cloud profiles and sync can work, run the SQL migration in the Supabase d
 2. Open **SQL Editor** and create a new query.
 3. Copy and run `supabase/migrations/202612190001_animeverse_accounts_sync.sql`.
 4. Confirm the `profiles`, `library_items`, `ratings`, and `reviews` tables exist and that the `avatars` storage bucket was created.
-5. Run the later profile migrations in `docs/security-setup.md` in order, including `202612200008_profile_privacy_and_least_privilege.sql`, before relying on public profiles or username availability.
+5. Run the later profile migrations in `docs/security-setup.md` in order, including `202612200008_profile_privacy_and_least_privilege.sql` and `202612200009_mal_library_entry_fields.sql`, before relying on public profiles or the MAL library editor.
 
 The migrations enable row-level security and limit private data to its owner. Public profile pages use a restricted RPC projection rather than direct table reads. Do not put a Supabase service-role key in the browser or repository.
 

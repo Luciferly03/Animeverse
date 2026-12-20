@@ -1807,12 +1807,14 @@ html[data-theme="light"] .page-content .hero h3 {
 
 
 /* Keep the MAL editor centered inside the full-screen modal root. */
-.av-library-backdrop{width:min(560px,calc(100vw - 28px));max-height:92dvh;display:grid;place-items:center;min-width:0}
-.av-library-backdrop .av-mal-editor{width:100%;max-width:100%;box-sizing:border-box}
+/* The backdrop must cover the viewport; constrain only the dialog itself. */
+.av-library-backdrop{position:fixed;inset:0;width:100%;height:100%;max-height:none;min-width:0;padding:14px;display:grid;place-items:center;box-sizing:border-box}
+.av-library-backdrop .av-mal-editor{width:min(560px,calc(100vw - 28px));max-width:560px;max-height:92dvh;box-sizing:border-box}
 .av-mal-editor,.av-mal-editor *{box-sizing:border-box}
 .av-mal-editor .av-mal-date-row input{min-width:0;max-width:100%}
 .av-mal-editor .av-mal-actions>div{min-width:0;flex-wrap:wrap;justify-content:flex-end}
-@media(max-width:440px){.av-library-backdrop{width:calc(100vw - 18px)}.av-mal-editor{max-height:92dvh;overflow-y:auto}.av-mal-date-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.av-mal-date-row{flex-wrap:nowrap;align-items:center;gap:4px}.av-mal-date-row input{flex:1 1 0%;width:0;min-width:0;padding:8px 4px;font-size:10px}.av-mal-date-row button{flex:0 0 auto;width:auto;height:32px;padding:0 5px;font-size:9px}.av-mal-actions{align-items:center;flex-wrap:wrap}.av-mal-actions>span{display:none}.av-mal-actions>div{width:100%}.av-mal-actions>div .button{flex:1}}
+.av-mal-editor .av-mal-stepper button:focus-visible,.av-mal-editor .av-mal-date-row button:focus-visible{outline:2px solid #e11d48;outline-offset:2px}
+@media(max-width:440px){.av-library-backdrop{padding:9px}.av-library-backdrop .av-mal-editor{width:calc(100vw - 18px);max-height:92dvh;overflow-y:auto}.av-mal-date-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.av-mal-date-row{flex-wrap:nowrap;align-items:center;gap:4px}.av-mal-date-row input{flex:1 1 0%;width:0;min-width:0;padding:8px 4px;font-size:10px}.av-mal-date-row button{flex:0 0 auto;width:auto;height:32px;padding:0 5px;font-size:9px}.av-mal-actions{align-items:center;flex-wrap:wrap}.av-mal-actions>span{display:none}.av-mal-actions>div{width:100%}.av-mal-actions>div .button{flex:1}}
 
 
 /* Accessibility and interaction polish */

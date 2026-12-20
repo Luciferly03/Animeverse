@@ -1,0 +1,80 @@
+const { chromium } = require("playwright");
+
+const today = () => {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+};
+
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport:{width:390,height:844}, serviceWorkers:"block" });
+  await context.addInitScript(() => {
+    localStorage.setItem("animeverse-intro","false");
+    localStorage.setItem("animeverse-library",JSON.stringify([
+      {mal_id:101,title:"Test Anime",type:"TV",episodes:24,episodesWatched:0,libraryStatus:"plan to watch"},
+      {mal_id:202,title:"Test Manga",type:"Manga",chapters:120,volumes:12,chaptersRead:0,volumesRead:0,libraryStatus:"plan to read"}
+    ]));
+  });
+  const page=await context.newPage();
+  await page.route("https://api.tenrai.org/v1/**",route=>{
+    const url=new URL(route.request().url());
+    let data=[];
+    if(url.pathname==="/v1/anime/101/full") data={mal_id:101,title:"Test Anime",type:"TV",episodes:24};
+    if(url.pathname==="/v1/manga/202/full") data={mal_id:202,title:"Test Manga",type:"Manga",chapters:120,volumes:12};
+    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({data})});
+  });
+  await page.route("**/auth.js*",route=>route.abort());
+  try {
+    await page.goto((process.env.BASE_URL||"http://127.0.0.1:4173")+"/#library",{waitUntil:"domcontentloaded"});
+    await page.waitForSelector(".library-card",{timeout:15000});
+
+    await page.locator('[data-save="anime:101"]').click();
+    const dialog=page.locator(".av-mal-editor");
+    await dialog.waitFor();
+    if(await dialog.locator(".av-mal-badge").innerText()!=="ANIME") throw new Error("Anime media badge is incorrect.");
+    if(await dialog.locator('[name="entryStatus"]').inputValue()!=="plan_to_watch") throw new Error("New anime must default to Plan to Watch.");
+    const animeStatuses=await dialog.locator('[name="entryStatus"] option').evaluateAll(nodes=>nodes.map(n=>n.value));
+    if(JSON.stringify(animeStatuses)!==JSON.stringify(["watching","completed","on_hold","dropped","plan_to_watch"])) throw new Error("Anime status options are incorrect.");
+    if(await dialog.locator('[name="episodesWatched"]').getAttribute("max")!=="24") throw new Error("Anime episode maximum is missing.");
+    await dialog.locator('[data-step="episodesWatched"][data-delta="1"]').click();
+    if(await dialog.locator('[name="episodesWatched"]').inputValue()!=="1") throw new Error("Anime +1 stepper failed.");
+    await dialog.locator('[name="entryScore"]').selectOption("10");
+    await dialog.locator('[name="seasonNumber"]').fill("2");
+    await dialog.locator('[name="entryStatus"]').selectOption("watching");
+    if(await dialog.locator('[name="startDate"]').inputValue()!==today()) throw new Error("Watching did not auto-fill today's start date.");
+    await dialog.locator('[name="entryStatus"]').selectOption("completed");
+    if(await dialog.locator('[name="episodesWatched"]').inputValue()!=="24") throw new Error("Completed did not fill maximum anime progress.");
+    if(await dialog.locator('[name="endDate"]').inputValue()!==today()) throw new Error("Completed did not auto-fill finish date.");
+    const backdrop=await page.locator(".av-library-backdrop").evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});
+    if(backdrop.x>1||backdrop.y>1||backdrop.w<389||backdrop.h<843) throw new Error("Modal backdrop does not cover the viewport: "+JSON.stringify(backdrop));
+    await dialog.locator('button[type="submit"]').click();
+    let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("animeverse-library")).find(x=>x.mal_id===101).libraryEntry);
+    const expected=["media_id","media_type","title","cover_image","status","score","episodes_watched","total_episodes","season_number","chapters_read","total_chapters","volumes_read","total_volumes","start_date","end_date","updated_at"];
+    if(JSON.stringify(Object.keys(saved))!==JSON.stringify(expected)) throw new Error("Anime entry schema keys differ: "+JSON.stringify(Object.keys(saved)));
+    if(saved.status!=="completed"||saved.episodes_watched!==24||saved.score!==10||saved.season_number!==2||saved.start_date!==today()||saved.end_date!==today()) throw new Error("Anime completion payload is incorrect: "+JSON.stringify(saved));
+
+    await page.locator('[data-edit-library="anime:101"]').click();
+    await dialog.waitFor();
+    if(!await dialog.locator('[data-action="remove-library-entry"]').isVisible()) throw new Error("Remove action is missing for an existing entry.");
+    await dialog.locator('[data-action="remove-library-entry"]').click();
+    if(await page.evaluate(()=>JSON.parse(localStorage.getItem("animeverse-library")).some(x=>x.mal_id===101))) throw new Error("Remove from Library did not delete the entry.");
+
+    await page.locator('[data-save="manga:202"]').click();
+    await dialog.waitFor();
+    if(await dialog.locator(".av-mal-badge").innerText()!=="MANGA") throw new Error("Manga media badge is incorrect.");
+    if(await dialog.locator('[name="entryStatus"]').inputValue()!=="plan_to_read") throw new Error("New manga must default to Plan to Read.");
+    const mangaStatuses=await dialog.locator('[name="entryStatus"] option').evaluateAll(nodes=>nodes.map(n=>n.value));
+    if(JSON.stringify(mangaStatuses)!==JSON.stringify(["reading","completed","on_hold","dropped","plan_to_read"])) throw new Error("Manga status options are incorrect.");
+    await dialog.locator('[data-step="chaptersRead"][data-delta="1"]').click();
+    await dialog.locator('[data-step="volumesRead"][data-delta="1"]').click();
+    if(await dialog.locator('[name="chaptersRead"]').inputValue()!=="1"||await dialog.locator('[name="volumesRead"]').inputValue()!=="1") throw new Error("Manga progress steppers failed.");
+    await dialog.locator('[name="entryStatus"]').selectOption("reading");
+    if(await dialog.locator('[name="startDate"]').inputValue()!==today()) throw new Error("Reading did not auto-fill today's start date.");
+    await dialog.locator('[name="entryStatus"]').selectOption("completed");
+    if(await dialog.locator('[name="chaptersRead"]').inputValue()!=="120"||await dialog.locator('[name="volumesRead"]').inputValue()!=="12") throw new Error("Completed did not fill manga chapter and volume totals.");
+    await dialog.locator('button[type="submit"]').click();
+    saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("animeverse-library")).find(x=>x.mal_id===202).libraryEntry);
+    if(saved.media_type!=="manga"||saved.status!=="completed"||saved.chapters_read!==120||saved.total_chapters!==120||saved.volumes_read!==12||saved.total_volumes!==12||saved.episodes_watched!==null||saved.season_number!==null) throw new Error("Manga entry payload is incorrect: "+JSON.stringify(saved));
+    console.log("PASS: MAL editor anime/manga modes, exact statuses/schema, steppers, auto dates, completion rules, viewport sizing, edit, and removal.");
+  } finally { await context.close(); await browser.close(); }
+})().catch(error=>{console.error(error);process.exit(1);});
