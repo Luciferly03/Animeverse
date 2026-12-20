@@ -1,10 +1,10 @@
-const CACHE_NAME = "animeverse-shell-v16";
+const CACHE_NAME = "animeverse-shell-v17";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/canonical.js?v=20261220-secure-v1",
-  "/styles.css?v=20261220-settings-studio-v10",
-  "/app.js?v=20261220-settings-studio-v10",
+  "/styles.css?v=20261220-settings-studio-v11",
+  "/app.js?v=20261220-settings-studio-v11",
   "/sync.js?v=20261220-secure-v1",
   "/profile.js?v=20261220-secure-v1",
   "/manifest.json",
