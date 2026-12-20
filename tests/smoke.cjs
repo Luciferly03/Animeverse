@@ -35,6 +35,21 @@ const apiFailures = [];
     const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
     if (!response || !response.ok()) throw new Error("Homepage did not return a successful response.");
 
+    const securityHeaders = response.headers();
+    for (const header of ["x-content-type-options", "x-frame-options", "referrer-policy", "permissions-policy", "strict-transport-security", "content-security-policy"]) {
+      if (!securityHeaders[header]) throw new Error("Missing security response header: " + header);
+    }
+    if (securityHeaders["x-content-type-options"] !== "nosniff") throw new Error("X-Content-Type-Options is not nosniff.");
+    if (securityHeaders["x-frame-options"] !== "DENY") throw new Error("X-Frame-Options is not DENY.");
+    const csp = securityHeaders["content-security-policy"];
+    const scriptPolicy = csp.split(";").map(part => part.trim()).find(part => part.startsWith("script-src "));
+    if (!scriptPolicy || scriptPolicy.includes("'unsafe-inline'") || scriptPolicy.includes("'unsafe-eval'")) throw new Error("CSP script-src is missing or permits unsafe inline/eval scripts.");
+    if (!csp.includes("frame-ancestors 'none'") || !csp.includes("object-src 'none'")) throw new Error("CSP is missing anti-framing or object restrictions.");
+    const legalResponse = await page.request.get(new URL("/legal.html", baseURL).toString());
+    if (!legalResponse.ok() || !legalResponse.headers()["content-security-policy"]) throw new Error("Legal page is missing its security policy.");
+    const inlineExecutableScripts = await page.locator("script:not([src])").evaluateAll(nodes => nodes.filter(node => !["application/ld+json"].includes((node.type || "").toLowerCase())).length);
+    if (inlineExecutableScripts) throw new Error("Unexpected inline executable script weakens the strict CSP.");
+
     const manifestResponse = await page.request.get(new URL("/manifest.json", baseURL).toString());
     if (!manifestResponse.ok()) throw new Error("PWA manifest did not load: HTTP " + manifestResponse.status() + " " + (await manifestResponse.text()).slice(0,180));
     const manifest = await manifestResponse.json();
