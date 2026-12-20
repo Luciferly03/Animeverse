@@ -104,5 +104,6 @@
   window.addEventListener("animeverse:route", event => {
     if (event.detail === "friends") { state.profile = null; void refresh(); }
   });
+  window.addEventListener("animeverse:cloud-ready", () => { if (location.hash === "#friends") void refresh(); });
   if (location.hash === "#friends") { window.AVApp?.render(); void refresh(); }
 })();
