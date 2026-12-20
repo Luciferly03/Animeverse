@@ -39,7 +39,7 @@ This is an important privacy hardening step:
 - Private library, rating, review, and profile-detail tables have only the CRUD grants the app needs; row ownership is still enforced by RLS.
 - A case-insensitive unique index prevents usernames that differ only by letter case. The migration stops with an actionable error if existing rows already collide; it does not rename or delete accounts.
 
-The browser code was updated to call the username availability RPC. Deploy the updated site after applying the migration. If the migration has not been applied yet, username availability checks may report an RPC error; do not work around it by restoring public table reads.
+The browser code prefers the boolean-only username availability RPC. While the migration is not yet installed, it has a temporary fallback that reads only the matching profile ID; after the migration, the RPC is used and direct profile-table reads remain owner-only. Do not restore public table reads.
 
 ## Database policy tests
 
@@ -74,3 +74,16 @@ Before opening registration widely:
 - Review Supabase RLS and Storage policies whenever a table, RPC, bucket, or public profile field is added.
 - Never expose `service_role` or secret API keys in browser JavaScript. The browser's publishable key is expected to be public and is safe only with the RLS/grant model documented above.
 - The `avatars` bucket is public-read by design so profile pictures can be shown. Upload, update, and delete operations remain owner-folder scoped; do not put private documents in this bucket.
+
+
+## Canonical hostname routing
+
+The GitHub deployment token can deploy the Worker to `animeverse.animeeverse.workers.dev`, but the Cloudflare API reports that the `aclclouds.online` DNS zone is not available in that Worker account. The canonical alias `animeverse.aclclouds.online` therefore does not inherit this Worker deployment's security headers yet.
+
+To attach the canonical hostname, use the Cloudflare account that owns the `aclclouds.online` zone:
+1. Open **Workers & Pages → animeverse → Settings → Domains & Routes**.
+2. Add `animeverse.aclclouds.online` as a **Custom Domain** for this Worker.
+3. Confirm Cloudflare provisions the DNS record and TLS certificate.
+4. Re-run the deployment/browser smoke workflows and confirm the canonical hostname reports the same CSP and security headers as the Worker URL.
+
+If the zone belongs to a different Cloudflare account, deploy the Worker from that account or grant the deployment token access to the zone. Do not try to fix this by exposing the Worker through an unverified manual CNAME. Until the custom domain is attached, the tested Worker URL is the secured deployment endpoint, while the canonical alias remains separately hosted.
