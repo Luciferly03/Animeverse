@@ -1378,3 +1378,9 @@ html[data-theme="light"] .page-content .hero h3 {
 @media(prefers-reduced-motion:reduce) {
   .av-profile-editor,.av-profile-genres span,.av-collection-placeholder button { animation:none !important; transition:none !important; }
 }
+
+.av-collection-placeholder button:focus-visible,
+.av-edit-jump:focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+}
