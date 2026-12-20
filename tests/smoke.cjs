@@ -100,7 +100,7 @@ const apiFailures = [];
     });
     if (!mangaPayload || requiredEntryKeys.some(key => !Object.prototype.hasOwnProperty.call(mangaPayload,key))) throw new Error("Manga entry did not save the exact required payload schema.");
     if (mangaPayload.status !== "reading" || mangaPayload.chapters_read !== 1 || mangaPayload.volumes_read !== 1) throw new Error("Manga progress/status did not persist correctly.");
-    await page.locator('[data-route="library"]').first().click();
+    await page.locator('.mobile-nav [data-route="library"]').click();
     await page.waitForSelector(".library-card", { timeout: 10000 });
 
     // Core navigation should render each page without an uncaught exception.
