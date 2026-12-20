@@ -48,6 +48,7 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     } catch {
       throw new Error("Light theme did not apply. Stored preference: " + await page.evaluate(() => localStorage.getItem("animeverse-theme")) + "; button: " + await page.locator('[data-setting-theme="light"]').getAttribute("data-setting-theme"));
     }
+    if (await page.locator('meta[name="theme-color"]').getAttribute("content") !== "#F6F5F8") throw new Error("Browser theme color did not follow light mode.");
     await page.locator('[data-setting-accent="violet"]').click();
     await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() === "#A78BFA");
     await page.locator('[data-setting="compact"]').click();
