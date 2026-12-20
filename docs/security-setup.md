@@ -50,3 +50,27 @@ supabase test db
 ```
 
 Run this against a staging project or a local Supabase database before production whenever possible. The tests roll back their transaction and do not alter user data.
+
+
+## Cloudflare response hardening
+
+The Cloudflare Worker now applies security headers to the app and legal pages:
+- Content Security Policy with same-origin scripts and the single required Supabase JS CDN origin; no inline or eval-based JavaScript.
+- `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, HSTS, a strict referrer policy, and a restrictive Permissions Policy.
+- The CSP only permits the Tenrai and Supabase API origins for connections and YouTube origins for embedded trailers.
+- HTML is never cached by browsers; versioned JS/CSS assets can be cached immutably, and the service worker shell is versioned separately.
+
+The legacy legal page and app use inline CSS and a few dynamic style properties, so `style-src 'unsafe-inline'` remains temporarily. This does not permit inline JavaScript. Keep `script-src` free of `unsafe-inline` and `unsafe-eval`; move remaining inline styles into static CSS before tightening style policy further.
+
+The canonical-origin redirect is now a same-origin external script so it does not require an inline-script CSP exception. The deployment workflow verifies the security headers on both the Worker URL and the production hostname, and the browser smoke suite checks the production CSP and core app flows.
+
+## Production checklist
+
+Before opening registration widely:
+- Keep Supabase email confirmation enabled and configure a trusted SMTP sender.
+- Keep Supabase Auth rate limits enabled; enable CAPTCHA/Turnstile protection in Supabase Auth if configured for the project.
+- Review password policy and enable leaked-password protection where available.
+- Require MFA for project/organization administrators and protect the Cloudflare and Supabase dashboards with MFA.
+- Review Supabase RLS and Storage policies whenever a table, RPC, bucket, or public profile field is added.
+- Never expose `service_role` or secret API keys in browser JavaScript. The browser's publishable key is expected to be public and is safe only with the RLS/grant model documented above.
+- The `avatars` bucket is public-read by design so profile pictures can be shown. Upload, update, and delete operations remain owner-folder scoped; do not put private documents in this bucket.
