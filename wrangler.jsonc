@@ -5,6 +5,10 @@
   "workers_dev": true,
   "preview_urls": true,
   "assets": {
-    "directory": "."
-  }
+    "directory": ".",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "main": "worker.js"
 }
