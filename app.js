@@ -475,7 +475,7 @@ async function loadPersonalizedRecommendations() {
     }
 
     const seeds = state.library
-      .filter((item) => item.mal_id && item.libraryStatus !== "dropped" && Number(ratings[animeKey(item)] || 0) > 4)
+      .filter((item) => item.mal_id && item.libraryStatus !== "dropped" && (!Number(ratings[animeKey(item)]) || Number(ratings[animeKey(item)]) > 4))
       .sort((a, b) => Number(favourites.has(animeKey(b))) - Number(favourites.has(animeKey(a))) || Number(ratings[animeKey(b)] || 0) - Number(ratings[animeKey(a)] || 0))
       .filter((item) => favourites.has(animeKey(item)) || Number(ratings[animeKey(item)] || 0) >= 8)
       .slice(0, 4);
@@ -722,7 +722,7 @@ async function loadCatalog() {
 function setRoute(route) {
   if (!PAGE_NAMES[route] && !["anime-detail", "character-detail"].includes(route)) return;
   const previousRoute = state.route;
-  if ((route === "discover" && previousRoute === "anime-manga") || (route === "anime-manga" && previousRoute === "discover")) {
+  if (["discover", "anime-manga"].includes(route) && previousRoute !== route) {
     state.filters = { genres: [], year: "", season: "", studio: "", format: "", status: "", score: "", episodes: "", author: "" };
     state.filteredResults = null;
     state.activeFilterToken += 1;
