@@ -42,6 +42,7 @@ const state = {
   airing: [],
   completed: [],
   upcoming: [],
+  upcomingNextYear: [],
   manga: [],
   catalogReady: false,
   catalogFailed: false,
@@ -275,8 +276,19 @@ function setHero(item) {
   if (indicators) indicators.innerHTML = featuredPool().map((entry, index) => `<button type="button" data-hero-step="${index}" aria-label="Show featured title ${index + 1}" aria-pressed="${animeKey(entry) === animeKey(item)}"></button>`).join("");
 }
 
+function isRecentAnime(item, years = 5) {
+  const rawDate = item.aired?.from || item.from || item.start_date || "";
+  const year = Number(item.year || item.aired?.prop?.from?.year || String(rawDate).slice(0,4));
+  return Number.isFinite(year) && year >= new Date().getFullYear() - years;
+}
+
+function newGenAnime(items = state.anime) {
+  const recent = uniqueItems(items || []).filter(isRecentAnime);
+  return recent.length ? recent : uniqueItems(items || []).slice(0, 12);
+}
+
 function featuredPool() {
-  const pool = uniqueItems(state.anime.length ? state.anime : fallbackCatalog);
+  const pool = newGenAnime(state.anime.length ? state.anime : fallbackCatalog);
   return pool.slice(0, Math.min(pool.length, 5));
 }
 
@@ -365,9 +377,11 @@ document.addEventListener("click", event => {
 function homeView() {
   const featuredItems = featuredPool();
   const featured = featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0];
-  const hiddenGems = state.anime.filter((item) => item.popularity > 10 && item.score >= 7.5).slice(0, 8);
-  const currentlyWatching = state.library.filter((item) => item.libraryStatus === "watching");
-  const continueItems = currentlyWatching.length ? currentlyWatching : state.library.filter(item => Number(item.episodesWatched || 0) > 0 && item.libraryStatus !== "completed" && item.libraryStatus !== "dropped");
+  const freshAnime = newGenAnime(state.anime);
+  const hiddenGems = freshAnime.filter((item) => item.popularity > 10 && item.score >= 7.5).slice(0, 8);
+  const isFinished = item => item.libraryStatus === "completed" || item.libraryEntry?.status === "completed" || (Number(item.episodes) > 0 && Number(item.episodesWatched || 0) >= Number(item.episodes));
+  const currentlyWatching = state.library.filter((item) => item.libraryStatus === "watching" && !isFinished(item));
+  const continueItems = currentlyWatching.length ? currentlyWatching : state.library.filter(item => Number(item.episodesWatched || 0) > 0 && !isFinished(item) && item.libraryStatus !== "dropped");
   const trackBlock = continueItems.length
     ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>Continue watching</h2><p>Your current stories are waiting for you. Update progress one episode at a time.</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards(continueItems.slice(0, 6), { library: true })}</div></section>`
     : state.library.length
@@ -376,10 +390,11 @@ function homeView() {
   const weeklyRecap = weeklyRecapBlock();
   const collectionSections = state.catalogFailed
     ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Browse the titles available in the offline index.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Rankings, artwork, episode details and recommendations will return when the catalog is available.</div>`
-    : `${section("Popular anime", "The most talked-about stories to start with.", state.anime)}
+    : `${section("New-generation anime", "Fresh stories from the latest generations — no endless reruns of old classics.", freshAnime)}
       ${hiddenGems.length ? section("Hidden gems", "Brilliant stories that deserve a place on your list.", hiddenGems) : ""}
       ${section("Currently airing", "Fresh episodes and stories unfolding right now.", state.airing)}
-      ${section("Coming soon", "Add a little anticipation to your watchlist.", state.upcoming)}
+      ${section("Coming soon", "The next releases to keep on your radar.", state.upcoming)}
+      ${section("Next year: " + (new Date().getFullYear() + 1), "A first look at the anime scheduled for next year.", state.upcomingNextYear)}
       ${section("Top-rated anime", "Highly rated stories from across the catalog.", state.topRated)}
       ${state.recentlyViewed.length ? section("Recently explored", "Jump back into a title you were checking out.", state.recentlyViewed.slice(0, 8)) : ""}
       ${section("Manga worth turning the page for", "Your next great read could be one scroll away.", state.manga, "anime-manga")}`;
@@ -902,7 +917,8 @@ async function loadCatalog() {
     ["/top/anime?limit=18", "topRated"],
     ["/top/anime?filter=airing&limit=10", "airing"],
     ["/anime?status=complete&order_by=end_date&sort=desc&limit=18", "completed"],
-    ["/seasons/upcoming?limit=10", "upcoming"],
+    ["/seasons/upcoming?limit=24", "upcoming"],
+    ["/seasons/" + (new Date().getFullYear() + 1) + "?limit=24", "upcomingNextYear"],
     ["/top/manga?filter=bypopularity&limit=10", "manga"],
   ];
   let loaded = 0;
@@ -1061,7 +1077,7 @@ async function openLibraryEditor(sourceItem) {
     '<label class="av-mal-label">Finish Date<div class="av-mal-date-row"><input class="text-input" type="date" name="endDate" value="' + escapeHtml(endDate) + '"><button type="button" data-today="endDate">Today</button></div></label>' +
     '</div>' +
     '<p class="av-mal-note">' + (manga ? (totalChapters ? 'Catalog total: ' + totalChapters + ' chapters.' : 'Chapter total is not listed; enter your progress manually.') + ' ' + (totalVolumes ? 'Volume total: ' + totalVolumes + '.' : 'Volume total is unknown.') : (totalEpisodes ? 'Catalog total: ' + totalEpisodes + ' episodes.' : 'Episode total is not listed; enter your progress manually.')) + '</p>' +
-    '<footer class="av-mal-actions">' + (existing ? '<button class="av-mal-remove" type="button" data-action="remove-library-entry">Remove from Library</button>' : '<span></span>') + '<div><button class="button button-secondary" type="button" data-action="close-modal">Cancel</button><button class="button button-primary" type="submit">Save to Library</button></div></footer>' +
+    '<footer class="av-mal-actions">' + (existing ? '<button class="av-mal-remove" type="button" data-action="remove-library-entry">Remove from Library</button>' : '<span></span>') + '<div>' + (manga ? '' : '<button class="button button-secondary av-mark-completed" type="button" data-action="mark-completed">✓ Completed</button>') + '<button class="button button-secondary" type="button" data-action="close-modal">Cancel</button><button class="button button-primary" type="submit">Save to Library</button></div></footer>' +
     '</form></section></div>';
 
   const form = root.querySelector("#library-editor-form");
@@ -1129,6 +1145,12 @@ async function openLibraryEditor(sourceItem) {
     }
     const todayButton = event.target.closest("[data-today]");
     if (todayButton) form.elements[todayButton.dataset.today].value = today;
+    if (event.target.closest('[data-action="mark-completed"]')) {
+      form.elements.entryStatus.value = "completed";
+      form.elements.entryStatus.dispatchEvent(new Event("change",{bubbles:true}));
+      form.requestSubmit();
+      return;
+    }
     if (event.target.closest('[data-action="remove-library-entry"]')) {
       state.library = state.library.filter(saved => animeKey(saved) !== key);
       saveStorage("animeverse-library", state.library);
@@ -1528,8 +1550,12 @@ function updateProgress(key, delta) {
     item.progressDates = [...new Set([...(Array.isArray(item.progressDates) ? item.progressDates : []), today])].slice(-90);
     item.progressLog = [...(Array.isArray(item.progressLog) ? item.progressLog : []), { date: now.toISOString(), delta: 1 }].slice(-180);
   }
-  if (item.episodes && item.episodesWatched === item.episodes) item.libraryStatus = "completed";
-  else if (item.episodesWatched > 0) item.libraryStatus = "watching";
+  if (item.episodes && item.episodesWatched >= item.episodes) {
+    item.libraryStatus = "completed";
+    item.finishDate = item.finishDate || new Date().toISOString().slice(0,10);
+    if (item.libraryEntry) item.libraryEntry = { ...item.libraryEntry, status:"completed", episodes_watched:item.episodesWatched, end_date:item.finishDate, updated_at:new Date().toISOString() };
+    toast("Anime completed — removed from Continue watching.");
+  } else if (item.episodesWatched > 0) item.libraryStatus = "watching";
   saveStorage("animeverse-library", state.library);
   void cacheSavedTitlesOffline();
   render();
