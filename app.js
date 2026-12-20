@@ -836,6 +836,27 @@ function updateSaveButton(button, item) {
   button.innerHTML = `${icon(saved ? "check" : "plus")} ${saved ? "In your library" : "Add to library"}`;
 }
 
+const SAVED_TITLES_CACHE_KEY = new URL("/__animeverse_saved_titles__", location.origin).toString();
+
+async function cacheSavedTitlesOffline() {
+  if (!("caches" in window)) return;
+  const cache = await caches.open("animeverse-saved-titles-v1");
+  await cache.put(SAVED_TITLES_CACHE_KEY, new Response(JSON.stringify(state.library || []), { headers:{ "Content-Type":"application/json" } }));
+}
+
+async function restoreSavedTitlesOffline() {
+  if (state.library.length || !("caches" in window)) return;
+  const cache = await caches.open("animeverse-saved-titles-v1");
+  const response = await cache.match(SAVED_TITLES_CACHE_KEY);
+  if (!response) return;
+  const saved = await response.json();
+  if (Array.isArray(saved) && saved.length) {
+    state.library = saved;
+    saveStorage("animeverse-library", saved);
+    render(true);
+  }
+}
+
 function toggleLibrary(key) {
   const item = findItem(key);
   if (!item) return;
@@ -847,6 +868,7 @@ function toggleLibrary(key) {
     toast("Saved to your library.");
   }
   saveStorage("animeverse-library", state.library);
+  void cacheSavedTitlesOffline();
   render();
   if (document.querySelector("#modal-root .detail-modal")) openDetails(key);
 }
@@ -1141,6 +1163,7 @@ function updateProgress(key, delta) {
   if (item.episodes && item.episodesWatched === item.episodes) item.libraryStatus = "completed";
   else if (item.episodesWatched > 0) item.libraryStatus = "watching";
   saveStorage("animeverse-library", state.library);
+  void cacheSavedTitlesOffline();
   render();
 }
 
@@ -1580,6 +1603,7 @@ function handleClick(event) {
   if (target.dataset.action === "clear-library") {
     state.library = [];
     saveStorage("animeverse-library", state.library);
+  void cacheSavedTitlesOffline();
     render();
     toast("Your library has been cleared.");
     return;
@@ -1736,6 +1760,7 @@ document.querySelector("#page-content").addEventListener("change", (event) => {
       if (item.libraryStatus === "plan to watch") item.episodesWatched = 0;
       if (item.libraryStatus === "watching" && Number(item.episodesWatched || 0) === 0) item.episodesWatched = 1;
       saveStorage("animeverse-library", state.library);
+  void cacheSavedTitlesOffline();
       render(true);
       toast(`Status updated to ${item.libraryStatus}.`);
     }
@@ -1776,6 +1801,8 @@ loadCatalog();
 if (initialTitle) openTitleId(decodeURIComponent(initialTitle[2]), initialTitle[1], false);
 if (initialCharacter) openCharacter(decodeURIComponent(initialCharacter[1]), "", "", false);
 
+
+void restoreSavedTitlesOffline().then(() => cacheSavedTitlesOffline()).catch(error => console.warn("Saved titles offline cache could not be updated:", error.message));
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("/sw.js").catch(error => console.warn("ANIMEVERSE offline shell could not be installed:", error.message));
