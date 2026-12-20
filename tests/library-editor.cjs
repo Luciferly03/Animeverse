@@ -35,6 +35,9 @@ const today = () => {
     await dialog.waitFor();
     if(await dialog.locator(".av-mal-badge").innerText()!=="ANIME") throw new Error("Anime media badge is incorrect.");
     if(await dialog.locator('[name="entryStatus"]').inputValue()!=="plan_to_watch") throw new Error("New anime must default to Plan to Watch.");
+    if(await dialog.locator('[data-status-choice]').count()!==5) throw new Error("Anime status chips are missing.");
+    await dialog.locator('[data-status-choice="watching"]').click();
+    if(await dialog.locator('[name="entryStatus"]').inputValue()!=="watching"||await dialog.locator('[data-status-choice="watching"]').getAttribute("aria-pressed")!=="true") throw new Error("Status chip selection did not update the saved status.");
     const animeStatuses=await dialog.locator('[name="entryStatus"] option').evaluateAll(nodes=>nodes.map(n=>n.value));
     if(JSON.stringify(animeStatuses)!==JSON.stringify(["watching","completed","on_hold","dropped","plan_to_watch"])) throw new Error("Anime status options are incorrect.");
     if(await dialog.locator('[name="episodesWatched"]').getAttribute("data-max")!=="24") throw new Error("Anime episode maximum is missing.");
