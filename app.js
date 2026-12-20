@@ -81,6 +81,7 @@ const state = {
   apiQueue: Promise.resolve(),
   toastTimer: null,
 };
+let renderPending = false;
 
 function readStorage(key, fallback) {
   try {
@@ -194,6 +195,7 @@ function card(item, { library = false } = {}) {
     </div>
     <h3 class="card-title">${escapeHtml(titleOf(item))}</h3>
     <div class="card-meta"><span>${escapeHtml(genres)}</span>${item.year ? `<span>${escapeHtml(String(item.year))}</span>` : ""}</div>
+    ${item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
     ${library ? `<div class="library-progress"><span>${item.episodesWatched || 0}${item.episodes ? ` / ${item.episodes}` : ""} eps</span><span class="progress-controls"><button type="button" data-progress="-1" data-key="${key}" aria-label="Remove one episode">${icon("close")}</button><button type="button" data-progress="1" data-key="${key}" aria-label="Add one episode">${icon("plus")}</button></span></div>` : ""}
   </article>`;
 }
@@ -518,7 +520,7 @@ async function loadPersonalizedRecommendations() {
 }
 
 function libraryView() {
-  const filters = ["all", "watching", "plan to watch", "completed"];
+  const filters = ["all", "plan to watch", "watching", "completed", "dropped"];
   const filtered = state.libraryFilter === "all" ? state.library : state.library.filter((entry) => entry.libraryStatus === state.libraryFilter);
   const tabs = `<div class="library-tabs">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : state.library.filter((entry) => entry.libraryStatus === filter).length})</span></button>`).join("")}</div>`;
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL COLLECTION</div><h1>Your library.</h1><p>A home for everything you want to watch, are watching, or can’t stop thinking about.</p></div><button class="button button-secondary button-small" data-route="discover">${icon("plus")} Find something new</button></div>
@@ -565,9 +567,12 @@ function settingsView() {
     </section>`;
 }
 
-function render() {
+function render(force = false) {
   const content = document.querySelector("#page-content");
   if (!content) return;
+  const active = document.activeElement;
+  if (!force && active && content.contains(active) && active.matches("input, textarea, select")) { renderPending = true; return; }
+  renderPending = false;
   const views = {
     home: homeView,
     discover: discoverView,
@@ -594,7 +599,7 @@ function render() {
   });
   document.querySelector("#library-count").textContent = String(state.library.length);
   document.querySelector("#mobile-library-dot").textContent = state.library.length ? "" : "";
-  document.querySelector(".mobile-nav [data-action='mobile-more']").classList.toggle("active", ["community", "leaderboards", "settings"].includes(state.route));
+  document.querySelector(".mobile-more-toggle")?.classList.toggle("active", ["community", "leaderboards", "settings"].includes(state.route));
   const name = readStorage("animeverse-name", "Anime fan");
   const activeTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
@@ -712,7 +717,7 @@ function findItem(key) {
     const entry = recommendation.entry || recommendation;
     return { ...entry, title: entry.title || entry.name, type: isManga(state.detail || {}) ? "Manga" : "TV" };
   });
-  return uniqueItems([...state.anime, ...state.topRated, ...state.airing, ...state.completed, ...state.upcoming, ...state.manga, ...state.library, ...state.recommendationItems, ...searchItems, ...recommendationItems, ...(state.detail ? [state.detail] : []), fallbackCatalog, fallbackManga])
+  return uniqueItems([...state.anime, ...state.topRated, ...state.airing, ...state.completed, ...state.upcoming, ...state.manga, ...state.library, ...state.recommendationItems, ...searchItems, ...recommendationItems, ...(state.detail ? [state.detail] : []), ...fallbackCatalog, ...fallbackManga])
     .find((item) => animeKey(item) === String(key));
 }
 
@@ -856,7 +861,8 @@ function detailPageView() {
   const embedUrl = safeTrailerEmbed(item.trailer?.embed_url);
   const related = state.detailRelated.map((entry) => {
     const target = entry.entry || entry;
-    const known = findItem(target.mal_id);
+    const resource = isManga(item) ? "manga" : "anime";
+    const known = findItem(`${resource}:${target.mal_id}`);
     return known || (target.mal_id ? { mal_id: target.mal_id, title: target.name || target.title, type: item.type, images: target.images } : null);
   }).filter(Boolean).slice(0, 8);
   const franchiseEntries = (item.relations || []).flatMap((relation) => (relation.entry || []).map((entry) => ({
