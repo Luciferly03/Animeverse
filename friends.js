@@ -54,15 +54,16 @@
       const key = item.media_type + ":" + item.media_id;
       const score = item.score ?? ratings.get(key);
       const cover = item.cover_url || item.metadata?.images?.webp?.large_image_url || item.metadata?.images?.jpg?.large_image_url || "";
-      return '<article class="av-friend-title-card">' + (cover ? '<img src="' + esc(cover) + '" alt="' + esc(item.title) + ' cover" loading="lazy">' : '<div class="av-friend-title-placeholder">✦</div>') +
+      const mediaType = String(item.media_type || "anime").toLowerCase() === "manga" ? "manga" : "anime";
+      return '<article class="av-friend-title-card" data-profile-media="' + mediaType + '">' + (cover ? '<img src="' + esc(cover) + '" alt="' + esc(item.title) + ' cover" loading="lazy">' : '<div class="av-friend-title-placeholder">✦</div>') +
         '<div class="av-friend-title-info"><strong>' + esc(item.title) + '</strong><span>' + esc(String(item.status || "In library").replaceAll("_"," ")) + '</span>' +
         (score ? '<b>★ ' + Number(score).toFixed(1) + '/10</b>' : '<b class="av-friend-unrated">Not rated</b>') +
         '<button type="button" data-friend-rate="' + esc(item.media_id) + '" data-friend-type="' + esc(item.media_type) + '">Open & rate ↗</button></div></article>';
-    }).join("") + '</div>' : empty("No titles shared yet","No titles are synced to this member’s cloud library yet. Ask them to open ANIMEVERSE while signed in and let Library sync finish.");
+    }).join("") + '<p class="av-friend-filter-empty" hidden></p></div>' : empty("No titles shared yet","No titles are synced to this member’s cloud library yet. Ask them to open ANIMEVERSE while signed in and let Library sync finish.");
     const reviewList = reviews.slice(0,8).map(review => { const title = library.find(item => String(item.media_id) === String(review.media_id) && item.media_type === review.media_type)?.title || (String(review.media_type || "anime").toUpperCase() + " · " + review.media_id); return '<article class="av-friend-review"><div><strong>' + esc(title) + '</strong><b>★ ' + Number(review.score).toFixed(1) + '</b></div><p>' + esc(review.body) + '</p></article>'; }).join("");
     return '<div class="av-friends-page av-friend-profile-page"><button type="button" class="av-friends-back" data-friend-back>← Back to Socials</button><header class="av-friend-profile-hero"><div class="av-friend-profile-avatar">' + avatar(p) + '</div><div><span class="av-friends-kicker">ANIMEVERSE MEMBER</span><h1>' + esc(p.display_name || p.username) + '</h1><p>@' + esc(p.username) + '</p><div class="av-friend-bio">' + esc(p.bio || "No bio added yet.") + '</div></div></header>' +
       '<div class="av-friend-profile-stats"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + library.filter(item => item.media_type === "anime").length + '</strong><span>ANIME</span></div><div><strong>' + library.filter(item => item.media_type === "manga").length + '</strong><span>MANGA</span></div><div><strong>' + avg.length + '</strong><span>RATED</span></div><div><strong>' + average + '</strong><span>AVG. SCORE</span></div></div>' +
-      '<section class="av-friends-section"><div class="av-friends-section-head av-social-collection-head"><div><span class="av-friends-kicker">THEIR COLLECTION</span><h2>Explore their universe</h2><p>Browse their anime and manga list. Open a title to leave your own rating.</p></div><div class="av-social-filter" role="group" aria-label="Filter collection"><button type="button" data-profile-filter="all" class="' + (state.profileFilter === "all" ? "active" : "") + '">All <span>' + library.length + '</span></button><button type="button" data-profile-filter="anime" class="' + (state.profileFilter === "anime" ? "active" : "") + '">Anime</button><button type="button" data-profile-filter="manga" class="' + (state.profileFilter === "manga" ? "active" : "") + '">Manga</button></div></div>' + list + '</section>' +
+      '<section class="av-friends-section"><div class="av-friends-section-head av-social-collection-head"><div><span class="av-friends-kicker">THEIR COLLECTION</span><h2>Explore their universe</h2><p>Browse their anime and manga list. Open a title to leave your own rating.</p></div><div class="av-social-filter" role="group" aria-label="Filter collection"><button type="button" data-profile-filter="all" aria-pressed="' + (state.profileFilter === "all" ? "true" : "false") + '" class="' + (state.profileFilter === "all" ? "active" : "") + '">All <span>' + library.length + '</span></button><button type="button" data-profile-filter="anime" aria-pressed="' + (state.profileFilter === "anime" ? "true" : "false") + '" class="' + (state.profileFilter === "anime" ? "active" : "") + '">Anime</button><button type="button" data-profile-filter="manga" aria-pressed="' + (state.profileFilter === "manga" ? "true" : "false") + '" class="' + (state.profileFilter === "manga" ? "active" : "") + '">Manga</button></div></div>' + list + '</section>' +
       (reviewList ? '<section class="av-friends-section"><div class="av-friends-section-head"><div><span class="av-friends-kicker">THEIR THOUGHTS</span><h2>Recent reviews</h2></div></div><div class="av-friend-reviews">' + reviewList + '</div></section>' : '') +
       '</div>';
   }
@@ -155,17 +156,40 @@
       if(current) current.innerHTML=html || '<p class="av-social-search-state">No anime fans found matching “'+esc(query)+'”.</p>';
     },260);
   });
+  function applyProfileFilter(next, root = document) {
+    const filter = String(next || "all").toLowerCase();
+    if (!["all", "anime", "manga"].includes(filter)) return;
+    state.profileFilter = filter;
+    root.querySelectorAll("[data-profile-filter]").forEach(button => {
+      const active = button.dataset.profileFilter === filter;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    const cards = [...root.querySelectorAll(".av-friend-title-card[data-profile-media]")];
+    let visible = 0;
+    cards.forEach(card => {
+      const show = filter === "all" || card.dataset.profileMedia === filter;
+      card.hidden = !show;
+      if (show) visible++;
+    });
+    const emptyState = root.querySelector(".av-friend-filter-empty");
+    if (emptyState) {
+      emptyState.hidden = visible > 0;
+      emptyState.textContent = visible ? "" : filter === "anime"
+        ? "No anime titles in this collection yet."
+        : filter === "manga"
+          ? "No manga titles in this collection yet."
+          : "No titles shared yet.";
+    }
+  }
+
   document.addEventListener("click", event => {
     const clicked = event.target instanceof Element ? event.target : event.target?.parentElement;
     const filter = clicked?.closest("[data-profile-filter]");
     if (filter) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      const next = String(filter.dataset.profileFilter || "all").toLowerCase();
-      if (["all", "anime", "manga"].includes(next)) {
-        state.profileFilter = next;
-        window.AVApp?.render();
-      }
+      applyProfileFilter(filter.dataset.profileFilter);
       return;
     }
     const target = clicked?.closest("[data-social-profile], [data-friend-profile]");
@@ -190,14 +214,6 @@
     const tab = event.target.closest("[data-friend-tab]");
     if (tab) { state.tab = tab.dataset.friendTab; window.AVApp?.render(); return; }
     if (event.target.closest("[data-friend-find]")) { document.querySelector("#av-social-search-input")?.focus(); document.querySelector("#av-social-search-input")?.scrollIntoView({behavior:"smooth",block:"center"}); return; }
-    // Handle collection filters before the generic action guard below.
-    // Otherwise the early return prevents Anime/Manga/All buttons from ever running.
-    const profileFilter = event.target.closest("[data-profile-filter]");
-    if (profileFilter) {
-      state.profileFilter = profileFilter.dataset.profileFilter;
-      window.AVApp?.render();
-      return;
-    }
     const target = event.target.closest("[data-friend-refresh],[data-friend-accept],[data-friend-decline],[data-friend-remove],[data-friend-profile],[data-friend-back],[data-friend-rate]");
     if (!target) return;
     if (target.hasAttribute("data-friend-refresh")) { void refresh(); return; }
