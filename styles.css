@@ -1804,3 +1804,12 @@ html[data-theme="light"] .page-content .hero h3 {
 .av-mal-remove{border:0;background:none;color:#f07183;font-size:11px;font-weight:700;padding:9px 0}
 .av-mal-editor .button{min-height:38px;padding:9px 13px;font-size:11px}
 @media(max-width:440px){.av-mal-editor{width:calc(100vw - 18px);max-height:92dvh;padding:16px;border-radius:15px}.av-mal-progress-grid,.av-mal-date-grid{gap:8px}.av-mal-field{padding:8px}.av-mal-stepper{grid-template-columns:27px minmax(0,1fr) 27px;gap:3px}.av-mal-stepper button{height:31px}.av-mal-date-row{flex-wrap:wrap}.av-mal-date-row button{height:29px}.av-mal-title h2{font-size:16px}.av-mal-actions{align-items:flex-end}.av-mal-actions>div{gap:5px}.av-mal-actions .button{padding:8px 10px;font-size:10px}}
+
+
+/* Keep the MAL editor centered inside the full-screen modal root. */
+.av-library-backdrop{width:min(560px,calc(100vw - 28px));max-height:92dvh;display:grid;place-items:center;min-width:0}
+.av-library-backdrop .av-mal-editor{width:100%;max-width:100%;box-sizing:border-box}
+.av-mal-editor,.av-mal-editor *{box-sizing:border-box}
+.av-mal-editor .av-mal-date-row input{min-width:0;max-width:100%}
+.av-mal-editor .av-mal-actions>div{min-width:0;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:440px){.av-library-backdrop{width:calc(100vw - 18px)}.av-mal-editor{max-height:92dvh;overflow-y:auto}.av-mal-date-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.av-mal-date-row{align-items:stretch}.av-mal-date-row input{width:100%;flex-basis:100%}.av-mal-date-row button{width:100%}.av-mal-actions{align-items:center;flex-wrap:wrap}.av-mal-actions>span{display:none}.av-mal-actions>div{width:100%}.av-mal-actions>div .button{flex:1}}
