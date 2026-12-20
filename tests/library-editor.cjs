@@ -25,7 +25,9 @@ const today = () => {
   });
   await page.route("**/auth.js*",route=>route.abort());
   try {
-    await page.goto((process.env.BASE_URL||"http://127.0.0.1:4173")+"/#library",{waitUntil:"domcontentloaded"});
+    const appUrl=new URL(process.env.BASE_URL||"http://127.0.0.1:4173/");
+    appUrl.hash="library";
+    await page.goto(appUrl.toString(),{waitUntil:"domcontentloaded"});
     await page.waitForSelector(".library-card",{timeout:15000});
 
     await page.locator('[data-save="anime:101"]').click();
