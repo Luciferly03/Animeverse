@@ -2,12 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <script>
-      // Keep one canonical origin so browser auth sessions are not split across domains.
-      if (location.hostname === "animeverse.animeeverse.workers.dev" || location.hostname === "animeverse-beryl.vercel.app") {
-        location.replace("https://animeverse.aclclouds.online" + location.pathname + location.search + location.hash);
-      }
-    </script>
+    <script src="/canonical.js?v=20261220-secure-v1"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0D0D12" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -43,12 +38,12 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/icons/animeverse.svg" />
     <link rel="apple-touch-icon" href="/icons/animeverse.svg" />
-    <link rel="stylesheet" href="styles.css?v=20261220-mal-entry-v3" />
+    <link rel="stylesheet" href="styles.css?v=20261220-secure-v1" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="auth.js?v=20261220-mal-entry-v2" defer></script>
-    <script src="app.js?v=20261220-mal-entry-v2" defer></script>
-    <script src="sync.js?v=20261220-mal-entry-v2" defer></script>
-    <script src="profile.js?v=20261220-mal-entry-v2" defer></script>
+    <script src="auth.js?v=20261220-secure-v1" defer></script>
+    <script src="app.js?v=20261220-secure-v1" defer></script>
+    <script src="sync.js?v=20261220-secure-v1" defer></script>
+    <script src="profile.js?v=20261220-secure-v1" defer></script>
   </head>
   <body>
     <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -89,6 +84,8 @@
       <div class="intro-coordinates">AV / 001 — THE UNIVERSE IS YOURS</div>
     </div>
 
+    <a class="skip-link" href="#page-content">Skip to main content</a>
+
     <div class="app-shell">
       <aside class="sidebar" id="sidebar">
         <a class="brand" href="#home" data-route="home" aria-label="Animeverse home">
@@ -128,7 +125,7 @@
           <button type="button" class="mobile-brand" data-route="home" aria-label="Animeverse home">
             <span class="brand-mark"><img src="assets/animeverse-mark.svg" alt="" /></span><span class="brand-name">ANIME<span>VERSE</span></span>
           </button>
-          <div class="breadcrumb"><span>ANIMEVERSE</span><i>/</i><strong id="current-section">HOME</strong></div>
+          <div class="breadcrumb"><span>ANIMEVERSE</span><i>/</i><strong id="current-section" aria-live="polite" aria-atomic="true">HOME</strong></div>
           <div class="topbar-actions">
             <form class="global-search" id="search-form" role="search">
               <svg><use href="#i-search" /></svg>
