@@ -36,18 +36,20 @@ const apiFailures = [];
     try { await page.locator("#page-content h1:visible").first().waitFor({ timeout: 30000 }); } catch (error) { console.log("Initial render page errors:", JSON.stringify(failures)); console.log("Initial page content:", await page.locator("#page-content").innerText().catch(() => "unavailable")); throw error; }
     await page.waitForSelector(".card-save", { timeout: 60000 });
 
-    // Regression: card-level save opens the horizontal-wheel library editor.
+    // Regression: card-level save opens the MAL-style Add to Library form.
     await page.locator(".card-save").first().click();
-    await page.waitForSelector("#library-editor-form", { timeout: 10000 });
-    if (!await page.locator('[data-number-wheel="progressCount"]').isVisible()) throw new Error("Horizontal episode wheel is missing.");
-    if (!await page.locator('[data-number-wheel="score"]').isVisible()) throw new Error("Horizontal score wheel is missing.");
-    const episodeWheel = page.locator('[data-number-wheel="progressCount"]');
-    const episodeWheelBox = await episodeWheel.boundingBox();
-    if (!episodeWheelBox || await episodeWheel.evaluate(el => getComputedStyle(el).overflowX) === "visible") throw new Error("Episode picker is not horizontally scrollable.");
-    await page.locator('[data-number-wheel="score"] [data-wheel-number="8"]').click();
-    await page.locator('#library-editor-form [name="startDate"]').fill("2026-12-20");
-    await page.locator('#library-editor-form [name="libraryStatus"]').selectOption("watching");
-    await page.locator('#library-editor-form [name="seasons"]').fill("1").catch(() => {});
+    await page.waitForSelector("#library-editor-form", { timeout: 15000 });
+    if (!await page.locator(".av-mal-heading").isVisible()) throw new Error("MAL-style title header is missing.");
+    if (!await page.locator('[name="entryStatus"]').isVisible()) throw new Error("Required status dropdown is missing.");
+    if (!await page.locator('[name="entryScore"]').isVisible()) throw new Error("MAL score dropdown is missing.");
+    if (!await page.locator('[name="episodesWatched"], [name="chaptersRead"]').isVisible()) throw new Error("Media progress input is missing.");
+    if (!await page.locator('[data-step="episodesWatched"][data-delta="1"], [data-step="chaptersRead"][data-delta="1"]').isVisible()) throw new Error("Quick +1 progress control is missing.");
+    if (!await page.locator('[name="startDate"]').isVisible() || !await page.locator('[name="endDate"]').isVisible()) throw new Error("Start and finish date inputs are missing.");
+    await page.locator('[name="entryStatus"]').selectOption({ label: /Watching|Reading/ }).catch(async () => {
+      await page.locator('[name="entryStatus"]').selectOption("watching");
+    });
+    await page.locator('[name="startDate"]').fill("2026-12-20");
+    await page.locator('[name="entryScore"]').selectOption("8");
     await page.locator('#library-editor-form button[type="submit"]').click();
     await page.waitForFunction(() => Number(document.querySelector("#library-count")?.textContent || 0) > 0);
     await page.locator('[data-route="library"]').first().click();
