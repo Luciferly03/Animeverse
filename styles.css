@@ -1350,3 +1350,31 @@ html[data-theme="light"] .page-content .hero h3 {
  .av-profile-identity{padding-right:12px;padding-left:12px}
  .av-edit-jump{font-size:9px}
 }
+
+
+/* Profile UX refinements */
+.av-profile-form [hidden], .av-profile-editor[hidden] { display:none !important; }
+.av-profile-editor { scroll-margin-top:24px; animation:av-editor-in .24s ease both; }
+@keyframes av-editor-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+.av-profile-genres span {
+  transition: transform .2s ease, border-color .2s ease, color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.av-profile-genres label:hover span,
+.av-profile-genres label:active span { transform:scale(1.03); border-color:rgba(255,71,87,.45); }
+.av-profile-genres input:focus-visible + span { outline:2px solid var(--accent); outline-offset:3px; }
+.av-taste-card h3 { margin:8px 0 10px; font-size:16px; }
+.av-taste-card > p { min-height:66px; margin:0; color:#c6c0ce; font-size:11px; line-height:1.75; }
+.av-taste-vibes { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+.av-taste-vibes span { padding:5px 8px; border:1px solid rgba(255,71,87,.17); border-radius:20px; color:#e9a0a7; background:rgba(255,71,87,.07); font-size:8px; }
+.av-collection-placeholder {
+  min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  border:1px dashed rgba(255,255,255,.12); border-radius:10px; background:rgba(255,255,255,.012);
+  color:#77717f; text-align:center; opacity:.72;
+}
+.av-collection-placeholder > span { display:grid; place-items:center; width:30px; height:30px; border:1px solid rgba(255,255,255,.12); border-radius:50%; font-size:19px; }
+.av-collection-placeholder strong { font-size:9px; font-weight:600; }
+.av-collection-placeholder button { padding:5px 9px; border:1px solid rgba(255,71,87,.25); border-radius:20px; color:#ff9aa3; background:rgba(255,71,87,.07); font-size:9px; cursor:pointer; transition:all .2s ease; }
+.av-collection-placeholder button:hover { transform:scale(1.03); background:rgba(255,71,87,.14); }
+@media(prefers-reduced-motion:reduce) {
+  .av-profile-editor,.av-profile-genres span,.av-collection-placeholder button { animation:none !important; transition:none !important; }
+}
