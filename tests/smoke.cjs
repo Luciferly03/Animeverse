@@ -78,7 +78,7 @@ const apiFailures = [];
     await page.waitForSelector(".library-card", { timeout: 10000 });
 
     // Exercise the manga branch separately, including its own progress fields and payload.
-    await page.locator('[data-route="discover"]').first().click();
+    await page.locator('[data-route="anime-manga"]').first().click();
     await page.locator('[data-catalog-type="manga"]').click();
     await page.waitForFunction(() => document.querySelectorAll("#catalog-grid .anime-card button.card-save").length > 0, undefined, { timeout: 60000 });
     await page.locator("#catalog-grid .anime-card button.card-save").first().evaluate(button => button.click());
