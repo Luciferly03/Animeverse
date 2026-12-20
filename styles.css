@@ -1644,3 +1644,6 @@ html[data-theme="light"] .page-content .hero h3 {
 .av-editor-tabs button.is-active{color:#fff;background:linear-gradient(110deg,#ff4757,#b52d63);box-shadow:0 5px 18px rgba(255,71,87,.18)}
 .av-editor-panel[hidden]{display:none!important}
 @media(max-width:768px){.av-profile-editor .av-editor-tabs{top:68px;margin:0 12px 14px}.av-profile-editor .av-editor-preview{margin:16px 16px 12px}.av-profile-editor .av-profile-actions{position:sticky;bottom:0}.av-profile-editor .av-editor-panel{padding:0 16px}.av-profile-editor .av-profile-actions{margin-left:-16px;margin-right:-16px}}
+
+@media(max-width:640px){.mobile-more-toggle{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px}.mobile-more-toggle svg{width:18px;height:18px}.mobile-nav{justify-content:space-between;padding-right:12px;padding-left:12px}.mobile-nav a{flex:1;min-width:0}}
+@media(min-width:641px){.mobile-more-toggle{display:none}}
