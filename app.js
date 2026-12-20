@@ -886,7 +886,7 @@ async function openLibraryEditor(sourceItem) {
   if (!document.querySelector("#modal-root .av-library-backdrop")) return;
   const today = new Date().toISOString().slice(0, 10);
   const total = Number(resource === "manga" ? item.chapters : item.episodes) || 0;
-  const seasons = Math.max(1, Number(entry.seasons || item.seasons || 1));
+  const seasons = Math.max(1, Number(entry.seasons || item.seasons || 1));\n  const totalVolumes = Number(item.volumes || entry.volumes) || 0;\n  const volumesRead = Number(entry.volumesRead) || 0;
   const watched = Number(resource === "manga" ? entry.chaptersRead : entry.episodesWatched) || 0;
   const rating = readStorage("animeverse-ratings", {})[key] || 0;
   const status = entry.libraryStatus || "plan to watch";
@@ -976,16 +976,16 @@ async function openLibraryEditor(sourceItem) {
     const nextStatus = String(data.get("libraryStatus"));
     const nextProgress = Number(data.get("progressCount") || 0);
     const nextScore = Number(data.get("score") || 0);
-    const nextSeasons = Number(data.get("seasons") || 1);
+    const nextSeasons = Number(data.get("seasons") || 1);\n    const nextVolumesRead = Number(data.get("volumesRead") || 0);
     const nextStart = String(data.get("startDate") || "");
     const nextFinish = String(data.get("finishDate") || "");
-    if (total && nextProgress > total) { toast(`Progress cannot exceed ${total} ${unit}.`); return; }
+    if (total && nextProgress > total) { toast(`Progress cannot exceed ${total} ${unit}.`); return; }\n    if (totalVolumes && nextVolumesRead > totalVolumes) { toast(`Volumes read cannot exceed ${totalVolumes}.`); return; }
     if (nextStatus === "completed" && total && nextProgress !== total) {
       toast(`Set progress to all ${total} ${unit} before marking completed.`);
       return;
     }
     if (nextStart && nextFinish && nextFinish < nextStart) { toast("Finish date cannot be before the start date."); return; }
-    const updated = { ...entry, ...item, libraryStatus: nextStatus, seasons: nextSeasons, [progressField]: nextProgress, startDate: nextStart, finishDate: nextFinish };
+    const updated = { ...entry, ...item, libraryStatus: nextStatus, [progressField]: nextProgress, startDate: nextStart, finishDate: nextFinish };\n    if (resource === "anime") updated.seasons = nextSeasons;\n    else { updated.volumesRead = nextVolumesRead; updated.volumes = item.volumes || entry.volumes || null; }
     if (nextStatus === "completed" && !updated.finishDate) updated.finishDate = today;
     if (nextStatus !== "plan to watch" && !updated.startDate) updated.startDate = today;
     if (nextStatus === "plan to watch") { updated[progressField] = 0; updated.finishDate = ""; }
