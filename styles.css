@@ -1978,3 +1978,45 @@ button:disabled { cursor: not-allowed; opacity: .62; }
 
 .av-mal-progress-grid:has(.av-wheel-field){grid-template-columns:minmax(0,1fr)}
 .av-mal-progress-grid:has(.av-wheel-field)>.av-mal-season-field{width:100%}
+
+
+/* ANIMEVERSE library editor — rating, status and date refinement */
+.av-mal-editor{background:radial-gradient(ellipse at 88% 0%,rgba(225,29,72,.2),transparent 38%),linear-gradient(155deg,#191720,#101015 62%,#17121b);border:1px solid rgba(255,255,255,.13);box-shadow:0 34px 110px rgba(0,0,0,.72),0 0 45px rgba(225,29,72,.07),inset 0 1px rgba(255,255,255,.06)}
+.av-mal-editor form{display:grid;gap:15px}
+.av-mal-editor .av-mal-label{display:block;padding:13px 14px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.018));color:#dcd6e1;font-size:12px;font-weight:750}
+.av-mal-editor select.select-field{display:block;width:100%;min-height:47px;margin-top:9px;padding:0 40px 0 13px;border:1px solid rgba(255,255,255,.11);border-radius:11px;background-color:#211d28;color:#fff;font-size:14px;font-weight:750;cursor:pointer}
+.av-mal-editor select.select-field:focus{outline:none;border-color:#ff536f;box-shadow:0 0 0 3px rgba(225,29,72,.16)}
+.av-mal-editor select.select-field option{background:#211d28;color:#fff}
+.av-mal-score-wrap{padding:13px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:linear-gradient(130deg,rgba(255,196,92,.075),rgba(225,29,72,.07),rgba(255,255,255,.02))}
+.av-mal-score-wrap>.av-mal-label{display:block;margin:0 0 8px;padding:0;border:0;background:none;color:#e9e0d5;font-size:12px}
+.av-mal-score-wrap .av-wheel-field{padding:8px 0 0;border:0;background:none}
+.av-mal-score-wrap .av-wheel-heading{margin:0 2px 4px}
+.av-mal-score-wrap .av-wheel-heading strong{background:linear-gradient(140deg,#ffd27a,#e99b43);color:#24170b;box-shadow:0 7px 22px rgba(233,155,67,.2)}
+.av-mal-score-wrap .av-number-wheel{mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.av-mal-score-wrap .av-wheel-number.is-selected{border-color:#ffd27a;background:linear-gradient(145deg,#ffd27a,#e99b43);color:#28190b;box-shadow:0 8px 22px rgba(233,155,67,.25)}
+.av-mal-score-wrap .av-wheel-rating-label{color:#ffd27a;font-weight:800;letter-spacing:.02em}
+.av-mal-score-wrap .av-wheel-field>small{display:flex;justify-content:space-between;min-height:16px}
+.av-mal-editor .av-mal-progress-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0}
+.av-mal-editor .av-mal-progress-grid>.av-mal-field{min-width:0}
+.av-mal-editor .av-mal-date-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:0}
+.av-mal-editor .av-mal-date-grid>.av-mal-label{min-width:0;padding:13px}
+.av-mal-date-row{display:flex;align-items:center;gap:7px;margin-top:9px}
+.av-mal-date-row .text-input{min-width:0;width:100%;height:43px;padding:0 8px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.045);color:#fff;color-scheme:dark;font-size:12px}
+.av-mal-date-row button{flex:0 0 auto;height:34px;padding:0 10px;border:1px solid rgba(255,71,103,.23);border-radius:9px;background:rgba(225,29,72,.12);color:#ff91a5;font-size:10px;font-weight:800}
+.av-mal-date-row button:active{transform:scale(.96);background:rgba(225,29,72,.24)}
+.av-mal-editor .av-mal-note{margin:0;border-left:2px solid #ff536f;border-radius:0 10px 10px 0;background:rgba(225,29,72,.07);color:#aaa3b1;font-size:10px;line-height:1.5}
+.av-mal-editor .av-mal-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:0;padding-top:14px;border-top:1px solid rgba(255,255,255,.09)}
+.av-mal-editor .av-mal-actions>div{display:flex;gap:8px}
+.av-mal-editor .av-mal-actions .button{min-height:44px;padding:0 17px;border-radius:11px;font-size:12px;font-weight:800}
+.av-mal-editor .av-mal-actions .button-primary{background:linear-gradient(120deg,#ff536f,#cf234f);box-shadow:0 8px 24px rgba(225,29,72,.25)}
+.av-mal-editor .av-mal-remove{color:#ff8da0;font-size:11px;font-weight:750}
+@media(max-width:440px){
+ .av-mal-editor form{gap:11px}
+ .av-mal-editor .av-mal-date-grid{grid-template-columns:1fr}
+ .av-mal-editor .av-mal-date-grid>.av-mal-label{padding:11px}
+ .av-mal-editor .av-mal-date-row .text-input{font-size:11px}
+ .av-mal-editor .av-mal-actions{align-items:stretch;flex-direction:column-reverse}
+ .av-mal-editor .av-mal-actions>div{width:100%}
+ .av-mal-editor .av-mal-actions>div .button{flex:1}
+ .av-mal-editor .av-mal-remove{align-self:flex-start}
+}
