@@ -29,9 +29,13 @@ alter table public.library_items
   check (status in ('watching','reading','completed','on_hold','dropped','plan_to_watch','plan_to_read'));
 
 alter table public.library_items
+  drop constraint if exists library_items_score_check;
+alter table public.library_items
   add constraint library_items_score_check
   check (score is null or (score >= 1 and score <= 10));
 
+alter table public.library_items
+  drop constraint if exists library_items_progress_nonnegative_check;
 alter table public.library_items
   add constraint library_items_progress_nonnegative_check
   check (
