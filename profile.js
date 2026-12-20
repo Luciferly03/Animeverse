@@ -38,6 +38,46 @@ window.profileView = function() {
     const watching = library.filter(item => item.libraryStatus === "watching").length;
     const completed = library.filter(item => item.libraryStatus === "completed").length;
     const preferences = { ...defaultPreferences, ...(profile.preferences || {}) };
+    const ratings = (() => { try { return JSON.parse(localStorage.getItem("animeverse-ratings") || "{}"); } catch { return {}; } })();
+    const episodesWatched = library.reduce((sum, item) => sum + Number(item.episodesWatched || 0), 0);
+    const watchedMinutes = library.reduce((sum, item) => {
+      const match = String(item.duration || "").match(/(\d+)\s*min/i);
+      return sum + (match ? Number(match[1]) * Number(item.episodesWatched || 0) : 0);
+    }, 0);
+    const hoursWatched = watchedMinutes ? watchedMinutes / 60 : 0;
+    const ratedValues = library.map(item => Number(ratings[window.animeKey?.(item) || ""] || 0)).filter(value => value >= 1 && value <= 10);
+    const averageRating = ratedValues.length ? ratedValues.reduce((sum, value) => sum + value, 0) / ratedValues.length : 0;
+    const progressDays = new Set(library.flatMap(item => Array.isArray(item.progressDates) ? item.progressDates : []));
+    const dayKey = date => date.toISOString().slice(0,10);
+    const cursorDay = new Date(); cursorDay.setHours(0,0,0,0);
+    if (!progressDays.has(dayKey(cursorDay))) cursorDay.setDate(cursorDay.getDate() - 1);
+    let streak = 0;
+    while (progressDays.has(dayKey(cursorDay)) && streak < 365) { streak += 1; cursorDay.setDate(cursorDay.getDate() - 1); }
+    const rank = episodesWatched >= 100 ? "Binge Warrior" : episodesWatched >= 50 ? "Episode Hunter" : episodesWatched >= 10 ? "Story Seeker" : "Rising Otaku";
+    const bannerPreset = ["crimson","midnight","nebula"].includes(preferences.banner_preset) ? preferences.banner_preset : "crimson";
+    const isPublic = profile.is_public !== false;
+    let storedPins = [];
+    try { storedPins = JSON.parse(localStorage.getItem("animeverse-top4") || "[]"); } catch { storedPins = []; }
+    const top4Keys = (Array.isArray(preferences.top4) && preferences.top4.length ? preferences.top4 : storedPins).slice(0,4);
+    const pinnedItems = top4Keys.map(key => library.find(item => window.animeKey?.(item) === key)).filter(Boolean);
+    const genreWeights = {};
+    library.forEach(item => {
+      const genresForItem = Array.isArray(item.genres) ? item.genres.map(genre => typeof genre === "string" ? genre : genre.name).filter(Boolean) : [];
+      const key = window.animeKey?.(item) || "";
+      const rating = Number(ratings[key] || 0);
+      const weight = rating ? Math.max(.25, rating / 10) : .6;
+      genresForItem.forEach(genre => { genreWeights[genre] = (genreWeights[genre] || 0) + weight; });
+    });
+    const topTasteGenres = Object.entries(genreWeights).sort((a,b) => b[1]-a[1]).slice(0,5);
+    const maxTasteWeight = Math.max(1, ...topTasteGenres.map(entry => entry[1]));
+    const tasteDNA = topTasteGenres.length
+      ? '<div class="av-taste-dna">' + topTasteGenres.map(([genre,weight]) => '<div class="av-dna-row"><span>' + esc(genre) + '</span><div><i style="width:' + Math.round(weight / maxTasteWeight * 100) + '%"></i></div></div>').join("") + '</div>'
+      : '<p class="av-dna-empty">Add titles to your library to reveal your Taste DNA.</p>';
+    const statsMarkup = '<div class="av-profile-deep-stats">' +
+      '<button type="button" data-profile-stat="episodes"><strong>' + episodesWatched.toLocaleString() + '</strong><span>EPISODES</span></button>' +
+      '<button type="button" data-profile-stat="hours"><strong>' + (hoursWatched ? hoursWatched.toFixed(1) + 'h' : '—') + '</strong><span>HOURS</span></button>' +
+      '<button type="button" data-profile-stat="rating"><strong>' + (averageRating ? averageRating.toFixed(1) + '/10' : '—') + '</strong><span>AVG RATING</span></button>' +
+      '<button type="button" data-profile-stat="streak"><strong>' + streak + '</strong><span>DAY STREAK</span></button></div>';
     const preset = avatarPresets.find(item => item.id === preferences.avatar_preset);
     const avatar = profile.avatar_url
       ? '<img src="' + esc(profile.avatar_url) + '" alt="' + esc(name) + ' avatar">'
@@ -45,11 +85,18 @@ window.profileView = function() {
     const selected = profile.favorite_genres || [];
     const bio = profile.bio || "No bio yet. Tell the community what kind of stories you love.";
     const visibleLibrary = library.slice(0,8);
-    const placeholderCount = visibleLibrary.length ? (4 - visibleLibrary.length % 4) % 4 : 4;
     const collection = '<div class="av-profile-collection-grid">' +
-      visibleLibrary.map(item => window.card(item)).join("") +
-      Array.from({length: placeholderCount}, () => '<div class="av-collection-placeholder"><span>＋</span><strong>More stories await</strong><button type="button" data-route="discover">+ Add title</button></div>').join("") +
-      '</div>';
+      visibleLibrary.map(item => {
+        const key = window.animeKey?.(item) || "";
+        const pinned = top4Keys.includes(key);
+        return '<div class="av-profile-card-wrap">' + window.card(item) + '<button type="button" class="av-pin-toggle" data-pin-toggle="' + esc(key) + '" aria-pressed="' + pinned + '">' + (pinned ? 'Unpin from Top 4' : 'Pin to Top 4') + '</button></div>';
+      }).join("") + '</div>';
+    const top4Section = '<section class="av-profile-panel av-top4-panel"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">YOUR SIGNATURE PICKS</span><h2>Pin your top 4</h2><p>Drag to reorder, or use the move buttons.</p></div></div><div class="av-top4-grid">' +
+      (pinnedItems.length ? pinnedItems.map((item,index) => {
+        const key = window.animeKey?.(item) || "";
+        return '<div class="av-top4-item" draggable="true" data-pinned-key="' + esc(key) + '">' + window.card(item) + '<div class="av-top4-controls"><button type="button" data-pin-move="-1" data-pin-key="' + esc(key) + '" aria-label="Move title earlier" ' + (index === 0 ? 'disabled' : '') + '>←</button><button type="button" data-pin-move="1" data-pin-key="' + esc(key) + '" aria-label="Move title later" ' + (index === pinnedItems.length - 1 ? 'disabled' : '') + '>→</button><button type="button" data-pin-toggle="' + esc(key) + '">Unpin</button></div></div>';
+      }).join("") : '<div class="av-top4-empty">Your four spotlight slots are waiting. Pin titles from your collection below.</div>') +
+      '</div></section>';
     return '<div class="av-profile-page">' +
       '<section class="av-profile-hero">' +
         '<div class="av-profile-banner" data-banner-preset="' + esc(bannerPreset) + '"><div class="av-banner-orbit"></div><span class="av-banner-label">ANIMEVERSE COMMUNITY</span></div>' +
