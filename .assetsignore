@@ -11,3 +11,8 @@ README.md
 wrangler.jsonc
 .env
 .env.*
+
+.wrangler/
+docs/
+worker.js
+mira.js
