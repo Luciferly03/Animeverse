@@ -34,3 +34,10 @@ begin
   return new;
 end;
 $$;
+
+-- Grant this account one fresh username change by clearing its existing cooldown once.
+update public.profiles p
+set username_changed_at = null
+from auth.users u
+where u.id = p.id
+  and lower(u.email) = 'animeversesupport@gmail.com';
