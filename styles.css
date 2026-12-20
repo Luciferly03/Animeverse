@@ -1779,6 +1779,7 @@ html[data-theme="light"] .page-content .hero h3 {
 .av-mal-heading{display:flex;align-items:center;gap:14px;padding:2px 34px 18px 0;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:17px}
 .av-mal-poster{width:58px;height:78px;flex:0 0 58px;overflow:hidden;border-radius:8px;background:#16161c}
 .av-mal-poster img{width:100%;height:100%;object-fit:cover}
+.av-mal-poster-placeholder{width:100%;height:100%;display:grid;place-items:center;background:radial-gradient(circle at 70% 20%,rgba(225,29,72,.2),transparent 55%),#16161c;color:#ff718f;font:800 25px 'Plus Jakarta Sans','Inter',sans-serif;pointer-events:none;user-select:none}
 .av-mal-poster,.av-mal-poster *{pointer-events:none}
 .av-mal-poster .poster-fallback{height:100%;display:grid;place-items:center}
 .av-mal-title{min-width:0}
