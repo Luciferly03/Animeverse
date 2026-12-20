@@ -788,7 +788,7 @@ async function loadTitleDetails(item) {
     state.detailCharacters = characters.status === "fulfilled" && Array.isArray(characters.value) ? characters.value.slice(0, 12) : [];
     state.detailProviders = regionalProviders.status === "fulfilled" ? (regionalProviders.value.providers || []) : [];
     state.detailProvidersRegion = regionalProviders.status === "fulfilled" ? (regionalProviders.value.regionName || regionalProviders.value.region || "") : "";
-    state.detailProvidersError = regionalProviders.status === "fulfilled" ? (regionalProviders.value.error || "") : "Regional availability could not be loaded.";
+    state.detailProvidersError = regionalProviders.status === "fulfilled" ? displayText(regionalProviders.value.error, "") : "Regional availability could not be loaded.";
     const failed = [relation, reviews, characters].some((result) => result.status === "rejected");
     if (failed) state.detailError = "One or more optional catalog sections could not be loaded.";
   } catch (error) {
@@ -813,6 +813,19 @@ async function fetchRegionalProviders(item) {
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Regional availability is temporarily unavailable.");
   return data;
+}
+
+function displayText(value, fallback = "") {
+  if (typeof value === "string"") return value.trim() || fallback;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) return value.map((entry) => displayText(entry)).filter(Boolean).join(" · ") || fallback;
+  if (value && typeof value === "object") {
+    for (const key of ["name", "provider_name", "title", "label", "message", "error", "type", "display_name"]) {
+      const text = displayText(value[key]);
+      if (text) return text;
+    }
+  }
+  return fallback;
 }
 
 function safeExternalUrl(value) {
@@ -865,16 +878,15 @@ function detailPageView() {
   }))).slice(0, 8);
   const providerList = (Array.isArray(state.detailProviders) ? state.detailProviders : []).map((service) => {
     if (!service || typeof service !== "object") return "";
-    const href = safeExternalUrl(service.link || service.url);
+    const provider = service.provider && typeof service.provider === "object" ? service.provider : service;
+    const href = safeExternalUrl(displayText(service.link || service.url || provider.link || provider.url));
     if (!href) return "";
-    const rawName = service.name;
-    const providerName = typeof rawName === "string" ? rawName : rawName && typeof rawName === "object"
-      ? (rawName.name || rawName.provider_name || rawName.title || "Streaming provider")
-      : "Streaming provider";
-    const logo = safeExternalUrl(service.logo || service.logo_path);
-    const rawTypes = Array.isArray(service.types) ? service.types : [];
-    const types = rawTypes.map((type) => typeof type === "string" ? type : type && typeof type === "object" ? (type.label || type.name || type.type || "") : "").filter(Boolean);
-    return `<a class="provider-row" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true">${logo ? `<img src="${escapeHtml(logo)}" alt="" loading="lazy">` : escapeHtml(String(providerName).slice(0, 1))}</span><span><strong>${escapeHtml(providerName)}</strong><small>${escapeHtml((types.length ? types : ["Availability listed"]).join(" · "))}</small></span>${icon("arrow")}</a>`;
+    const providerName = displayText(service.name || service.provider_name || provider.name || provider.provider_name || service.title || provider.title, "Streaming provider");
+    const logoValue = service.logo || service.logo_path || provider.logo || provider.logo_path;
+    const logo = safeExternalUrl(typeof logoValue === "string" && logoValue.startsWith("http") ? logoValue : "");
+    const rawTypes = Array.isArray(service.types) ? service.types : Array.isArray(service.type) ? service.type : [];
+    const types = rawTypes.map((type) => displayText(type)).filter(Boolean);
+    return `<a class="provider-row" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true">${logo ? `<img src="${escapeHtml(logo)}" alt="" loading="lazy">` : escapeHtml(providerName.slice(0, 1))}</span><span><strong>${escapeHtml(providerName)}</strong><small>${escapeHtml((types.length ? types : ["Availability listed"]).join(" · "))}</small></span>${icon("arrow")}</a>`;
   }).filter(Boolean);
   const visibleProviders = state.detailProvidersExpanded ? providerList : providerList.slice(0, 2);
   const streams = visibleProviders.join("");
@@ -896,7 +908,7 @@ function detailPageView() {
     <div class="title-layout"><div class="title-main">
       <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(item.synopsis || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(item.background)}</p>` : ""}</section>
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
-      ${!isManga(item) ? `<section class="detail-section"><h2>Where to watch${state.detailProvidersRegion ? ` · ${escapeHtml(state.detailProvidersRegion)}` : ""}</h2><p class="section-caption">Streaming services available in your region. Availability can change.</p>${state.detailProviders === null ? `<div class="inline-state">Checking regional availability…</div>` : streams || `<div class="inline-state"><strong>${escapeHtml(state.detailProvidersError || "No streaming providers were found for this title in your region.")}</strong></div>`}${providerToggle}<small class="provider-attribution">Availability data powered by TMDB. Watch links open the provider listings.</small></section>` : ""}
+      ${!isManga(item) ? `<section class="detail-section"><h2>Where to watch${state.detailProvidersRegion ? ` · ${escapeHtml(state.detailProvidersRegion)}` : ""}</h2><p class="section-caption">Streaming services available in your region. Availability can change.</p>${state.detailProviders === null ? `<div class="inline-state">Checking regional availability…</div>` : streams || `<div class="inline-state"><strong>${escapeHtml(displayText(state.detailProvidersError, "No streaming providers were found for this title in your region."))}</strong></div>`}${providerToggle}<small class="provider-attribution">Availability data powered by TMDB. Watch links open the provider listings.</small></section>` : ""}
       ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2>${embedUrl ? `<div class="trailer-frame"><iframe src="${escapeHtml(embedUrl)}" title="${escapeHtml(titleOf(item))} trailer" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>` : `<a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Open trailer ${icon("arrow")}</a>`}</section>` : ""}
       ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Tenrai.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
       <section class="detail-section"><div class="section-heading"><div><h2>${isManga(item) ? "Related manga &amp; anime" : "Similar anime"}</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">${state.detailLoading ? "Loading related titles…" : "No related-title recommendations are available."}</div>` : ""}</section>
