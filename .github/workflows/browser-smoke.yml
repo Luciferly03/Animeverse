@@ -56,3 +56,8 @@ jobs:
         env:
           BASE_URL: https://animeverse.animeeverse.workers.dev/?__worker_smoke=1
         run: node tests/smoke.cjs
+
+      - name: Test MAL anime and manga library editor
+        env:
+          BASE_URL: https://animeverse.animeeverse.workers.dev/?__worker_smoke=1
+        run: node tests/library-editor.cjs
