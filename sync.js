@@ -198,7 +198,10 @@
     if (allowed.username && !/^[a-z0-9_]{3,20}$/.test(allowed.username)) throw new Error("Username must be 3–20 characters: letters, numbers, or underscores.");
     if (allowed.username && allowed.username !== state.profile?.username && !await isUsernameAvailable(allowed.username)) throw new Error("That username is already taken. Try another one.");
     const { data, error } = await client.from("profiles").update({ ...allowed, updated_at: new Date().toISOString() }).eq("id",state.user.id).select("*").single();
-    if (error) throw error;
+    if (error) {
+      if (error.code === "23505") throw new Error("That username is already taken. Try another one.");
+      throw error;
+    }
     if (Object.prototype.hasOwnProperty.call(changes, "dob")) {
       const privatePayload = { user_id:state.user.id, dob:changes.dob || null, country_region:String(changes.country_region ?? state.profile?.country_region ?? "India").trim().slice(0,80) || "India", product_updates_opt_in:!!(changes.product_updates_opt_in ?? state.profile?.product_updates_opt_in), updated_at:new Date().toISOString() };
       const { error: privateError } = await client.from("profile_private_details").upsert(privatePayload, { onConflict:"user_id" });
