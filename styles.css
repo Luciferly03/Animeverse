@@ -1293,3 +1293,22 @@ html[data-theme="light"] .page-content .hero h3 {
   #auth-gate .oauth-button,
   #auth-gate .auth-mode-switch button { transition:none; }
 }
+
+
+/* Match the cinematic intro call-to-action to the rounded auth buttons. */
+#intro .intro-enter {
+  border-radius:999px;
+  min-height:50px;
+  padding-inline:28px;
+  box-shadow:0 8px 28px rgba(255,71,87,.2);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, background .22s ease;
+}
+#intro .intro-enter:hover {
+  transform:translateY(-2px);
+  box-shadow:0 12px 34px rgba(255,71,87,.3);
+}
+#intro .intro-enter:active { transform:scale(.97); }
+#intro .intro-enter:focus-visible { outline:2px solid #ff9aa3; outline-offset:4px; }
+@media(prefers-reduced-motion:reduce) {
+  #intro .intro-enter { transition:none; }
+}
