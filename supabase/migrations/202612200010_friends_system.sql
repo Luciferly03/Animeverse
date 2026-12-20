@@ -146,8 +146,9 @@ begin
     ) order by li.updated_at desc) from public.library_items li where li.user_id=v_friend),'[]'::jsonb),
     'ratings',coalesce((select jsonb_agg(jsonb_build_object('media_type',r.media_type,'media_id',r.media_id,'score',r.score))
       from public.ratings r where r.user_id=v_friend),'[]'::jsonb),
-    'reviews',coalesce((select jsonb_agg(jsonb_build_object('media_type',rv.media_type,'media_id',rv.media_id,'score',rv.score,'body',rv.body,'created_at',rv.created_at) order by rv.created_at desc)
-      from public.reviews rv where rv.user_id=v_friend limit 100),'[]'::jsonb)
+    'reviews',coalesce((select jsonb_agg(jsonb_build_object('media_type',recent.media_type,'media_id',recent.media_id,'score',recent.score,'body',recent.body,'created_at',recent.created_at) order by recent.created_at desc)
+      from (select rv.media_type,rv.media_id,rv.score,rv.body,rv.created_at from public.reviews rv
+        where rv.user_id=v_friend order by rv.created_at desc limit 100) recent),'[]'::jsonb)
   );
 end;
 $$;
