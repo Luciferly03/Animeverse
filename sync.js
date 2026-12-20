@@ -540,7 +540,7 @@
   }
   async function getFriendCenter() {
     if (!state.user) throw new Error("Please sign in first.");
-    const { data, error } = await client.rpc("animeverse_friend_center");
+    const { data, error } = await client.rpc("animeverse_friend_center", {});
     if (error) throw error;
     return data || { friends:[], incoming:[], outgoing:[] };
   }
