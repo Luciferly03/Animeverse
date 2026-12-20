@@ -49,6 +49,13 @@ alter table public.library_items
 
 update public.library_items
 set cover_image = coalesce(cover_image, cover_url),
-    episodes_watched = case when media_type = 'anime' then progress else null end,
-    chapters_read = case when media_type = 'manga' then progress else null end
-where cover_image is null or episodes_watched is null or chapters_read is null;
+    episodes_watched = case when media_type = 'anime' then coalesce(episodes_watched, progress) else null end,
+    chapters_read = case when media_type = 'manga' then coalesce(chapters_read, progress) else null end;
+
+update public.library_items li
+set score = r.score
+from public.ratings r
+where r.user_id = li.user_id
+  and r.media_type = li.media_type
+  and r.media_id = li.media_id
+  and li.score is null;
