@@ -1,0 +1,12 @@
+# Keep repository and development-only files out of public static assets.
+.git/
+.github/
+.vscode/
+supabase/
+tests/
+README.md
+.gitignore
+.assetsignore
+wrangler.jsonc
+.env
+.env.*
