@@ -901,6 +901,7 @@ function openLibraryEditor(item) {
     const setValue = value => {
       const next = Math.max(name === "score" ? 1 : 0, Math.min(Number(input.dataset.max || (name === "score" ? 10 : total || 999)), Number(value)));
       input.value = String(next);
+      input.dataset.touched = "true";
       wheel.querySelectorAll(".av-wheel-number").forEach(button => {
         const selected = Number(button.dataset.wheelNumber) === next;
         button.classList.toggle("is-selected", selected);
@@ -972,7 +973,7 @@ function openLibraryEditor(item) {
     const index = state.library.findIndex(saved => animeKey(saved) === key);
     if (index >= 0) state.library[index] = updated;
     else state.library.unshift(updated);
-    if (nextScore) {
+    if (nextScore && form.querySelector('[name="score"]').dataset.touched === "true") {
       const ratings = readStorage("animeverse-ratings", {});
       ratings[key] = nextScore;
       saveStorage("animeverse-ratings", ratings);
@@ -1147,7 +1148,7 @@ function detailPageView() {
       <div class="title-hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> ${isManga(item) ? "MANGA" : "ANIME"} DETAIL</span>
       <h1>${escapeHtml(titleOf(item))}</h1>${aliases.length ? `<p class="title-aliases">${aliases.map(escapeHtml).join(" · ")}</p>` : ""}
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
-      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "In My Library" : "Add to My Library"}</button><button class="button button-secondary ${favourite ? "is-saved" : ""}" data-action="favourite" data-key="${escapeHtml(key)}">${icon("heart")} ${favourite ? "Favorited" : "Favourite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
+      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favourite ? "is-saved" : ""}" data-action="favourite" data-key="${escapeHtml(key)}">${icon("heart")} ${favourite ? "Favorited" : "Favourite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
       <div class="title-cover">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
@@ -1552,7 +1553,8 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "detail-save") {
-    toggleLibrary(target.dataset.key);
+    if (state.detail && isSaved(state.detail)) openLibraryEditor(state.detail);
+    else toggleLibrary(target.dataset.key);
     return;
   }
   if (target.dataset.action === "favourite") {
@@ -1884,8 +1886,11 @@ document.querySelector("#page-content").addEventListener("change", (event) => {
     const item = state.library.find((entry) => animeKey(entry) === event.target.dataset.libraryStatus);
     if (item) {
       item.libraryStatus = event.target.value;
-      if (item.libraryStatus === "completed" && item.episodes) item.episodesWatched = Number(item.episodes);
-      if (item.libraryStatus === "plan to watch") item.episodesWatched = 0;
+      const today = new Date().toISOString().slice(0,10);
+      if (item.libraryStatus !== "plan to watch" && !item.startDate) item.startDate = today;
+      if (item.libraryStatus === "completed") { if (item.episodes) item.episodesWatched = Number(item.episodes); item.finishDate = item.finishDate || today; }
+      else item.finishDate = ""; 
+      if (item.libraryStatus === "plan to watch") { item.episodesWatched = 0; item.startDate = ""; }
       if (item.libraryStatus === "watching" && Number(item.episodesWatched || 0) === 0) item.episodesWatched = 1;
       saveStorage("animeverse-library", state.library);
   void cacheSavedTitlesOffline();
