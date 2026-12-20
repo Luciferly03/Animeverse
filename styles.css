@@ -2375,3 +2375,13 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motio
 .av-referral-qr img{display:block;width:120px;height:120px;object-fit:contain}
 .av-referral-qr span{color:#29232a;font:800 7px "Inter",sans-serif;letter-spacing:.13em}
 @media(max-width:680px){.av-social-discover,.av-referral-panel{padding:15px}.av-social-user{flex-wrap:wrap}.av-social-user .button{margin-left:54px}.av-referral-panel{grid-template-columns:1fr 112px;gap:10px}.av-referral-link-row{flex-wrap:wrap}.av-referral-link-row input{flex-basis:100%}.av-referral-link-row .button{flex:1}.av-referral-qr{padding:6px}.av-referral-qr img{width:88px;height:88px}}
+
+
+/* Socials responsive cleanup */
+.av-friends-tabs{display:flex;gap:8px;align-items:stretch}
+.av-friends-tabs>button:not(.button){display:grid;gap:3px;flex:1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);text-align:left;cursor:pointer}
+.av-friends-tabs>button.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.av-friends-tabs>button strong{font-size:17px}.av-friends-tabs>button span{font-size:8px;letter-spacing:.1em;color:var(--muted)}
+.av-referral-link-row input{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av-referral-note{font-size:9px}
+@media(max-width:700px){.av-friends-page{width:100%;padding:0 0 88px}.av-friends-hero h1{font-size:clamp(25px,7vw,36px)}.av-friends-hero p,.av-friends-section-head p{font-size:12px;line-height:1.6}.av-friends-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.av-friends-tabs>button:not(.button){padding:10px 8px;text-align:center}.av-friends-tabs>button strong{font-size:18px}.av-friends-tabs>button span{font-size:7px}.av-friends-tabs>.button{grid-column:1/-1;min-height:40px}.av-social-discover{margin-top:12px}.av-social-user{gap:9px}.av-social-user .av-friend-copy{min-width:0}.av-social-user .button{margin:0 0 0 auto;min-height:36px}.av-referral-panel{grid-template-columns:minmax(0,1fr) 92px;align-items:center}.av-referral-copy h2{font-size:15px}.av-referral-copy>p{font-size:10px}.av-referral-link-row input{width:100%;font-size:9px}.av-referral-link-row .button{min-height:36px}.av-referral-qr img{width:76px;height:76px}.av-friend-card-actions{flex-wrap:wrap}}
