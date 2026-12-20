@@ -1214,7 +1214,7 @@ function detailPageView() {
   const key = animeKey(item);
   const saved = isSaved(item);
   const savedEntry = state.library.find((entry) => animeKey(entry) === key);
-  const statusPicker = savedEntry ? `<label class="detail-status-picker">My status <select class="select-field" data-library-status="${escapeHtml(key)}" aria-label="Change my status for ${escapeHtml(titleOf(item))}">${["plan to watch", "watching", "on hold", "completed", "dropped"].map((status) => `<option value="${status}" ${savedEntry.libraryStatus === status ? "selected" : ""}>${status.replace(/\\b\\w/g, (char) => char.toUpperCase())}</option>`).join("")}</select></label>` : "";
+  const statusPicker = savedEntry ? `<button type="button" class="button button-secondary detail-status-edit" data-action="detail-save" data-key="${escapeHtml(key)}">Edit library entry</button>` : "";
   const favourite = readStorage("animeverse-favourites", []).includes(animeKey(item));
   const trailerUrl = safeExternalUrl(item.trailer?.url);
   const embedUrl = safeTrailerEmbed(item.trailer?.embed_url);
@@ -2003,22 +2003,6 @@ document.querySelector("#page-content").addEventListener("focusout", (event) => 
   }
 });
 document.querySelector("#page-content").addEventListener("change", (event) => {
-  if (event.target.matches("[data-library-status]")) {
-    const item = state.library.find((entry) => animeKey(entry) === event.target.dataset.libraryStatus);
-    if (item) {
-      item.libraryStatus = event.target.value;
-      const today = new Date().toISOString().slice(0,10);
-      if (item.libraryStatus !== "plan to watch" && !item.startDate) item.startDate = today;
-      if (item.libraryStatus === "completed") { if (item.episodes) item.episodesWatched = Number(item.episodes); item.finishDate = item.finishDate || today; }
-      else item.finishDate = ""; 
-      if (item.libraryStatus === "plan to watch") { item.episodesWatched = 0; item.startDate = ""; }
-      if (item.libraryStatus === "watching" && Number(item.episodesWatched || 0) === 0) item.episodesWatched = 1;
-      saveStorage("animeverse-library", state.library);
-  void cacheSavedTitlesOffline();
-      render(true);
-      toast(`Status updated to ${item.libraryStatus}.`);
-    }
-  }
   if (event.target.id === "sort-catalog") {
     state.sortBy = event.target.value;
     if (state.route === "discover" || state.route === "anime-manga") {
