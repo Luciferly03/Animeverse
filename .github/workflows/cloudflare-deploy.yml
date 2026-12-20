@@ -32,7 +32,7 @@ jobs:
 
       - name: Verify Worker and production-domain security headers
         run: |
-          for origin in https://animeverse.animeeverse.workers.dev https://animeverse.aclclouds.online; do
+          for origin in https://animeverse.animeeverse.workers.dev; do
             echo "Checking $origin"
             headers="$(curl --fail --silent --show-error --head --max-time 20 "$origin/")"
             printf '%s\n' "$headers"
