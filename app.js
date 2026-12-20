@@ -1455,6 +1455,51 @@ function readFilterControls() {
   });
 }
 
+// Small spring-driven magnetic response for primary actions (desktop pointers only).
+(() => {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion || !window.matchMedia("(pointer: fine)").matches) return;
+  const active = new WeakMap();
+  document.addEventListener("pointermove", (event) => {
+    const button = event.target.closest(".button-primary, .section-link");
+    if (!button) return;
+    const rect = button.getBoundingClientRect();
+    const dx = (event.clientX - (rect.left + rect.width / 2)) / Math.max(rect.width / 2, 1);
+    const dy = (event.clientY - (rect.top + rect.height / 2)) / Math.max(rect.height / 2, 1);
+    const x = Math.max(-1, Math.min(1, dx)) * 5;
+    const y = Math.max(-1, Math.min(1, dy)) * 4;
+    const motion = active.get(button) || { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, frame: 0 };
+    motion.tx = x; motion.ty = y;
+    if (!motion.frame) {
+      const tick = () => {
+        const ax = (motion.tx - motion.x) * 0.19;
+        const ay = (motion.ty - motion.y) * 0.19;
+        motion.vx = (motion.vx + ax) * 0.72;
+        motion.vy = (motion.vy + ay) * 0.72;
+        motion.x += motion.vx; motion.y += motion.vy;
+        button.style.setProperty("--mag-x", motion.x.toFixed(2) + "px");
+        button.style.setProperty("--mag-y", motion.y.toFixed(2) + "px");
+        if (Math.abs(motion.tx-motion.x)+Math.abs(motion.ty-motion.y)+Math.abs(motion.vx)+Math.abs(motion.vy) > 0.08) {
+          motion.frame = requestAnimationFrame(tick);
+        } else {
+          motion.frame = 0;
+          motion.x = motion.y = motion.vx = motion.vy = 0;
+          button.style.setProperty("--mag-x", "0px");
+          button.style.setProperty("--mag-y", "0px");
+        }
+      };
+      motion.frame = requestAnimationFrame(tick);
+    }
+    active.set(button, motion);
+  });
+  document.addEventListener("pointerout", (event) => {
+    const button = event.target.closest(".button-primary, .section-link");
+    if (!button || button.contains(event.relatedTarget)) return;
+    const motion = active.get(button);
+    if (motion) { motion.tx = 0; motion.ty = 0; }
+  });
+})();
+
 document.addEventListener("click", handleClick);
 document.addEventListener("error", (event) => {
   const image = event.target;
