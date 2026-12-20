@@ -915,7 +915,7 @@ function libraryWheelMarkup(name, value, max, label, min = 0) {
   const safeMax = Math.max(min, Math.min(5000, Number(max) || (name === "score" ? 10 : 999)));
   const current = Math.max(min, Math.min(safeMax, Number(value) || min));
   const options = Array.from({ length: safeMax - min + 1 }, (_, index) => min + index);
-  return `<div class="av-wheel-field"><div class="av-wheel-heading"><span>${escapeHtml(label)}</span><strong data-wheel-value="${name}">${current}</strong></div><div class="av-number-wheel" data-number-wheel="${name}" role="group" aria-label="${escapeHtml(label)}; swipe horizontally to choose"><div class="av-wheel-spacer" aria-hidden="true"></div>${options.map(number => `<button type="button" class="av-wheel-number ${number === current ? "is-selected" : ""}" data-wheel-number="${number}" aria-pressed="${number === current}">${number}</button>`).join("")}<div class="av-wheel-spacer" aria-hidden="true"></div></div><input type="hidden" name="${name}" value="${current}" data-max="${safeMax}"><small>${name === "score" ? '<span class="av-wheel-rating-label">' + (current ? ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"][current] : "Unrated") + '</span>' : `Catalog total: ${safeMax}`}</small></div>`;
+  return `<div class="av-wheel-field"><div class="av-wheel-heading"><span>${escapeHtml(label)}</span><strong data-wheel-value="${name}">${current}</strong></div><div class="av-number-wheel" data-number-wheel="${name}" role="group" aria-label="${escapeHtml(label)}; swipe horizontally to choose"><div class="av-wheel-spacer" aria-hidden="true"></div>${options.map(number => `<button type="button" class="av-wheel-number ${number === current ? "is-selected" : ""}" data-wheel-number="${number}" aria-pressed="${number === current}">${number}</button>`).join("")}<div class="av-wheel-spacer" aria-hidden="true"></div></div><input type="hidden" name="${name}" value="${name === "score" && current === 0 ? "" : current}" data-max="${safeMax}"><small>${name === "score" ? '<span class="av-wheel-rating-label">' + (current ? ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"][current] : "Unrated") + '</span>' : `Catalog total: ${safeMax}`}</small></div>`;
 }
 
 async function openLibraryEditor(sourceItem) {
@@ -972,8 +972,7 @@ async function openLibraryEditor(sourceItem) {
     '<button class="modal-close" type="button" data-action="close-modal" aria-label="Close">' + icon("close") + '</button>' +
     '<header class="av-mal-heading"><div class="av-mal-poster">' + (cover ? '<img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(titleOf(item)) + ' cover">' : '<span class="av-mal-poster-placeholder" aria-hidden="true">' + escapeHtml(titleOf(item).trim().charAt(0).toUpperCase() || 'A') + '</span>') + '</div><div class="av-mal-title"><span class="av-mal-badge">' + (manga ? 'MANGA' : 'ANIME') + '</span><h2 id="av-library-title">' + escapeHtml(titleOf(item)) + '</h2><p>' + (existing ? 'Edit your library entry' : 'Add to your library') + '</p></div></header>' +
     '<form id="library-editor-form" data-library-key="' + escapeHtml(key) + '">' +
-    '<label class="av-mal-label">Status<select class="select-field" name="entryStatus" required>' + mediaStatusOptions.map(([value,label]) => '<option value="' + value + '"' + (currentStatus === value ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></label>' +
-    '<div class="av-mal-score-wrap"><span class="av-mal-label">Your Score</span>' + libraryWheelMarkup("score",score ?? 0,10,"Rate this title",0) + '</div>' +
+    '<div class="av-mal-status-wrap"><span class="av-mal-label">Your Status</span><div class="av-status-chips">' + mediaStatusOptions.map(([value,label]) => '<button type="button" class="av-status-chip ' + (currentStatus === value ? 'is-active' : '') + '" data-status-choice="' + value + '" aria-pressed="' + (currentStatus === value) + '">' + label + '</button>').join("") + '</div><select class="av-status-native" name="entryStatus" required aria-label="Library status">' + mediaStatusOptions.map(([value,label]) => '<option value="' + value + '"' + (currentStatus === value ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></div>' +    '<div class="av-mal-score-wrap"><span class="av-mal-label">Your Score</span>' + libraryWheelMarkup("score",score ?? 0,10,"Rate this title",0) + '</div>' +
     '<div class="av-mal-progress-grid">' +
     (manga
       ? stepper("chaptersRead","Chapters Read",progress,totalChapters,"ch") + stepper("volumesRead","Volumes Read",volumesRead,totalVolumes,"vol")
@@ -1069,6 +1068,16 @@ async function openLibraryEditor(sourceItem) {
     const max = input.name === "episodesWatched" ? totalEpisodes : input.name === "chaptersRead" ? totalChapters : totalVolumes;
     input.value = String(clamp(input.value,max));
   }));
+  form.querySelectorAll("[data-status-choice]").forEach(button => button.addEventListener("click",() => {
+    form.elements.entryStatus.value = button.dataset.statusChoice;
+    form.elements.entryStatus.dispatchEvent(new Event("change",{bubbles:true}));
+  }));
+  const refreshStatusChips = () => form.querySelectorAll("[data-status-choice]").forEach(button => {
+    const active = button.dataset.statusChoice === form.elements.entryStatus.value;
+    button.classList.toggle("is-active",active);
+    button.setAttribute("aria-pressed",String(active));
+  });
+  form.elements.entryStatus.addEventListener("change",refreshStatusChips);
   form.elements.entryStatus.addEventListener("change", () => {
     const selected = form.elements.entryStatus.value;
     if ((selected === "watching" || selected === "reading") && !form.elements.startDate.value) form.elements.startDate.value = today;
