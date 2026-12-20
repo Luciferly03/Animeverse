@@ -156,7 +156,7 @@ const apiFailures = [];
       await page.locator('[data-route="' + route + '"]').first().click();
       await page.waitForFunction(route => document.querySelector("#current-section")?.textContent.trim().toLowerCase() === (route === "anime-manga" ? "anime & manga" : route), route);
       await page.waitForFunction(() => !!document.querySelector("#page-content")?.innerText.trim());
-      if (route === "friends" && !document.querySelector("#page-content")?.innerText.includes("Sign in to connect")) throw new Error("Friends route did not show the signed-out privacy state.");
+      if (route === "friends" && !(await page.locator("#page-content").innerText()).includes("Sign in to connect")) throw new Error("Friends route did not show the signed-out privacy state.");
     }
 
     // Recommendation action must finish and return the button to an enabled state.
