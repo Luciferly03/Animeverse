@@ -10,9 +10,10 @@ as $$
 declare
   is_lucifer_account boolean := false;
   clean_username text := lower(btrim(coalesce(new.username, '')));
-  expected_avatar_prefix constant text :=
-    'https://nytgvprcjydzargtyxau.supabase.co/storage/v1/object/public/avatars/' || new.id::text || '/';
+  expected_avatar_prefix text;
 begin
+  expected_avatar_prefix := 'https://nytgvprcjydzargtyxau.supabase.co/storage/v1/object/public/avatars/' || new.id::text || '/';
+
   select lower(u.email) = 'animeversesupport@gmail.com'
     into is_lucifer_account
   from auth.users u
