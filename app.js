@@ -893,10 +893,10 @@ async function openLibraryEditor(sourceItem) {
   const totalVolumes = manga && Number.isFinite(Number(item.volumes)) && Number(item.volumes) > 0 ? Number(item.volumes) : null;
   const legacyStatus = existing?.libraryStatus || "plan to watch";
   const statusMap = manga
-    ? { "plan to watch":"plan_to_read", watching:"reading", completed:"completed", "on hold":"on_hold", dropped:"dropped" }
+    ? { "plan to watch":"plan_to_read", watching:"reading", reading:"reading", completed:"completed", "on hold":"on_hold", dropped:"dropped" }
     : { "plan to watch":"plan_to_watch", watching:"watching", completed:"completed", "on hold":"on_hold", dropped:"dropped" };
   const reverseStatus = manga
-    ? { plan_to_read:"plan to watch", reading:"watching", completed:"completed", on_hold:"on hold", dropped:"dropped" }
+    ? { plan_to_read:"plan to read", reading:"reading", completed:"completed", on_hold:"on hold", dropped:"dropped" }
     : { plan_to_watch:"plan to watch", watching:"watching", completed:"completed", on_hold:"on hold", dropped:"dropped" };
   const currentStatus = existing?.libraryEntry?.status || statusMap[legacyStatus] || (manga ? "plan_to_read" : "plan_to_watch");
   const progress = manga
