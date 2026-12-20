@@ -93,7 +93,24 @@ function readStorage(key, fallback) {
   }
 }
 
-document.documentElement.dataset.theme = readStorage("animeverse-theme", "dark") === "light" ? "light" : "dark";
+function applyUserPreferences() {
+  const theme = readStorage("animeverse-theme", "dark") === "light" ? "light" : "dark";
+  const accents = {
+    crimson: "#FF4757",
+    violet: "#A78BFA",
+    ocean: "#38BDF8",
+    emerald: "#34D399",
+    amber: "#FBBF24",
+  };
+  const accent = accents[readStorage("animeverse-accent", "crimson")] || accents.crimson;
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.density = readStorage("animeverse-compact", false) ? "compact" : "comfortable";
+  document.documentElement.dataset.motion = readStorage("animeverse-reduced-motion", false) ? "reduce" : "full";
+  document.documentElement.style.setProperty("--accent", accent);
+  document.documentElement.style.setProperty("--accent-strong", accent);
+  document.documentElement.style.setProperty("--accent-wash", `color-mix(in srgb, ${accent} 14%, transparent)`);
+}
+applyUserPreferences();
 
 function openTitleId(key, resource = "anime", pushHistory = true) {
   const item = { mal_id: key, title: "Loading title…", type: resource === "manga" ? "Manga" : "TV" };
@@ -699,17 +716,67 @@ function profileView() {
 function settingsView() {
   const name = readStorage("animeverse-name", "Anime fan");
   const introEnabled = readStorage("animeverse-intro", true);
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR EXPERIENCE</div><h1>Make it yours.</h1><p>Simple controls for your ANIMEVERSE experience.</p></div></div>
-    <div class="settings-list">
-      <section class="settings-row"><div><h3>Display name</h3><p>Shown on your local profile.</p></div><input class="text-input" id="display-name" maxlength="24" value="${escapeHtml(name)}" aria-label="Display name"></section>
-      <section class="settings-row"><div><h3>Cinematic intro</h3><p>Show the ANIMEVERSE reveal on your next visit.</p></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></section>
-      <section class="settings-row"><div><h3>Your library</h3><p>Saved in this browser. Clear it whenever you like.</p></div><button class="button button-secondary button-small" data-action="clear-library">Clear library</button></section>
-      <section class="settings-row"><div><h3>Catalog data</h3><p>Anime and manga details are provided by the Tenrai API.</p></div><a class="section-link" href="https://tenrai.org/" target="_blank" rel="noreferrer">About Tenrai ${icon("arrow")}</a></section>
+  const reducedMotion = readStorage("animeverse-reduced-motion", false);
+  const compact = readStorage("animeverse-compact", false);
+  const theme = readStorage("animeverse-theme", "dark") === "light" ? "light" : "dark";
+  const accent = readStorage("animeverse-accent", "crimson");
+  const accents = [["crimson","#FF4757","Crimson"],["violet","#A78BFA","Violet"],["ocean","#38BDF8","Ocean"],["emerald","#34D399","Emerald"],["amber","#FBBF24","Amber"]];
+  const totalAnime = state.library.filter(item => !isManga(item)).length;
+  const totalManga = state.library.filter(isManga).length;
+  return `
+    <div class="settings-hero">
+      <div class="settings-hero-glow"></div>
+      <div class="settings-hero-copy"><span class="settings-overline">ANIMEVERSE CONTROL ROOM</span><h1>Make yourself <em>at home.</em></h1><p>Your space, your taste, your rules. Fine-tune how ANIMEVERSE looks and feels.</p></div>
+      <div class="settings-hero-mark" aria-hidden="true">A<span>V</span></div>
+      <div class="settings-hero-foot"><span><i></i> PREFERENCES SAVED ON THIS DEVICE</span><span>PERSONAL SETTINGS</span></div>
     </div>
-    <section class="settings-danger-zone"><div class="settings-danger-heading"><span> DANGER ZONE</span><p>Account actions that affect your access and data.</p></div>
-      <div class="settings-row"><div><h3>Sign out</h3><p>Sign out of this device. Your account will stay safe.</p></div><button class="button button-secondary button-small" type="button" data-auth-signout>Sign out</button></div>
-      <div class="settings-row settings-danger-row"><div><h3>Delete account</h3><p>Permanently remove your account and cloud profile. This cannot be undone.</p></div><button class="button button-danger button-small" type="button" data-action="delete-account">Delete account</button></div>
-    </section>`;
+    <div class="settings-dashboard">
+      <aside class="settings-rail" aria-label="Settings sections">
+        <a href="#settings-profile"> <span>01</span> Profile</a>
+        <a href="#settings-appearance"><span>02</span> Appearance</a>
+        <a href="#settings-experience"><span>03</span> Experience</a>
+        <a href="#settings-data"><span>04</span> Your data</a>
+        <a href="#settings-account"><span>05</span> Account</a>
+      </aside>
+      <div class="settings-main">
+        <section class="settings-panel" id="settings-profile">
+          <div class="settings-panel-heading"><div><span class="settings-overline">IDENTITY</span><h2>Your profile</h2><p>Set how you show up around your universe.</p></div><span class="settings-panel-icon">${icon("user")}</span></div>
+          <div class="settings-profile-card"><div class="settings-profile-avatar" id="settings-avatar">${escapeHtml((name || "A").charAt(0).toUpperCase())}</div><div class="settings-profile-copy"><strong>${escapeHtml(name)}</strong><span>ANIMEVERSE MEMBER</span></div><span class="settings-local-pill">LOCAL PROFILE</span></div>
+          <label class="settings-field"><span><strong>Display name</strong><small>This name appears on your profile and in the app header.</small></span><input class="text-input" id="display-name" maxlength="24" value="${escapeHtml(name)}" aria-label="Display name" placeholder="Your display name"></label>
+        </section>
+        <section class="settings-panel" id="settings-appearance">
+          <div class="settings-panel-heading"><div><span class="settings-overline">LOOK & FEEL</span><h2>Appearance</h2><p>Give your interface the right atmosphere.</p></div><span class="settings-panel-icon">${icon("palette")}</span></div>
+          <div class="settings-setting-block"><div class="settings-setting-title"><strong>Color theme</strong><small>Choose the mood for your next session.</small></div><div class="settings-theme-options" role="group" aria-label="Color theme">
+            <button type="button" class="settings-theme-option ${theme === "dark" ? "active" : ""}" data-setting-theme="dark" aria-pressed="${theme === "dark"}"><span class="settings-theme-preview theme-preview-dark"><i></i><i></i><i></i></span><strong>Midnight</strong><small>Dark mode</small></button>
+            <button type="button" class="settings-theme-option ${theme === "light" ? "active" : ""}" data-setting-theme="light" aria-pressed="${theme === "light"}"><span class="settings-theme-preview theme-preview-light"><i></i><i></i><i></i></span><strong>Daylight</strong><small>Light mode</small></button>
+          </div></div>
+          <div class="settings-setting-block"><div class="settings-setting-title"><strong>Accent color</strong><small>Pick the highlight color used across controls.</small></div><div class="settings-accent-options" role="group" aria-label="Accent color">
+            ${accents.map(([key,color,label]) => `<button type="button" class="settings-accent-swatch ${accent === key ? "active" : ""}" data-setting-accent="${key}" style="--swatch:${color}" aria-label="${label}" aria-pressed="${accent === key}" title="${label}"><span></span><small>${label}</small></button>`).join("")}
+          </div></div>
+        </section>
+        <section class="settings-panel" id="settings-experience">
+          <div class="settings-panel-heading"><div><span class="settings-overline">YOUR WORKFLOW</span><h2>Experience</h2><p>Small details that make the app feel right.</p></div><span class="settings-panel-icon">${icon("sliders")}</span></div>
+          <div class="settings-preference-list">
+            <div class="settings-preference"><div class="settings-preference-icon">${icon("clapperboard")}</div><div class="settings-preference-copy"><strong>Cinematic intro</strong><small>Show the ANIMEVERSE reveal when you visit.</small></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></div>
+            <div class="settings-preference"><div class="settings-preference-icon">${icon("minimize")}</div><div class="settings-preference-copy"><strong>Compact layout</strong><small>Fit more titles and information on screen.</small></div><button class="toggle" type="button" role="switch" aria-checked="${compact}" data-setting="compact" aria-label="Compact layout"></button></div>
+            <div class="settings-preference"><div class="settings-preference-icon">${icon("accessibility")}</div><div class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit animated transitions and movement.</small></div><button class="toggle" type="button" role="switch" aria-checked="${reducedMotion}" data-setting="reduced-motion" aria-label="Reduce motion"></button></div>
+          </div>
+        </section>
+        <section class="settings-panel" id="settings-data">
+          <div class="settings-panel-heading"><div><span class="settings-overline">YOUR COLLECTION</span><h2>Data & privacy</h2><p>Your saved titles stay yours. Keep a backup or move your data.</p></div><span class="settings-panel-icon">${icon("database")}</span></div>
+          <div class="settings-data-summary"><div><strong>${state.library.length}</strong><span>Saved titles</span></div><div><strong>${totalAnime}</strong><span>Anime</span></div><div><strong>${totalManga}</strong><span>Manga</span></div></div>
+          <div class="settings-data-actions"><button class="settings-data-action" type="button" data-action="export-library"><span>${icon("download")}</span><strong>Export backup</strong><small>Download your library and ratings as JSON.</small></button><label class="settings-data-action" for="settings-import-file"><span>${icon("upload")}</span><strong>Import backup</strong><small>Restore an ANIMEVERSE JSON backup.</small><input id="settings-import-file" type="file" accept="application/json,.json" hidden></label></div>
+          <div class="settings-inline-note"><span>${icon("shield-check")}</span><p>Backups are created in your browser. Never share a backup file publicly; it may contain personal library data.</p></div>
+          <div class="settings-danger-action"><div><strong>Clear this device's library</strong><small>Remove saved anime and manga from this browser.</small></div><button class="button button-danger button-small" type="button" data-action="clear-library">Clear library</button></div>
+        </section>
+        <section class="settings-panel" id="settings-account">
+          <div class="settings-panel-heading"><div><span class="settings-overline">ACCOUNT SECURITY</span><h2>Account</h2><p>Manage your sign-in and connected account.</p></div><span class="settings-panel-icon">${icon("shield")}</span></div>
+          <div class="settings-preference"><div class="settings-preference-icon">${icon("log-out")}</div><div class="settings-preference-copy"><strong>Sign out</strong><small>Sign out of this device. Your account stays intact.</small></div><button class="button button-secondary button-small" type="button" data-auth-signout>Sign out</button></div>
+          <div class="settings-danger-action settings-account-delete"><div><strong>Delete account</strong><small>Permanently remove your account and cloud profile. This cannot be undone.</small></div><button class="button button-danger button-small" type="button" data-action="delete-account">Delete account</button></div>
+        </section>
+        <div class="settings-footer"><span>ANIMEVERSE · PERSONAL SETTINGS</span><button type="button" data-action="reset-preferences">Reset preferences</button></div>
+      </div>
+    </div>`;
 }
 
 function render(force = false) {
@@ -1909,9 +1976,12 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "clear-library") {
+    if (!state.library.length) { toast("Your library is already empty."); return; }
+    if (!window.confirm("Clear all " + state.library.length + " saved titles from this device? Export a backup first if you may want them later.")) return;
     state.library = [];
     saveStorage("animeverse-library", state.library);
-  void cacheSavedTitlesOffline();
+    window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason: "library-clear" } }));
+    void cacheSavedTitlesOffline();
     render();
     toast("Your library has been cleared.");
     return;
@@ -1919,16 +1989,41 @@ function handleClick(event) {
   if (target.closest("[data-theme-toggle]")) {
     const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     saveStorage("animeverse-theme", theme);
-    document.documentElement.dataset.theme = theme;
+    applyUserPreferences();
     render();
-    toast(theme === "light" ? "Light theme enabled." : "Dark theme enabled.");
+    toast(theme === "light" ? "Daylight theme enabled." : "Midnight theme enabled.");
     return;
   }
-  if (target.dataset.setting === "intro") {
+  if (target.dataset.settingTheme) {
+    saveStorage("animeverse-theme", target.dataset.settingTheme);
+    applyUserPreferences();
+    render();
+    toast(target.dataset.settingTheme === "light" ? "Daylight theme enabled." : "Midnight theme enabled.");
+    return;
+  }
+  if (target.dataset.settingAccent) {
+    saveStorage("animeverse-accent", target.dataset.settingAccent);
+    applyUserPreferences();
+    render();
+    toast(target.dataset.settingAccent + " accent applied.");
+    return;
+  }
+  if (target.dataset.setting) {
     const next = target.getAttribute("aria-checked") !== "true";
-    target.setAttribute("aria-checked", String(next));
-    saveStorage("animeverse-intro", next);
-    if (next) localStorage.removeItem("animeverse-intro-seen");
+    const key = target.dataset.setting === "intro" ? "animeverse-intro" : target.dataset.setting === "compact" ? "animeverse-compact" : "animeverse-reduced-motion";
+    saveStorage(key, next);
+    if (target.dataset.setting === "intro" && next) localStorage.removeItem("animeverse-intro-seen");
+    applyUserPreferences();
+    render();
+    toast(target.dataset.setting === "intro" ? (next ? "Cinematic intro enabled." : "Cinematic intro disabled.") : target.dataset.setting === "compact" ? (next ? "Compact layout enabled." : "Comfortable layout enabled.") : (next ? "Reduced motion enabled." : "Full motion enabled."));
+    return;
+  }
+  if (target.dataset.action === "reset-preferences") {
+    if (!window.confirm("Reset appearance and experience preferences to their defaults? Your library and account will not be changed.")) return;
+    ["animeverse-name","animeverse-intro","animeverse-theme","animeverse-accent","animeverse-compact","animeverse-reduced-motion"].forEach(key => localStorage.removeItem(key));
+    applyUserPreferences();
+    render();
+    toast("Preferences restored to defaults.");
     return;
   }
   if (target.matches("[data-anime-key]") && !target.closest("button")) {
@@ -2048,9 +2143,14 @@ document.addEventListener("keydown", (event) => {
 });
 document.querySelector("#page-content").addEventListener("input", (event) => {
   if (event.target.id === "display-name") {
-    saveStorage("animeverse-name", event.target.value.trim() || "Anime fan");
-    document.querySelector("#top-name").textContent = event.target.value.trim() || "Anime fan";
-    document.querySelector("#top-avatar").textContent = (event.target.value.trim() || "A").charAt(0).toUpperCase();
+    const cleanName = event.target.value.trim().slice(0,24) || "Anime fan";
+    saveStorage("animeverse-name", cleanName);
+    document.querySelector("#top-name").textContent = cleanName;
+    document.querySelector("#top-avatar").textContent = cleanName.charAt(0).toUpperCase();
+    const settingsAvatar = document.querySelector("#settings-avatar");
+    const settingsName = document.querySelector(".settings-profile-copy strong");
+    if (settingsAvatar) settingsAvatar.textContent = cleanName.charAt(0).toUpperCase();
+    if (settingsName) settingsName.textContent = cleanName;
   }
 });
 document.querySelector("#page-content").addEventListener("focusout", (event) => {
@@ -2059,7 +2159,34 @@ document.querySelector("#page-content").addEventListener("focusout", (event) => 
     queueMicrotask(() => render(true));
   }
 });
-document.querySelector("#page-content").addEventListener("change", (event) => {
+document.querySelector("#page-content").addEventListener("change", async (event) => {
+  if (event.target.id === "settings-import-file" && event.target.files?.[0]) {
+    const file = event.target.files[0];
+    try {
+      const backup = JSON.parse(await file.text());
+      if (backup?.app !== "ANIMEVERSE" || !Array.isArray(backup.items) || backup.items.length > 5000 || backup.items.some(item => !item || typeof item !== "object" || !(item.mal_id || item.id || item.title))) {
+        throw new Error("This file is not a valid ANIMEVERSE backup.");
+      }
+      if (!window.confirm("Restore " + backup.items.length + " titles from this backup? This replaces the library currently saved on this device.")) {
+        event.target.value = "";
+        return;
+      }
+      state.library = backup.items;
+      saveStorage("animeverse-library", state.library);
+      for (const [field,key,fallback] of [["ratings","animeverse-ratings",{}],["reviews","animeverse-reviews",{}],["favourites","animeverse-favourites",[]],["characterFavourites","animeverse-character-favourites",[]],["preferredGenres","animeverse-genres",[]]]) {
+        if (backup[field] !== undefined) saveStorage(key, backup[field]);
+      }
+      window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason: "backup-restore" } }));
+      void cacheSavedTitlesOffline();
+      render();
+      toast("Backup restored successfully.");
+    } catch (error) {
+      toast(error.message || "Could not read this backup file.");
+    } finally {
+      event.target.value = "";
+    }
+    return;
+  }
   if (event.target.id === "sort-catalog") {
     state.sortBy = event.target.value;
     if (state.route === "discover" || state.route === "anime-manga") {
