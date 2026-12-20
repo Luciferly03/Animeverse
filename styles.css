@@ -1216,9 +1216,9 @@ html[data-theme="light"] .page-content .hero h3 {
 }
 
 
-/* Mobile header order: profile first, then Settings. */
+/* Mobile header order: Search, Settings, then Profile. */
 @media (max-width: 640px) {
   .topbar-actions .global-search { order: 1; }
-  .topbar-actions .profile-button { order: 2; }
-  .topbar-actions .topbar-settings { order: 3; }
+  .topbar-actions .topbar-settings { order: 2; }
+  .topbar-actions .profile-button { order: 3; }
 }
