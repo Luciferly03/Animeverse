@@ -816,7 +816,7 @@ async function fetchRegionalProviders(item) {
 }
 
 function displayText(value, fallback = "") {
-  if (typeof value === "string"") return value.trim() || fallback;
+  if (typeof value === "string") return value.trim() || fallback;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   if (Array.isArray(value)) return value.map((entry) => displayText(entry)).filter(Boolean).join(" · ") || fallback;
   if (value && typeof value === "object") {
