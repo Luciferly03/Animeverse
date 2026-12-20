@@ -8,6 +8,7 @@ on:
       - "styles.css"
       - "index.html"
       - "tests/library-ui.cjs"
+      - "tests/library-editor.cjs"
       - ".github/workflows/library-ui.yml"
   pull_request:
     paths:
@@ -47,3 +48,5 @@ jobs:
           exit 1
       - name: Test library insights and backup export
         run: node tests/library-ui.cjs
+      - name: Test MAL anime and manga editor
+        run: node tests/library-editor.cjs
