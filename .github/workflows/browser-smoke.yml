@@ -61,3 +61,8 @@ jobs:
         env:
           BASE_URL: https://animeverse.animeeverse.workers.dev/?__worker_smoke=1
         run: node tests/library-editor.cjs
+
+      - name: Test professional settings and data backup
+        env:
+          BASE_URL: https://animeverse.animeeverse.workers.dev/?__worker_smoke=1
+        run: node tests/settings.cjs
