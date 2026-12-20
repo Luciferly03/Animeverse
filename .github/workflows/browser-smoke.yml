@@ -1,6 +1,10 @@
 name: Browser smoke tests
 
 on:
+  push:
+    paths:
+      - 'tests/smoke.cjs'
+      - '.github/workflows/browser-smoke.yml'
   workflow_run:
     workflows: [Deploy ANIMEVERSE to Cloudflare]
     types: [completed]
