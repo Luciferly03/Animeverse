@@ -1717,3 +1717,12 @@ html[data-theme="light"] .page-content .hero h3 {
 .av-public-title-card span{color:var(--muted);font-size:9px;text-transform:capitalize}
 @media(max-width:640px){.av-profile-deep-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.av-top4-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.av-public-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.av-profile-sharing{width:100%}.av-profile-sharing button{flex:1}}
 @media(prefers-reduced-motion:reduce){.av-profile-deep-stats button{animation:none}}
+
+/* Retention: weekly recap */
+.av-weekly-recap{padding:18px;border:1px solid rgba(255,71,87,.2);border-radius:16px;background:linear-gradient(115deg,rgba(255,71,87,.08),rgba(18,17,24,.86))}
+.av-weekly-recap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.av-weekly-recap-stats>div{display:grid;gap:5px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(10,10,15,.24)}
+.av-weekly-recap-stats strong{overflow:hidden;color:var(--text);font-size:17px;text-overflow:ellipsis;white-space:nowrap}
+.av-weekly-recap-stats span{color:var(--muted);font-size:8px;letter-spacing:.1em}
+.av-weekly-recap .section-heading .button{min-height:40px}
+@media(max-width:640px){.av-weekly-recap{padding:14px}.av-weekly-recap-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.av-weekly-recap-stats>div:last-child{grid-column:1/-1}}
