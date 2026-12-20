@@ -2033,3 +2033,88 @@ button:disabled { cursor: not-allowed; opacity: .62; }
 .av-mal-score-wrap .av-number-wheel{scroll-snap-type:x mandatory}
 .av-mal-editor .av-number-wheel{scroll-behavior:smooth}
 @media(max-width:440px){.av-status-chips{gap:6px}.av-status-chip{flex:1 1 calc(50% - 6px);padding:0 7px;font-size:10px}}
+
+
+/* ANIMEVERSE home — editorial polish and stronger visual hierarchy */
+.home-welcome{
+  position:relative;isolation:isolate;overflow:hidden;
+  margin:0 0 17px;padding:25px 25px 23px;
+  border:1px solid rgba(255,255,255,.075);border-radius:16px;
+  background:radial-gradient(ellipse at 92% 5%,rgba(255,71,87,.18),transparent 34%),
+    radial-gradient(ellipse at 68% 120%,rgba(120,72,150,.12),transparent 42%),
+    linear-gradient(115deg,rgba(27,23,32,.96),rgba(17,16,23,.88));
+}
+.home-welcome:after{
+  content:"";position:absolute;z-index:-1;right:7%;top:-100px;width:260px;height:260px;
+  border:1px solid rgba(255,110,125,.16);border-radius:50%;
+  box-shadow:0 0 0 24px rgba(255,71,87,.025),0 0 0 54px rgba(255,71,87,.018);
+  pointer-events:none;
+}
+.home-welcome h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.065em}
+.home-welcome h1 span{background:linear-gradient(100deg,#ff8b94,#ff4757 58%,#d92d63);-webkit-background-clip:text;background-clip:text;color:transparent}
+.home-welcome p{max-width:440px;font-size:12px}
+.home-discover-cta{min-height:43px;padding-inline:18px;border-radius:11px}
+.home-shortcuts{gap:12px;margin-bottom:26px}
+.home-shortcuts button{
+  position:relative;overflow:hidden;min-height:76px;padding:14px 16px;
+  border-color:rgba(255,255,255,.09);border-radius:13px;
+  background:linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.014));
+}
+.home-shortcuts button:after{content:"";position:absolute;right:-25px;bottom:-42px;width:100px;height:100px;border-radius:50%;background:rgba(255,71,87,.055);filter:blur(2px);pointer-events:none}
+.home-shortcuts button>span{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,rgba(255,71,87,.2),rgba(255,71,87,.055))}
+.home-shortcuts strong{font-size:11px;letter-spacing:-.01em}
+.home-shortcuts small{font-size:9px}
+.home-hero{
+  min-height:430px;margin-bottom:39px;border-radius:17px;
+  border-color:rgba(255,255,255,.13);
+  box-shadow:0 22px 65px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.06);
+}
+.home-hero .hero-image{background-position:center 30%;filter:saturate(1.12)}
+.home-hero:before{
+  content:"";position:absolute;z-index:-1;inset:0;
+  background:linear-gradient(135deg,rgba(255,71,87,.12),transparent 42%);
+  pointer-events:none;
+}
+.home-hero .hero-content{max-width:680px;padding:42px 44px}
+.home-hero .hero h1{font-size:clamp(34px,4.3vw,56px);line-height:1.02;letter-spacing:-.06em;text-wrap:balance}
+.home-hero .hero-subtitle{max-width:520px;font-size:13px;line-height:1.7}
+.home-hero .hero-actions{gap:10px;margin-top:20px}
+.home-hero .hero-actions .button{min-height:44px;border-radius:11px;padding-inline:17px}
+.home-hero .eyebrow{letter-spacing:.16em}
+.section-block{margin-bottom:39px}
+.section-heading{margin-bottom:15px}
+.section-heading h2{font-size:21px;letter-spacing:-.045em}
+.section-heading p{font-size:11px;line-height:1.55}
+.section-link{font-size:10px}
+.card-row{grid-auto-columns:minmax(150px,17%);gap:15px;padding:3px 2px 12px}
+.anime-card{min-width:0}
+.anime-card .poster-wrap{overflow:hidden;border-radius:12px;background:#191720;box-shadow:0 10px 26px rgba(0,0,0,.2)}
+.anime-card .poster-wrap img{transition:transform .35s ease,filter .35s ease}
+.anime-card:hover .poster-wrap img{transform:scale(1.045);filter:saturate(1.08)}
+.anime-card .card-title{margin-top:9px;font-size:11px;line-height:1.4}
+.anime-card .card-meta{font-size:9px}
+.home-community{margin-top:8px;padding:20px;border:1px solid rgba(255,255,255,.075);border-radius:16px;background:linear-gradient(130deg,rgba(255,71,87,.045),rgba(255,255,255,.012))}
+.home-community .section-heading h2{font-size:22px}
+.home-community .community-card{min-height:150px;border-radius:13px}
+@media(max-width:640px){
+ .home-welcome{padding:20px 17px 18px;border-radius:14px}
+ .home-welcome h1{font-size:32px}
+ .home-welcome p{font-size:10px}
+ .home-shortcuts{gap:7px;margin-bottom:19px}
+ .home-shortcuts button{min-height:82px;padding:10px 9px;border-radius:11px}
+ .home-shortcuts button>span{width:29px;height:29px}
+ .home-shortcuts strong{font-size:9px}
+ .home-shortcuts small{font-size:7px}
+ .home-hero{min-height:390px;margin-bottom:29px;border-radius:14px}
+ .home-hero .hero-content{padding:27px 18px 28px}
+ .home-hero .hero h1{font-size:34px}
+ .home-hero .hero-subtitle{font-size:11px}
+ .home-hero .hero-actions{gap:7px}
+ .home-hero .hero-actions .button{min-height:38px;padding:0 11px;font-size:9px}
+ .section-block{margin-bottom:30px}
+ .section-heading h2{font-size:18px}
+ .card-row{grid-auto-columns:minmax(132px,39vw);gap:11px}
+ .anime-card .card-title{font-size:10px}
+ .home-community{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){.anime-card .poster-wrap img{transition:none}}
