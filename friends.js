@@ -180,6 +180,14 @@
     const tab = event.target.closest("[data-friend-tab]");
     if (tab) { state.tab = tab.dataset.friendTab; window.AVApp?.render(); return; }
     if (event.target.closest("[data-friend-find]")) { document.querySelector("#av-social-search-input")?.focus(); document.querySelector("#av-social-search-input")?.scrollIntoView({behavior:"smooth",block:"center"}); return; }
+    // Handle collection filters before the generic action guard below.
+    // Otherwise the early return prevents Anime/Manga/All buttons from ever running.
+    const profileFilter = event.target.closest("[data-profile-filter]");
+    if (profileFilter) {
+      state.profileFilter = profileFilter.dataset.profileFilter;
+      window.AVApp?.render();
+      return;
+    }
     const target = event.target.closest("[data-friend-refresh],[data-friend-accept],[data-friend-decline],[data-friend-remove],[data-friend-profile],[data-friend-back],[data-friend-rate]");
     if (!target) return;
     if (target.hasAttribute("data-friend-refresh")) { void refresh(); return; }
@@ -189,7 +197,6 @@
       if (!window.confirm("Remove this friend? They will no longer be able to view your friends-only collection.")) return;
       void act(target,()=>sync().removeFriend(target.dataset.friendRemove),"Friend removed."); return;
     }
-    if (target.dataset.profileFilter) { state.profileFilter = target.dataset.profileFilter; window.AVApp?.render(); return; }
     if (target.dataset.friendProfile) { state.profile = null; state.profileError = ""; state.profileFilter = "all"; void openProfile(target.dataset.friendProfile); return; }
     if (target.hasAttribute("data-friend-back")) { state.profile = null; state.profileError = ""; state.profileLoading = false; state.profileFilter = "all"; window.AVApp?.render(); return; }
     if (target.hasAttribute("data-profile-retry")) { void openProfile(state.lastProfileUsername); return; }
