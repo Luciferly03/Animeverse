@@ -960,7 +960,6 @@ async function openLibraryEditor(sourceItem) {
   const mediaStatusOptions = manga
     ? [["reading","Reading"],["completed","Completed"],["on_hold","On-Hold"],["dropped","Dropped"],["plan_to_read","Plan to Read"]]
     : [["watching","Watching"],["completed","Completed"],["on_hold","On-Hold"],["dropped","Dropped"],["plan_to_watch","Plan to Watch"]];
-  const scoreLabels = ["Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"];
   const poster = animeImage(item);
   const cover = poster || "";
   const clamp = (value, max) => Math.max(0, Math.min(max || Number.MAX_SAFE_INTEGER, Number(value) || 0));
