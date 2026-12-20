@@ -12,7 +12,7 @@ as $$
   with normalized as (
     select translate(
       regexp_replace(lower(coalesce(value, '')), '[^a-z0-9]+', ' ', 'g'),
-      '013457$', 'oieast s'
+      '013457', 'oieast'
     ) as text_value
   )
   select exists (
