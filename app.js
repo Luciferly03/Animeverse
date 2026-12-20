@@ -256,6 +256,88 @@ function featuredPool() {
   return pool.slice(0, Math.min(pool.length, 5));
 }
 
+function weeklyRecapData() {
+  const cutoff = new Date();
+  cutoff.setHours(0,0,0,0);
+  cutoff.setDate(cutoff.getDate() - 6);
+  const activity = state.library.flatMap(item => (Array.isArray(item.progressLog) ? item.progressLog : [])
+    .filter(entry => Number(entry.delta) > 0 && new Date(entry.date) >= cutoff)
+    .map(entry => ({ ...entry, key:animeKey(item), title:titleOf(item), item })));
+  const titleCounts = new Map();
+  activity.forEach(entry => titleCounts.set(entry.key, { title:entry.title, count:(titleCounts.get(entry.key)?.count || 0) + Number(entry.delta || 0) }));
+  const topTitle = [...titleCounts.values()].sort((a,b) => b.count-a.count)[0]?.title || "Your next favourite";
+  const activeDays = new Set(activity.map(entry => new Date(entry.date).toISOString().slice(0,10))).size;
+  return { episodes:activity.reduce((sum,entry) => sum + Number(entry.delta || 0),0), activeDays, topTitle };
+}
+
+function weeklyRecapBlock() {
+  if (!state.library.length) return "";
+  const recap = weeklyRecapData();
+  return '<section class="section-block av-weekly-recap"><div class="section-heading"><div><span class="home-kicker">YOUR LAST 7 DAYS</span><h2>Your week in anime</h2><p>' + (recap.episodes ? 'You logged ' + recap.episodes + ' episode' + (recap.episodes === 1 ? '' : 's') + ' across ' + recap.activeDays + ' active day' + (recap.activeDays === 1 ? '' : 's') + '.' : 'Use the +1 episode controls to start building your weekly recap.') + '</p></div><button class="button button-secondary" type="button" data-action="share-weekly-recap">Share as image</button></div><div class="av-weekly-recap-stats"><div><strong>' + recap.episodes + '</strong><span>EPISODES</span></div><div><strong>' + recap.activeDays + '</strong><span>ACTIVE DAYS</span></div><div><strong>' + escapeHtml(recap.topTitle) + '</strong><span>TOP STORY</span></div></div></section>';
+}
+
+async function shareWeeklyRecap() {
+  const recap = weeklyRecapData();
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Image export is unavailable in this browser.");
+  const gradient = context.createLinearGradient(0,0,1080,1350);
+  gradient.addColorStop(0,"#0D0D12");
+  gradient.addColorStop(.55,"#27121d");
+  gradient.addColorStop(1,"#101018");
+  context.fillStyle = gradient;
+  context.fillRect(0,0,1080,1350);
+  context.fillStyle = "#FF4757";
+  context.fillRect(84,100,10,1050);
+  context.fillStyle = "#ffffff";
+  context.font = "700 40px system-ui";
+  context.fillText("ANIMEVERSE", 130, 160);
+  context.fillStyle = "#ff7b86";
+  context.font = "700 28px system-ui";
+  context.fillText("YOUR WEEK IN ANIME", 130, 250);
+  context.fillStyle = "#ffffff";
+  context.font = "800 118px system-ui";
+  context.fillText(String(recap.episodes), 130, 500);
+  context.font = "600 42px system-ui";
+  context.fillText("EPISODES LOGGED", 130, 570);
+  context.fillStyle = "#c9c4ce";
+  context.font = "36px system-ui";
+  context.fillText(recap.activeDays + " active days this week", 130, 690);
+  context.fillStyle = "#ffffff";
+  context.font = "600 30px system-ui";
+  context.fillText("TOP STORY", 130, 850);
+  context.font = "700 48px system-ui";
+  const title = recap.topTitle.length > 28 ? recap.topTitle.slice(0,25) + "..." : recap.topTitle;
+  context.fillText(title, 130, 930);
+  context.fillStyle = "#9b95a4";
+  context.font = "28px system-ui";
+  context.fillText("Keep watching. Keep discovering.", 130, 1120);
+  context.fillStyle = "#ff4757";
+  context.font = "700 26px system-ui";
+  context.fillText("animeverse.aclclouds.online", 130, 1210);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
+  if (!blob) throw new Error("Could not create the recap image.");
+  const file = new File([blob],"animeverse-weekly-recap.png",{type:"image/png"});
+  if (navigator.share && navigator.canShare?.({files:[file]})) {
+    await navigator.share({files:[file],title:"Your week in anime"});
+  } else {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "animeverse-weekly-recap.png";
+    link.click();
+    URL.revokeObjectURL(url);
+    toast("Your weekly recap image is ready.");
+  }
+}
+
+document.addEventListener("click", event => {
+  if (!event.target.closest("[data-action='share-weekly-recap']")) return;
+  shareWeeklyRecap().catch(error => toast(error.message || "Could not share your weekly recap."));
+});
+
 function homeView() {
   const featuredItems = featuredPool();
   const featured = featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0];
@@ -263,8 +345,9 @@ function homeView() {
   const currentlyWatching = state.library.filter((item) => item.libraryStatus === "watching");
   const continueItems = currentlyWatching.length ? currentlyWatching : state.recentlyViewed;
   const trackBlock = state.library.length
-    ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>${currentlyWatching.length ? "Pick up where you left off" : "Your library, at a glance"}</h2><p>${currentlyWatching.length ? "Your current stories are waiting for you." : "Every story you save, all in one place."}</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards((currentlyWatching.length ? currentlyWatching : state.library).slice(0, 6), { library: true })}</div></section>`
+    ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>${currentlyWatching.length ? "Continue watching" : "Your library, at a glance"}</h2><p>${currentlyWatching.length ? "Your current stories are waiting for you." : "Every story you save, all in one place."}</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards((currentlyWatching.length ? currentlyWatching : state.library).slice(0, 6), { library: true })}</div></section>`
     : `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">MAKE IT YOURS</span><h2>Your anime journey starts here</h2><p>Save a title and build a watchlist that feels like you.</p></div></div><div class="tracking-empty"><div><strong>Your library is waiting</strong>Find a story you love and keep it close.</div><button class="button button-secondary button-small" data-route="discover">Explore anime ${icon("arrow")}</button></div></section>`;
+  const weeklyRecap = weeklyRecapBlock();
   const collectionSections = state.catalogFailed
     ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Browse the titles available in the offline index.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Rankings, artwork, episode details and recommendations will return when the catalog is available.</div>`
     : `${section("Popular anime", "The most talked-about stories to start with.", state.anime)}
@@ -293,6 +376,7 @@ function homeView() {
       </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title">‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title">›</button></div>
     </div>
     ${trackBlock}
+    ${weeklyRecap}
     ${collectionSections}
     <section class="section-block home-community">
       <div class="section-heading"><div><span class="home-kicker">MORE THAN WATCHING</span><h2>Stories are better shared.</h2><p>Bring your opinions, theories and recommendations into the conversation.</p></div><button class="section-link" type="button" data-route="community">Explore community ${icon("arrow")}</button></div>
@@ -1049,8 +1133,10 @@ function updateProgress(key, delta) {
   if (!item) return;
   item.episodesWatched = Math.max(0, Math.min(item.episodes || Infinity, (item.episodesWatched || 0) + delta));
   if (delta > 0) {
-    const today = new Date().toISOString().slice(0,10);
+    const now = new Date();
+    const today = now.toISOString().slice(0,10);
     item.progressDates = [...new Set([...(Array.isArray(item.progressDates) ? item.progressDates : []), today])].slice(-90);
+    item.progressLog = [...(Array.isArray(item.progressLog) ? item.progressLog : []), { date: now.toISOString(), delta: 1 }].slice(-180);
   }
   if (item.episodes && item.episodesWatched === item.episodes) item.libraryStatus = "completed";
   else if (item.episodesWatched > 0) item.libraryStatus = "watching";
