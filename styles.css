@@ -1813,3 +1813,60 @@ html[data-theme="light"] .page-content .hero h3 {
 .av-mal-editor .av-mal-date-row input{min-width:0;max-width:100%}
 .av-mal-editor .av-mal-actions>div{min-width:0;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:440px){.av-library-backdrop{width:calc(100vw - 18px)}.av-mal-editor{max-height:92dvh;overflow-y:auto}.av-mal-date-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.av-mal-date-row{flex-wrap:nowrap;align-items:center;gap:4px}.av-mal-date-row input{flex:1 1 0%;width:0;min-width:0;padding:8px 4px;font-size:10px}.av-mal-date-row button{flex:0 0 auto;width:auto;height:32px;padding:0 5px;font-size:9px}.av-mal-actions{align-items:center;flex-wrap:wrap}.av-mal-actions>span{display:none}.av-mal-actions>div{width:100%}.av-mal-actions>div .button{flex:1}}
+
+
+/* Accessibility and interaction polish */
+html { scroll-padding-top: 88px; }
+body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+textarea:focus-visible,
+[role="button"]:focus-visible,
+.av-avatar-preset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(255,71,87,.16);
+}
+button:disabled { cursor: not-allowed; opacity: .62; }
+.skip-link {
+  position: fixed;
+  z-index: 20000;
+  top: 12px;
+  left: 12px;
+  transform: translateY(-160%);
+  padding: 11px 16px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 10px;
+  color: #fff;
+  background: #e11d48;
+  box-shadow: 0 8px 30px rgba(0,0,0,.35);
+  font-size: 12px;
+  font-weight: 800;
+  transition: transform .18s ease;
+}
+.skip-link:focus { transform: translateY(0); }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .anime-card,
+  .rank-row,
+  .button,
+  .section-link,
+  .icon-button {
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+  }
+  .anime-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255,71,87,.28);
+    box-shadow: 0 14px 34px rgba(0,0,0,.24);
+  }
+  .button-primary:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(255,71,87,.2);
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
