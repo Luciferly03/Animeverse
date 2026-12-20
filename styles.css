@@ -1629,3 +1629,18 @@ html[data-theme="light"] .page-content .hero h3 {
 @media (prefers-reduced-motion: reduce) {
   .av-profile-editor:not([hidden]) { animation: none !important; }
 }
+
+
+/* Profile editor: tabbed, touch-first layout and live preview */
+.av-editor-preview{display:flex;align-items:center;gap:12px;padding:13px 15px;margin:0 0 16px;border:1px solid rgba(255,71,87,.2);border-radius:14px;background:linear-gradient(115deg,rgba(255,71,87,.11),rgba(255,255,255,.025))}
+.av-editor-preview-avatar{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;overflow:hidden;border:2px solid rgba(255,71,87,.65);border-radius:50%;box-shadow:0 0 18px rgba(255,71,87,.2);font-size:23px}
+.av-editor-preview-avatar img{width:100%;height:100%;object-fit:cover}
+.av-editor-preview>div{display:grid;gap:3px;min-width:0}
+.av-editor-preview small{color:#ff7580;font-size:8px;letter-spacing:.14em}
+.av-editor-preview strong{color:#fff;font-size:14px}
+.av-editor-preview span:last-child{color:#a8a2b0;font-size:10px}
+.av-editor-tabs{position:sticky;top:68px;z-index:4;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px;margin:0 0 18px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(15,14,20,.96);backdrop-filter:blur(16px)}
+.av-editor-tabs button{min-height:38px;border:0;border-radius:8px;color:#9d97a5;background:transparent;font:inherit;font-size:11px;cursor:pointer}
+.av-editor-tabs button.is-active{color:#fff;background:linear-gradient(110deg,#ff4757,#b52d63);box-shadow:0 5px 18px rgba(255,71,87,.18)}
+.av-editor-panel[hidden]{display:none!important}
+@media(max-width:768px){.av-profile-editor .av-editor-tabs{top:68px;margin:0 12px 14px}.av-profile-editor .av-editor-preview{margin:16px 16px 12px}.av-profile-editor .av-profile-actions{position:sticky;bottom:0}.av-profile-editor .av-editor-panel{padding:0 16px}.av-profile-editor .av-profile-actions{margin-left:-16px;margin-right:-16px}}
