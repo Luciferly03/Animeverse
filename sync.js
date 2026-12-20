@@ -199,8 +199,11 @@
         length: ["short","medium","long"].includes(changes.preferences.length) ? changes.preferences.length : (state.profile?.preferences?.length || "medium"),
         audio: ["sub","dub","either"].includes(changes.preferences.audio) ? changes.preferences.audio : (state.profile?.preferences?.audio || "sub"),
         vibes: Array.isArray(changes.preferences.vibes) ? changes.preferences.vibes.filter(v => ["Dark Fantasy","OP Protagonist","Plot Twists","Emotional","World Building","10/10 Endings","Mind Games","Romance"].includes(v)) : (state.profile?.preferences?.vibes || []),
-        avatar_preset: ["moon","fox","fire","sakura","sword","dragon","star","mask"].includes(changes.preferences.avatar_preset) ? changes.preferences.avatar_preset : (state.profile?.preferences?.avatar_preset || "")
-      } : (state.profile?.preferences || { format:"both", length:"medium", audio:"sub", vibes:[], avatar_preset:"" })
+        avatar_preset: ["moon","fox","fire","sakura","sword","dragon","star","mask"].includes(changes.preferences.avatar_preset) ? changes.preferences.avatar_preset : (state.profile?.preferences?.avatar_preset || ""),
+        banner_preset: ["crimson","midnight","nebula"].includes(changes.preferences.banner_preset) ? changes.preferences.banner_preset : (state.profile?.preferences?.banner_preset || "crimson"),
+        top4: Array.isArray(changes.preferences.top4) ? changes.preferences.top4.filter(key => typeof key === "string" && /^(anime|manga):[a-zA-Z0-9_-]+$/.test(key)).slice(0,4) : (state.profile?.preferences?.top4 || [])
+      } : (state.profile?.preferences || { format:"both", length:"medium", audio:"sub", vibes:[], avatar_preset:"", banner_preset:"crimson", top4:[] }),
+      is_public: typeof changes.is_public === "boolean" ? changes.is_public : state.profile?.is_public !== false
     };
     const nameError = profileTextError(allowed.display_name, "Display name");
     if (nameError) throw new Error(nameError);
