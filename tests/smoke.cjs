@@ -25,7 +25,11 @@ const apiFailures = [];
 
   // Authentication is tested separately; this smoke test isolates the app UI.
   await page.route("**/*auth.js*", route => route.abort());
-  await page.addInitScript(() => localStorage.setItem("animeverse-intro", "false"));
+  await page.addInitScript(() => {
+    localStorage.setItem("animeverse-intro", "false");
+    window.__libraryLocalChanges = 0;
+    window.addEventListener("animeverse:local-change", () => { window.__libraryLocalChanges += 1; });
+  });
 
   try {
     const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
@@ -61,6 +65,14 @@ const apiFailures = [];
     await page.locator('[name="startDate"]').fill("2026-12-20");
     await page.locator('[name="entryScore"]').selectOption("8");
     await page.locator('#library-editor-form button[type="submit"]').click();
+    const animePayload = await page.evaluate(() => {
+      const library = JSON.parse(localStorage.getItem("animeverse-library") || "[]");
+      return library.find(item => item.libraryEntry?.media_type === "anime")?.libraryEntry || null;
+    });
+    const requiredEntryKeys = ["media_id","media_type","title","cover_image","status","score","episodes_watched","total_episodes","season_number","chapters_read","total_chapters","volumes_read","total_volumes","start_date","end_date","updated_at"];
+    if (!animePayload || requiredEntryKeys.some(key => !Object.prototype.hasOwnProperty.call(animePayload,key))) throw new Error("Anime entry did not save the exact required payload schema.");
+    if (animePayload.status !== "watching" || animePayload.score !== 8 || !animePayload.start_date) throw new Error("Anime status, score, or start date did not persist.");
+    if (await page.evaluate(() => window.__libraryLocalChanges) < 1) throw new Error("Saving an entry did not trigger the cloud-sync event.");
     await page.waitForFunction(() => Number(document.querySelector("#library-count")?.textContent || 0) > 0);
     await page.locator('[data-route="library"]').first().click();
     await page.waitForSelector(".library-card", { timeout: 10000 });
@@ -83,7 +95,6 @@ const apiFailures = [];
       const library = JSON.parse(localStorage.getItem("animeverse-library") || "[]");
       return library.find(item => item.libraryEntry?.media_type === "manga")?.libraryEntry || null;
     });
-    const requiredEntryKeys = ["media_id","media_type","title","cover_image","status","score","episodes_watched","total_episodes","season_number","chapters_read","total_chapters","volumes_read","total_volumes","start_date","end_date","updated_at"];
     if (!mangaPayload || requiredEntryKeys.some(key => !Object.prototype.hasOwnProperty.call(mangaPayload,key))) throw new Error("Manga entry did not save the exact required payload schema.");
     if (mangaPayload.status !== "reading" || mangaPayload.chapters_read !== 12 || mangaPayload.volumes_read !== 2) throw new Error("Manga progress/status did not persist correctly.");
     await page.locator('[data-route="library"]').first().click();
