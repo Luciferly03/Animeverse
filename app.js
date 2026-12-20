@@ -2162,7 +2162,7 @@ document.querySelector("#page-content").addEventListener("input", (event) => {
 });
 document.querySelector("#page-content").addEventListener("focusout", (event) => {
   const next = event.relatedTarget;
-  if (renderPending && !(next && event.currentTarget.contains(next) && next.matches("input, textarea, select"))) {
+  if (renderPending && !(next && event.currentTarget.contains(next) && next.matches("input, textarea, select, button, a, [tabindex]"))) {
     queueMicrotask(() => render(true));
   }
 });
