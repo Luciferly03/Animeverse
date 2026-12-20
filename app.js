@@ -859,20 +859,145 @@ async function restoreSavedTitlesOffline() {
   }
 }
 
+function libraryWheelMarkup(name, value, max, label) {
+  const safeMax = Math.max(name === "score" ? 10 : 1, Math.min(5000, Number(max) || (name === "score" ? 10 : 999)));
+  const min = name === "score" ? 1 : 0;
+  const current = Math.max(min, Math.min(safeMax, Number(value) || min));
+  const options = Array.from({ length: safeMax - min + 1 }, (_, index) => min + index);
+  return `<div class="av-wheel-field"><div class="av-wheel-heading"><span>${escapeHtml(label)}</span><strong data-wheel-value="${name}">${current}</strong></div><div class="av-number-wheel" data-number-wheel="${name}" role="group" aria-label="${escapeHtml(label)}; swipe horizontally to choose"><div class="av-wheel-spacer" aria-hidden="true"></div>${options.map(number => `<button type="button" class="av-wheel-number ${number === current ? "is-selected" : ""}" data-wheel-number="${number}" aria-pressed="${number === current}">${number}</button>`).join("")}<div class="av-wheel-spacer" aria-hidden="true"></div></div><input type="hidden" name="${name}" value="${current}"><small>${name === "episodesWatched" ? (Number(max) ? `of ${safeMax} episodes` : "Total episodes not listed — choose your progress") : "Your personal score out of 10"}</small></div>`;
+}
+
+function openLibraryEditor(item) {
+  const key = animeKey(item);
+  const existing = state.library.find(entry => animeKey(entry) === key);
+  const entry = existing || { ...item, libraryStatus: "plan to watch", episodesWatched: 0 };
+  const today = new Date().toISOString().slice(0, 10);
+  const total = Number(entry.episodes || item.episodes || 0);
+  const watched = Number(entry.episodesWatched || 0);
+  const rating = readStorage("animeverse-ratings", {})[key] || 0;
+  const root = document.querySelector("#modal-root");
+  const status = entry.libraryStatus || "plan to watch";
+  const startDate = entry.startDate || (status !== "plan to watch" ? today : "");
+  const finishDate = entry.finishDate || (status === "completed" ? today : "");
+  root.innerHTML = `<div class="av-library-backdrop" data-library-backdrop><section class="av-library-editor" role="dialog" aria-modal="true" aria-labelledby="av-library-title">
+    <button class="modal-close" type="button" data-action="close-modal" aria-label="Close">${icon("close")}</button>
+    <div class="av-library-editor-heading"><span class="eyebrow"><span class="eyebrow-dot"></span> YOUR COLLECTION</span><h2 id="av-library-title">${existing ? "Update your progress" : "Add to your library"}</h2><p>${escapeHtml(titleOf(item))}</p></div>
+    <form id="library-editor-form" data-library-key="${escapeHtml(key)}">
+      <label class="av-library-label">Watching status<select class="select-field" name="libraryStatus"><option value="plan to watch" ${status==="plan to watch"?"selected":""}>Plan to Watch</option><option value="watching" ${status==="watching"?"selected":""}>Watching</option><option value="completed" ${status==="completed"?"selected":""}>Completed</option><option value="dropped" ${status==="dropped"?"selected":""}>Dropped</option></select></label>
+      <div class="av-library-wheel-card">${libraryWheelMarkup("episodesWatched", watched, total || 999, isManga(item) ? "Chapters read" : "Episodes watched")}</div>
+      <div class="av-library-wheel-card">${libraryWheelMarkup("score", rating || 1, 10, "Your score")}</div>
+      <div class="av-library-dates"><label class="av-library-label">Start date<input class="text-input" type="date" name="startDate" value="${escapeHtml(startDate)}"></label><label class="av-library-label">Finish date<input class="text-input" type="date" name="finishDate" value="${escapeHtml(finishDate)}"></label></div>
+      <p class="av-library-hint">${total ? `Catalog total: ${total} ${isManga(item) ? "chapters" : "episodes"}.` : "The catalog has not supplied a total yet, so progress remains editable."} Your score and dates are saved with this title.</p>
+      <div class="av-library-actions"><button class="button button-secondary" type="button" data-action="close-modal">Cancel</button><button class="button button-primary" type="submit">${existing ? "Save changes" : "Add to Library"}</button></div>
+    </form>
+  </section></div>`;
+  root.querySelectorAll("[data-number-wheel]").forEach(wheel => {
+    const name = wheel.dataset.numberWheel;
+    const input = root.querySelector(`input[name="${name}"]`);
+    const centerSelected = () => {
+      const selected = wheel.querySelector(".is-selected");
+      if (selected) selected.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
+    };
+    const setValue = value => {
+      const next = Math.max(name === "score" ? 1 : 0, Math.min(Number(input.dataset.max || (name === "score" ? 10 : total || 999)), Number(value)));
+      input.value = String(next);
+      wheel.querySelectorAll(".av-wheel-number").forEach(button => {
+        const selected = Number(button.dataset.wheelNumber) === next;
+        button.classList.toggle("is-selected", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+      root.querySelector(`[data-wheel-value="${name}"]`).textContent = String(next);
+    };
+    wheel.addEventListener("click", event => {
+      const button = event.target.closest("[data-wheel-number]");
+      if (button) setValue(button.dataset.wheelNumber);
+    });
+    let scrollTimer;
+    wheel.addEventListener("scroll", () => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        const center = wheel.getBoundingClientRect().left + wheel.clientWidth / 2;
+        const closest = [...wheel.querySelectorAll(".av-wheel-number")].sort((a,b) => Math.abs(a.getBoundingClientRect().left+a.offsetWidth/2-center)-Math.abs(b.getBoundingClientRect().left+b.offsetWidth/2-center))[0];
+        if (closest) setValue(closest.dataset.wheelNumber);
+      }, 100);
+    }, { passive: true });
+    centerSelected();
+  });
+  const statusSelect = root.querySelector('[name="libraryStatus"]');
+  statusSelect.addEventListener("change", () => {
+    const finish = root.querySelector('[name="finishDate"]');
+    const start = root.querySelector('[name="startDate"]');
+    if (statusSelect.value !== "plan to watch" && !start.value) start.value = today;
+    if (statusSelect.value === "completed") {
+      if (total) {
+        const watchedInput = root.querySelector('[name="episodesWatched"]');
+        watchedInput.value = String(total);
+        const wheel = root.querySelector('[data-number-wheel="episodesWatched"]');
+        wheel.querySelectorAll(".av-wheel-number").forEach(button => {
+          const selected = Number(button.dataset.wheelNumber) === total;
+          button.classList.toggle("is-selected", selected);
+          button.setAttribute("aria-pressed", String(selected));
+        });
+        root.querySelector('[data-wheel-value="episodesWatched"]').textContent = String(total);
+        wheel.querySelector(`[data-wheel-number="${total}"]`)?.scrollIntoView({ block:"nearest", inline:"center", behavior:"smooth" });
+      }
+      if (!finish.value) finish.value = today;
+    } else if (finish.value && statusSelect.value !== "completed") finish.value = "";
+  });
+  root.addEventListener("click", event => {
+    if (event.target.matches("[data-library-backdrop]")) closeModal();
+  });
+  root.querySelector("form").addEventListener("submit", event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const nextStatus = String(data.get("libraryStatus"));
+    const nextWatched = Number(data.get("episodesWatched") || 0);
+    const nextScore = Number(data.get("score") || 0);
+    const nextStart = String(data.get("startDate") || "");
+    const nextFinish = String(data.get("finishDate") || "");
+    if (nextStatus === "completed" && total && nextWatched !== total) {
+      toast("Completed titles must match the catalog episode total.");
+      return;
+    }
+    if (nextStart && nextFinish && nextFinish < nextStart) {
+      toast("Finish date cannot be before the start date.");
+      return;
+    }
+    const updated = { ...entry, libraryStatus: nextStatus, episodesWatched: nextWatched, startDate: nextStart, finishDate: nextFinish };
+    if (nextStatus === "completed" && !updated.finishDate) updated.finishDate = today;
+    if (nextStatus !== "plan to watch" && !updated.startDate) updated.startDate = today;
+    if (nextStatus === "plan to watch") { updated.episodesWatched = 0; updated.finishDate = ""; }
+    if (nextStatus === "completed" && total) updated.episodesWatched = total;
+    const index = state.library.findIndex(saved => animeKey(saved) === key);
+    if (index >= 0) state.library[index] = updated;
+    else state.library.unshift(updated);
+    if (nextScore) {
+      const ratings = readStorage("animeverse-ratings", {});
+      ratings[key] = nextScore;
+      saveStorage("animeverse-ratings", ratings);
+    }
+    saveStorage("animeverse-library", state.library);
+    void cacheSavedTitlesOffline();
+    closeModal();
+    render();
+    toast(existing ? "Library progress updated." : "Added to your library.");
+  });
+  root.querySelector('[name="libraryStatus"]').focus();
+}
+
 function toggleLibrary(key) {
   const item = findItem(key);
   if (!item) return;
   if (isSaved(item)) {
     state.library = state.library.filter((entry) => animeKey(entry) !== animeKey(item));
+    saveStorage("animeverse-library", state.library);
+    void cacheSavedTitlesOffline();
+    render();
     toast("Removed from your library.");
   } else {
-    state.library.unshift({ ...item, libraryStatus: "plan to watch", episodesWatched: 0 });
-    toast("Saved to your library.");
+    openLibraryEditor(item);
   }
-  saveStorage("animeverse-library", state.library);
-  void cacheSavedTitlesOffline();
-  render();
-  if (document.querySelector("#modal-root .detail-modal")) openDetails(key);
 }
 
 function openDetails(key) {
@@ -1438,7 +1563,8 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "rate") {
-    openReviewDialog("rating");
+    if (state.detail && isSaved(state.detail)) openLibraryEditor(state.detail);
+    else openReviewDialog("rating");
     return;
   }
   if (target.dataset.action === "review") {
