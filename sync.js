@@ -178,7 +178,7 @@
     for (const result of [libraryResult,ratingResult,reviewResult]) if (result.error) throw result.error;
     const localLibrary = read("animeverse-library", []);
     const byKey = new Map(localLibrary.map(item => [mediaKey(typeOf(item),idOf(item)), item]));
-    const displayStatus = { watching:"watching", reading:"watching", completed:"completed", on_hold:"on hold", dropped:"dropped", plan_to_watch:"plan to watch", plan_to_read:"plan to read" };
+    const displayStatus = { watching:"watching", reading:"reading", completed:"completed", on_hold:"on hold", dropped:"dropped", plan_to_watch:"plan to watch", plan_to_read:"plan to read" };
     for (const row of libraryResult.data || []) {
       const item = row.metadata && typeof row.metadata === "object" ? { ...row.metadata } : {};
       const type = row.media_type;
