@@ -6,7 +6,7 @@ const APP_SHELL = [
   "/app.js?v=20261220-pwa",
   "/sync.js?v=20261220-pwa",
   "/profile.js?v=20261220-pwa",
-  "/manifest.webmanifest",
+  "/manifest.json",
   "/icons/animeverse.svg"
 ];
 
