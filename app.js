@@ -647,6 +647,14 @@ function exportLibraryBackup() {
     favourites: readStorage("animeverse-favourites", []),
     characterFavourites: readStorage("animeverse-character-favourites", []),
     preferredGenres: readStorage("animeverse-genres", []),
+    preferences: {
+      displayName: readStorage("animeverse-name", "Anime fan"),
+      theme: readStorage("animeverse-theme", "dark"),
+      accent: readStorage("animeverse-accent", "crimson"),
+      intro: readStorage("animeverse-intro", true),
+      compact: readStorage("animeverse-compact", false),
+      reducedMotion: readStorage("animeverse-reduced-motion", false),
+    },
   };
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -2213,8 +2221,18 @@ document.querySelector("#page-content").addEventListener("change", async (event)
       }
       state.library = backup.items;
       saveStorage("animeverse-library", state.library);
-      for (const [field,key,fallback] of [["ratings","animeverse-ratings",{}],["reviews","animeverse-reviews",{}],["favourites","animeverse-favourites",[]],["characterFavourites","animeverse-character-favourites",[]],["preferredGenres","animeverse-genres",[]]]) {
+      for (const [field,key] of [["ratings","animeverse-ratings"],["reviews","animeverse-reviews"],["favourites","animeverse-favourites"],["characterFavourites","animeverse-character-favourites"],["preferredGenres","animeverse-genres"]]) {
         if (backup[field] !== undefined) saveStorage(key, backup[field]);
+      }
+      if (backup.preferences && typeof backup.preferences === "object") {
+        const preferences = backup.preferences;
+        if (typeof preferences.displayName === "string") saveStorage("animeverse-name", preferences.displayName.slice(0,24));
+        if (["dark","light"].includes(preferences.theme)) saveStorage("animeverse-theme", preferences.theme);
+        if (["crimson","violet","ocean","emerald","amber"].includes(preferences.accent)) saveStorage("animeverse-accent", preferences.accent);
+        if (typeof preferences.intro === "boolean") saveStorage("animeverse-intro", preferences.intro);
+        if (typeof preferences.compact === "boolean") saveStorage("animeverse-compact", preferences.compact);
+        if (typeof preferences.reducedMotion === "boolean") saveStorage("animeverse-reduced-motion", preferences.reducedMotion);
+        applyUserPreferences();
       }
       window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason: "backup-restore" } }));
       void cacheSavedTitlesOffline();
