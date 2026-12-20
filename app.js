@@ -656,7 +656,7 @@ function libraryView() {
   const rated = state.library.map((item) => Number(item.libraryEntry?.score ?? item.score)).filter((score) => Number.isFinite(score) && score > 0);
   const average = rated.length ? (rated.reduce((sum, score) => sum + score, 0) / rated.length).toFixed(1) : "—";
   const statusStats = [
-    ["Watching", count("watching") + count("reading"), "In progress"],
+    ["In progress", count("watching") + count("reading"), "Watching and reading"],
     ["Completed", count("completed"), "Finished stories"],
     ["Planning", count("plan to watch") + count("plan to read"), "Up next"],
     ["On hold", count("on hold"), "Paused"],
