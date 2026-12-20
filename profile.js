@@ -79,6 +79,10 @@ window.profileView = function() {
     const button = form.querySelector('button[type="submit"]');
     const message = form.querySelector("#av-profile-message");
     if (!window.AVSync) { message.textContent = "Profile service is unavailable. Refresh and try again."; return; }
+    const displayName = String(data.get("display_name") || "").trim();
+    const username = String(data.get("username") || "").trim().toLowerCase();
+    const textError = window.AVSync.validateProfileText?.(displayName, "Display name") || window.AVSync.validateProfileText?.(username, "Username");
+    if (textError) { message.textContent = textError; return; }
     button.disabled = true; button.textContent = "Saving…"; message.textContent = "";
     try {
       await window.AVSync.updateProfile({
