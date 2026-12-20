@@ -507,7 +507,7 @@ async function loadPersonalizedRecommendations() {
         if (!seen.has(key)) { seen.add(key); results.push(item); }
       }
     }
-    state.recommendationItems = results.filter((item) => { const saved = state.library.find((entry) => animeKey(entry) === animeKey(item)); const rating = Number(ratings[animeKey(item)] || 0); return saved?.libraryStatus !== "dropped" && rating > 4; }).slice(0, 24);
+    state.recommendationItems = results.filter((item) => { const saved = state.library.find((entry) => animeKey(entry) === animeKey(item)); const rating = Number(ratings[animeKey(item)] || 0); return saved?.libraryStatus !== "dropped" && (!rating || rating > 4); }).slice(0, 24);
     if (!state.recommendationItems.length) {
       state.recommendationsError = "No matches yet. Try another genre or add a few titles to your library.";
     } else if (usedOfflineMatches) {
