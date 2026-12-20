@@ -30,12 +30,12 @@ jobs:
           wranglerVersion: "4.176.0"
           command: deploy
 
-      - name: Verify Worker and production-domain security headers
+      - name: Verify Worker and custom production domain
         run: |
-          for origin in https://animeverse.animeeverse.workers.dev; do
+          for origin in https://animeverse.animeeverse.workers.dev https://animeverse.aclclouds.online; do
             echo "Checking $origin"
-            headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 20 "$origin/")"
-            printf '%s\n' "$headers"
-            printf '%s\n' "$headers" | grep -Eiq '^x-content-type-options:[[:space:]]*nosniff' || { echo "Missing nosniff header on $origin"; exit 1; }
-            printf '%s\n' "$headers" | grep -Eiq '^content-security-policy:' || { echo "Missing Content-Security-Policy on $origin"; exit 1; }
+            headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/")"
+            printf '%s\\n' "$headers"
+            printf '%s\\n' "$headers" | grep -Eiq '^x-content-type-options:[[:space:]]*nosniff' || { echo "Missing nosniff header on $origin"; exit 1; }
+            printf '%s\\n' "$headers" | grep -Eiq '^content-security-policy:' || { echo "Missing Content-Security-Policy on $origin"; exit 1; }
           done
