@@ -616,15 +616,63 @@ async function loadPersonalizedRecommendations() {
   }
 }
 
-function libraryView() {
-  const filters = ["all", "plan to watch", "watching", "on hold", "completed", "dropped"];
-  const filtered = state.libraryFilter === "all" ? state.library : state.library.filter((entry) => entry.libraryStatus === state.libraryFilter);
-  const tabs = `<div class="library-tabs">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : state.library.filter((entry) => entry.libraryStatus === filter).length})</span></button>`).join("")}</div>`;
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL COLLECTION</div><h1>Your library.</h1><p>A home for everything you want to watch, are watching, or can’t stop thinking about.</p></div><button class="button button-secondary button-small" data-route="discover">${icon("plus")} Find something new</button></div>
-    ${tabs}
-    ${filtered.length ? `<div class="catalog-grid">${cards(filtered, { library: true })}</div>` : emptyState(state.library.length ? "Nothing in this shelf yet" : "Your story starts with a save", state.library.length ? "Move an anime here from its details, or explore something new." : "Save the anime that catch your eye and they’ll find a place here.", "discover", "Explore the catalog")}`;
+function exportLibraryBackup() {
+  const backup = {
+    app: "ANIMEVERSE",
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    items: state.library,
+    ratings: readStorage("animeverse-ratings", {}),
+    reviews: readStorage("animeverse-reviews", {}),
+    favourites: readStorage("animeverse-favourites", []),
+    characterFavourites: readStorage("animeverse-character-favourites", []),
+    preferredGenres: readStorage("animeverse-genres", []),
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `animeverse-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast("Your library backup is ready.");
 }
 
+function libraryView() {
+  const filters = ["all", "plan to watch", "watching", "plan to read", "reading", "on hold", "completed", "dropped"];
+  const filtered = state.libraryFilter === "all" ? state.library : state.library.filter((entry) => entry.libraryStatus === state.libraryFilter);
+  const count = (status) => state.library.filter((entry) => entry.libraryStatus === status).length;
+  const animeItems = state.library.filter((item) => !isManga(item));
+  const mangaItems = state.library.filter(isManga);
+  const progressFor = (items, manga) => {
+    const current = items.reduce((sum, item) => sum + Math.max(0, Number(manga ? item.chaptersRead : item.episodesWatched) || 0), 0);
+    const total = items.reduce((sum, item) => sum + Math.max(0, Number(manga ? item.chapters : item.episodes) || 0), 0);
+    return { current, total, percent: total ? Math.min(100, Math.round(current / total * 100)) : 0 };
+  };
+  const animeProgress = progressFor(animeItems, false);
+  const mangaProgress = progressFor(mangaItems, true);
+  const rated = state.library.map((item) => Number(item.libraryEntry?.score ?? item.score)).filter((score) => Number.isFinite(score) && score > 0);
+  const average = rated.length ? (rated.reduce((sum, score) => sum + score, 0) / rated.length).toFixed(1) : "—";
+  const statusStats = [
+    ["Watching", count("watching") + count("reading"), "In progress"],
+    ["Completed", count("completed"), "Finished stories"],
+    ["Planning", count("plan to watch") + count("plan to read"), "Up next"],
+    ["On hold", count("on hold"), "Paused"],
+  ];
+  const tabs = `<div class="library-tabs" role="group" aria-label="Filter library by status">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" aria-pressed="${state.libraryFilter === filter}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : count(filter)})</span></button>`).join("")}</div>`;
+  const progressCard = (label, progress, unit) => `<div class="library-progress-card"><div class="library-progress-card-top"><span>${label}</span><strong>${progress.percent}%</strong></div><div class="library-overview-track" role="progressbar" aria-label="${label} tracked progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}"><i style="width:${progress.percent}%"></i></div><small>${progress.current.toLocaleString()} ${unit} tracked${progress.total ? ` of ${progress.total.toLocaleString()}` : ""}</small></div>`;
+  const overview = `<section class="library-overview" aria-label="Library overview">
+    <div class="library-overview-heading"><div><span class="home-kicker">YOUR COLLECTION, IN NUMBERS</span><h2>Your journey so far</h2><p>A live snapshot of the stories you’re following.</p></div><div class="library-overview-actions"><span class="library-average"><strong>${average}</strong><small>AVG. SCORE</small></span><button type="button" class="button button-secondary button-small" data-action="export-library">${icon("download")} Backup library</button></div></div>
+    <div class="library-stat-grid">${statusStats.map(([label, value, hint]) => `<div class="library-stat"><span>${label}</span><strong>${value}</strong><small>${hint}</small></div>`).join("")}<div class="library-stat"><span>Total titles</span><strong>${state.library.length}</strong><small>${animeItems.length} anime · ${mangaItems.length} manga</small></div></div>
+    <div class="library-progress-overview">${progressCard("Anime progress", animeProgress, "episodes")}${progressCard("Manga progress", mangaProgress, "chapters")}</div>
+  </section>`;
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL COLLECTION</div><h1>Your library.</h1><p>A home for everything you want to watch, are watching, or can’t stop thinking about.</p></div><button class="button button-secondary button-small" data-route="discover">${icon("plus")} Find something new</button></div>
+    ${overview}
+    ${tabs}
+    ${filtered.length ? `<div class="catalog-grid">${cards(filtered, { library: true })}</div>` : emptyState(state.library.length ? "Nothing in this shelf yet" : "Your story starts with a save", state.library.length ? "Move a title here from its details, or explore something new." : "Save the anime and manga that catch your eye and they’ll find a place here.", "discover", "Explore the catalog")}`;
+}
 function communityView() {
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> FIND YOUR PEOPLE</div><h1>Stories are better shared.</h1><p>A welcoming corner for thoughtful recommendations, lively theories, and the worlds we love.</p></div></div>
     <section class="community-banner"><h2>Your next great conversation starts here.</h2><p>Community spaces are taking shape. Pick a prompt, bring a friend, and help make this a home for anime fans.</p><button class="button button-primary" data-action="community">Explore community prompts ${icon("arrow")}</button></section>
@@ -1721,7 +1769,7 @@ function handleClick(event) {
     render();
     return;
   }
-  if (target.dataset.libraryFilter) {
+  if (target.dataset.action === "export-library") {\n    exportLibraryBackup();\n    return;\n  }\n  if (target.dataset.libraryFilter) {
     state.libraryFilter = target.dataset.libraryFilter;
     render();
     return;
