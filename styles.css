@@ -1227,3 +1227,23 @@ html[data-theme="light"] .page-content .hero h3 {
   .topbar-actions .topbar-settings { order: 2; }
   .topbar-actions .profile-button { order: 3; }
 }
+
+
+/* Spring-led micro-interactions: responsive, restrained, and reduced-motion aware. */
+.button, .section-link, .card-save, .icon-button, .pill, .provider-row {
+  transition-timing-function: cubic-bezier(.2,.85,.25,1.2);
+}
+.button-primary, .section-link { transform: translate3d(var(--mag-x,0px),var(--mag-y,0px),0); will-change: transform; }
+.button-primary:active { transform: translate3d(var(--mag-x,0px),var(--mag-y,0px),0) scale(.965); }
+.card-save { transform: scale(.88); }
+.card-save:hover, .card-save:focus-visible { transform: scale(1); }
+.card-save.is-saved { color: #fff; background: rgba(255,71,87,.88); border-color: rgba(255,125,137,.7); }
+.card-save.is-saved svg { fill: currentColor; animation: heart-pop .48s cubic-bezier(.18,.9,.25,1.35); }
+@keyframes heart-pop { 0% { transform: scale(.55); } 58% { transform: scale(1.28); } 100% { transform: scale(1); } }
+.button:active, .icon-button:active { transform: scale(.965); }
+.provider-row { transition: transform .28s cubic-bezier(.2,.85,.25,1.2), background .2s, border-color .2s; }
+.provider-row:hover { transform: translateX(4px); }
+.card-row-skeleton .skeleton::after { animation-duration: 1.35s; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
