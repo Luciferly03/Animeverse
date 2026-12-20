@@ -1,4 +1,4 @@
-const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=1800" };
+const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "private, max-age=1800" };
 function json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS }); }
 function cleanText(value, max = 120) { return String(value || "").replace(/[<>]/g, "").trim().slice(0, max); }
 
@@ -12,6 +12,7 @@ export default {
       const type = url.searchParams.get("type") === "movie" ? "movie" : "tv";
       const year = cleanText(url.searchParams.get("year"), 4);
       const region = String(request.cf?.country || "IN").toUpperCase();
+      const regionName = new Intl.DisplayNames(["en"], { type: "region" }).of(region) || region;
       if (!title) return json({ error: "A title is required." }, 400);
       const tmdb = async (path) => {
         const endpoint = new URL(`https://api.themoviedb.org/3${path}`);
@@ -26,7 +27,7 @@ export default {
         if (year) searchParams.set(type === "movie" ? "year" : "first_air_date_year", year);
         const search = await tmdb(`${searchPath}?${searchParams.toString()}`);
         const match = (search.results || []).find((entry) => entry.poster_path || entry.name || entry.title);
-        if (!match) return json({ region, providers: [] });
+        if (!match) return json({ region, regionName, providers: [] });
         const watch = await tmdb(`/${type}/${match.id}/watch/providers`);
         const regional = watch.results?.[region];
         if (!regional) return json({ region, providers: [] });
@@ -42,9 +43,9 @@ export default {
             if (!entry.types.includes(label)) entry.types.push(label);
           }
         }
-        return json({ region, providers: [...grouped.values()], attribution: "This product uses the TMDB API but is not endorsed or certified by TMDB." });
+        return json({ region, regionName, providers: [...grouped.values()], attribution: "This product uses the TMDB API but is not endorsed or certified by TMDB." });
       } catch (error) {
-        return json({ error: "Regional streaming availability is temporarily unavailable.", detail: error.message, region, providers: [] }, 502);
+        return json({ error: "Regional streaming availability is temporarily unavailable.", detail: error.message, region, regionName, providers: [] }, 502);
       }
     }
     return env.ASSETS.fetch(request);
