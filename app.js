@@ -400,6 +400,8 @@ function catalogView() {
 
 function recommendationsView() {
   const selected = state.selectedGenres;
+  const moods = [["Cozy", ["Slice of Life", "Comedy"]], ["Hyped", ["Action", "Adventure"]], ["Mind-bending", ["Mystery", "Thriller"]], ["Heartfelt", ["Drama", "Romance"]], ["Epic quest", ["Adventure", "Fantasy"]], ["A little spooky", ["Supernatural", "Thriller"]]];
+  const moodControls = moods.map(([mood, genres]) => `<button type="button" class="pill mood-chip" data-mood="${escapeHtml(mood)}" aria-pressed="${genres.every((genre) => selected.has(genre))}">${escapeHtml(mood)}</button>`).join("");
   const controls = GENRES.map((genre) => `<button class="pill ${selected.has(genre) ? "selected" : ""}" data-recommend-genre="${escapeHtml(genre)}" aria-pressed="${selected.has(genre)}">${genre}</button>`).join("");
   const localMatches = state.anime.filter((item) => !selected.size || animeGenres(item).some((genre) => selected.has(genre)));
   const items = state.recommendationItems.length
@@ -418,7 +420,7 @@ function recommendationsView() {
             ? "Your library is ready. Tap Find my anime to discover related titles."
             : "Choose genres or save a few titles to make your suggestions more personal.";
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MAGIC, A LOT OF TASTE</div><h1>Your next favorite, found.</h1><p>Suggestions improve as you save anime and choose the genres you love.</p></div></div>
-    <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>What are you in the mood for?</h2><p>Pick as many as you like. We’ll combine your choices with related titles from the catalog.</p></div></div><div class="genre-options">${controls}</div><div class="recommend-actions"><button class="button button-primary" data-action="recommend" ${state.recommendationsLoading ? "disabled" : ""}>${icon("spark")} ${state.recommendationsLoading ? "Finding your picks…" : "Find my anime"}</button><span class="local-note">Your library and genre choices stay on this device.</span></div></section>
+    <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>What are you in the mood for?</h2><p>Pick as many as you like. We’ll combine your choices with related titles from the catalog.</p></div></div><div class="mood-options" aria-label="Choose a mood">${moodControls}</div><div class="genre-options">${controls}</div><div class="recommend-actions"><button class="button button-secondary" data-action="surprise-me">Surprise me</button><button class="button button-primary" data-action="recommend" ${state.recommendationsLoading ? "disabled" : ""}>${icon("spark")} ${state.recommendationsLoading ? "Finding your picks…" : "Find my anime"}</button><span class="local-note">Your library and genre choices stay on this device.</span></div></section>
     <div class="result-section"><h2>${state.recommendationItems.length ? "Picked for your taste" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${items.length ? `<div class="catalog-grid">${cards(items)}</div>` : state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Tenrai catalog.</div>` : state.catalogReady ? `<div class="inline-state">No matches yet. Try another genre or save a title to your library.</div>` : `<div class="catalog-grid">${skeletonCards(8)}</div>`}</div>`;
 }
 
@@ -428,6 +430,8 @@ async function loadPersonalizedRecommendations() {
   state.recommendationsError = "";
   render();
   const results = [];
+  const ratings = readStorage("animeverse-ratings", {});
+  const favourites = new Set(readStorage("animeverse-favourites", []));
   let usedOfflineMatches = false;
   const seen = new Set(state.library.map((item) => animeKey(item)));
   try {
@@ -462,7 +466,9 @@ async function loadPersonalizedRecommendations() {
     }
 
     const seeds = state.library
-      .filter((item) => item.mal_id && item.libraryStatus !== "dropped")
+      .filter((item) => item.mal_id && item.libraryStatus !== "dropped" && Number(ratings[animeKey(item)] || 0) > 4)
+      .sort((a, b) => Number(favourites.has(animeKey(b))) - Number(favourites.has(animeKey(a))) || Number(ratings[animeKey(b)] || 0) - Number(ratings[animeKey(a)] || 0))
+      .filter((item) => favourites.has(animeKey(item)) || Number(ratings[animeKey(item)] || 0) >= 8)
       .slice(0, 4);
     for (const seed of seeds) {
       const resource = isManga(seed) ? "manga" : "anime";
@@ -492,7 +498,7 @@ async function loadPersonalizedRecommendations() {
         if (!seen.has(key)) { seen.add(key); results.push(item); }
       }
     }
-    state.recommendationItems = results.slice(0, 24);
+    state.recommendationItems = results.filter((item) => { const saved = state.library.find((entry) => animeKey(entry) === animeKey(item)); const rating = Number(ratings[animeKey(item)] || 0); return saved?.libraryStatus !== "dropped" && rating > 4; }).slice(0, 24);
     if (!state.recommendationItems.length) {
       state.recommendationsError = "No matches yet. Try another genre or add a few titles to your library.";
     } else if (usedOfflineMatches) {
@@ -503,7 +509,7 @@ async function loadPersonalizedRecommendations() {
     if (!results.length) {
       results.push(...uniqueItems([...state.anime, ...state.manga, ...fallbackCatalog, ...fallbackManga]).slice(0, 12));
     }
-    state.recommendationItems = results.slice(0, 24);
+    state.recommendationItems = results.filter((item) => { const saved = state.library.find((entry) => animeKey(entry) === animeKey(item)); const rating = Number(ratings[animeKey(item)] || 0); return saved?.libraryStatus !== "dropped" && rating > 4; }).slice(0, 24);
     state.recommendationsError = "Live recommendations are unavailable right now; showing saved or offline title matches.";
   } finally {
     state.recommendationsLoading = false;
@@ -843,6 +849,8 @@ function detailPageView() {
   const userRating = readStorage("animeverse-ratings", {})[animeKey(item)] || 0;
   const key = animeKey(item);
   const saved = isSaved(item);
+  const savedEntry = state.library.find((entry) => animeKey(entry) === key);
+  const statusPicker = savedEntry ? `<label class="detail-status-picker">My status <select class="select-field" data-library-status="${escapeHtml(key)}" aria-label="Change my status for ${escapeHtml(titleOf(item))}">${["plan to watch", "watching", "completed", "dropped"].map((status) => `<option value="${status}" ${savedEntry.libraryStatus === status ? "selected" : ""}>${status.replace(/\\b\\w/g, (char) => char.toUpperCase())}</option>`).join("")}</select></label>` : "";
   const favourite = readStorage("animeverse-favourites", []).includes(animeKey(item));
   const trailerUrl = safeExternalUrl(item.trailer?.url);
   const embedUrl = safeTrailerEmbed(item.trailer?.embed_url);
@@ -876,7 +884,7 @@ function detailPageView() {
       <div class="title-hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> ${isManga(item) ? "MANGA" : "ANIME"} DETAIL</span>
       <h1>${escapeHtml(titleOf(item))}</h1>${aliases.length ? `<p class="title-aliases">${aliases.map(escapeHtml).join(" · ")}</p>` : ""}
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
-      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "In My Library" : "Add to My Library"}</button><button class="button button-secondary ${favourite ? "is-saved" : ""}" data-action="favourite" data-key="${escapeHtml(key)}">${icon("heart")} ${favourite ? "Favorited" : "Favourite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button></div>
+      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "In My Library" : "Add to My Library"}</button><button class="button button-secondary ${favourite ? "is-saved" : ""}" data-action="favourite" data-key="${escapeHtml(key)}">${icon("heart")} ${favourite ? "Favorited" : "Favourite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
       <div class="title-cover">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
@@ -1331,9 +1339,36 @@ function handleClick(event) {
     updateProgress(target.dataset.key, Number(target.dataset.progress));
     return;
   }
+  if (target.dataset.action === "detail-save") {
+    toggleLibrary(target.dataset.key);
+    return;
+  }
   if (target.dataset.genreFilter) {
     state.catalogFilter = target.dataset.genreFilter;
     render();
+    return;
+  }
+  if (target.dataset.mood) {
+    const moods = [["Cozy", ["Slice of Life", "Comedy"]], ["Hyped", ["Action", "Adventure"]], ["Mind-bending", ["Mystery", "Thriller"]], ["Heartfelt", ["Drama", "Romance"]], ["Epic quest", ["Adventure", "Fantasy"]], ["A little spooky", ["Supernatural", "Thriller"]]];
+    const mood = moods.find(([name]) => name === target.dataset.mood);
+    if (mood) {
+      const genres = mood[1];
+      const active = genres.every((genre) => state.selectedGenres.has(genre));
+      genres.forEach((genre) => active ? state.selectedGenres.delete(genre) : state.selectedGenres.add(genre));
+      state.recommendationItems = [];
+      state.recommendationsError = "";
+      saveStorage("animeverse-genres", [...state.selectedGenres]);
+      render();
+    }
+    return;
+  }
+  if (target.dataset.action === "surprise-me") {
+    const genre = GENRES[Math.floor(Math.random() * GENRES.length)];
+    state.selectedGenres = new Set([genre]);
+    state.recommendationItems = [];
+    state.recommendationsError = "";
+    saveStorage("animeverse-genres", [genre]);
+    loadPersonalizedRecommendations();
     return;
   }
   if (target.dataset.recommendGenre) {
@@ -1546,6 +1581,10 @@ document.querySelector("#search-input").addEventListener("keydown", (event) => {
   }
 });
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && document.querySelector("#modal-root")?.childElementCount) {
+    closeModal();
+    return;
+  }
   if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
     event.preventDefault();
     document.querySelector("#search-input").focus();
@@ -1562,7 +1601,25 @@ document.querySelector("#page-content").addEventListener("input", (event) => {
     document.querySelector("#top-avatar").textContent = (event.target.value.trim() || "A").charAt(0).toUpperCase();
   }
 });
+document.querySelector("#page-content").addEventListener("focusout", (event) => {
+  const next = event.relatedTarget;
+  if (renderPending && !(next && event.currentTarget.contains(next) && next.matches("input, textarea, select"))) {
+    queueMicrotask(() => render(true));
+  }
+});
 document.querySelector("#page-content").addEventListener("change", (event) => {
+  if (event.target.matches("[data-library-status]")) {
+    const item = state.library.find((entry) => animeKey(entry) === event.target.dataset.libraryStatus);
+    if (item) {
+      item.libraryStatus = event.target.value;
+      if (item.libraryStatus === "completed" && item.episodes) item.episodesWatched = Number(item.episodes);
+      if (item.libraryStatus === "plan to watch") item.episodesWatched = 0;
+      if (item.libraryStatus === "watching" && Number(item.episodesWatched || 0) === 0) item.episodesWatched = 1;
+      saveStorage("animeverse-library", state.library);
+      render(true);
+      toast(`Status updated to ${item.libraryStatus}.`);
+    }
+  }
   if (event.target.id === "sort-catalog") {
     state.sortBy = event.target.value;
     if (state.route === "discover" || state.route === "anime-manga") {
