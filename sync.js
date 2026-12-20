@@ -5,13 +5,15 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
 
-  const blockedProfileWords = new Set(["fuck","shit","bitch","bastard","asshole","dick","pussy","cunt","motherfucker","slut","whore","rape","nazi","terrorist","chutiya","madarchod","behenchod","bhosdi","gaand","randi","harami","kamina"]);
+  const blockedProfileWords = ["fuck","shit","bitch","bastard","asshole","dick","pussy","cunt","motherfucker","slut","whore","nazi","terrorist","chutiya","madarchod","behenchod","bhosdi","gaand","randi","harami","kamina"];
   function profileTextError(value, label) {
     const clean = String(value || "").toLowerCase()
       .replace(/[0]/g, "o").replace(/[1!]/g, "i").replace(/[3]/g, "e")
       .replace(/[4@]/g, "a").replace(/[5$]/g, "s").replace(/[7]/g, "t");
+    const compact = clean.replace(/[^a-z0-9]/g, "");
     const words = clean.split(/[^a-z0-9]+/).filter(Boolean);
-    if (words.some(word => blockedProfileWords.has(word))) {
+    // Catch joined variations such as "Kfuck", while keeping "grape" valid.
+    if (blockedProfileWords.some(word => compact.includes(word)) || words.includes("rape")) {
       return label + " contains language that isn't allowed on ANIMEVERSE.";
     }
     return "";
