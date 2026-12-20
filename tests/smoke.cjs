@@ -33,7 +33,7 @@ const apiFailures = [];
     if (!serviceWorkerResponse.ok()) throw new Error("Offline service worker did not load.");
     await page.waitForFunction(async () => !!(await navigator.serviceWorker?.getRegistration()), undefined, { timeout: 20000 });
 
-    await page.waitForSelector("#page-content h1", { timeout: 30000 });
+    await page.locator("#page-content h1:visible").first().waitFor({ timeout: 30000 });
     await page.waitForSelector(".card-save", { timeout: 60000 });
 
     // Regression: card-level save must add the title to the library.
@@ -45,7 +45,7 @@ const apiFailures = [];
     // Core navigation should render each page without an uncaught exception.
     for (const route of ["discover", "anime-manga", "recommendations", "leaderboards", "profile", "settings", "community"]) {
       await page.locator('[data-route="' + route + '"]').first().click();
-      await page.waitForSelector("#page-content h1", { timeout: 10000 });
+      await page.locator("#page-content h1:visible").first().waitFor({ timeout: 10000 });
     }
 
     // Recommendation action must finish and return the button to an enabled state.
