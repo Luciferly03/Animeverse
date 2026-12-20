@@ -1214,3 +1214,11 @@ html[data-theme="light"] .page-content .hero h3 {
     height: 22px !important;
   }
 }
+
+
+/* Mobile header order: profile first, then Settings. */
+@media (max-width: 640px) {
+  .topbar-actions .global-search { order: 1; }
+  .topbar-actions .profile-button { order: 2; }
+  .topbar-actions .topbar-settings { order: 3; }
+}
