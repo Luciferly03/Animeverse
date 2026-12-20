@@ -1975,3 +1975,6 @@ button:disabled { cursor: not-allowed; opacity: .62; }
   .av-mal-editor .av-wheel-number{flex-basis:43px;width:43px;height:45px}
   .av-mal-date-grid{gap:8px}
 }
+
+.av-mal-progress-grid:has(.av-wheel-field){grid-template-columns:minmax(0,1fr)}
+.av-mal-progress-grid:has(.av-wheel-field)>.av-mal-season-field{width:100%}
