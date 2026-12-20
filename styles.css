@@ -2262,7 +2262,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motio
 .av-friends-orbit span{z-index:1;color:#fff;font-size:38px;text-shadow:0 0 25px var(--accent)}
 .av-friends-orbit i,.av-friends-orbit b{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 16px var(--accent)}
 .av-friends-orbit i{top:15px;right:20px}.av-friends-orbit b{bottom:13px;left:22px;width:6px;height:6px}
-.av-friends-invite-panel{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(280px,1.2fr);align-items:center;gap:24px;padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.av-friends-invite-panel{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(280px,1.2fr);align-items:center;gap:24px;padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .av-friends-invite-panel h2,.av-friends-section h2{margin:7px 0 5px;font:750 18px "Plus Jakarta Sans","Inter",sans-serif;letter-spacing:-.025em}
 .av-friends-invite-panel form{display:grid;gap:7px}
 .av-friends-invite-panel label{color:var(--muted);font-size:9px;font-weight:700}
@@ -2271,7 +2271,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motio
 .av-friend-invite-field input{flex:1;min-width:0;border:0;outline:0;color:var(--text);background:transparent;font-size:12px}
 .av-friend-invite-field .button{white-space:nowrap;padding:10px 14px;font-size:9px}
 .av-friend-form-message{min-height:12px;color:var(--muted)!important;font-size:9px!important}
-.av-friends-stats,.av-friend-profile-stats{display:flex;align-items:center;gap:10px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.av-friends-stats,.av-friend-profile-stats{display:flex;align-items:center;gap:10px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .av-friends-stats>div,.av-friend-profile-stats>div{display:grid;gap:3px;min-width:90px;padding:0 12px;border-right:1px solid var(--line)}
 .av-friends-stats strong,.av-friend-profile-stats strong{font:800 22px "Plus Jakarta Sans","Inter",sans-serif}
 .av-friends-stats span,.av-friend-profile-stats span{color:var(--muted);font:800 7px "Inter",sans-serif;letter-spacing:.12em}
@@ -2282,7 +2282,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motio
 .av-friends-section-head p{font-size:9px}
 .av-friends-count{display:grid;place-items:center;min-width:27px;height:27px;padding:0 8px;border:1px solid var(--line);border-radius:20px;color:var(--muted);font-size:10px;font-weight:800}
 .av-friends-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}
-.av-friend-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--panel);transition:border-color .2s,transform .2s}
+.av-friend-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--surface);transition:border-color .2s,transform .2s}
 .av-friend-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 42%,var(--line))}
 .av-friend-card-top{display:flex;align-items:center;justify-content:space-between}
 .av-friend-avatar,.av-friend-profile-avatar{display:grid;place-items:center;overflow:hidden;flex:0 0 auto;width:43px;height:43px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:50%;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 48%,#201923),#181620);font-weight:800}
@@ -2295,26 +2295,26 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motio
 .av-friend-remove,.av-friends-back{border:0;color:var(--muted);background:transparent;font-size:9px;cursor:pointer}
 .av-friend-remove:hover,.av-friends-back:hover{color:var(--accent)}
 .av-friend-list{display:grid;gap:8px}
-.av-friend-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+.av-friend-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
 .av-friend-copy{display:grid;gap:3px;flex:1;min-width:0}
 .av-friend-copy strong{font-size:11px}
 .av-friend-actions{display:flex;gap:7px}
 .av-friend-actions .button{padding:8px 12px;font-size:8px}
 .av-friend-pending{color:var(--muted);font-size:9px}
-.av-friends-empty{display:grid;justify-items:center;gap:7px;padding:30px 15px;border:1px dashed var(--line);border-radius:13px;text-align:center;background:var(--panel)}
+.av-friends-empty{display:grid;justify-items:center;gap:7px;padding:30px 15px;border:1px dashed var(--line);border-radius:13px;text-align:center;background:var(--surface)}
 .av-friends-empty>span{color:var(--accent);font-size:22px}
 .av-friends-empty strong{font-size:12px}
 .av-friends-empty p{max-width:290px;margin:0;color:var(--muted);font-size:9px;line-height:1.6}
 .av-friend-profile-page{gap:18px}
 .av-friends-back{justify-self:start;padding:5px 0;font-size:10px}
-.av-friend-profile-hero{display:flex;align-items:center;gap:18px;padding:24px;border:1px solid var(--line);border-radius:15px;background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--accent) 15%,transparent),transparent 45%),var(--panel)}
+.av-friend-profile-hero{display:flex;align-items:center;gap:18px;padding:24px;border:1px solid var(--line);border-radius:15px;background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--accent) 15%,transparent),transparent 45%),var(--surface)}
 .av-friend-profile-avatar{width:70px;height:70px;border-radius:20px;font-size:23px}
 .av-friend-profile-hero h1{margin:6px 0 2px;font-size:26px}
 .av-friend-profile-hero p{margin:0;color:var(--muted);font-size:10px}
 .av-friend-bio{margin-top:9px;color:var(--muted);font-size:10px}
 .av-friend-profile-stats{justify-content:flex-start}
 .av-friend-library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:11px}
-.av-friend-title-card{overflow:hidden;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+.av-friend-title-card{overflow:hidden;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
 .av-friend-title-card>img,.av-friend-title-placeholder{display:grid;width:100%;height:155px;object-fit:cover;background:var(--surface)}
 .av-friend-title-placeholder{place-items:center;color:var(--accent);font-size:28px}
 .av-friend-title-info{display:grid;gap:5px;padding:10px}
@@ -2324,7 +2324,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motio
 .av-friend-title-info .av-friend-unrated{color:var(--muted)}
 .av-friend-title-info button{margin-top:5px;padding:8px;border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line));border-radius:7px;color:var(--accent);background:var(--accent-wash);font-size:8px;font-weight:800;cursor:pointer}
 .av-friend-reviews{display:grid;gap:8px}
-.av-friend-review{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.av-friend-review{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .av-friend-review>div{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:9px}
 .av-friend-review b{color:#f3c76a}.av-friend-review p{margin:8px 0 0;color:var(--text);font-size:10px;line-height:1.6}
 @media(max-width:680px){
