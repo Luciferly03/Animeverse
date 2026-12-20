@@ -6,6 +6,8 @@
   });
 
   const blockedProfileWords = ["fuck","shit","bitch","bastard","asshole","dick","pussy","cunt","motherfucker","slut","whore","nazi","terrorist","chutiya","madarchod","behenchod","bhosdi","gaand","randi","harami","kamina"];
+  function isLuciferUsernameException() { return String(state.user?.email || "").toLowerCase() === "animeversesupport@gmail.com"; }
+  function validUsernameFormat(value) { const clean = String(value || "").trim().toLowerCase(); return /^[a-z0-9_]{3,20}$/.test(clean) || (isLuciferUsernameException() && clean === "lucifer.ly"); }
   function profileTextError(value, label) {
     const clean = String(value || "").toLowerCase()
       .replace(/[0]/g, "o").replace(/[1!]/g, "i").replace(/[3]/g, "e")
@@ -197,7 +199,7 @@
     if (nameError) throw new Error(nameError);
     const usernameError = profileTextError(allowed.username, "Username");
     if (usernameError) throw new Error(usernameError);
-    if (allowed.username && !/^[a-z0-9_]{3,20}$/.test(allowed.username)) throw new Error("Username must be 3–20 characters: letters, numbers, or underscores.");
+    if (allowed.username && !validUsernameFormat(allowed.username)) throw new Error("Username must be 3–20 letters, numbers, or underscores.");
     if (allowed.username && allowed.username !== state.profile?.username && !await isUsernameAvailable(allowed.username)) throw new Error("That username is already taken. Try another one.");
     const { data, error } = await client.from("profiles").update({ ...allowed, updated_at: new Date().toISOString() }).eq("id",state.user.id).select("*").single();
     if (error) {
@@ -250,7 +252,7 @@
 
   async function isUsernameAvailable(username) {
     const clean = String(username || "").trim().toLowerCase();
-    if (!/^[a-z0-9_]{3,20}$/.test(clean)) return false;
+    if (!validUsernameFormat(clean)) return false;
     const { data, error } = await client.from("profiles").select("id").eq("username", clean).neq("id", state.user.id).limit(1);
     if (error) throw error;
     return !data?.length;
@@ -312,7 +314,7 @@
       usernameStatus.className = "";
       checkTimer = setTimeout(async () => {
         const value = usernameInput.value.trim().toLowerCase();
-        if (!/^[a-z0-9_]{3,20}$/.test(value)) {
+        if (!validUsernameFormat(value)) {
           usernameStatus.textContent = "Use 3–20 letters, numbers, or underscores.";
           usernameStatus.className = "is-error";
           return;
@@ -335,7 +337,7 @@
       const displayError = profileTextError(displayName, "Display name");
       const usernameError = profileTextError(username, "Username");
       if (displayError || usernameError) { error.textContent = displayError || usernameError; return; }
-      if (!/^[a-z0-9_]{3,20}$/.test(username)) { error.textContent = "Username must be 3–20 letters, numbers, or underscores."; return; }
+      if (!validUsernameFormat(username)) { error.textContent = "Username must be 3–20 letters, numbers, or underscores."; return; }
       const next = root.querySelector("#av-next-step");
       next.disabled = true; next.textContent = "Checking…";
       try {
