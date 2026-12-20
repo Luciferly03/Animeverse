@@ -37,7 +37,7 @@ const today = () => {
     if(await dialog.locator('[name="entryStatus"]').inputValue()!=="plan_to_watch") throw new Error("New anime must default to Plan to Watch.");
     const animeStatuses=await dialog.locator('[name="entryStatus"] option').evaluateAll(nodes=>nodes.map(n=>n.value));
     if(JSON.stringify(animeStatuses)!==JSON.stringify(["watching","completed","on_hold","dropped","plan_to_watch"])) throw new Error("Anime status options are incorrect.");
-    if(await dialog.locator('[name="episodesWatched"]').getAttribute("max")!=="24") throw new Error("Anime episode maximum is missing.");
+    if(await dialog.locator('[name="episodesWatched"]').getAttribute("data-max")!=="24") throw new Error("Anime episode maximum is missing.");
     const wheel=dialog.locator('[data-number-wheel="episodesWatched"]');
     const wheelStyle=await wheel.evaluate(el=>({display:getComputedStyle(el).display,overflowX:getComputedStyle(el).overflowX}));
     if(wheelStyle.display!=="flex"||!["auto","scroll"].includes(wheelStyle.overflowX)) throw new Error("Episode selector is not a horizontal wheel: "+JSON.stringify(wheelStyle));
