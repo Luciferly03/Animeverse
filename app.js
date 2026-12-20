@@ -1221,7 +1221,7 @@ function handleClick(event) {
     const route = target.dataset.route;
     document.querySelector("#mobile-more-menu").classList.remove("open");
     document.querySelector("#mobile-more-menu").setAttribute("aria-hidden", "true");
-    document.querySelector(".mobile-nav [data-action='mobile-more']").setAttribute("aria-expanded", "false");
+    document.querySelector(".mobile-more-toggle")?.setAttribute("aria-expanded", "false");
     if (target.matches("a")) history.pushState(null, "", `#${route}`);
     setRoute(route);
     return;
