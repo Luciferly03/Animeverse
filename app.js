@@ -1092,7 +1092,7 @@ async function openLibraryEditor(sourceItem) {
     }
     const finalStart = ((selectedStatus === "watching" || selectedStatus === "reading") && !nextStart) ? today : nextStart;
     if (finalStart && nextEnd && nextEnd < finalStart) { toast("Finish date cannot be before the start date."); return; }
-    const scoreValue = form.elements.entryScore.value;
+    const scoreValue = form.elements.score.value;
     const entryPayload = {
       media_id: String(id),
       media_type: manga ? "manga" : "anime",
