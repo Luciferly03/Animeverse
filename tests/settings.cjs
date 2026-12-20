@@ -30,13 +30,17 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     await page.locator("#display-name").fill("Anime Explorer");
     await page.locator("#settings-appearance").scrollIntoViewIfNeeded();
     await page.locator('[data-setting-theme="light"]').click();
-    if (await page.locator("html").getAttribute("data-theme") !== "light") throw new Error("Light theme did not apply.");
+    try {
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "light", null, { timeout: 3000 });
+    } catch {
+      throw new Error("Light theme did not apply. Stored preference: " + await page.evaluate(() => localStorage.getItem("animeverse-theme")) + "; button: " + await page.locator('[data-setting-theme="light"]').getAttribute("data-setting-theme"));
+    }
     await page.locator('[data-setting-accent="violet"]').click();
-    if (await page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--accent").trim()) !== "#A78BFA") throw new Error("Accent color did not apply.");
+    await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() === "#A78BFA");
     await page.locator('[data-setting="compact"]').click();
-    if (await page.locator("html").getAttribute("data-density") !== "compact") throw new Error("Compact layout did not apply.");
+    await page.waitForFunction(() => document.documentElement.dataset.density === "compact");
     await page.locator('[data-setting="reduced-motion"]').click();
-    if (await page.locator("html").getAttribute("data-motion") !== "reduce") throw new Error("Reduced motion did not apply.");
+    await page.waitForFunction(() => document.documentElement.dataset.motion === "reduce");
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Make yourself at home." }).waitFor();
