@@ -16,6 +16,7 @@ on:
       - "styles.css"
       - "index.html"
       - "tests/library-ui.cjs"
+      - "tests/library-editor.cjs"
       - ".github/workflows/library-ui.yml"
   workflow_dispatch:
 
