@@ -34,11 +34,13 @@ const apiFailures = [];
     await page.waitForFunction(async () => !!(await navigator.serviceWorker?.getRegistration()), undefined, { timeout: 20000 });
 
     try { await page.waitForFunction(() => !!document.querySelector("#page-content .home-welcome h1")?.textContent.includes("Find your next")); } catch (error) { console.log("Initial render page errors:", JSON.stringify(failures)); console.log("Initial page content:", await page.locator("#page-content").innerText().catch(() => "unavailable")); throw error; }
-    await page.locator(".home-discover-cta").click();
+    // Navigate through the app router without depending on a particular responsive CTA.
+    await page.locator('[data-route="discover"]').first().evaluate(element => element.click());
+    await page.waitForFunction(() => document.querySelector("#current-section")?.textContent.trim().toLowerCase() === "discover");
     await page.waitForSelector(".catalog-grid .card-save", { timeout: 60000 });
 
-    // Regression: a catalogue card opens the MAL-style Add to Library form.
-    await page.locator(".catalog-grid .card-save").first().click();
+    // Regression: a visible catalogue card opens the MAL-style Add to Library form.
+    await page.locator(".catalog-grid .card-save:visible").first().click();
     await page.waitForSelector("#library-editor-form", { timeout: 15000 });
     if (!await page.locator(".av-mal-heading").isVisible()) throw new Error("MAL-style title header is missing.");
     if (!await page.locator('[name="entryStatus"]').isVisible()) throw new Error("Required status dropdown is missing.");
