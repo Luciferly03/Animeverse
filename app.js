@@ -177,6 +177,13 @@ function fallbackImage(item) {
   return `<div class="poster-fallback" aria-label="${escapeHtml(titleOf(item))} poster unavailable"><span>${escapeHtml(first)}</span></div>`;
 }
 
+function libraryProgressMarkup(item, key) {
+  const total = Number(item.episodes || 0);
+  const watched = Number(item.episodesWatched || 0);
+  const percent = total > 0 ? Math.min(100, Math.round((watched / total) * 100)) : 0;
+  return '<div class="library-progress"><div class="library-progress-track" role="progressbar" aria-label="' + escapeHtml(titleOf(item)) + ' episode progress" aria-valuemin="0" aria-valuemax="' + (total || 100) + '" aria-valuenow="' + (total ? watched : percent) + '"><i style="width:' + percent + '%"></i></div><span>' + watched + (total ? ' / ' + total : '') + ' eps</span><span class="progress-controls"><button type="button" data-progress="-1" data-key="' + key + '" aria-label="Remove one episode">' + icon("close") + '</button><button type="button" data-progress="1" data-key="' + key + '" aria-label="Add one episode">' + icon("plus") + '</button></span></div>';
+}
+
 function card(item, { library = false } = {}) {
   const key = escapeHtml(animeKey(item));
   const image = animeImage(item);
@@ -196,7 +203,7 @@ function card(item, { library = false } = {}) {
     <h3 class="card-title">${escapeHtml(titleOf(item))}</h3>
     <div class="card-meta"><span>${escapeHtml(genres)}</span>${item.year ? `<span>${escapeHtml(String(item.year))}</span>` : ""}</div>
     ${item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
-    ${library ? `<div class="library-progress"><span>${item.episodesWatched || 0}${item.episodes ? ` / ${item.episodes}` : ""} eps</span><span class="progress-controls"><button type="button" data-progress="-1" data-key="${key}" aria-label="Remove one episode">${icon("close")}</button><button type="button" data-progress="1" data-key="${key}" aria-label="Add one episode">${icon("plus")}</button></span></div>` : ""}
+    ${library ? libraryProgressMarkup(item, key) : ""}
   </article>`;
 }
 
@@ -714,6 +721,12 @@ async function loadCatalog() {
 
 function setRoute(route) {
   if (!PAGE_NAMES[route] && !["anime-detail", "character-detail"].includes(route)) return;
+  const previousRoute = state.route;
+  if ((route === "discover" && previousRoute === "anime-manga") || (route === "anime-manga" && previousRoute === "discover")) {
+    state.filters = { genres: [], year: "", season: "", studio: "", format: "", status: "", score: "", episodes: "", author: "" };
+    state.filteredResults = null;
+    state.activeFilterToken += 1;
+  }
   state.route = route;
   if (route === "discover") state.catalogFilter = "popular";
   if (PAGE_NAMES[route] && location.hash !== `#${route}`) history.replaceState(null, "", `#${route}`);
