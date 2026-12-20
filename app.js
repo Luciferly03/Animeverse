@@ -1916,13 +1916,26 @@ function handleClick(event) {
       toast("In your browser menu, choose Install app or Add to Home screen.");
       return;
     }
-    deferredInstallPrompt.prompt();
-    deferredInstallPrompt.userChoice.then(choice => {
-      if (choice.outcome === "accepted") toast("ANIMEVERSE is being installed.");
-      deferredInstallPrompt = null;
-      state.installAvailable = false;
-      if (state.route === "settings") render();
-    }).catch(() => toast("Could not open the install prompt. Try your browser menu."));
+    const installPrompt = deferredInstallPrompt;
+    let promptResult;
+    try {
+      promptResult = installPrompt.prompt();
+    } catch {
+      toast("Could not open the install prompt. Try your browser menu.");
+      return;
+    }
+    Promise.resolve(promptResult)
+      .then(() => installPrompt.userChoice)
+      .then(choice => {
+        if (choice?.outcome === "accepted") toast("ANIMEVERSE is being installed.");
+        else toast("You can install ANIMEVERSE whenever you're ready.");
+      })
+      .catch(() => toast("Could not open the install prompt. Try your browser menu."))
+      .finally(() => {
+        if (deferredInstallPrompt === installPrompt) deferredInstallPrompt = null;
+        state.installAvailable = false;
+        if (state.route === "settings") render();
+      });
     return;
   }
   if (target.dataset.action === "export-library") {
