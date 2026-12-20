@@ -333,9 +333,6 @@
       const displayError = profileTextError(displayName, "Display name");
       const usernameError = profileTextError(username, "Username");
       if (displayError || usernameError) { error.textContent = displayError || usernameError; return; }
-      const displayError = profileTextError(displayName, "Display name");
-      const usernameError = profileTextError(username, "Username");
-      if (displayError || usernameError) { error.textContent = displayError || usernameError; return; }
       if (!/^[a-z0-9_]{3,20}$/.test(username)) { error.textContent = "Username must be 3–20 letters, numbers, or underscores."; return; }
       const next = root.querySelector("#av-next-step");
       next.disabled = true; next.textContent = "Checking…";
