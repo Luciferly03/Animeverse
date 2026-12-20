@@ -57,7 +57,13 @@ const today = () => {
     await page.waitForFunction(()=>Number(document.querySelector('[name="episodesWatched"]')?.value)===0,{timeout:2000});
     await dialog.locator('[name="entryStatus"]').selectOption("watching");
     if(await dialog.locator('[name="startDate"]').inputValue()!==today()) throw new Error("Watching did not auto-fill today's start date.");
-    await dialog.locator('[name="entryStatus"]').selectOption("completed");
+    if(!await dialog.locator('[data-action="mark-completed"]').isVisible()) throw new Error("One-tap Completed button is missing.");
+    await dialog.locator('[data-action="mark-completed"]').click();
+    await page.waitForFunction(()=>!document.querySelector(".av-mal-editor"));
+    if(await page.evaluate(()=>JSON.parse(localStorage.getItem("animeverse-library")).find(x=>x.mal_id===101)?.libraryStatus)!=="completed") throw new Error("One-tap Completed did not save the completed status.");
+    if(await dialog.locator('[name="episodesWatched"]').count()!==0) throw new Error("Completed action did not close the editor.");
+    await page.locator('[data-edit-library="anime:101"]').click();
+    await dialog.waitFor();
     if(await dialog.locator('[name="episodesWatched"]').inputValue()!=="24") throw new Error("Completed did not fill maximum anime progress.");
     if(await dialog.locator('[name="endDate"]').inputValue()!==today()) throw new Error("Completed did not auto-fill finish date.");
     const backdrop=await page.locator(".av-library-backdrop").evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});
