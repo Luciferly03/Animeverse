@@ -11,15 +11,19 @@ immutable
 as $$
   with normalized as (
     select translate(
-      regexp_replace(lower(coalesce(value, '')), '[^a-z0-9]+', ' ', 'g'),
+      regexp_replace(lower(coalesce(value, '')), '[^a-z0-9]+', '', 'g'),
       '013457', 'oieast'
-    ) as text_value
+    ) as compact_text,
+    regexp_split_to_array(
+      translate(regexp_replace(lower(coalesce(value, '')), '[^a-z0-9]+', ' ', 'g'), '013457', 'oieast'),
+      '\\s+'
+    ) as words
   )
   select exists (
     select 1
-    from unnest(string_to_array((select text_value from normalized), ' ')) as token(word)
-    where word = any (array['fuck', 'shit', 'bitch', 'bastard', 'asshole', 'dick', 'pussy', 'cunt', 'motherfucker', 'slut', 'whore', 'rape', 'nazi', 'terrorist', 'chutiya', 'madarchod', 'behenchod', 'bhosdi', 'gaand', 'randi', 'harami', 'kamina']::text[])
-  );
+    from unnest(array['fuck', 'shit', 'bitch', 'bastard', 'asshole', 'dick', 'pussy', 'cunt', 'motherfucker', 'slut', 'whore', 'nazi', 'terrorist', 'chutiya', 'madarchod', 'behenchod', 'bhosdi', 'gaand', 'randi', 'harami', 'kamina']::text[]) as blocked(word)
+    where strpos((select compact_text from normalized), blocked.word) > 0
+  ) or 'rape' = any ((select words from normalized));
 $$;
 
 create or replace function public.validate_animeverse_profile_text()
