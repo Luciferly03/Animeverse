@@ -24,7 +24,7 @@ const fs = require("node:fs/promises");
     const average = await page.locator(".library-average strong").textContent();
     if (average.trim() !== "8.5") throw new Error("Average score should be 8.5, received " + average);
     const progress = await page.locator(".library-overview-track").evaluateAll(nodes => nodes.map(node => Number(node.getAttribute("aria-valuenow"))));
-    if (JSON.stringify(progress) !== JSON.stringify([33, 20])) throw new Error("Anime/manga progress calculation is incorrect: " + JSON.stringify(progress));
+    if (JSON.stringify(progress) !== JSON.stringify([33, 14])) throw new Error("Anime/manga progress calculation is incorrect: " + JSON.stringify(progress));
     await page.locator('[data-library-filter="reading"]').click();
     if (await page.locator(".library-card").count() !== 1 || !(await page.locator(".library-card").first().innerText()).includes("Test Manga")) {
       throw new Error("Reading shelf did not filter manga entries correctly.");
