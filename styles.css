@@ -331,6 +331,11 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .detail-background { margin: 10px 0 0; color: #8c8793; font-size: 9px; line-height: 1.7; }
 .provider-row { display: flex; align-items: center; gap: 10px; padding: 10px; margin-top: 7px; border: 1px solid var(--line); border-radius: 8px; color: #e2dee8; background: rgba(255,255,255,.025); }
 .provider-logo { width: 32px; height: 32px; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid rgba(255,71,87,.2); border-radius: 8px; color: #d7c6ff; background: rgba(255,71,87,.13); font: 600 13px "Plus Jakarta Sans", "Inter", sans-serif; }
+.provider-logo { position: relative; overflow: hidden; }
+.provider-logo img { width: 22px; height: 22px; object-fit: contain; border-radius: 4px; }
+.provider-logo img:not([src]), .provider-logo img[src=""] { display: none; }
+.provider-logo > span { display: none; }
+.provider-more { margin-top: 10px; }
 .provider-row > span:nth-child(2) { flex: 1; display: grid; gap: 4px; }
 .provider-row strong { font-size: 9px; }
 .provider-row small { color: #898491; font-size: 8px; }
