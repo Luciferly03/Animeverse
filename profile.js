@@ -44,9 +44,11 @@ window.profileView = function() {
       : preset ? '<span class="av-avatar-emoji" aria-label="' + esc(preset.label) + ' avatar">' + preset.icon + '</span>' : esc(name.charAt(0).toUpperCase() || "A");
     const selected = profile.favorite_genres || [];
     const bio = profile.bio || "No bio yet. Tell the community what kind of stories you love.";
+    const visibleLibrary = library.slice(0,8);
+    const placeholderCount = visibleLibrary.length ? (4 - visibleLibrary.length % 4) % 4 : 4;
     const collection = '<div class="av-profile-collection-grid">' +
-      (library.length ? library.slice(0,8).map(item => window.card(item)).join("") : '') +
-      Array.from({length: Math.max(0, Math.min(4, 4 - (library.length % 4 || 4)))}, () => '<div class="av-collection-placeholder"><span>＋</span><strong>More stories await</strong><button type="button" data-route="discover">+ Add title</button></div>').join("") +
+      visibleLibrary.map(item => window.card(item)).join("") +
+      Array.from({length: placeholderCount}, () => '<div class="av-collection-placeholder"><span>＋</span><strong>More stories await</strong><button type="button" data-route="discover">+ Add title</button></div>').join("") +
       '</div>';
     return '<div class="av-profile-page">' +
       '<section class="av-profile-hero">' +
