@@ -193,7 +193,14 @@
       display_name: String(changes.display_name ?? state.profile?.display_name ?? "Anime fan").trim().slice(0,32) || "Anime fan",
       username: changes.username ? String(changes.username).trim().toLowerCase() : (state.profile?.username || null),
       bio: String(changes.bio ?? state.profile?.bio ?? "").trim().slice(0,240),
-      favorite_genres: Array.isArray(changes.favorite_genres) ? changes.favorite_genres.filter(x => GENRES.includes(x)) : (state.profile?.favorite_genres || [])
+      favorite_genres: Array.isArray(changes.favorite_genres) ? changes.favorite_genres.filter(x => GENRES.includes(x)) : (state.profile?.favorite_genres || []),
+      preferences: changes.preferences && typeof changes.preferences === "object" ? {
+        format: ["anime","manga","both"].includes(changes.preferences.format) ? changes.preferences.format : (state.profile?.preferences?.format || "both"),
+        length: ["short","medium","long"].includes(changes.preferences.length) ? changes.preferences.length : (state.profile?.preferences?.length || "medium"),
+        audio: ["sub","dub","either"].includes(changes.preferences.audio) ? changes.preferences.audio : (state.profile?.preferences?.audio || "sub"),
+        vibes: Array.isArray(changes.preferences.vibes) ? changes.preferences.vibes.filter(v => ["Dark Fantasy","OP Protagonist","Plot Twists","Emotional","World Building","10/10 Endings","Mind Games","Romance"].includes(v)) : (state.profile?.preferences?.vibes || []),
+        avatar_preset: ["moon","fox","fire","sakura","sword","dragon","star","mask"].includes(changes.preferences.avatar_preset) ? changes.preferences.avatar_preset : (state.profile?.preferences?.avatar_preset || "")
+      } : (state.profile?.preferences || { format:"both", length:"medium", audio:"sub", vibes:[], avatar_preset:"" })
     };
     const nameError = profileTextError(allowed.display_name, "Display name");
     if (nameError) throw new Error(nameError);
