@@ -33,3 +33,16 @@ Before cloud profiles and sync can work, run the SQL migration in the Supabase d
 The migration enables row-level security and limits library, rating, review, and avatar writes to the signed-in owner. Public profile fields are readable so profile pages can later be shared. Do not put a Supabase service-role key in the browser or repository.
 
 The migration is versioned in this repository; it is not automatically executed by Vercel. Existing browser data is merged into the account after the schema is installed and the user signs in.
+
+
+## Regional streaming availability
+
+The title page uses TMDB's country-specific watch-provider data. Cloudflare detects the visitor's country and the Worker requests the matching region; the TMDB key stays server-side.
+
+To enable it, create a free TMDB API key, then add it as a Worker secret (never commit it to this repository):
+
+```sh
+npx wrangler secret put TMDB_API_KEY
+```
+
+Paste the TMDB API key when Wrangler prompts, then redeploy with `npx wrangler deploy`. If the secret is absent, the app shows a clear unavailable message rather than inventing provider availability. TMDB provider links and logos are used as returned by the regional watch-provider endpoint.
