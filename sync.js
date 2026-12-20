@@ -25,7 +25,10 @@
   const state = { user: null, profile: null, ready: false, syncing: false, timer: null, lastError: "", startPromise: null };
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; } };
   const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
-  const typeOf = item => ["Manga","Manhwa","Manhua","Light Novel","Novel","One-shot"].includes(item.type) ? "manga" : "anime";
+  const typeOf = item => {
+    const value = String(item?.libraryEntry?.media_type || item?.media_type || item?.mediaType || item?.type || "").trim().toLowerCase();
+    return ["manga","manhwa","manhua","light novel","novel","one-shot","oneshot"].includes(value) ? "manga" : "anime";
+  };
   const idOf = item => String(item.mal_id ?? item.id ?? item.title_english ?? item.title ?? "");
   const mediaKey = (type,id) => type + ":" + id;
 
@@ -64,14 +67,36 @@
     const reviews = read("animeverse-reviews", {});
     const items = library.map(item => {
       const type = typeOf(item), id = idOf(item), key = mediaKey(type,id);
+      const saved = item.libraryEntry && typeof item.libraryEntry === "object" ? item.libraryEntry : {};
+      const legacyStatus = String(item.libraryStatus || (type === "manga" ? "plan to read" : "plan to watch")).toLowerCase();
+      const statusMap = { watching:"watching", reading:"reading", completed:"completed", "on hold":"on_hold", on_hold:"on_hold", dropped:"dropped", "plan to watch":"plan_to_watch", plan_to_watch:"plan_to_watch", "plan to read":"plan_to_read", plan_to_read:"plan_to_read" };
+      const status = saved.status || statusMap[legacyStatus] || (type === "manga" ? "plan_to_read" : "plan_to_watch");
+      const cover = saved.cover_image || item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || null;
+      const score = saved.score ?? (Object.prototype.hasOwnProperty.call(ratings,key) ? Number(ratings[key]) : null);
+      const entry = {
+        media_id: String(id), media_type: type, title: saved.title || item.title_english || item.title || "Untitled",
+        cover_image: cover || "", status, score: score === null ? null : Number(score),
+        episodes_watched: type === "anime" ? Number(saved.episodes_watched ?? item.episodesWatched ?? 0) : null,
+        total_episodes: type === "anime" ? (saved.total_episodes ?? item.episodes ?? null) : null,
+        season_number: type === "anime" ? (saved.season_number ?? item.seasons ?? null) : null,
+        chapters_read: type === "manga" ? Number(saved.chapters_read ?? item.chaptersRead ?? 0) : null,
+        total_chapters: type === "manga" ? (saved.total_chapters ?? item.chapters ?? null) : null,
+        volumes_read: type === "manga" ? Number(saved.volumes_read ?? item.volumesRead ?? 0) : null,
+        total_volumes: type === "manga" ? (saved.total_volumes ?? item.volumes ?? null) : null,
+        start_date: saved.start_date ?? item.startDate ?? null,
+        end_date: saved.end_date ?? item.finishDate ?? null,
+        updated_at: saved.updated_at || new Date().toISOString()
+      };
       return {
-        user_id: state.user.id, media_type: type, media_id: id,
-        title: item.title_english || item.title || "Untitled",
-        cover_url: item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || null,
-        status: item.libraryStatus || (type === "manga" ? "plan to read" : "plan to watch"),
-        progress: Number(item.episodesWatched || item.chaptersRead || 0),
-        total_episodes: item.episodes || null,
-        metadata: item
+        user_id: state.user.id, media_type: type, media_id: id, title: entry.title,
+        cover_url: cover, cover_image: cover, status: entry.status,
+        progress: type === "manga" ? entry.chapters_read : entry.episodes_watched,
+        total_episodes: entry.total_episodes, score: entry.score,
+        episodes_watched: entry.episodes_watched, season_number: entry.season_number,
+        chapters_read: entry.chapters_read, total_chapters: entry.total_chapters,
+        volumes_read: entry.volumes_read, total_volumes: entry.total_volumes,
+        start_date: entry.start_date, end_date: entry.end_date, updated_at: entry.updated_at,
+        metadata: { ...item, libraryEntry: entry }
       };
     });
     const ratingRows = Object.entries(ratings).map(([key,score]) => {
@@ -145,15 +170,39 @@
     for (const result of [libraryResult,ratingResult,reviewResult]) if (result.error) throw result.error;
     const localLibrary = read("animeverse-library", []);
     const byKey = new Map(localLibrary.map(item => [mediaKey(typeOf(item),idOf(item)), item]));
+    const displayStatus = { watching:"watching", reading:"watching", completed:"completed", on_hold:"on hold", dropped:"dropped", plan_to_watch:"plan to watch", plan_to_read:"plan to read" };
     for (const row of libraryResult.data || []) {
-      const item = row.metadata && typeof row.metadata === "object" ? row.metadata : {};
+      const item = row.metadata && typeof row.metadata === "object" ? { ...row.metadata } : {};
+      const type = row.media_type;
+      const entry = {
+        media_id: String(row.media_id), media_type: type, title: row.title,
+        cover_image: row.cover_image || row.cover_url || "",
+        status: row.status, score: row.score === null || row.score === undefined ? null : Number(row.score),
+        episodes_watched: row.episodes_watched ?? (type === "anime" ? row.progress : null),
+        total_episodes: row.total_episodes ?? null, season_number: row.season_number ?? null,
+        chapters_read: row.chapters_read ?? (type === "manga" ? row.progress : null),
+        total_chapters: row.total_chapters ?? null, volumes_read: row.volumes_read ?? null,
+        total_volumes: row.total_volumes ?? null,
+        start_date: row.start_date || null, end_date: row.end_date || null,
+        updated_at: row.updated_at || new Date().toISOString()
+      };
       item.mal_id = row.media_id;
-      item.type = row.media_type === "manga" ? (item.type || "Manga") : (item.type || "TV");
+      item.media_type = type;
+      item.type = type === "manga" ? (item.type || "Manga") : (item.type || "TV");
       item.title = item.title || row.title;
-      item.libraryStatus = row.status;
-      item.episodesWatched = row.progress;
-      if (row.total_episodes) item.episodes = row.total_episodes;
-      byKey.set(mediaKey(row.media_type,row.media_id), item);
+      if (entry.cover_image && !item.images) item.images = { webp: { large_image_url: entry.cover_image } };
+      item.libraryStatus = displayStatus[row.status] || row.status;
+      item.episodesWatched = entry.episodes_watched ?? 0;
+      item.chaptersRead = entry.chapters_read ?? 0;
+      item.volumesRead = entry.volumes_read ?? 0;
+      item.episodes = entry.total_episodes;
+      item.chapters = entry.total_chapters;
+      item.volumes = entry.total_volumes;
+      item.seasons = entry.season_number;
+      item.startDate = entry.start_date || "";
+      item.finishDate = entry.end_date || "";
+      item.libraryEntry = entry;
+      byKey.set(mediaKey(type,row.media_id), item);
     }
     write("animeverse-library", [...byKey.values()]);
     const ratings = read("animeverse-ratings", {});
