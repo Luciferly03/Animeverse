@@ -324,6 +324,13 @@
     const clean = String(username || "").trim().toLowerCase();
     if (!validUsernameFormat(clean)) return false;
     const { data, error } = await client.rpc("is_animeverse_username_available", { p_username: clean });
+    if (error?.code === "PGRST202") {
+      // Compatibility while the privacy migration is being applied. This
+      // reads only the public username's row identifier, never profile fields.
+      const legacy = await client.from("profiles").select("id").eq("username", clean).neq("id", state.user.id).limit(1);
+      if (legacy.error) throw legacy.error;
+      return !legacy.data?.length;
+    }
     if (error) throw error;
     return data === true;
   }
