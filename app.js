@@ -82,6 +82,7 @@ const state = {
   toastTimer: null,
 };
 let renderPending = false;
+let libraryEditorRequestId = 0;
 
 function readStorage(key, fallback) {
   try {
@@ -869,13 +870,14 @@ function libraryWheelMarkup(name, value, max, label, min = 0) {
 }
 
 async function openLibraryEditor(sourceItem) {
+  const requestId = ++libraryEditorRequestId;
   const key = animeKey(sourceItem);
   const resource = isManga(sourceItem) ? "manga" : "anime";
   let item = { ...sourceItem };
   const existing = state.library.find(entry => animeKey(entry) === key);
   const id = sourceId(item);
   const root = document.querySelector("#modal-root");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = (() => { const now = new Date(); return [now.getFullYear(), String(now.getMonth()+1).padStart(2,"0"), String(now.getDate()).padStart(2,"0")].join("-"); })();
   root.innerHTML = '<div class="av-library-backdrop"><section class="av-library-editor av-library-loading" role="dialog" aria-modal="true"><div class="av-library-loader"></div><p>Loading title details…</p></section></div>';
   try {
     const full = await fetchJSON('/' + resource + '/' + encodeURIComponent(id) + '/full');
@@ -883,7 +885,7 @@ async function openLibraryEditor(sourceItem) {
   } catch (error) {
     console.warn("Could not refresh library metadata:", error.message);
   }
-  if (!document.querySelector("#modal-root .av-library-backdrop")) return;
+  if (requestId !== libraryEditorRequestId || !root.querySelector(".av-library-backdrop")) return;
 
   const manga = resource === "manga";
   const totalEpisodes = !manga && Number.isFinite(Number(item.episodes)) && Number(item.episodes) > 0 ? Number(item.episodes) : null;
@@ -901,7 +903,7 @@ async function openLibraryEditor(sourceItem) {
     ? Number(existing?.libraryEntry?.chapters_read ?? existing?.chaptersRead ?? 0)
     : Number(existing?.libraryEntry?.episodes_watched ?? existing?.episodesWatched ?? 0);
   const volumesRead = Number(existing?.libraryEntry?.volumes_read ?? existing?.volumesRead ?? 0);
-  const seasonNumber = Number(existing?.libraryEntry?.season_number ?? existing?.seasons ?? 1);
+  const seasonNumber = Number(existing?.libraryEntry?.season_number ?? existing?.seasons ?? 0);
   const ratingMap = readStorage("animeverse-ratings", {});
   const score = existing?.libraryEntry?.score ?? ratingMap[key] ?? null;
   const startDate = existing?.libraryEntry?.start_date ?? existing?.startDate ?? "";
@@ -927,7 +929,7 @@ async function openLibraryEditor(sourceItem) {
     '<div class="av-mal-progress-grid">' +
     (manga
       ? stepper("chaptersRead","Chapters Read",progress,totalChapters,"ch") + stepper("volumesRead","Volumes Read",volumesRead,totalVolumes,"vol")
-      : stepper("episodesWatched","Episodes Watched",progress,totalEpisodes,"ep") + '<div class="av-mal-field"><label for="av-seasonNumber">Season / Part</label><input class="text-input" id="av-seasonNumber" name="seasonNumber" type="number" min="1" step="1" value="' + Math.max(1,seasonNumber) + '" placeholder="Season 1"><small>Optional</small></div>') +
+      : stepper("episodesWatched","Episodes Watched",progress,totalEpisodes,"ep") + '<div class="av-mal-field"><label for="av-seasonNumber">Season / Part</label><input class="text-input" id="av-seasonNumber" name="seasonNumber" type="number" min="1" step="1" value="' + (seasonNumber > 0 ? seasonNumber : "") + '" placeholder="Season 1"><small>Optional</small></div>') +
     '</div>' +
     '<div class="av-mal-date-grid">' +
     '<label class="av-mal-label">Start Date<div class="av-mal-date-row"><input class="text-input" type="date" name="startDate" value="' + escapeHtml(startDate) + '"><button type="button" data-today="startDate">Today</button></div></label>' +
@@ -942,24 +944,28 @@ async function openLibraryEditor(sourceItem) {
   const progressInput = form.elements[progressName];
   const volumeInput = manga ? form.elements.volumesRead : null;
   const setProgress = (input, delta, max) => { input.value = String(clamp(Number(input.value) + delta, max)); };
-  root.addEventListener("click", event => {
+  form.addEventListener("click", event => {
     const step = event.target.closest("[data-step]");
     if (step) {
       const input = form.elements[step.dataset.step];
+      if (!input) return;
       const max = step.dataset.step === "episodesWatched" ? totalEpisodes : step.dataset.step === "chaptersRead" ? totalChapters : totalVolumes;
       setProgress(input, Number(step.dataset.delta), max);
     }
     const todayButton = event.target.closest("[data-today]");
     if (todayButton) form.elements[todayButton.dataset.today].value = today;
-    if (event.target.matches("[data-library-backdrop]")) closeModal();
     if (event.target.closest('[data-action="remove-library-entry"]')) {
       state.library = state.library.filter(saved => animeKey(saved) !== key);
       saveStorage("animeverse-library", state.library);
+      window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason: "library-remove", media_id: String(id), media_type: manga ? "manga" : "anime" } }));
       void cacheSavedTitlesOffline();
       closeModal();
       render();
       toast("Removed from your library.");
     }
+  });
+  root.querySelector("[data-library-backdrop]")?.addEventListener("click", event => {
+    if (event.target === event.currentTarget) closeModal();
   });
   [progressInput, volumeInput].filter(Boolean).forEach(input => input.addEventListener("change", () => {
     const max = input.name === "episodesWatched" ? totalEpisodes : input.name === "chaptersRead" ? totalChapters : totalVolumes;
@@ -981,6 +987,11 @@ async function openLibraryEditor(sourceItem) {
     const nextStart = form.elements.startDate.value || null;
     let nextEnd = form.elements.endDate.value || null;
     if (completed && !nextEnd) nextEnd = today;
+    if (completed) {
+      if (maxProgress) progressInput.value = String(maxProgress);
+      if (volumeInput && totalVolumes) volumeInput.value = String(totalVolumes);
+      if (!nextEnd) nextEnd = today;
+    }
     const finalStart = ((selectedStatus === "watching" || selectedStatus === "reading") && !nextStart) ? today : nextStart;
     if (finalStart && nextEnd && nextEnd < finalStart) { toast("Finish date cannot be before the start date."); return; }
     const scoreValue = form.elements.entryScore.value;
@@ -1032,6 +1043,7 @@ async function openLibraryEditor(sourceItem) {
       saveStorage("animeverse-ratings", ratings);
     }
     window.dispatchEvent(new CustomEvent("animeverse:library-entry-saved", { detail: entryPayload }));
+    window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason: "library-save", entry: entryPayload } }));
     void cacheSavedTitlesOffline();
     closeModal();
     render();
@@ -1070,7 +1082,8 @@ function openDetails(key) {
 }
 
 function isManga(item) {
-  return ["Manga", "Manhwa", "Manhua", "Light Novel", "Novel", "One-shot"].includes(item.type);
+  const mediaType = String(item?.media_type || item?.mediaType || item?.type || "").trim().toLowerCase();
+  return ["manga", "manhwa", "manhua", "light novel", "novel", "one-shot", "oneshot"].includes(mediaType);
 }
 
 async function loadTitleDetails(item) {
