@@ -403,4 +403,58 @@ window.profileView = function() {
       else topAvatar.textContent = name.charAt(0).toUpperCase();
     }
   });
+
+  const publicPathParts = location.pathname.split("/").filter(Boolean);
+  if (publicPathParts[0] === "u" && publicPathParts[1]) {
+    const requestedUsername = decodeURIComponent(publicPathParts[1]);
+    let publicData = null;
+    let publicLoading = true;
+    const publicProfileView = () => {
+      if (publicLoading) return '<div class="av-public-profile-state">Loading profile…</div>';
+      if (!publicData?.profile) return '<div class="av-public-profile-state"><h1>Profile unavailable</h1><p>This profile is private or does not exist.</p><a href="/">Back to ANIMEVERSE</a></div>';
+      const profile = publicData.profile;
+      const library = Array.isArray(publicData.library) ? publicData.library : [];
+      const ratings = Array.isArray(publicData.ratings) ? publicData.ratings : [];
+      const pins = Array.isArray(profile.preferences?.top4) ? profile.preferences.top4 : [];
+      const byKey = new Map(library.map(item => [item.media_type + ':' + item.media_id, item]));
+      const pinned = pins.map(key => byKey.get(key)).filter(Boolean);
+      const episodes = library.reduce((sum,item) => sum + Number(item.progress || 0), 0);
+      const scores = ratings.map(item => Number(item.score)).filter(score => score >= 1 && score <= 10);
+      const average = scores.length ? (scores.reduce((sum,score) => sum + score,0) / scores.length).toFixed(1) : '—';
+      const rank = episodes >= 100 ? 'Binge Warrior' : episodes >= 50 ? 'Episode Hunter' : episodes >= 10 ? 'Story Seeker' : 'Rising Otaku';
+      const imageFor = item => item.cover_url || item.metadata?.images?.webp?.large_image_url || item.metadata?.images?.jpg?.large_image_url || '';
+      const titleFor = item => item.title || item.metadata?.title_english || item.metadata?.title || 'Untitled';
+      const cardFor = item => {
+        const image = imageFor(item);
+        return '<article class="av-public-title-card">' + (image ? '<img loading="lazy" src="' + esc(image) + '" alt="' + esc(titleFor(item)) + ' cover">' : '<div class="av-public-title-fallback">A</div>') + '<strong>' + esc(titleFor(item)) + '</strong><span>' + esc(item.status || 'In library') + '</span></article>';
+      };
+      const avatar = profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="' + esc(profile.display_name) + ' avatar">' : esc((profile.display_name || 'A').charAt(0).toUpperCase());
+      const genres = Array.isArray(profile.favorite_genres) ? profile.favorite_genres : [];
+      return '<div class="av-public-profile"><section class="av-profile-hero"><div class="av-profile-banner" data-banner-preset="' + esc(profile.preferences?.banner_preset || 'crimson') + '"><span class="av-banner-label">ANIMEVERSE COMMUNITY</span></div><div class="av-profile-identity"><div class="av-profile-avatar av-profile-avatar-large">' + avatar + '</div><div class="av-profile-identity-copy"><div class="av-profile-name-row"><div><h1>' + esc(profile.display_name || profile.username) + '</h1><p class="av-profile-handle">@' + esc(profile.username) + '</p></div><span class="av-rank-badge">✦ ' + rank + '</span></div><p class="av-profile-bio">' + esc(profile.bio || 'An ANIMEVERSE member.') + '</p></div><button type="button" class="av-share-profile" data-action="share-public-profile">Share profile</button></div><div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + episodes + '</strong><span>EPISODES</span></div><div><strong>' + average + '</strong><span>AVG RATING</span></div><div><strong>' + genres.length + '</strong><span>GENRES</span></div></div></section><section class="av-profile-panel av-top4-panel"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">SIGNATURE PICKS</span><h2>Top 4</h2></div></div><div class="av-top4-grid">' + (pinned.length ? pinned.map(cardFor).join('') : '<p class="av-top4-empty">No pinned titles yet.</p>') + '</div></section><section class="av-profile-panel"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">COLLECTION</span><h2>Anime & manga</h2></div></div><div class="av-public-library-grid">' + library.slice(0,24).map(cardFor).join('') + '</div></section><section class="av-profile-panel"><span class="av-panel-kicker">FAVOURITE GENRES</span><div class="av-about-genres">' + genres.map(genre => '<span>' + esc(genre) + '</span>').join('') + '</div></section></div>';
+    };
+    window.profileView = publicProfileView;
+    if (typeof state !== "undefined") state.route = "profile";
+    const loadPublicProfile = async () => {
+      if (!window.AVSync?.client) return;
+      try {
+        const { data, error } = await window.AVSync.client.rpc("get_public_profile_by_username", { p_username: requestedUsername });
+        if (error) throw error;
+        publicData = data;
+      } catch (error) {
+        console.warn("Public profile could not be loaded:", error.message);
+        publicData = null;
+      }
+      publicLoading = false;
+      window.render?.();
+    };
+    document.addEventListener("click", async event => {
+      if (!event.target.closest("[data-action='share-public-profile']")) return;
+      const link = location.origin + "/u/" + encodeURIComponent(requestedUsername);
+      try { await navigator.clipboard.writeText(link); window.toast?.("Profile link copied."); }
+      catch { window.prompt("Copy this profile link:", link); }
+    });
+    window.addEventListener("animeverse:cloud-ready", loadPublicProfile);
+    loadPublicProfile();
+    window.render?.();
+  }
 })();
