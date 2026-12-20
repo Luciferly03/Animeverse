@@ -1775,3 +1775,8 @@ showIntro();
 loadCatalog();
 if (initialTitle) openTitleId(decodeURIComponent(initialTitle[2]), initialTitle[1], false);
 if (initialCharacter) openCharacter(decodeURIComponent(initialCharacter[1]), "", "", false);
+
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("/sw.js").catch(error => console.warn("ANIMEVERSE offline shell could not be installed:", error.message));
+}
