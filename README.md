@@ -29,8 +29,9 @@ Before cloud profiles and sync can work, run the SQL migration in the Supabase d
 2. Open **SQL Editor** and create a new query.
 3. Copy and run `supabase/migrations/202612190001_animeverse_accounts_sync.sql`.
 4. Confirm the `profiles`, `library_items`, `ratings`, and `reviews` tables exist and that the `avatars` storage bucket was created.
+5. Run the later profile migrations in `docs/security-setup.md` in order, including `202612200008_profile_privacy_and_least_privilege.sql`, before relying on public profiles or username availability.
 
-The migration enables row-level security and limits library, rating, review, and avatar writes to the signed-in owner. Public profile fields are readable so profile pages can later be shared. Do not put a Supabase service-role key in the browser or repository.
+The migrations enable row-level security and limit private data to its owner. Public profile pages use a restricted RPC projection rather than direct table reads. Do not put a Supabase service-role key in the browser or repository.
 
 The migration is versioned in this repository; it is not automatically executed by Vercel. Existing browser data is merged into the account after the schema is installed and the user signs in.
 
