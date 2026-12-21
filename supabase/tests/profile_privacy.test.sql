@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(24);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.profiles'::regclass),
@@ -62,8 +62,28 @@ select ok(
   'anonymous clients cannot read private reviews'
 );
 select ok(
-  has_function_privilege('anon', 'public.get_public_profile_by_username(text)', 'EXECUTE'),
-  'anonymous visitors can use the restricted public profile projection'
+  not has_function_privilege('anon', 'public.get_public_profile_by_username(text)', 'EXECUTE'),
+  'anonymous clients cannot execute the authenticated public-profile RPC'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.get_public_profile_by_username(text)', 'EXECUTE'),
+  'authenticated clients can execute the public-profile RPC'
+);
+select ok(
+  not has_function_privilege('anon', 'public.animeverse_get_friend_profile(text)', 'EXECUTE'),
+  'anonymous clients cannot execute the friend-profile RPC'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.animeverse_get_friend_profile(text)', 'EXECUTE'),
+  'authenticated clients can execute the friend-profile RPC'
+);
+select ok(
+  not has_function_privilege('anon', 'public.animeverse_search_users(text)', 'EXECUTE'),
+  'anonymous clients cannot search community users'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.animeverse_search_users(text)', 'EXECUTE'),
+  'authenticated clients can search community users'
 );
 select ok(
   not has_function_privilege('anon', 'public.is_animeverse_username_available(text)', 'EXECUTE'),
