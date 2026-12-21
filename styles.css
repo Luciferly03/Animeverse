@@ -2762,3 +2762,21 @@ input,select,textarea { accent-color: var(--accent); }
 @media(prefers-reduced-motion:reduce){
  .av-friends-page *,.av-friends-page *:before,.av-friends-page *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Social hub launchpad */
+.av-social-launchpad{position:relative;overflow:hidden;margin:0 0 30px;padding:25px;border:1px solid rgba(255,255,255,.075);border-radius:17px;background:radial-gradient(ellipse at 88% 0,rgba(255,71,87,.12),transparent 43%),linear-gradient(135deg,rgba(28,25,34,.96),rgba(16,16,22,.98))}
+.av-social-launchpad-heading{max-width:570px;margin-bottom:18px}
+.av-social-launchpad-heading h2{margin:7px 0 6px;font:650 clamp(19px,2.4vw,25px)/1.2 "Plus Jakarta Sans","Inter",sans-serif;letter-spacing:-.04em}
+.av-social-launchpad-heading p{margin:0;color:#9994a2;font-size:11px;line-height:1.65}
+.av-social-launchpad-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.av-social-launch-card{position:relative;display:flex;min-width:0;min-height:176px;flex-direction:column;align-items:flex-start;overflow:hidden;padding:17px;border:1px solid rgba(255,255,255,.085);border-radius:12px;background:rgba(255,255,255,.025);transition:transform .2s,border-color .2s,background .2s}
+.av-social-launch-card:hover{transform:translateY(-3px);border-color:rgba(255,71,87,.38);background:rgba(255,71,87,.055)}
+.av-social-launch-icon{display:grid;width:34px;height:34px;place-items:center;margin-bottom:15px;border:1px solid rgba(255,91,108,.22);border-radius:10px;color:#ff7884;background:rgba(255,71,87,.11);font-size:19px}
+.av-social-launch-tag{margin-bottom:6px;color:#ff8993;font-size:8px;font-weight:750;letter-spacing:.12em}
+.av-social-launch-card strong{font-size:13px;letter-spacing:-.02em}
+.av-social-launch-card small{max-width:230px;margin-top:6px;color:#96919f;font-size:9px;line-height:1.6}
+.av-social-launch-cta{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:14px;color:#f1dfe1;font-size:9px;font-weight:650}
+.av-social-launch-cta b{color:#ff6877;font-size:13px}
+@media(max-width:760px){.av-social-launchpad{padding:19px 15px;margin-bottom:23px}.av-social-launchpad-grid{grid-template-columns:1fr}.av-social-launch-card{min-height:145px;padding:15px}.av-social-launch-icon{margin-bottom:10px}.av-social-launch-cta{padding-top:12px}}
+@media(prefers-reduced-motion:reduce){.av-social-launch-card{transition:none}.av-social-launch-card:hover{transform:none}}
