@@ -1,0 +1,62 @@
+name: Deploy ANIMEVERSE to Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and deploy Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build safe static site artifact
+        run: bash scripts/build-pages.sh
+
+      - name: Create Pages project if it does not exist, then deploy
+        working-directory: dist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.176.0 pages project list --json > /tmp/pages-projects.json
+          if ! jq -e '[.. | objects | select(.name? == "animeverse")] | length > 0' /tmp/pages-projects.json >/dev/null; then
+            npx --yes wrangler@4.176.0 pages project create animeverse --production-branch main
+          fi
+          npx --yes wrangler@4.176.0 pages deploy . \
+            --project-name animeverse \
+            --branch main \
+            --commit-hash "$GITHUB_SHA"
+
+      - name: Verify Pages production deployment
+        run: |
+          origin="https://animeverse.pages.dev"
+          for attempt in $(seq 1 12); do
+            if headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/")"; then
+              printf '%s\\n' "$headers"
+              printf '%s\\n' "$headers" | grep -Eiq '^x-content-type-options:[[:space:]]*nosniff' || { echo "Missing nosniff header"; exit 1; }
+              printf '%s\\n' "$headers" | grep -Eiq '^content-security-policy:' || { echo "Missing Content-Security-Policy"; exit 1; }
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Pages deployment did not become reachable."
+          exit 1
