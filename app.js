@@ -1029,11 +1029,24 @@ async function restoreSavedTitlesOffline() {
   }
 }
 
-function libraryWheelMarkup(name, value, max, label, min = 0) {
-  const safeMax = Math.max(min, Math.min(5000, Number(max) || (name === "score" ? 10 : 999)));
-  const current = Math.max(min, Math.min(safeMax, Number(value) || min));
-  const options = Array.from({ length: safeMax - min + 1 }, (_, index) => min + index);
-  return `<div class="av-wheel-field"><div class="av-wheel-heading"><span>${escapeHtml(label)}</span><strong data-wheel-value="${name}">${current}</strong></div><div class="av-number-wheel" data-number-wheel="${name}" role="group" aria-label="${escapeHtml(label)}; swipe horizontally to choose"><div class="av-wheel-spacer" aria-hidden="true"></div>${options.map(number => `<button type="button" class="av-wheel-number ${number === current ? "is-selected" : ""}" data-wheel-number="${number}" aria-pressed="${number === current}">${number}</button>`).join("")}<div class="av-wheel-spacer" aria-hidden="true"></div></div><input type="hidden" name="${name}" value="${name === "score" && current === 0 ? "" : current}" data-max="${safeMax}"><small>${name === "score" ? '<span class="av-wheel-rating-label">' + (current ? ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"][current] : "Unrated") + '</span>' : `Catalog total: ${safeMax}`}</small></div>`;
+function libraryRatingMarkup(value) {
+  const current = Math.max(0,Math.min(10,Number(value)||0));
+  const labels = ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"];
+  return '<div class="av-rating-picker" role="group" aria-label="Choose your rating">' +
+    '<button type="button" class="av-rating-choice av-rating-unrated ' + (!current?'is-selected':'') + '" data-rating-choice="0" aria-pressed="' + (!current) + '">Unrated</button>' +
+    Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" class="av-rating-choice ' + (n===current?'is-selected':'') + '" data-rating-choice="' + n + '" aria-pressed="' + (n===current) + '"><strong>' + n + '</strong><small>' + labels[n] + '</small></button>').join("") +
+    '</div><input type="hidden" name="score" value="' + (current||"") + '"><small class="av-rating-caption" data-rating-caption>' + labels[current] + '</small>';
+}
+function libraryProgressPicker(name,value,max,label,suffix) {
+  const known = Number.isFinite(Number(max)) && Number(max)>0;
+  const limit = known ? Number(max) : 5000;
+  const current = Math.max(0,Math.min(limit,Number(value)||0));
+  const options = known ? Array.from({length:limit+1},(_,i)=>i) : null;
+  return '<div class="av-mal-field av-progress-picker"><label for="av-' + name + '">' + label + '</label>' +
+    (known
+      ? '<select id="av-' + name + '" name="' + name + '" class="av-progress-native" aria-label="' + label + '">' + options.map(n=>'<option value="' + n + '"' + (n===current?' selected':'') + '>' + n + ' ' + suffix + '</option>').join("") + '</select>'
+      : '<input id="av-' + name + '" name="' + name + '" class="av-progress-native" type="number" inputmode="numeric" min="0" max="5000" step="1" value="' + current + '" aria-label="' + label + '">') +
+    '<small>' + (known ? 'of ' + limit + ' ' + suffix : 'Enter your ' + suffix + ' progress') + '</small></div>';
 }
 
 async function openLibraryEditor(sourceItem) {
@@ -1089,11 +1102,11 @@ async function openLibraryEditor(sourceItem) {
     '<button class="modal-close" type="button" data-action="close-modal" aria-label="Close">' + icon("close") + '</button>' +
     '<header class="av-mal-heading"><div class="av-mal-poster">' + (cover ? '<img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(titleOf(item)) + ' cover">' : '<span class="av-mal-poster-placeholder" aria-hidden="true">' + escapeHtml(titleOf(item).trim().charAt(0).toUpperCase() || 'A') + '</span>') + '</div><div class="av-mal-title"><span class="av-mal-badge">' + (manga ? 'MANGA' : 'ANIME') + '</span><h2 id="av-library-title">' + escapeHtml(titleOf(item)) + '</h2><p>' + (existing ? 'Edit your library entry' : 'Add to your library') + '</p></div></header>' +
     '<form id="library-editor-form" data-library-key="' + escapeHtml(key) + '">' +
-    '<div class="av-mal-status-wrap"><span class="av-mal-label">Your Status</span><div class="av-status-chips">' + mediaStatusOptions.map(([value,label]) => '<button type="button" class="av-status-chip ' + (currentStatus === value ? 'is-active' : '') + '" data-status-choice="' + value + '" aria-pressed="' + (currentStatus === value) + '">' + label + '</button>').join("") + '</div><select class="av-status-native" name="entryStatus" required aria-label="Library status">' + mediaStatusOptions.map(([value,label]) => '<option value="' + value + '"' + (currentStatus === value ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></div>' +    '<div class="av-mal-score-wrap"><span class="av-mal-label">Your Score</span>' + libraryWheelMarkup("score",score ?? 0,10,"Rate this title",0) + '</div>' +
+    '<div class="av-mal-status-wrap"><span class="av-mal-label">Your Status</span><div class="av-status-chips">' + mediaStatusOptions.map(([value,label]) => '<button type="button" class="av-status-chip ' + (currentStatus === value ? 'is-active' : '') + '" data-status-choice="' + value + '" aria-pressed="' + (currentStatus === value) + '">' + label + '</button>').join("") + '</div><select class="av-status-native" name="entryStatus" required aria-label="Library status">' + mediaStatusOptions.map(([value,label]) => '<option value="' + value + '"' + (currentStatus === value ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></div>' +    '<div class="av-mal-score-wrap"><span class="av-mal-label">Your Score</span>' + libraryRatingMarkup(score ?? 0) + '</div>' +
     '<div class="av-mal-progress-grid">' +
     (manga
-      ? stepper("chaptersRead","Chapters Read",progress,totalChapters,"ch") + stepper("volumesRead","Volumes Read",volumesRead,totalVolumes,"vol")
-      : libraryWheelMarkup("episodesWatched",progress,totalEpisodes,"Episodes Watched",0)) +
+      ? libraryProgressPicker("chaptersRead",progress,totalChapters,"Chapters Read","chapters") + libraryProgressPicker("volumesRead",volumesRead,totalVolumes,"Volumes Read","volumes")
+      : libraryProgressPicker("episodesWatched",progress,totalEpisodes,"Episodes Watched","episodes")) +
     '</div>' +
     '<div class="av-mal-date-grid">' +
     '<label class="av-mal-label">Start Date<div class="av-mal-date-row"><input class="text-input" type="date" name="startDate" value="' + escapeHtml(startDate) + '"><button type="button" data-today="startDate">Today</button></div></label>' +
@@ -1107,65 +1120,21 @@ async function openLibraryEditor(sourceItem) {
   const progressName = manga ? "chaptersRead" : "episodesWatched";
   const progressInput = form.elements[progressName];
   const volumeInput = manga ? form.elements.volumesRead : null;
-  const setProgress = (input, delta, max) => { input.value = String(clamp(Number(input.value) + delta, max)); };
   const scoreLabels = ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"];
-  const syncWheel = (wheel, selected, inputName, max) => {
-    const input = form.elements[inputName];
-    if (!wheel || !input) return;
-    const value = clamp(selected,max);
-    input.value = inputName === "score" && value === 0 ? "" : String(value);
-    wheel.querySelectorAll("[data-wheel-number]").forEach(button => {
-      const active = Number(button.dataset.wheelNumber) === value;
-      button.classList.toggle("is-selected",active);
-      button.setAttribute("aria-pressed",String(active));
-    });
-    const output = form.querySelector('[data-wheel-value="' + inputName + '"]');
-    if (output) output.textContent = inputName === "score" && value === 0 ? "—" : String(value);
-    if (inputName === "score") {
-      const hint = wheel.parentElement.querySelector(".av-wheel-rating-label");
-      if (hint) hint.textContent = scoreLabels[value];
-    }
-  };
-  const bindWheel = (inputName,max) => {
-    const wheel = form.querySelector('[data-number-wheel="' + inputName + '"]');
-    if (!wheel) return;
-    const choose = button => {
-      if (!button) return;
-      syncWheel(wheel,button.dataset.wheelNumber,inputName,max);
-    };
-    wheel.addEventListener("click",event => {
-      const choice = event.target.closest("[data-wheel-number]");
-      if (!choice) return;
-      choose(choice);
-      choice.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
-    });
-    let scrollFrame = 0;
-    wheel.addEventListener("scroll",() => {
-      if (scrollFrame) cancelAnimationFrame(scrollFrame);
-      scrollFrame = requestAnimationFrame(() => {
-        scrollFrame = 0;
-        const center = wheel.getBoundingClientRect().left + wheel.clientWidth / 2;
-        const buttons = [...wheel.querySelectorAll("[data-wheel-number]")];
-        const nearest = buttons.reduce((best,button) => {
-          const rect = button.getBoundingClientRect();
-          const distance = Math.abs(rect.left + rect.width / 2 - center);
-          return !best || distance < best.distance ? {button,distance} : best;
-        },null);
-        if (nearest) choose(nearest.button);
+  form.querySelectorAll("[data-rating-choice]").forEach(button => {
+    button.addEventListener("click", () => {
+      const value = Number(button.dataset.ratingChoice);
+      form.elements.score.value = value ? String(value) : "";
+      form.querySelectorAll("[data-rating-choice]").forEach(choice => {
+        const active = Number(choice.dataset.ratingChoice) === value;
+        choice.classList.toggle("is-selected",active);
+        choice.setAttribute("aria-pressed",String(active));
       });
-    },{passive:true});
-    requestAnimationFrame(() => wheel.querySelector(".is-selected")?.scrollIntoView({behavior:"instant",block:"nearest",inline:"center"}));
-  };
-  bindWheel("score",10);
-  if (!manga) bindWheel("episodesWatched",totalEpisodes || 999);
+      const caption = form.querySelector("[data-rating-caption]");
+      if (caption) caption.textContent = scoreLabels[value];
+    });
+  });
   form.addEventListener("click", event => {
-    const step = event.target.closest("[data-step]");
-    if (step) {
-      const input = form.elements[step.dataset.step];
-      if (!input) return;
-      const max = step.dataset.step === "episodesWatched" ? totalEpisodes : step.dataset.step === "chaptersRead" ? totalChapters : totalVolumes;
-      setProgress(input, Number(step.dataset.delta), max);
-    }
     const todayButton = event.target.closest("[data-today]");
     if (todayButton) form.elements[todayButton.dataset.today].value = today;
     if (event.target.closest('[data-action="mark-completed"]')) {

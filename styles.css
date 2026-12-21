@@ -3022,3 +3022,18 @@ input,select,textarea { accent-color: var(--accent); }
   .av-mal-editor .av-status-chip { font-size: 8px; }
   .av-mal-editor .av-mal-actions .button { font-size: 9px; }
 }
+
+/* Fast native progress pickers and tap-to-rate controls */
+.av-rating-picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.av-rating-choice{display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 2px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.035);color:#a9a2af}
+.av-rating-choice strong{font-size:17px;line-height:1.1}
+.av-rating-choice small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px;color:#8f8996}
+.av-rating-choice.is-selected{border-color:rgba(255,202,113,.8);background:linear-gradient(145deg,rgba(255,210,122,.2),rgba(225,29,72,.16));color:#ffd27a;box-shadow:inset 0 0 0 1px rgba(255,210,122,.08),0 4px 14px rgba(225,29,72,.12)}
+.av-rating-choice.av-rating-unrated{grid-column:1/-1;min-height:34px;flex-direction:row;font-size:11px}
+.av-rating-caption{display:block;margin-top:7px;color:#ffd27a;font-size:10px;font-weight:750}
+.av-progress-picker{min-width:0}
+.av-progress-picker>label{display:block;margin-bottom:8px;color:#e8e1eb;font-size:11px;font-weight:750}
+.av-progress-native{display:block;width:100%;min-height:44px;padding:0 12px;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:#211d28;color:#fff;font-size:14px;font-weight:750;color-scheme:dark}
+.av-progress-native:focus{outline:none;border-color:#ff6683;box-shadow:0 0 0 3px rgba(225,29,72,.15)}
+.av-progress-picker>small{display:block;margin-top:6px;color:#8f8996;font-size:9px}
+@media(max-width:600px){.av-rating-picker{gap:5px}.av-rating-choice{min-height:42px;border-radius:8px}.av-rating-choice strong{font-size:15px}.av-rating-choice small{font-size:7px}.av-progress-native{min-height:42px;font-size:13px}}
