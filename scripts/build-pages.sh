@@ -19,7 +19,9 @@ test -s dist/_headers
 test -s dist/app.js
 test -s dist/styles.css
 
-if find dist -type f \\( -name '*.sql' -o -name '*.toml' -o -name '.env*' \\) -print -quit | grep -q .; then
+if find dist -type f -name '*.sql' -print -quit | grep -q . ||
+   find dist -type f -name '*.toml' -print -quit | grep -q . ||
+   find dist -type f -name '.env*' -print -quit | grep -q .; then
   echo "Unexpected private or development file found in Pages output."
   exit 1
 fi
