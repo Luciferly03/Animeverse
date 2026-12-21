@@ -2923,3 +2923,12 @@ input,select,textarea { accent-color: var(--accent); }
   .av-friends-hero:before, .av-friends-orbit span, .av-friends-orbit i, .av-friends-orbit b { animation: none !important; }
   .av-friend-card, .av-social-overview-card, .av-social-launch-card { transition: none !important; }
 }
+
+/* Live friend presence */
+.av-friend-status{display:inline-flex;align-items:center;gap:6px}
+.av-friend-status:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#8a8792;box-shadow:0 0 0 3px rgba(138,135,146,.10)}
+.av-friend-status.is-online{color:#75e0aa;background:rgba(64,190,125,.08);border-color:rgba(90,220,155,.24)}
+.av-friend-status.is-online:before{background:#42d98b;box-shadow:0 0 0 3px rgba(66,217,139,.13),0 0 10px rgba(66,217,139,.5)}
+.av-friend-status.is-offline{color:#a09ca8;background:rgba(138,135,146,.07);border-color:rgba(138,135,146,.18)}
+.av-friend-status.is-checking{color:#aaa4b2;background:rgba(138,135,146,.05)}
+.av-friend-status.is-checking:before{background:#d0a85c;box-shadow:0 0 0 3px rgba(208,168,92,.12)}

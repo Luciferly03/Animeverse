@@ -7,6 +7,68 @@
     : '<span>' + esc(String(person?.display_name || person?.username || "?").trim().charAt(0).toUpperCase()) + '</span>';
   const empty = (title,copy) => '<div class="av-friends-empty"><span>✦</span><strong>' + esc(title) + '</strong><p>' + esc(copy) + '</p></div>';
   const count = value => Array.isArray(value) ? value.length : 0;
+  const presence = { own:null, channels:new Map(), online:new Set(), known:new Set() };
+  function paintPresence() {
+    document.querySelectorAll(".av-friend-status[data-presence-id]").forEach(node => {
+      const id = node.dataset.presenceId, known = presence.known.has(id), online = presence.online.has(id);
+      node.classList.toggle("is-online", known && online);
+      node.classList.toggle("is-offline", known && !online);
+      node.classList.toggle("is-checking", !known);
+      node.textContent = !known ? "CHECKING" : online ? "ONLINE" : "OFFLINE";
+      node.setAttribute("aria-label", !known ? "Checking online status" : online ? "Online" : "Offline");
+    });
+  }
+  function ensureOwnPresence() {
+    const api = sync(), client = api?.client, user = api?.state?.user;
+    if (!client || !user?.id || presence.own) return;
+    const channel = client.channel("animeverse-presence:" + user.id, { config:{ private:true, presence:{ key:user.id } } });
+    presence.own = channel;
+    channel.subscribe(async status => {
+      if (status !== "SUBSCRIBED") return;
+      const profile = api.profile || {};
+      const { error } = await channel.track({ user_id:user.id, username:String(profile.username || user.user_metadata?.username || "").slice(0,20), online:true });
+      if (error) console.warn("ANIMEVERSE presence publish:", error.message);
+    });
+  }
+  function watchFriendPresence(friends) {
+    const api = sync(), client = api?.client, user = api?.state?.user;
+    if (!client || !user?.id) return;
+    ensureOwnPresence();
+    const wanted = new Set((Array.isArray(friends) ? friends : []).map(person => String(person.id || "")).filter(id => id && id !== user.id));
+    for (const [id, channel] of presence.channels) {
+      if (wanted.has(id)) continue;
+      client.removeChannel(channel); presence.channels.delete(id); presence.online.delete(id); presence.known.delete(id);
+    }
+    wanted.forEach(id => {
+      if (presence.channels.has(id)) return;
+      const channel = client.channel("animeverse-presence:" + id, { config:{ private:true, presence:{ key:user.id } } });
+      presence.channels.set(id, channel);
+      const update = () => {
+        const snapshot = channel.presenceState() || {};
+        presence.known.add(id);
+        if (Object.keys(snapshot).length) presence.online.add(id); else presence.online.delete(id);
+        paintPresence();
+      };
+      channel.on("presence", { event:"sync" }, update);
+      channel.on("presence", { event:"join" }, update);
+      channel.on("presence", { event:"leave" }, update);
+      channel.subscribe(status => {
+        if (status === "SUBSCRIBED") update();
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          presence.known.delete(id); presence.online.delete(id); paintPresence();
+        }
+      });
+    });
+    paintPresence();
+  }
+  function clearPresence() {
+    const client = sync()?.client;
+    if (client) {
+      if (presence.own) client.removeChannel(presence.own);
+      presence.channels.forEach(channel => client.removeChannel(channel));
+    }
+    presence.own = null; presence.channels.clear(); presence.online.clear(); presence.known.clear();
+  }
 
   function searchResultsView(center) {
     return state.results.map(person => {
@@ -41,7 +103,7 @@
       '<div class="av-friends-stats av-friends-tabs"><button type="button" data-friend-tab="friends" class="' + (state.tab === "friends" ? "active" : "") + '"><strong>' + count(friends) + '</strong><span>FRIENDS</span></button><button type="button" data-friend-tab="incoming" class="' + (state.tab === "incoming" ? "active" : "") + '"><strong>' + count(incoming) + '</strong><span>INVITATIONS</span></button><button type="button" data-friend-tab="outgoing" class="' + (state.tab === "outgoing" ? "active" : "") + '"><strong>' + count(outgoing) + '</strong><span>SENT</span></button><button type="button" class="button button-secondary" data-friend-refresh ' + (state.loading ? "disabled" : "") + '>↻ Refresh</button></div>' +
       (state.tab === "incoming" ? (incoming.length ? '<section class="av-friends-section"><div class="av-friends-section-head"><div><span class="av-friends-kicker">WAITING FOR YOU</span><h2>Friend invitations</h2></div><span class="av-friends-count">' + incoming.length + '</span></div><div class="av-friend-list">' + incoming.map(person => '<article class="av-friend-row"><div class="av-friend-avatar">' + avatar(person) + '</div><div class="av-friend-copy"><strong>' + esc(person.display_name || person.username) + '</strong><span>@' + esc(person.username) + '</span></div><div class="av-friend-actions"><button class="button button-primary" type="button" data-friend-accept="' + esc(person.id) + '">Accept</button><button class="button button-quiet" type="button" data-friend-decline="' + esc(person.id) + '">Decline</button></div></article>').join("") + '</div></section>' : empty("No incoming invitations","When someone sends you a friend request, it will appear here.")) : '') +
       (state.tab === "friends" ? '<section class="av-friends-section"><div class="av-friends-section-head"><div><span class="av-friends-kicker">YOUR PEOPLE</span><h2>Your friends</h2><p>Open a profile to browse their anime and manga collection.</p></div><span class="av-friends-count">' + friends.length + '</span></div>' +
-      (friends.length ? '<div class="av-friends-grid">' + friends.map(person => '<article class="av-friend-card"><div class="av-friend-card-top"><div class="av-friend-avatar">' + avatar(person) + '</div><span class="av-friend-status">CONNECTED</span></div><h3>' + esc(person.display_name || person.username) + '</h3><p>@' + esc(person.username) + '</p><div class="av-friend-card-actions"><button type="button" class="button button-primary" data-friend-profile="' + esc(person.username) + '">View collection →</button><button type="button" class="av-friend-remove" data-friend-remove="' + esc(person.id) + '" aria-label="Remove ' + esc(person.username) + '">Remove</button></div></article>').join("") + '</div>' : empty("Your circle starts here","Search for a friend above and send your first invitation.") + '<button type="button" class="button button-secondary av-empty-find" data-friend-find>Find people ↑</button>') + '</section>' : '') +
+      (friends.length ? '<div class="av-friends-grid">' + friends.map(person => '<article class="av-friend-card"><div class="av-friend-card-top"><div class="av-friend-avatar">' + avatar(person) + '</div><span class="av-friend-status is-checking" data-presence-id="' + esc(person.id) + '" aria-label="Checking online status">CHECKING</span></div><h3>' + esc(person.display_name || person.username) + '</h3><p>@' + esc(person.username) + '</p><div class="av-friend-card-actions"><button type="button" class="button button-primary" data-friend-profile="' + esc(person.username) + '">View collection →</button><button type="button" class="av-friend-remove" data-friend-remove="' + esc(person.id) + '" aria-label="Remove ' + esc(person.username) + '">Remove</button></div></article>').join("") + '</div>' : empty("Your circle starts here","Search for a friend above and send your first invitation.") + '<button type="button" class="button button-secondary av-empty-find" data-friend-find>Find people ↑</button>') + '</section>' : '') +
       (state.tab === "outgoing" ? (outgoing.length ? '<section class="av-friends-section av-friends-outgoing"><div class="av-friends-section-head"><div><span class="av-friends-kicker">ON THEIR RADAR</span><h2>Sent invitations</h2></div><span class="av-friends-count">' + outgoing.length + '</span></div><div class="av-friend-list">' + outgoing.map(person => '<article class="av-friend-row"><div class="av-friend-avatar">' + avatar(person) + '</div><div class="av-friend-copy"><strong>' + esc(person.display_name || person.username) + '</strong><span>@' + esc(person.username) + '</span></div><span class="av-friend-pending">Waiting for response</span></article>').join("") + '</div></section>' : empty("No sent invitations","Friend requests you send will appear here.")) : '') +
       '</div>';
   }
@@ -78,7 +140,9 @@
     try { const api = sync(); const loadCenter = api?.getFriendCenter || api?.getFriendsCenter || api?.getFriends; if (typeof loadCenter === "function") state.center = await loadCenter.call(api); else if (typeof api?.client?.rpc === "function") { const {data,error}=await api.client.rpc("animeverse_friend_center",{}); if(error) throw error; state.center=data || {friends:[],incoming:[],outgoing:[]}; } else throw new Error("Friends service is unavailable. Refresh ANIMEVERSE and try again."); }
     catch(error) { state.error = error.message || "Could not load your friends."; }
     finally { state.loading = false; }
+    watchFriendPresence(state.center?.friends || []);
     if (window.AVApp?.getRoute?.() === "friends" || location.hash === "#friends") window.AVApp.render();
+    paintPresence();
   }
 
   async function openProfile(username) {
@@ -240,6 +304,8 @@
   window.addEventListener("animeverse:route", event => {
     if (event.detail === "friends") { state.profile = null; void refresh(); }
   });
-  window.addEventListener("animeverse:cloud-ready", () => { if (location.hash === "#friends") void refresh(); });
+  window.addEventListener("animeverse:cloud-ready", () => { ensureOwnPresence(); if (location.hash === "#friends") void refresh(); });
+  window.addEventListener("animeverse:signed-out", clearPresence);
+  window.addEventListener("beforeunload", clearPresence);
   if (location.hash === "#friends") { window.AVApp?.render(); void refresh(); }
 })();
