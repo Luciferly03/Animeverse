@@ -2827,3 +2827,99 @@ input,select,textarea { accent-color: var(--accent); }
 .av-referral-message:hover:not(:disabled){border-color:rgba(255,91,108,.3);color:var(--text);background:rgba(255,71,87,.07)}
 @media(max-width:700px){.av-referral-message{flex:1 1 100%;width:100%}}
 @media(prefers-reduced-motion:reduce){.av-friends-hero:before,.av-friends-orbit span,.av-friends-orbit i,.av-friends-orbit b{animation:none!important}.av-social-overview-card,.av-friend-card{transition:none}}
+
+
+/* ANIMEVERSE Socials — mobile-first layout refinement */
+@media (max-width: 760px) {
+  .sidebar { display: none !important; }
+  .main-shell { margin-left: 0 !important; min-width: 0; }
+  .topbar { height: 58px; padding-inline: 12px; gap: 8px; }
+  .topbar-actions { min-width: 0; flex: 1; gap: 7px; }
+  .topbar-actions .global-search { min-width: 0; flex: 1; }
+  .topbar-actions .global-search input { min-width: 0; font-size: 12px; }
+  .topbar-actions .profile-button { flex: 0 0 auto; }
+  .page-content { width: 100%; min-width: 0; min-height: calc(100dvh - 58px); padding: 14px 12px calc(104px + env(safe-area-inset-bottom)); }
+  .av-friends-page { width: 100%; max-width: 100%; min-width: 0; gap: 14px; padding: 0 0 10px; }
+  .av-friends-hero { min-height: 0; padding: 21px 18px; border-radius: 16px; }
+  .av-social-hero-copy { max-width: 100%; padding-right: 54px; }
+  .av-friends-hero h1 { font-size: clamp(27px, 8vw, 36px); line-height: 1.02; }
+  .av-friends-hero p { max-width: 34ch; font-size: 12px; line-height: 1.65; }
+  .av-friends-orbit { position: absolute; top: 18px; right: 12px; width: 58px; height: 58px; margin: 0; opacity: .8; }
+  .av-friends-orbit:after { inset: -5px; }
+  .av-friends-orbit span { font-size: 22px; }
+  .av-friends-orbit small { font-size: 5px; }
+  .av-social-hero-meta { flex-wrap: wrap; gap: 7px 12px; font-size: 7px; }
+  .av-social-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .av-social-overview-card { min-width: 0; min-height: 72px; padding: 12px; }
+  .av-social-overview-card strong { font-size: 21px; }
+  .av-social-overview-note { grid-column: 1 / -1; min-height: 58px; }
+  .av-social-launchpad { padding: 17px 14px; margin: 0; border-radius: 14px; }
+  .av-social-launchpad-heading h2 { font-size: 19px; line-height: 1.2; }
+  .av-social-launchpad-heading p { font-size: 12px; line-height: 1.55; }
+  .av-social-launchpad-grid { grid-template-columns: 1fr; gap: 9px; }
+  .av-social-launch-card { min-height: 0; padding: 14px; }
+  .av-social-launch-card small { max-width: none; font-size: 11px; }
+  .av-social-launch-icon { width: 32px; height: 32px; margin-bottom: 9px; }
+  .av-social-discover, .av-referral-panel { width: 100%; min-width: 0; padding: 15px; border-radius: 13px; }
+  .av-social-discover .av-friends-section-head h2,
+  .av-friends-section-head h2 { font-size: 19px; }
+  .av-social-search { min-height: 48px; padding-inline: 12px; }
+  .av-social-search input, .av-social-search input[type=search] { font-size: 14px; }
+  .av-social-user { align-items: center; flex-wrap: wrap; }
+  .av-social-user .av-friend-copy { flex: 1 1 calc(100% - 65px); }
+  .av-social-user-state { margin-left: 54px; }
+  .av-social-user-actions { display: flex; width: 100%; flex-wrap: wrap; gap: 8px; }
+  .av-social-user-actions .button { flex: 1 1 130px; min-height: 40px; margin: 0; }
+  .av-referral-panel { grid-template-columns: minmax(0, 1fr) 88px; align-items: center; gap: 10px; }
+  .av-referral-copy h2 { font-size: 17px; line-height: 1.2; }
+  .av-referral-copy > p { font-size: 11px; line-height: 1.55; }
+  .av-referral-link-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .av-referral-link-row input { grid-column: 1 / -1; width: 100%; min-width: 0; height: 42px; font-size: 10px; }
+  .av-referral-link-row .button { width: 100%; min-width: 0; min-height: 40px; padding-inline: 8px; font-size: 10px; white-space: normal; }
+  .av-referral-link-row .av-referral-message { grid-column: 1 / -1; }
+  .av-referral-qr { min-width: 0; padding: 7px; gap: 7px; }
+  .av-referral-qr span { font-size: 6px; letter-spacing: .1em; }
+  .av-referral-qr-trigger { min-height: 38px; padding-inline: 5px; gap: 4px; font-size: 8px; }
+  .av-referral-qr-trigger b { display: none; }
+  .av-friends-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 9px; }
+  .av-friends-tabs > button:not(.button) { min-width: 0; min-height: 58px; padding: 8px 4px; text-align: center; }
+  .av-friends-tabs > button strong { font-size: 19px; }
+  .av-friends-tabs > button span { font-size: 7px; }
+  .av-friends-tabs > .button { grid-column: 1 / -1; min-height: 40px; margin: 0; }
+  .av-friends-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .av-friend-card { min-width: 0; padding: 12px; }
+  .av-friend-card h3 { overflow-wrap: anywhere; font-size: 13px; }
+  .av-friend-card-actions { align-items: stretch; flex-direction: column; gap: 7px; }
+  .av-friend-card-actions .button { width: 100%; min-height: 40px; font-size: 10px; }
+  .av-friend-remove { min-height: 32px; }
+  .av-friend-row { min-width: 0; flex-wrap: wrap; }
+  .av-friend-actions { width: 100%; padding-left: 54px; }
+  .av-friend-actions .button { min-height: 40px; flex: 1; }
+  .av-friend-pending { margin-left: 54px; }
+  .mobile-nav { position: fixed; z-index: 100; right: 0; bottom: 0; left: 0; display: flex !important; height: calc(64px + env(safe-area-inset-bottom)); padding: 5px 8px calc(5px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255,255,255,.09); background: rgba(12,11,16,.96); backdrop-filter: blur(18px); }
+  .mobile-nav a { flex: 1; min-width: 0; min-height: 48px; font-size: 9px; }
+  .mobile-nav a.active { color: #ff8993; }
+  .mobile-nav a.active::before { background: var(--accent); }
+  .site-footer { padding-bottom: 92px; }
+}
+@media (max-width: 420px) {
+  .page-content { padding-inline: 10px; }
+  .av-friends-hero { padding: 19px 15px; }
+  .av-social-hero-copy { padding-right: 42px; }
+  .av-friends-orbit { width: 48px; height: 48px; right: 9px; }
+  .av-friends-orbit span { font-size: 19px; }
+  .av-friends-hero h1 { font-size: 27px; }
+  .av-social-overview-card { padding: 10px; }
+  .av-social-overview-card strong { font-size: 19px; }
+  .av-referral-panel { grid-template-columns: minmax(0, 1fr) 76px; gap: 8px; }
+  .av-referral-qr { padding: 5px; }
+  .av-referral-qr-trigger svg { width: 12px; height: 12px; }
+  .av-friends-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 761px) {
+  .mobile-nav { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-friends-hero:before, .av-friends-orbit span, .av-friends-orbit i, .av-friends-orbit b { animation: none !important; }
+  .av-friend-card, .av-social-overview-card, .av-social-launch-card { transition: none !important; }
+}
