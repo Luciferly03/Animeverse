@@ -2805,3 +2805,25 @@ input,select,textarea { accent-color: var(--accent); }
 .av-referral-qr-trigger svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#ff8993}
 .av-referral-qr-trigger b{margin-left:auto;color:#ff8993;font-size:13px;font-weight:600}
 @media(max-width:700px){.av-referral-qr-trigger{min-height:36px;gap:5px;padding:0 7px;font-size:9px}.av-referral-qr-trigger b{font-size:11px}}
+
+
+/* Socials premium community polish */
+.av-friends-hero{isolation:isolate}
+.av-friends-hero:before{content:"";position:absolute;z-index:-1;inset:-35%;pointer-events:none;background:radial-gradient(circle at 18% 48%,rgba(255,71,87,.12),transparent 24%),radial-gradient(circle at 78% 35%,rgba(255,71,87,.09),transparent 22%);animation:av-social-aurora 13s ease-in-out infinite alternate}
+.av-friends-orbit span{position:relative;z-index:1;filter:drop-shadow(0 0 12px rgba(255,90,108,.65));animation:av-social-star 3.8s ease-in-out infinite}
+.av-friends-orbit i,.av-friends-orbit b{animation:av-social-orbit 18s linear infinite}
+.av-friends-orbit b{animation-direction:reverse;animation-duration:25s}
+@keyframes av-social-aurora{from{transform:translate3d(-2%,0,0) scale(.96);opacity:.65}to{transform:translate3d(3%,-2%,0) scale(1.08);opacity:1}}
+@keyframes av-social-star{0%,100%{transform:scale(1);text-shadow:0 0 8px rgba(255,71,87,.25)}50%{transform:scale(1.08);text-shadow:0 0 20px rgba(255,71,87,.7)}}
+@keyframes av-social-orbit{to{transform:rotate(360deg)}}
+.av-social-overview-card{position:relative;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.av-social-overview-card:hover{transform:translateY(-3px);border-color:rgba(255,91,108,.28);box-shadow:0 10px 28px rgba(255,71,87,.09)}
+.av-social-overview-card strong{font-variant-numeric:tabular-nums}
+.av-social-overview-card strong:has(+span){text-shadow:0 0 18px rgba(255,71,87,.08)}
+.av-friend-card{transition:transform .2s,border-color .2s,box-shadow .2s}
+.av-friend-card:hover{transform:translateY(-3px);border-color:rgba(255,91,108,.3);box-shadow:0 12px 30px rgba(255,71,87,.08)}
+.av-friend-card .av-friend-avatar{border:1px solid rgba(255,91,108,.3);box-shadow:0 0 0 3px rgba(255,71,87,.055)}
+.av-referral-message{min-height:38px;padding:0 12px;border:1px solid rgba(255,255,255,.09);border-radius:9px;color:var(--muted);font-size:10px;white-space:nowrap}
+.av-referral-message:hover:not(:disabled){border-color:rgba(255,91,108,.3);color:var(--text);background:rgba(255,71,87,.07)}
+@media(max-width:700px){.av-referral-message{flex:1 1 100%;width:100%}}
+@media(prefers-reduced-motion:reduce){.av-friends-hero:before,.av-friends-orbit span,.av-friends-orbit i,.av-friends-orbit b{animation:none!important}.av-social-overview-card,.av-friend-card{transition:none}}
