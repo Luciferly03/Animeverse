@@ -4,13 +4,6 @@
   "compatibility_date": "2026-12-20",
   "workers_dev": true,
   "preview_urls": true,
-  "routes": [
-    {
-      "pattern": "animeverse.aclclouds.online",
-      "custom_domain": true,
-      "zone_name": "aclclouds.online",
-    },
-  ],
   "assets": {
     "directory": ".",
     "not_found_handling": "single-page-application",
