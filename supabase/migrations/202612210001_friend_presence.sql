@@ -36,7 +36,7 @@ create policy "ANIMEVERSE friends can read presence"
     and case
       when realtime.topic() ~ '^animeverse-presence:[0-9a-fA-F-]{36}$'
       then public.animeverse_can_view_presence(
-        substring(realtime.topic() from 20)::uuid
+        substring(realtime.topic() from 21)::uuid
       )
       else false
     end
