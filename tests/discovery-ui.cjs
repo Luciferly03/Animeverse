@@ -5,6 +5,7 @@ const chat = fs.readFileSync("chat.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("styles.css", "utf8");
 const pagesBuild = fs.readFileSync("scripts/build-pages.sh", "utf8");
+const serviceWorker = fs.readFileSync("sw.js", "utf8");
 
 assert.match(app, /function shuffleItems\(items\)/, "home picks are shuffled per visit");
 assert.match(app, /state\.homePicks = shuffleItems/, "home visit picks are refreshed after catalog load");
@@ -29,6 +30,7 @@ assert.ok(!overflowMenu.includes('data-route="friends"'), "Socials is not duplic
 assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bottom navigation");
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261222-profile-showcase-v1") && serviceWorker.includes("/profile-showcase.css?v=20261222-profile-showcase-v1"), "offline shell caches profile showcase assets");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 console.log("ANIMEVERSE discovery, profile, chat and mobile UI checks passed.");
