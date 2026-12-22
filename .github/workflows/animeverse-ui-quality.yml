@@ -11,6 +11,7 @@ on:
       - "styles.css"
       - "index.html"
       - "scripts/build-pages.sh"
+      - "sw.js"
       - "tests/discovery-ui.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
   push:
@@ -46,6 +47,7 @@ jobs:
           node --check friends.js
           node --check profile.js
           node --check profile-showcase.js
+          node --check sw.js
       - name: Check UI regression assertions
         run: node tests/discovery-ui.cjs
       - name: Build Cloudflare Pages artifact
