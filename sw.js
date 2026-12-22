@@ -1,4 +1,4 @@
-const CACHE_NAME = "animeverse-shell-v41";
+const CACHE_NAME = "animeverse-shell-v42";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -37,27 +37,51 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
+  // Always prefer the newest app shell. Fall back to the last known-good HTML
+  // only when the network is unavailable (offline/PWA use).
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put("/index.html", copy));
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put("/index.html", response.clone());
+        }
         return response;
-      }).catch(async () => (await caches.match("/index.html")) || Response.error())
-    );
+      } catch {
+        return (await caches.match("/index.html")) || Response.error();
+      }
+    })());
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then(cached => {
-      if (cached) return cached;
-      return fetch(request).then(response => {
+  // Revalidate JS and CSS on every online request. This prevents a deploy from
+  // mixing a newly served HTML shell with stale cache-first application code.
+  if (request.destination === "script" || request.destination === "style") {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
         if (response.ok && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
         }
         return response;
-      });
-    })
-  );
+      } catch {
+        return (await caches.match(request)) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // Images, fonts, and other static assets remain cache-first for offline speed.
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok && response.type === "basic") {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(request, response.clone());
+    }
+    return response;
+  })());
 });
