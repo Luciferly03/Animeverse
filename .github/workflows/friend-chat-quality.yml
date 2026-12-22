@@ -1,0 +1,36 @@
+name: Friend chat quality
+
+on:
+  pull_request:
+    paths:
+      - "chat.js"
+      - "friends.js"
+      - "sync.js"
+      - "supabase/migrations/*friend_messaging.sql"
+      - ".github/workflows/friend-chat-quality.yml"
+  push:
+    branches: [main]
+    paths:
+      - "chat.js"
+      - "friends.js"
+      - "sync.js"
+      - "supabase/migrations/*friend_messaging.sql"
+
+permissions:
+  contents: read
+
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check chat.js
+          node --check friends.js
+          node --check sync.js
+      - name: Check patch whitespace
+        run: git diff --check
