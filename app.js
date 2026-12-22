@@ -1032,9 +1032,9 @@ async function restoreSavedTitlesOffline() {
 function libraryRatingMarkup(value) {
   const current = Math.max(0,Math.min(10,Number(value)||0));
   const labels = ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"];
-  return '<div class="av-rating-picker" role="group" aria-label="Choose your rating">' +
-    '<button type="button" class="av-rating-choice av-rating-unrated ' + (!current?'is-selected':'') + '" data-rating-choice="0" aria-pressed="' + (!current) + '">Unrated</button>' +
-    Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" class="av-rating-choice ' + (n===current?'is-selected':'') + '" data-rating-choice="' + n + '" aria-pressed="' + (n===current) + '"><strong>' + n + '</strong><small>' + labels[n] + '</small></button>').join("") +
+  return '<div class="av-rating-picker" data-number-wheel="score" role="group" aria-label="Choose your rating">' +
+    '<button type="button" class="av-rating-choice av-rating-unrated ' + (!current?'is-selected':'') + '" data-rating-choice="0" data-wheel-number="0" aria-pressed="' + (!current) + '">Unrated</button>' +
+    Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" class="av-rating-choice ' + (n===current?'is-selected':'') + '" data-rating-choice="' + n + '" data-wheel-number="' + n + '" aria-pressed="' + (n===current) + '"><strong>' + n + '</strong><small>' + labels[n] + '</small></button>').join("") +
     '</div><input type="hidden" name="score" value="' + (current||"") + '"><small class="av-rating-caption" data-rating-caption>' + labels[current] + '</small>';
 }
 function libraryProgressPicker(name,value,max,label,suffix) {
@@ -1167,7 +1167,7 @@ async function openLibraryEditor(sourceItem) {
     requestAnimationFrame(() => setEpisodeProgress(progress));
   }
   form.addEventListener("click", event => {
-    const wheelChoice = event.target.closest("[data-wheel-number]");
+    const wheelChoice = event.target.closest('[data-number-wheel="episodesWatched"] [data-wheel-number]');
     if (wheelChoice) { setEpisodeProgress(wheelChoice.dataset.wheelNumber); return; }
     const stepButton = event.target.closest("[data-step]");
     if (stepButton) {
