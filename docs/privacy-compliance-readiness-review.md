@@ -126,3 +126,16 @@ Verify actual production data flows, retention periods, Supabase log settings, b
 ## Limitations
 
 This review is based on repository source only. It does not prove which settings are active in production, inspect actual HTTP traffic, confirm Supabase RLS or backup configuration is deployed, or determine legal compliance. It is a technical readiness review, not legal advice.
+
+## India DPDP commencement clarification (added 22 December 2026)
+
+The Digital Personal Data Protection Act, 2023 defines a child as an individual who has not completed 18 years. The final DPDP Rules, 2025 include Rule 10 on verifiable parental consent and Rule 12 on children's-data restrictions, including restrictions concerning tracking, behavioural monitoring and targeted advertising, subject to statutory exemptions.
+
+The commencement notification is phased. The core processing provisions in sections 3–17 and most associated rules, including Rules 3 and 5–16, are scheduled to commence 18 months after publication of the 13 November 2025 notifications (13 May 2027). Other provisions have earlier or one-year commencement dates. This is a summary of the published schedule, not a legal opinion; counsel should verify current Gazette status and applicability before launch.
+
+Primary sources:
+- DPDP Act and commencement schedule: https://www.indiacode.nic.in/bitstream/123456789/22037/1/a2023-22.pdf
+- DPDP Rules, 2025: https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf
+- Commencement notification: https://www.meity.gov.in/static/uploads/2025/11/c56ceae6c383460ca69577428d36828b.pdf
+
+The recommended product direction is mixed-age access, not an arbitrary 18+ ban. However, the current app is not yet demonstrated to have a compliant age/guardian verification process. Do not treat the existing DOB field or a self-declaration checkbox as parental consent. A technical implementation plan is maintained in docs/mixed-age-child-safety-implementation-plan.md.
