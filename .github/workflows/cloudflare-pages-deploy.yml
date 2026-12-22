@@ -37,9 +37,18 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          npx --yes wrangler@4.176.0 pages project list --json > /tmp/pages-projects.json
-          if ! jq -e '[.. | objects | select(.name? == "animeverse")] | length > 0' /tmp/pages-projects.json >/dev/null; then
-            npx --yes wrangler@4.176.0 pages project create animeverse --production-branch main
+          # Project creation is idempotent: Cloudflare may return a list shape
+          # that differs between Wrangler versions, so don't rely on jq parsing
+          # the list response to decide whether the project exists.
+          if ! project_output="$(npx --yes wrangler@4.176.0 pages project create animeverse --production-branch main 2>&1)"; then
+            if printf '%s' "$project_output" | grep -qi 'already exists'; then
+              echo "Cloudflare Pages project animeverse already exists; continuing."
+            else
+              printf '%s\n' "$project_output"
+              exit 1
+            fi
+          else
+            printf '%s\n' "$project_output"
           fi
           npx --yes wrangler@4.176.0 pages deploy . \
             --project-name animeverse \
