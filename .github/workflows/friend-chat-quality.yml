@@ -13,6 +13,7 @@ on:
     branches: [main, 'feature/**']
     paths:
       - "chat.js"
+      - "tests/chat-ui.cjs"
       - "friends.js"
       - "sync.js"
       - "supabase/migrations/*friend_messaging.sql"
