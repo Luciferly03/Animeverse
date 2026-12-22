@@ -1017,7 +1017,8 @@ window.AVApp = {
   render: () => render(true),
   getRoute: () => state.route,
   toast,
-  openTitle: (id, type = "anime") => openTitleId(id, type)
+  openTitle: (id, type = "anime") => openTitleId(id, type),
+  getLibraryItems: () => state.library.map(item => ({ id:String(item.mal_id ?? item.id ?? ""), title:titleOf(item), type:isManga(item)?"manga":"anime", image:animeImage(item), progress:Number(isManga(item)?item.chaptersRead:item.episodesWatched)||0, total:Number(isManga(item)?item.chapters:item.episodes)||0 }))
 };
 
 function findItem(key) {
