@@ -70,6 +70,7 @@
       await rpc("animeverse_chat_mark_read",{p_conversation_id:conversationId});
       const inboxItem=state.inbox.find(item=>item.friend_id===state.active?.friend_id);
       if(inboxItem) inboxItem.unread_count=0;
+      updateUnreadBadge();
       state.error="";
     } catch(error) {
       if(state.active?.conversation_id===conversationId) state.error=error.message||"Could not load messages.";
