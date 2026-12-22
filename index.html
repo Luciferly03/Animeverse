@@ -3,6 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <script src="/canonical.js?v=20261220-secure-v1"></script>
+    <script>
+      (() => {
+        const routes = new Set(["home","discover","recommendations","library","socials","friends","community","leaderboards","profile","settings","anime-manga"]);
+        const path = location.pathname.replace(/^\\/+|\\/+$/g, "").toLowerCase();
+        if (path && routes.has(path) && !location.hash) history.replaceState(null, "", location.pathname + location.search + "#" + (path === "socials" ? "friends" : path));
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0D0D12" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -19,7 +26,11 @@
     <meta property="og:description" content="Discover anime and manga, explore recommendations, track your watchlist, and build your anime community." />
     <meta property="og:url" content="https://animeverse.aclclouds.online/" />
     <meta property="og:locale" content="en_IN" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://animeverse.aclclouds.online/icons/animeverse.svg" />
+    <meta property="og:image:alt" content="ANIMEVERSE — Discover. Track. Connect." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://animeverse.aclclouds.online/icons/animeverse.svg" />
+    <meta name="twitter:image:alt" content="ANIMEVERSE — Discover. Track. Connect." />
     <meta name="twitter:title" content="ANIMEVERSE — Discover. Track. Connect." />
     <meta name="twitter:description" content="Discover anime and manga, explore recommendations, track your watchlist, and build your anime community." />
     <script type="application/ld+json">
@@ -38,16 +49,16 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/icons/animeverse.svg" />
     <link rel="apple-touch-icon" href="/icons/animeverse.svg" />
-    <link rel="stylesheet" href="styles.css?v=20261222-direct-mobile-v4" />
+    <link rel="stylesheet" href="styles.css?v=20261222-sitewide-ux-v1" />
     <link rel="stylesheet" href="profile-showcase.css?v=20261222-profile-showcase-v1" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" defer></script>
     <script src="auth.js?v=20261220-secure-v1" defer></script>
-    <script src="app.js?v=20261222-library-wheel-chat-v2" defer></script>
+    <script src="app.js?v=20261222-sitewide-ux-v1" defer></script>
     <script src="sync.js?v=20261220-social-command-v1" defer></script>
     <script src="profile.js?v=20261220-secure-v1" defer></script>
     <script src="profile-showcase.js?v=20261222-profile-showcase-v1" defer></script>
-    <script src="friends.js?v=20261222-direct-mobile-v3" defer></script>
-    <script src="chat.js?v=20261222-direct-mobile-v3" defer></script>
+    <script src="friends.js?v=20261222-sitewide-ux-v1" defer></script>
+    <script src="chat.js?v=20261222-sitewide-ux-v1" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#page-content">Skip to main content</a>
@@ -113,7 +124,7 @@
           <div class="side-label">PERSONAL</div>
           <nav class="side-nav" aria-label="Personal">
             <a href="#profile" data-route="profile"><svg><use href="#i-user" /></svg><span>Profile</span></a>
-            <button type="button" class="theme-quick-toggle" data-theme-toggle aria-label="Switch theme"><svg class="theme-glyph" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><span data-theme-label>Light mode</span></button>
+            
           </nav>
           <div class="sidebar-note">
             <span class="note-orb"><svg><use href="#i-spark" /></svg></span>
@@ -143,7 +154,8 @@
             <button type="button" class="icon-button notification-button" aria-label="Notifications" title="Notifications coming soon">
               <svg><use href="#i-bell" /></svg>
             </button>
-            <button class="profile-button" data-route="profile" type="button">
+            <button class="button button-primary top-signin" id="top-signin" type="button" data-auth-open>Sign In</button>
+            <button class="profile-button" id="top-profile-button" data-route="profile" type="button" hidden>
               <span class="avatar" id="top-avatar">A</span><span class="profile-button-name" id="top-name">Anime fan</span>
             </button>
           </div>
@@ -154,10 +166,10 @@
     </div>
 
     <div class="mobile-more-menu" id="mobile-more-menu" aria-label="More navigation" aria-hidden="true">
+      <button type="button" data-route="recommendations"><svg><use href="#i-spark" /></svg>Recommendations</button>
       <button type="button" data-route="community"><svg><use href="#i-users" /></svg>Community</button>
       <button type="button" data-route="leaderboards"><svg><use href="#i-trophy" /></svg>Leaderboards</button>
-      <button type="button" data-route="profile"><svg><use href="#i-user" /></svg>Profile</button>
-      <button type="button" data-theme-toggle><svg class="theme-glyph" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><span data-theme-label>Light mode</span></button>
+      <button type="button" data-route="settings"><svg><use href="#i-settings" /></svg>Settings</button>
     </div>
     <nav class="mobile-nav" aria-label="Mobile navigation">
       <a href="#home" data-route="home"><svg><use href="#i-home" /></svg><span>Home</span></a>
