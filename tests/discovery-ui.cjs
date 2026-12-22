@@ -7,6 +7,9 @@ const css = fs.readFileSync("styles.css", "utf8");
 
 assert.match(app, /function shuffleItems\(items\)/, "home picks are shuffled per visit");
 assert.match(app, /state\.homePicks = shuffleItems/, "home visit picks are refreshed after catalog load");
+assert.match(app, /data-home-shuffle/, "home has a one-tap surprise-me control");
+assert.match(app, /topMangaRated/, "manga leaderboard loads a dedicated top-rated source");
+assert.match(app, /const visibleProviders = providerList/, "all streaming service logos are visible by default");
 assert.match(app, /featuredIndex: Math\.floor\(Math\.random\(\) \* 18\)/, "featured title starts at a random catalog position");
 for (const service of ["Crunchyroll", "Netflix", "Prime Video", "Disney+", "YouTube", "Apple TV", "Hulu", "Max", "Tubi", "Paramount+"]) {
   assert.ok(app.includes('name:"' + service + '"'), "watch provider list includes " + service);
