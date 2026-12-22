@@ -1,0 +1,62 @@
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { chromium } = require("playwright");
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  await page.setContent("<!doctype html><html><body></body></html>");
+  await page.evaluate(() => {
+    window.AVSync = {
+      state: { user: { id: "user-1" } },
+      client: {
+        channel: () => ({ on() { return this; }, subscribe() { return this; } }),
+        removeChannel: async () => "ok"
+      }
+    };
+    window.AVApp = { toast: message => { window.__lastToast = message; } };
+    window.__chatCalls = [];
+    window.__chatFriend = {"friend_id":"friend-1","username":"friend","display_name":"Friend","avatar_url":null,"conversation_id":null,"last_message":"Hey","unread_count":2};
+    window.__chatMessages = [{"id":"message-1","sender_id":"friend-1","body":"<img src=x onerror=alert(1)> hello","created_at":"2026-12-22T08:55:30.169Z"}];
+    window.AVSync.client.rpc = async (name, args = {}) => {
+      window.__chatCalls.push({ name, args });
+      if (name === "animeverse_chat_inbox") return [window.__chatFriend];
+      if (name === "animeverse_chat_get_or_create") return "conversation-1";
+      if (name === "animeverse_chat_messages") return window.__chatMessages.slice();
+      if (name === "animeverse_chat_mark_read") return true;
+      if (name === "animeverse_chat_send") {
+        window.__chatMessages.push({ id: "message-2", sender_id: "user-1", body: args.p_body, created_at: new Date().toISOString() });
+        return window.__chatMessages[window.__chatMessages.length - 1];
+      }
+      if (name === "animeverse_chat_report_message") return "report-1";
+      if (name === "animeverse_chat_block_user") return true;
+      if (name === "animeverse_chat_blocked_users") return [{ id: "friend-1", username: "friend", display_name: "Friend", avatar_url: null }];
+      if (name === "animeverse_chat_unblock_user") return true;
+      throw new Error("Unexpected RPC: " + name);
+    };
+  });
+  await page.addScriptTag({ path: path.join(__dirname, "..", "chat.js") });
+  await page.evaluate(() => window.AVChat.openCenter());
+  await page.locator('[data-chat-select="friend-1"]').waitFor();
+  assert.equal(await page.locator(".av-chat-unread").textContent(), "2", "inbox shows unread count");
+  await page.locator('[data-chat-select="friend-1"]').click();
+  await page.locator(".av-chat-thread-head").waitFor();
+  await page.locator(".av-chat-message").waitFor();
+  assert.equal(await page.locator(".av-chat-message img").count(), 0, "message content is escaped, not rendered as HTML");
+  assert.match(await page.locator(".av-chat-message p").first().textContent(), /<img/);
+  await page.locator('#av-chat-compose textarea').fill("Hello from the browser test");
+  await page.locator("#av-chat-compose").evaluate(form => form.requestSubmit());
+  await page.getByText("Hello from the browser test").waitFor();
+  assert.ok(await page.evaluate(() => window.__chatCalls.some(call => call.name === "animeverse_chat_send")), "send RPC called");
+  page.on("dialog", dialog => dialog.accept(dialog.type === "prompt" ? (dialog.message().startsWith("Why") ? "harassment" : "Context") : ""));
+  await page.locator('[data-chat-report="message-1"]').click();
+  await page.waitForFunction(() => window.__chatCalls.some(call => call.name === "animeverse_chat_report_message"));
+  page.removeAllListeners("dialog");
+  page.on("dialog", dialog => dialog.accept());
+  await page.locator('[data-chat-block="friend-1"]').click();
+  await page.waitForFunction(() => window.__chatCalls.some(call => call.name === "animeverse_chat_block_user"));
+  await page.locator('[data-chat-unblock="friend-1"]').waitFor();
+  await page.locator('[data-chat-unblock="friend-1"]').click();
+  await page.waitForFunction(() => window.__chatCalls.some(call => call.name === "animeverse_chat_unblock_user"));
+  console.log("PASS: inbox, unread count, conversation open, escaped messages, send, report, block, and unblock.");
+  await browser.close();
+})().catch(error => { console.error(error); process.exit(1); });
