@@ -44,7 +44,7 @@
   }
   async function loadMessages() {
     if(!state.active?.conversation_id) return;
-    state.loading=true; render();
+    state.loading=state.messages.length===0; render();
     try {
       const data=await rpc("animeverse_chat_messages",{p_conversation_id:state.active.conversation_id,p_limit:60});
       if(state.active) state.messages=Array.isArray(data)?data:[];
