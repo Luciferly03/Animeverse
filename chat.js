@@ -1,4 +1,5 @@
 (() => {
+  // Keep the conversation inbox fresh even when no thread is selected.
   const state = { open:false, inbox:[], blocked:[], blockedOpen:false, active:null, messages:[], loading:false, sending:false, error:"", channel:null, poll:null };
   const api = () => window.AVSync;
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
