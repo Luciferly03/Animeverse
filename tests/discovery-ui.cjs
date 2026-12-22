@@ -23,7 +23,6 @@ assert.match(chat, /data-chat-copy/, "chat supports copying a message");
 assert.match(chat, /data-chat-unread/, "chat updates unread badges");
 const moreStart = html.indexOf('id="mobile-more-menu"');
 const navStart = html.indexOf('class="mobile-nav"');
-const moreEnd = html.indexOf("</div>", moreStart);
 const overflowMenu = html.slice(moreStart, navStart);
 const mobileNav = html.slice(navStart);
 assert.ok(!overflowMenu.includes('data-route="friends"'), "Socials is not duplicated in the overflow menu");
@@ -31,6 +30,9 @@ assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bo
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261222-profile-showcase-v1") && serviceWorker.includes("/profile-showcase.css?v=20261222-profile-showcase-v1"), "offline shell caches profile showcase assets");
+assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
+assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v42"/, "service-worker cache version advances to activate the new strategy");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
-console.log("ANIMEVERSE discovery, profile, chat and mobile UI checks passed.");
+console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
