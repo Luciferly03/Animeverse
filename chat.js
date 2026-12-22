@@ -67,14 +67,17 @@
   }
   function subscribe() {
     closeChannel();
-    if(!state.active?.conversation_id) return;
-    const client=api()?.client, conversationId=state.active.conversation_id;
-    if(client) {
+    const client=api()?.client, conversationId=state.active?.conversation_id;
+    if(client && conversationId) {
       state.channel=client.channel("animeverse-chat:"+conversationId)
         .on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conversationId},()=>{ void loadMessages(); void loadInbox(); })
         .subscribe();
     }
-    state.poll=setInterval(()=>{ if(state.open&&state.active?.conversation_id===conversationId){void loadMessages();void loadInbox();} },12000);
+    state.poll=setInterval(()=>{
+      if(!state.open) return;
+      if(state.active?.conversation_id) { void loadMessages(); void loadInbox(); }
+      else void loadInbox();
+    },12000);
   }
   async function open(friendId) {
     if(!api()?.state?.user) { toast("Sign in to message your friends."); return; }
@@ -92,7 +95,7 @@
   async function openCenter() {
     if(!api()?.state?.user) { toast("Sign in to view messages."); return; }
     closeChannel(); state.open=true; state.blockedOpen=false; state.active=null; state.messages=[]; state.error="";
-    render(); await loadInbox();
+    render(); await loadInbox(); subscribe();
   }
   async function send(event) {
     event.preventDefault();
@@ -117,7 +120,7 @@
     if(target.closest("[data-chat-close]")){if(target.closest(".av-chat-window")&&!target.matches("[data-chat-close]"))return;state.open=false;closeChannel();render();return;}
     const select=target.closest("[data-chat-select]");
     if(select){const friend=state.inbox.find(item=>item.friend_id===select.dataset.chatSelect);if(friend){state.blockedOpen=false;closeChannel();state.active=friend;state.messages=[];render();try{const id=friend.conversation_id||await rpc("animeverse_chat_get_or_create",{p_friend_id:friend.friend_id});state.active={...friend,conversation_id:id};await loadMessages();subscribe();}catch(error){state.error=error.message;render();}}return;}
-    if(target.closest("[data-chat-back]")){state.active=null;state.messages=[];closeChannel();render();return;}
+    if(target.closest("[data-chat-back]")){state.active=null;state.messages=[];subscribe();render();return;}
     const block=target.closest("[data-chat-block]");
     if(block){if(!confirm("Block this member? This will remove the friendship and stop messages between you."))return;try{await rpc("animeverse_chat_block_user",{p_friend_id:block.dataset.chatBlock});toast("Member blocked.");state.active=null;state.messages=[];closeChannel();await loadInbox();state.blockedOpen=true;await loadBlocked();window.AVApp?.render();}catch(error){toast(error.message||"Could not block this member.");}return;}
     const report=target.closest("[data-chat-report]");
