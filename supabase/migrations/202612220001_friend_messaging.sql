@@ -52,23 +52,36 @@ alter table public.chat_message_reports enable row level security;
 
 revoke all on table public.direct_conversations, public.direct_messages,
   public.chat_user_blocks, public.chat_message_reports from public, anon, authenticated;
+grant select on table public.direct_conversations, public.direct_messages to authenticated;
+
+-- SECURITY DEFINER helper keeps the RLS policies from needing direct read
+-- access to the private friendships and block tables.
+create or replace function public.animeverse_chat_can_access_pair(p_low uuid, p_high uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select (select auth.uid()) is not null
+    and (select auth.uid()) in (p_low, p_high)
+    and exists (
+      select 1 from public.friendships f
+      where f.user_low = p_low and f.user_high = p_high
+    )
+    and not exists (
+      select 1 from public.chat_user_blocks b
+      where (b.blocker_id = p_low and b.blocked_id = p_high)
+         or (b.blocker_id = p_high and b.blocked_id = p_low)
+    );
+$;
+revoke all on function public.animeverse_chat_can_access_pair(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.animeverse_chat_can_access_pair(uuid,uuid) to authenticated;
 
 drop policy if exists "Chat participants can read active conversations" on public.direct_conversations;
 create policy "Chat participants can read active conversations"
 on public.direct_conversations for select to authenticated
-using (
-  (select auth.uid()) in (user_low, user_high)
-  and exists (
-    select 1 from public.friendships f
-    where f.user_low = direct_conversations.user_low
-      and f.user_high = direct_conversations.user_high
-  )
-  and not exists (
-    select 1 from public.chat_user_blocks b
-    where (b.blocker_id = direct_conversations.user_low and b.blocked_id = direct_conversations.user_high)
-       or (b.blocker_id = direct_conversations.user_high and b.blocked_id = direct_conversations.user_low)
-  )
-);
+using (public.animeverse_chat_can_access_pair(user_low, user_high));
 
 drop policy if exists "Friends can read conversation messages" on public.direct_messages;
 create policy "Friends can read conversation messages"
@@ -76,14 +89,8 @@ on public.direct_messages for select to authenticated
 using (
   exists (
     select 1 from public.direct_conversations c
-    join public.friendships f on f.user_low = c.user_low and f.user_high = c.user_high
     where c.id = direct_messages.conversation_id
-      and (select auth.uid()) in (c.user_low, c.user_high)
-      and not exists (
-        select 1 from public.chat_user_blocks b
-        where (b.blocker_id = c.user_low and b.blocked_id = c.user_high)
-           or (b.blocker_id = c.user_high and b.blocked_id = c.user_low)
-      )
+      and public.animeverse_chat_can_access_pair(c.user_low, c.user_high)
   )
 );
 
@@ -313,7 +320,7 @@ declare
   v_report uuid;
 begin
   if v_me is null then raise exception 'Sign in to report messages.'; end if;
-  if p_reason not in ('harassment','hate','spam','sexual_content','threats','other') then
+  if p_reason is null or p_reason not in ('harassment','hate','spam','sexual_content','threats','other') then
     raise exception 'Choose a valid report reason.';
   end if;
   select m.sender_id, m.conversation_id into v_sender, v_conversation
