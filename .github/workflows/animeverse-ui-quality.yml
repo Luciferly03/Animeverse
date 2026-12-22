@@ -16,7 +16,7 @@ on:
       - "tests/chat-ui.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "review/**"]
     paths:
       - "app.js"
       - "chat.js"
