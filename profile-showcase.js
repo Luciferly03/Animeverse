@@ -8,7 +8,7 @@
   function showcase() {
     const html = original.apply(this, arguments);
     if (location.pathname.split("/").filter(Boolean)[0] === "u") {
-      const statValues = [...html.matchAll(/<div><strong>([^<]*)<\\/strong><span>([^<]*)<\\/span><\\/div>/g)].slice(0,4).map(match => ({ value:match[1], label:match[2] }));
+      const statValues = [...html.matchAll(/<div><strong>([^<]*)<\/strong><span>([^<]*)<\/span><\/div>/g)].slice(0,4).map(match => ({ value:match[1], label:match[2] }));
       const collection = Number(statValues.find(item => item.label === "COLLECTION")?.value || 0);
       const episodes = Number(statValues.find(item => item.label === "EPISODES")?.value || 0);
       const average = Number(statValues.find(item => item.label === "AVG RATING")?.value || 0);
