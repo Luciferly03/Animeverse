@@ -51,7 +51,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $func$
 begin
   if exists (
     select 1 from public.chat_user_blocks b
@@ -62,7 +62,7 @@ begin
   end if;
   return new;
 end;
-$;
+$func$;
 revoke all on function public.animeverse_reject_blocked_friend_request() from public, anon, authenticated;
 drop trigger if exists animeverse_reject_blocked_friend_request on public.friend_requests;
 create trigger animeverse_reject_blocked_friend_request
@@ -86,7 +86,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $func$
   select (select auth.uid()) is not null
     and (select auth.uid()) in (p_low, p_high)
     and exists (
@@ -98,7 +98,7 @@ as $
       where (b.blocker_id = p_low and b.blocked_id = p_high)
          or (b.blocker_id = p_high and b.blocked_id = p_low)
     );
-$;
+$func$;
 revoke all on function public.animeverse_chat_can_access_pair(uuid,uuid) from public, anon, authenticated;
 grant execute on function public.animeverse_chat_can_access_pair(uuid,uuid) to authenticated;
 
@@ -124,7 +124,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $$
+as $func$
 declare
   v_me uuid := (select auth.uid());
 begin
@@ -168,14 +168,14 @@ begin
       )
   ), '[]'::jsonb);
 end;
-$$;
+$func$;
 
 create or replace function public.animeverse_chat_get_or_create(p_friend_id uuid)
 returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $func$
 declare
   v_me uuid := (select auth.uid());
   v_low uuid;
@@ -200,7 +200,7 @@ begin
   returning id into v_id;
   return v_id;
 end;
-$$;
+$func$;
 
 create or replace function public.animeverse_chat_messages(p_conversation_id uuid, p_limit integer default 50)
 returns jsonb
@@ -208,7 +208,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $$
+as $func$
 declare
   v_me uuid := (select auth.uid());
   v_low uuid;
@@ -235,14 +235,14 @@ begin
     ) x
   ), '[]'::jsonb);
 end;
-$$;
+$func$;
 
 create or replace function public.animeverse_chat_send(p_conversation_id uuid, p_body text)
 returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $func$
 declare
   v_me uuid := (select auth.uid());
   v_low uuid;
@@ -278,14 +278,14 @@ begin
   return jsonb_build_object('id', v_message.id, 'sender_id', v_message.sender_id,
     'body', v_message.body, 'created_at', v_message.created_at);
 end;
-$$;
+$func$;
 
 create or replace function public.animeverse_chat_mark_read(p_conversation_id uuid)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $func$
 declare
   v_me uuid := (select auth.uid());
   v_low uuid;
@@ -307,14 +307,14 @@ begin
     where id = p_conversation_id;
   return true;
 end;
-$$;
+$func$;
 
 create or replace function public.animeverse_chat_block_user(p_friend_id uuid)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $func$
 declare v_me uuid := (select auth.uid());
 begin
   if v_me is null then raise exception 'Sign in to block members.'; end if;
@@ -329,7 +329,7 @@ begin
         or (sender_id = p_friend_id and recipient_id = v_me));
   return true;
 end;
-$$;
+$func$;
 
 create or replace function public.animeverse_chat_blocked_users()
 returns jsonb
@@ -337,7 +337,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $func$
 declare v_me uuid := (select auth.uid());
 begin
   if v_me is null then raise exception 'Sign in to manage blocked members.'; end if;
@@ -348,14 +348,14 @@ begin
     where b.blocker_id=v_me
   ), '[]'::jsonb);
 end;
-$;
+$func$;
 
 create or replace function public.animeverse_chat_unblock_user(p_blocked_id uuid)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $func$
 declare v_me uuid := (select auth.uid());
 begin
   if v_me is null then raise exception 'Sign in to manage blocked members.'; end if;
@@ -363,14 +363,14 @@ begin
   delete from public.chat_user_blocks where blocker_id=v_me and blocked_id=p_blocked_id;
   return found;
 end;
-$;
+$func$;
 
 create or replace function public.animeverse_chat_report_message(p_message_id uuid, p_reason text, p_details text default '')
 returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $func$
 declare
   v_me uuid := (select auth.uid());
   v_sender uuid;
@@ -398,7 +398,7 @@ begin
   returning id into v_report;
   return v_report;
 end;
-$$;
+$func$;
 
 revoke all on function public.animeverse_chat_inbox() from public, anon, authenticated;
 revoke all on function public.animeverse_chat_get_or_create(uuid) from public, anon, authenticated;
