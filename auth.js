@@ -181,11 +181,10 @@
       if (session.user.user_metadata?.password_setup_required) { mode = "set-password"; render(); gate.style.visibility = "visible"; }
       else enterApp();
     }
-    else {
-      document.body.classList.add("auth-required");
-      if (!document.body.contains(gate)) document.body.append(gate);
-      render();
-      revealGateAfterIntro();
+    else if (mode === "update") {
+      showAuthGate();
+    } else {
+      enterGuestMode();
     }
   });
   client.auth.getSession().then(({ data, error }) => {
