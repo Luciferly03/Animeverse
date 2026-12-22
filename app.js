@@ -864,7 +864,7 @@ function render(force = false) {
   });
   document.querySelector("#library-count").textContent = String(state.library.length);
   document.querySelector("#mobile-library-dot").textContent = state.library.length ? "" : "";
-  document.querySelector(".mobile-more-toggle")?.classList.toggle("active", ["community", "friends", "leaderboards", "settings"].includes(state.route));
+  document.querySelector(".mobile-more-toggle")?.classList.toggle("active", ["community", "leaderboards", "settings"].includes(state.route));
   const name = readStorage("animeverse-name", "Anime fan");
   const activeTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
