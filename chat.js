@@ -176,7 +176,7 @@
     const unblock=target.closest("[data-chat-unblock]");
     if(unblock){try{await rpc("animeverse_chat_unblock_user",{p_blocked_id:unblock.dataset.chatUnblock});toast("Member unblocked. Send a new friend request if you want to reconnect.");await loadBlocked();}catch(error){toast(error.message||"Could not unblock this member.");}return;}
     if(target.matches("[data-chat-close]")){state.open=false;closeChannel();render();return;}
-    if(target.closest("[data-chat-confirm-backdrop]")||target.closest("[data-chat-block-cancel]")){state.confirmBlock=null;render();return;}
+    if(target.matches("[data-chat-confirm-backdrop]")||target.closest("[data-chat-block-cancel]")){state.confirmBlock=null;render();return;}
     if(target.closest("[data-chat-block-confirm]")){const friend=state.confirmBlock; if(!friend)return;try{await rpc("animeverse_chat_block_user",{p_friend_id:friend.friend_id});state.confirmBlock=null;toast("Member blocked.");state.active=null;state.messages=[];closeChannel();await loadInbox();state.blockedOpen=true;await loadBlocked();window.AVApp?.render();}catch(error){state.confirmBlock=null;toast(error.message||"Could not block this member.");render();}return;}
     const ice=target.closest("[data-chat-icebreaker]");if(ice){const field=root()?.querySelector("#av-chat-compose textarea");if(field){field.value=ice.dataset.chatIcebreaker;field.focus();}return;}
     const react=target.closest("[data-chat-react]");if(react){const payload={message_id:react.dataset.chatMessageId,emoji:react.dataset.chatReact};state.reactions[payload.message_id]=payload.emoji;state.channel?.send({type:"broadcast",event:"reaction",payload});render();return;}
