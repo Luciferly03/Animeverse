@@ -16,12 +16,13 @@ const { chromium } = require("playwright");
     window.AVApp = { toast: message => { window.__lastToast = message; } };
     window.__chatCalls = [];
     window.__chatFriend = {"friend_id":"friend-1","username":"friend","display_name":"Friend","avatar_url":null,"conversation_id":null,"last_message":"Hey","unread_count":2};
+    window.AVFriends = { getFriends: () => [{id:"friend-1",username:"friend",display_name:"Friend"},{id:"friend-2",username:"goat",display_name:"Goat"}], presenceFor: () => "offline" };
     window.__chatMessages = [{"id":"message-1","sender_id":"friend-1","body":"<img src=x onerror=alert(1)> hello","created_at":"2026-12-22T08:55:30.169Z"}];
     window.AVSync.client.rpc = async (name, args = {}) => {
       window.__chatCalls.push({ name, args });
       let data;
       if (name === "animeverse_chat_inbox") data = [window.__chatFriend];
-      else if (name === "animeverse_chat_get_or_create") data = "conversation-1";
+      else if (name === "animeverse_chat_get_or_create") data = args.p_friend_id === "friend-2" ? "conversation-2" : "conversation-1";
       else if (name === "animeverse_chat_messages") data = window.__chatMessages.slice();
       else if (name === "animeverse_chat_mark_read") data = true;
       else if (name === "animeverse_chat_send") {
@@ -38,6 +39,8 @@ const { chromium } = require("playwright");
   await page.addScriptTag({ path: path.join(__dirname, "..", "chat.js") });
   await page.evaluate(() => window.AVChat.openCenter());
   await page.locator('[data-chat-select="friend-1"]').waitFor();
+  await page.locator('[data-chat-select="friend-2"]').waitFor();
+  assert.equal(await page.locator(".av-chat-inbox-item").count(), 2, "Socials friends merge into inbox");
   assert.equal(await page.locator(".av-chat-unread").textContent(), "2", "inbox shows unread count");
   await page.locator('[data-chat-select="friend-1"]').click();
   await page.locator(".av-chat-thread-head").waitFor({ timeout: 5000 }).catch(async () => {
@@ -65,6 +68,10 @@ const { chromium } = require("playwright");
   await page.locator('[data-chat-unblock="friend-1"]').waitFor();
   await page.locator('[data-chat-unblock="friend-1"]').click();
   await page.waitForFunction(() => window.__chatCalls.some(call => call.name === "animeverse_chat_unblock_user"));
-  console.log("PASS: inbox, unread count, conversation open, escaped messages, send, report, block, and unblock.");
+  await page.evaluate(() => window.AVChat.close());
+  await page.evaluate(() => window.AVChat.open("friend-2"));
+  await page.locator(".av-chat-thread-head").waitFor();
+  assert.equal(await page.locator(".av-chat-thread-head strong").textContent(), "Goat", "selected Socials friend opens directly");
+  console.log("PASS: friend sync, direct open, inbox, unread count, escaped messages, send, report, block, and unblock.");
   await browser.close();
 })().catch(error => { console.error(error); process.exit(1); });
