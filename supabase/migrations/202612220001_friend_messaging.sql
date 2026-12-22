@@ -331,6 +331,40 @@ begin
 end;
 $$;
 
+create or replace function public.animeverse_chat_blocked_users()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $
+declare v_me uuid := (select auth.uid());
+begin
+  if v_me is null then raise exception 'Sign in to manage blocked members.'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id',p.id,'username',p.username,'display_name',p.display_name,'avatar_url',p.avatar_url) order by lower(p.username))
+    from public.chat_user_blocks b
+    join public.profiles p on p.id=b.blocked_id
+    where b.blocker_id=v_me
+  ), '[]'::jsonb);
+end;
+$;
+
+create or replace function public.animeverse_chat_unblock_user(p_blocked_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare v_me uuid := (select auth.uid());
+begin
+  if v_me is null then raise exception 'Sign in to manage blocked members.'; end if;
+  if p_blocked_id is null or p_blocked_id=v_me then raise exception 'Choose a valid member.'; end if;
+  delete from public.chat_user_blocks where blocker_id=v_me and blocked_id=p_blocked_id;
+  return found;
+end;
+$;
+
 create or replace function public.animeverse_chat_report_message(p_message_id uuid, p_reason text, p_details text default '')
 returns uuid
 language plpgsql
@@ -372,6 +406,8 @@ revoke all on function public.animeverse_chat_messages(uuid,integer) from public
 revoke all on function public.animeverse_chat_send(uuid,text) from public, anon, authenticated;
 revoke all on function public.animeverse_chat_mark_read(uuid) from public, anon, authenticated;
 revoke all on function public.animeverse_chat_block_user(uuid) from public, anon, authenticated;
+revoke all on function public.animeverse_chat_blocked_users() from public, anon, authenticated;
+revoke all on function public.animeverse_chat_unblock_user(uuid) from public, anon, authenticated;
 revoke all on function public.animeverse_chat_report_message(uuid,text,text) from public, anon, authenticated;
 grant execute on function public.animeverse_chat_inbox() to authenticated;
 grant execute on function public.animeverse_chat_get_or_create(uuid) to authenticated;
@@ -379,6 +415,8 @@ grant execute on function public.animeverse_chat_messages(uuid,integer) to authe
 grant execute on function public.animeverse_chat_send(uuid,text) to authenticated;
 grant execute on function public.animeverse_chat_mark_read(uuid) to authenticated;
 grant execute on function public.animeverse_chat_block_user(uuid) to authenticated;
+grant execute on function public.animeverse_chat_blocked_users() to authenticated;
+grant execute on function public.animeverse_chat_unblock_user(uuid) to authenticated;
 grant execute on function public.animeverse_chat_report_message(uuid,text,text) to authenticated;
 
 -- Enable Postgres Changes for live chat refresh without exposing message rows to non-members.
