@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "chat.js"
+      - "tests/chat-ui.cjs"
       - "friends.js"
       - "sync.js"
       - "supabase/migrations/*friend_messaging.sql"
@@ -36,3 +37,27 @@ jobs:
           node --check sync.js
       - name: Check patch whitespace
         run: git diff --check
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start static app server
+        run: |
+          python3 -m http.server 4173 > /tmp/animeverse-server.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/animeverse-server.log
+          exit 1
+      - name: Test friend chat UI interactions
+        run: node tests/chat-ui.cjs
