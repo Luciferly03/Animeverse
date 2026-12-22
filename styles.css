@@ -3568,3 +3568,6 @@ input,select,textarea { accent-color: var(--accent); }
  .av-chat-window.has-active-thread .av-chat-main-head{display:none}
 }
 @media(min-width:651px){.av-chat-window.has-active-thread .av-chat-main-head{display:none}}
+
+.av-chat-rich-image{display:block;flex:0 0 36px;width:36px;height:48px;object-fit:cover;border-radius:6px;background:#17171d}
+@media(max-width:430px){.av-chat-thread-head{gap:5px}.av-chat-thread-head .av-chat-avatar{flex-basis:32px;width:32px;height:32px}.av-chat-collection,.av-chat-block{padding:6px 6px;font-size:7px}.av-chat-compose-line{gap:6px}.av-chat-compose-line [data-chat-share-open]{flex-basis:34px;width:34px}.av-chat-compose-line>button[type=submit]{flex-basis:38px;width:38px;height:38px}}
