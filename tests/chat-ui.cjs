@@ -40,7 +40,14 @@ const { chromium } = require("playwright");
   await page.locator('[data-chat-select="friend-1"]').waitFor();
   assert.equal(await page.locator(".av-chat-unread").textContent(), "2", "inbox shows unread count");
   await page.locator('[data-chat-select="friend-1"]').click();
-  await page.locator(".av-chat-thread-head").waitFor();
+  await page.locator(".av-chat-thread-head").waitFor({ timeout: 5000 }).catch(async () => {
+    const debug = await page.evaluate(() => ({
+      calls: window.__chatCalls,
+      error: document.querySelector(".av-chat-error")?.textContent || "",
+      text: document.querySelector("#av-chat-root")?.innerText || ""
+    }));
+    throw new Error("Conversation did not open: " + JSON.stringify(debug));
+  });
   await page.locator(".av-chat-message").waitFor();
   assert.equal(await page.locator(".av-chat-message img").count(), 0, "message content is escaped, not rendered as HTML");
   assert.match(await page.locator(".av-chat-message p").first().textContent(), /<img/);
