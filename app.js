@@ -40,6 +40,7 @@ const state = {
   route: "home",
   anime: [],
   topRated: [],
+  topMangaRated: [],
   airing: [],
   completed: [],
   upcoming: [],
@@ -427,7 +428,7 @@ function homeView() {
         <p class="hero-subtitle">${escapeHtml(featured.synopsis || (state.catalogFailed ? "This title is available in the offline index. Reconnect for verified artwork and details." : "A story worth discovering. Explore the title to see its details."))}</p>
         <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
         <div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} Discover this story</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>
-      </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title">‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title">›</button></div>
+      </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title">‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title">›</button><button type="button" class="hero-shuffle" data-home-shuffle aria-label="Surprise me with fresh anime" title="Surprise me">⤨</button></div>
     </div>
     ${trackBlock}
     ${weeklyRecap}
@@ -738,7 +739,7 @@ function communityView() {
 
 function leaderboardView() {
   const manga = state.leaderboardType === "manga";
-  const source = manga ? state.manga : state.topRated;
+  const source = manga ? (state.topMangaRated.length ? state.topMangaRated : state.manga) : state.topRated;
   const ranked = [...source].filter(item => Number(item.score) > 0).sort((a,b) => Number(b.score) - Number(a.score)).slice(0,20);
   const rows = ranked.map((item,index) => `<article class="rank-row rank-row-premium">
     <div class="rank-number rank-position rank-position-${index+1}">${index < 3 ? ["①","②","③"][index] : String(index+1).padStart(2,"0")}</div>
@@ -945,6 +946,7 @@ async function loadCatalog() {
     ["/seasons/upcoming?limit=24", "upcoming"],
     ["/seasons/" + (new Date().getFullYear() + 1) + "?limit=24", "upcomingNextYear"],
     ["/top/manga?filter=bypopularity&limit=10", "manga"],
+    ["/top/manga?limit=20", "topMangaRated"],
   ];
   let loaded = 0;
   let failed = 0;
@@ -974,6 +976,7 @@ async function loadCatalog() {
       if (key === "airing" && !state.airing.length) state.airing = fallbackCatalog.filter((item) => item.status === "Currently Airing");
       if (key === "completed" && !state.completed.length) state.completed = fallbackCatalog.filter((item) => item.status === "Finished Airing");
       if (key === "manga" && !state.manga.length) state.manga = fallbackManga;
+      if (key === "topMangaRated" && !state.topMangaRated.length) state.topMangaRated = state.manga.length ? state.manga : fallbackManga;
     }
     render();
     await wait(390);
@@ -1466,9 +1469,9 @@ function detailPageView() {
     const logo = `https://cdn.simpleicons.org/${platform.slug}/${platform.color}`;
     return `<a class="provider-row" href="${href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true"><img src="${logo}" alt="" loading="lazy" onerror="this.style.display='none';this.parentElement.textContent='${escapeHtml(platform.name.slice(0,1))}'"></span><span><strong>${escapeHtml(platform.name)}</strong><small>Check service availability</small></span>${icon("arrow")}</a>`;
   });
-  const visibleProviders = state.detailProvidersExpanded ? providerList : providerList.slice(0, 2);
+  const visibleProviders = providerList;
   const streams = visibleProviders.join("");
-  const providerToggle = providerList.length > 2 ? `<button class="button button-secondary button-small provider-more" type="button" data-action="toggle-providers">${state.detailProvidersExpanded ? "Show less" : `See more (${providerList.length - 2})`}</button>` : "";
+  const providerToggle = "";
   const localReviews = readStorage("animeverse-reviews", {})[key] || [];
   const reviews = [...localReviews.map((review) => ({ user: { username: readStorage("animeverse-name", "Anime fan") }, review: review.text, score: review.score, local: true })), ...(state.detailReviews || [])]
     .map((review) => `<article class="review-card"><div class="review-heading"><strong>${escapeHtml(review.user?.username || "MyAnimeList user")}</strong><span>${review.score ? `★ ${escapeHtml(review.score)}` : "Source review"}${review.local ? " · on this device" : ""}</span></div><p>${escapeHtml(review.review || "Review text is not available.")}</p></article>`).join("");
@@ -1834,6 +1837,17 @@ function handleClick(event) {
     state.searchHistory = [];
     saveStorage("animeverse-search-history", []);
     showSearchSuggestions();
+    return;
+  }
+  if (target.dataset.homeShuffle !== undefined) {
+    const picks = newGenAnime(state.anime.length ? state.anime : fallbackCatalog);
+    state.homePicks = shuffleItems(picks).slice(0, 8);
+    const pool = featuredPool();
+    if (pool.length > 1) {
+      const offset = 1 + Math.floor(Math.random() * (pool.length - 1));
+      state.featuredIndex = (state.featuredIndex + offset) % pool.length;
+    }
+    render();
     return;
   }
   if (target.dataset.leaderboardType) {
