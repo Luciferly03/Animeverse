@@ -1,0 +1,68 @@
+name: ANIMEVERSE UI quality
+
+on:
+  pull_request:
+    paths:
+      - "app.js"
+      - "chat.js"
+      - "friends.js"
+      - "profile.js"
+      - "profile-showcase.js"
+      - "styles.css"
+      - "index.html"
+      - "scripts/build-pages.sh"
+      - "sw.js"
+      - "tests/discovery-ui.cjs"
+      - ".github/workflows/animeverse-ui-quality.yml"
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "app.js"
+      - "chat.js"
+      - "friends.js"
+      - "profile.js"
+      - "profile-showcase.js"
+      - "styles.css"
+      - "index.html"
+      - "scripts/build-pages.sh"
+      - "sw.js"
+      - "tests/discovery-ui.cjs"
+      - ".github/workflows/animeverse-ui-quality.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-and-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check chat.js
+          node --check friends.js
+          node --check profile.js
+          node --check profile-showcase.js
+          node --check sw.js
+      - name: Check UI regression assertions
+        run: node tests/discovery-ui.cjs
+      - name: Build Cloudflare Pages artifact
+        run: bash scripts/build-pages.sh
+      - name: Verify Pages runtime assets
+        run: |
+          test -s dist/chat.js
+          test -s dist/profile-showcase.js
+          test -s dist/profile-showcase.css
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test friend chat interactions
+        run: node tests/chat-ui.cjs
+      - name: Check patch whitespace
+        run: git diff --check
