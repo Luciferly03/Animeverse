@@ -45,6 +45,30 @@ create table if not exists public.chat_message_reports (
   unique (reporter_id, message_id)
 );
 
+-- A block must also prevent a new friend request from being created later.
+create or replace function public.animeverse_reject_blocked_friend_request()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if exists (
+    select 1 from public.chat_user_blocks b
+    where (b.blocker_id = new.sender_id and b.blocked_id = new.recipient_id)
+       or (b.blocker_id = new.recipient_id and b.blocked_id = new.sender_id)
+  ) then
+    raise exception 'You cannot send a friend request to this member.';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.animeverse_reject_blocked_friend_request() from public, anon, authenticated;
+drop trigger if exists animeverse_reject_blocked_friend_request on public.friend_requests;
+create trigger animeverse_reject_blocked_friend_request
+before insert on public.friend_requests
+for each row execute function public.animeverse_reject_blocked_friend_request();
+
 alter table public.direct_conversations enable row level security;
 alter table public.direct_messages enable row level security;
 alter table public.chat_user_blocks enable row level security;
