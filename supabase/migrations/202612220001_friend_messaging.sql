@@ -384,11 +384,10 @@ begin
   select m.sender_id, m.conversation_id into v_sender, v_conversation
     from public.direct_messages m where m.id = p_message_id;
   if v_sender is null or v_sender = v_me then raise exception 'Message not found.'; end if;
+  -- Keep reporting available after a member blocks or removes the sender.
+  -- The reporter must still be one of the original conversation participants.
   if not exists (select 1 from public.direct_conversations c
-    where c.id = v_conversation and v_me in (c.user_low,c.user_high))
-    or not exists (select 1 from public.friendships f
-      join public.direct_conversations c on c.user_low=f.user_low and c.user_high=f.user_high
-      where c.id=v_conversation) then
+    where c.id = v_conversation and v_me in (c.user_low,c.user_high)) then
     raise exception 'You cannot report this message.';
   end if;
   insert into public.chat_message_reports(reporter_id,message_id,reported_user_id,reason,details)
