@@ -7,12 +7,28 @@
 
   function showcase() {
     const html = original.apply(this, arguments);
-    if (location.pathname.split("/").filter(Boolean)[0] === "u") return html;
+    if (location.pathname.split("/").filter(Boolean)[0] === "u") {
+      const statValues = [...html.matchAll(/<div><strong>([^<]*)<\/strong><span>([^<]*)<\/span><\/div>/g)].slice(0,4).map(match => ({ value:match[1], label:match[2] }));
+      const collection = Number(statValues.find(item => item.label === "COLLECTION")?.value || 0);
+      const episodes = Number(statValues.find(item => item.label === "EPISODES")?.value || 0);
+      const average = Number(statValues.find(item => item.label === "AVG RATING")?.value || 0);
+      const genres = Number(statValues.find(item => item.label === "GENRES")?.value || 0);
+      const badges = [
+        {icon:"✦",title:"Collector",earned:collection>=10,progress:Math.min(collection,10)+"/10 titles"},
+        {icon:"✓",title:"Story finisher",earned:episodes>=100,progress:Math.min(episodes,100)+"/100 episodes"},
+        {icon:"★",title:"Community critic",earned:average>=8,progress:average?average.toFixed(1)+"/10 rating":"Not rated yet"},
+        {icon:"⌘",title:"Genre explorer",earned:genres>=5,progress:Math.min(genres,5)+"/5 genres"}
+      ];
+      const earned=badges.filter(item=>item.earned).length;
+      const publicSection='<section class="av-profile-panel av-profile-showcase av-public-showcase" aria-label="Community milestones"><div class="av-showcase-top"><div><span class="av-panel-kicker">THEIR ANIMEVERSE JOURNEY</span><h2>Community milestones</h2><p>Highlights from this member’s public collection.</p></div><span class="av-level-chip">'+earned+' / '+badges.length+' UNLOCKED</span></div><div class="av-profile-mini-stats"><div><strong>'+collection+'</strong><span>TITLES</span></div><div><strong>'+episodes+'</strong><span>EPISODES</span></div><div><strong>'+ (average?average.toFixed(1):"—") +'</strong><span>AVG RATING</span></div></div><div class="av-showcase-divider"></div><div class="av-achievement-grid">'+badges.map(item=>'<div class="av-achievement'+(item.earned?' is-earned':'')+'"><span class="av-achievement-icon">'+item.icon+'</span><div><strong>'+item.title+'</strong><small>'+item.progress+'</small></div><b>'+(item.earned?'UNLOCKED':'IN PROGRESS')+'</b></div>').join("")+'</div></section>';
+      const heroEnd=html.indexOf("</section>");
+      return heroEnd<0?html:html.slice(0,heroEnd+10)+publicSection+html.slice(heroEnd+10);
+    }
     const profile = window.AVSync?.profile || {};
     const library = read("animeverse-library", []);
     const ratings = read("animeverse-ratings", {});
     const completed = library.filter(item => String(item.libraryStatus || "").toLowerCase() === "completed").length;
-    const rated = Object.values(ratings).filter(score => Number(score) >= 1 && Number(score) <= 10).length;
+    const rated = library.filter(item => { const score = Number(ratings[window.animeKey?.(item) || ""] || 0); return score >= 1 && score <= 10; }).length;
     const genres = new Set(library.flatMap(item => (Array.isArray(item.genres) ? item.genres : []).map(g => typeof g === "string" ? g : g?.name).filter(Boolean)));
     const progress = new Set(library.flatMap(item => Array.isArray(item.progressDates) ? item.progressDates : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)));
     const bio = String(profile.bio || "").trim();
@@ -29,7 +45,7 @@
     const now = new Date(); now.setHours(0,0,0,0);
     const days = Array.from({length:84}, (_,i) => {
       const d = new Date(now); d.setDate(now.getDate() - (83-i));
-      const key = d.toISOString().slice(0,10);
+      const key = localDayKey(d);
       return {key, active:progress.has(key)};
     });
     const activity = days.map(day => '<span class="av-activity-day'+(day.active?' is-active':'')+'" title="'+day.key+(day.active?' · Progress recorded':' · No progress recorded')+'" aria-label="'+day.key+(day.active?' activity':' no activity')+'"></span>').join("");
@@ -48,9 +64,10 @@
     const heroEnd = html.indexOf("</section>");
     return heroEnd < 0 ? html : html.slice(0, heroEnd + 10) + section + html.slice(heroEnd + 10);
   }
+  function localDayKey(date) { return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-"); }
   function streak(days) {
     let date = new Date(); date.setHours(0,0,0,0);
-    const key = d => d.toISOString().slice(0,10);
+    const key = localDayKey;
     if (!days.has(key(date))) date.setDate(date.getDate()-1);
     let count = 0;
     while (days.has(key(date)) && count < 365) { count++; date.setDate(date.getDate()-1); }
