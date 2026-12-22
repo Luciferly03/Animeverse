@@ -3600,3 +3600,5 @@ input,select,textarea { accent-color: var(--accent); }
   .home-popular-preview .anime-card .card-meta{font-size:7px}
   .breadcrumb{gap:7px}
 }
+
+.auth-guest-link{display:block;margin:14px auto 0;padding:8px 10px;border:0;color:#ff8797;background:transparent;font-size:10px;font-weight:700;cursor:pointer}.auth-guest-link:hover{text-decoration:underline}
