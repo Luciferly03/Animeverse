@@ -3413,3 +3413,9 @@ input,select,textarea { accent-color: var(--accent); }
  .av-chat-message{max-width:88%}
 }
 @media(prefers-reduced-motion:reduce){.av-chat-backdrop *{scroll-behavior:auto!important;transition:none!important}}
+
+
+.av-chat-inbox-title button{padding:5px 8px;border:1px solid rgba(255,255,255,.12);border-radius:7px;color:#ff9aa3;background:rgba(255,71,87,.07);font-size:8px;cursor:pointer}
+.av-chat-blocked-item{cursor:default}
+.av-chat-unblock{flex:0 0 auto;padding:6px 8px;border:1px solid rgba(255,255,255,.14);border-radius:7px;color:#eee;background:rgba(255,255,255,.05);font-size:8px;cursor:pointer}
+.av-chat-unblock:hover{border-color:rgba(255,71,87,.4);color:#ff9aa3}
