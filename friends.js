@@ -44,7 +44,7 @@
     wanted.forEach(id => {
       if (presence.channels.has(id)) return;
       const channel = client.channel("animeverse-presence:" + id, { config:{ presence:{ key:user.id } } });
-      const timer=setTimeout(()=>{if(!presence.known.has(id)){presence.known.add(id);presence.online.delete(id);paintPresence();}},3500);
+      const timer=setTimeout(()=>{if(!presence.known.has(id)){presence.known.add(id);presence.online.delete(id);paintPresence();}},2000);
       presence.timers.set(id,timer);
       presence.channels.set(id, channel);
       const update = () => {
