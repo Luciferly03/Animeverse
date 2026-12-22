@@ -1,0 +1,96 @@
+name: Friend chat quality
+
+on:
+  pull_request:
+    paths:
+      - "chat.js"
+      - "tests/chat-ui.cjs"
+      - "tests/friend-chat-db.sql"
+      - "tests/friend-chat-db-setup.sql"
+      - "friends.js"
+      - "sync.js"
+      - "supabase/migrations/*friend_messaging.sql"
+      - ".github/workflows/friend-chat-quality.yml"
+  push:
+    branches: [main, 'feature/**']
+    paths:
+      - "chat.js"
+      - "tests/chat-ui.cjs"
+      - "tests/friend-chat-db.sql"
+      - "tests/friend-chat-db-setup.sql"
+      - "friends.js"
+      - "sync.js"
+      - "supabase/migrations/*friend_messaging.sql"
+      - ".github/workflows/friend-chat-quality.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check chat.js
+          node --check friends.js
+          node --check sync.js
+      - name: Check patch whitespace
+        run: git diff --check
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start static app server
+        run: |
+          python3 -m http.server 4173 > /tmp/animeverse-server.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/animeverse-server.log
+          exit 1
+      - name: Test friend chat UI interactions
+        run: node tests/chat-ui.cjs
+
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: animeverse_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d animeverse_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply chat migration to ephemeral PostgreSQL
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/animeverse_test
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/friend-chat-db-setup.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612220001_friend_messaging.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/friend-chat-db.sql

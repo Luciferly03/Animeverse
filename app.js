@@ -1032,20 +1032,25 @@ async function restoreSavedTitlesOffline() {
 function libraryRatingMarkup(value) {
   const current = Math.max(0,Math.min(10,Number(value)||0));
   const labels = ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"];
-  return '<div class="av-rating-picker" role="group" aria-label="Choose your rating">' +
-    '<button type="button" class="av-rating-choice av-rating-unrated ' + (!current?'is-selected':'') + '" data-rating-choice="0" aria-pressed="' + (!current) + '">Unrated</button>' +
-    Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" class="av-rating-choice ' + (n===current?'is-selected':'') + '" data-rating-choice="' + n + '" aria-pressed="' + (n===current) + '"><strong>' + n + '</strong><small>' + labels[n] + '</small></button>').join("") +
+  return '<div class="av-rating-picker" data-number-wheel="score" role="group" aria-label="Choose your rating">' +
+    '<button type="button" class="av-rating-choice av-rating-unrated ' + (!current?'is-selected':'') + '" data-rating-choice="0" data-wheel-number="0" aria-pressed="' + (!current) + '">Unrated</button>' +
+    Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" class="av-rating-choice ' + (n===current?'is-selected':'') + '" data-rating-choice="' + n + '" data-wheel-number="' + n + '" aria-pressed="' + (n===current) + '"><strong>' + n + '</strong><small>' + labels[n] + '</small></button>').join("") +
     '</div><input type="hidden" name="score" value="' + (current||"") + '"><small class="av-rating-caption" data-rating-caption>' + labels[current] + '</small>';
 }
 function libraryProgressPicker(name,value,max,label,suffix) {
   const known = Number.isFinite(Number(max)) && Number(max)>0;
   const limit = known ? Number(max) : 5000;
   const current = Math.max(0,Math.min(limit,Number(value)||0));
-  const options = known ? Array.from({length:limit+1},(_,i)=>i) : null;
+  if (name === "episodesWatched" && known) {
+    const numbers = Array.from({length:limit+1},(_,i)=>i);
+    return '<div class="av-mal-field av-wheel-field"><div class="av-wheel-heading"><label for="av-' + name + '">' + label + '</label><strong data-wheel-value>' + current + '</strong></div>' +
+      '<input id="av-' + name + '" name="' + name + '" type="hidden" value="' + current + '" data-max="' + limit + '">' +
+      '<div class="av-number-wheel" data-number-wheel="' + name + '" role="group" aria-label="' + label + '">' +
+      numbers.map(n=>'<button type="button" class="av-wheel-number ' + (n===current?'is-selected':'') + '" data-wheel-number="' + n + '" aria-pressed="' + (n===current) + '">' + n + '</button>').join("") +
+      '</div><small>Choose 0–' + limit + ' ' + suffix + '</small></div>';
+  }
   return '<div class="av-mal-field av-progress-picker"><label for="av-' + name + '">' + label + '</label>' +
-    (known
-      ? '<select id="av-' + name + '" name="' + name + '" class="av-progress-native" aria-label="' + label + '">' + options.map(n=>'<option value="' + n + '"' + (n===current?' selected':'') + '>' + n + ' ' + suffix + '</option>').join("") + '</select>'
-      : '<input id="av-' + name + '" name="' + name + '" class="av-progress-native" type="number" inputmode="numeric" min="0" max="5000" step="1" value="' + current + '" aria-label="' + label + '">') +
+    '<input id="av-' + name + '" name="' + name + '" class="av-progress-native" type="number" inputmode="numeric" min="0" ' + (known?'max="' + limit + '"':'max="5000"') + ' step="1" value="' + current + '" aria-label="' + label + '">' +
     '<small>' + (known ? 'of ' + limit + ' ' + suffix : 'Enter your ' + suffix + ' progress') + '</small></div>';
 }
 
@@ -1105,7 +1110,7 @@ async function openLibraryEditor(sourceItem) {
     '<div class="av-mal-status-wrap"><span class="av-mal-label">Your Status</span><div class="av-status-chips">' + mediaStatusOptions.map(([value,label]) => '<button type="button" class="av-status-chip ' + (currentStatus === value ? 'is-active' : '') + '" data-status-choice="' + value + '" aria-pressed="' + (currentStatus === value) + '">' + label + '</button>').join("") + '</div><select class="av-status-native" name="entryStatus" required aria-label="Library status">' + mediaStatusOptions.map(([value,label]) => '<option value="' + value + '"' + (currentStatus === value ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></div>' +    '<div class="av-mal-score-wrap"><span class="av-mal-label">Your Score</span>' + libraryRatingMarkup(score ?? 0) + '</div>' +
     '<div class="av-mal-progress-grid">' +
     (manga
-      ? libraryProgressPicker("chaptersRead",progress,totalChapters,"Chapters Read","chapters") + libraryProgressPicker("volumesRead",volumesRead,totalVolumes,"Volumes Read","volumes")
+      ? stepper("chaptersRead","Chapters Read",progress,totalChapters,"chapters") + stepper("volumesRead","Volumes Read",volumesRead,totalVolumes,"volumes")
       : libraryProgressPicker("episodesWatched",progress,totalEpisodes,"Episodes Watched","episodes")) +
     '</div>' +
     '<div class="av-mal-date-grid">' +
@@ -1134,7 +1139,44 @@ async function openLibraryEditor(sourceItem) {
       if (caption) caption.textContent = scoreLabels[value];
     });
   });
+  const episodeWheel = form.querySelector('[data-number-wheel="episodesWatched"]');
+  const setEpisodeProgress = (value, scroll = true) => {
+    const next = clamp(value,totalEpisodes);
+    progressInput.value = String(next);
+    if (!episodeWheel) return;
+    episodeWheel.querySelectorAll("[data-wheel-number]").forEach(button => {
+      const active = Number(button.dataset.wheelNumber) === next;
+      button.classList.toggle("is-selected",active);
+      button.setAttribute("aria-pressed",String(active));
+    });
+    const readout = form.querySelector("[data-wheel-value]");
+    if (readout) readout.textContent = String(next);
+    if (scroll) episodeWheel.querySelector('[data-wheel-number="' + next + '"]')?.scrollIntoView({behavior:"instant",block:"nearest",inline:"center"});
+  };
+  if (episodeWheel) {
+    episodeWheel.addEventListener("scroll",() => {
+      const center = episodeWheel.getBoundingClientRect().left + episodeWheel.clientWidth / 2;
+      let nearest = null, distance = Infinity;
+      episodeWheel.querySelectorAll("[data-wheel-number]").forEach(button => {
+        const rect = button.getBoundingClientRect();
+        const nextDistance = Math.abs(rect.left + rect.width / 2 - center);
+        if (nextDistance < distance) { distance = nextDistance; nearest = button; }
+      });
+      if (nearest) setEpisodeProgress(nearest.dataset.wheelNumber,false);
+    },{passive:true});
+    requestAnimationFrame(() => setEpisodeProgress(progress));
+  }
   form.addEventListener("click", event => {
+    const wheelChoice = event.target.closest('[data-number-wheel="episodesWatched"] [data-wheel-number]');
+    if (wheelChoice) { setEpisodeProgress(wheelChoice.dataset.wheelNumber); return; }
+    const stepButton = event.target.closest("[data-step]");
+    if (stepButton) {
+      const input = form.elements[stepButton.dataset.step];
+      if (!input) return;
+      const max = stepButton.dataset.step === "chaptersRead" ? totalChapters : totalVolumes;
+      input.value = String(clamp(Number(input.value) + Number(stepButton.dataset.delta),max));
+      return;
+    }
     const todayButton = event.target.closest("[data-today]");
     if (todayButton) form.elements[todayButton.dataset.today].value = today;
     if (event.target.closest('[data-action="mark-completed"]')) {
@@ -1174,7 +1216,7 @@ async function openLibraryEditor(sourceItem) {
     const selected = form.elements.entryStatus.value;
     if ((selected === "watching" || selected === "reading") && !form.elements.startDate.value) form.elements.startDate.value = today;
     if (selected === "completed") {
-      if (maxProgress) progressInput.value = String(maxProgress);
+      if (maxProgress) { progressInput.value = String(maxProgress); if (!manga) setEpisodeProgress(maxProgress); }
       if (volumeInput && totalVolumes) volumeInput.value = String(totalVolumes);
       if (!form.elements.endDate.value) form.elements.endDate.value = today;
     }

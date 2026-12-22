@@ -4,7 +4,6 @@ create role authenticated nologin;
 create schema auth;
 create schema realtime;
 create extension if not exists pgcrypto;
-
 create table auth.users (id uuid primary key);
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -30,7 +29,6 @@ returns uuid language sql stable
 as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema public, auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
-
 insert into auth.users(id) values
   ('00000000-0000-0000-0000-000000000001'),
   ('00000000-0000-0000-0000-000000000002'),
@@ -41,5 +39,4 @@ insert into public.profiles(id,username,display_name) values
   ('00000000-0000-0000-0000-000000000003','mallory','Mallory');
 insert into public.friendships(user_low,user_high) values
   ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002');
-
 create publication supabase_realtime;
