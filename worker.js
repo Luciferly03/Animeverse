@@ -62,7 +62,10 @@ export default {
       return secureResponse(response, { cacheControl: "no-store" });
     }
 
-    const response = await env.ASSETS.fetch(request);
+    let response = await env.ASSETS.fetch(request);
+    if (response.status === 404 && !url.pathname.split("/").pop()?.includes(".")) {
+      response = await env.ASSETS.fetch(new Request(new URL("/index.html", url), request));
+    }
     const contentType = response.headers.get("content-type") || "";
     const pathname = url.pathname;
     const html = pathname === "/" || pathname.endsWith(".html") || contentType.includes("text/html");
