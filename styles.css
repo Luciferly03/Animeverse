@@ -3571,3 +3571,32 @@ input,select,textarea { accent-color: var(--accent); }
 
 .av-chat-rich-image{display:block;flex:0 0 36px;width:36px;height:48px;object-fit:cover;border-radius:6px;background:#17171d}
 @media(max-width:430px){.av-chat-thread-head{gap:5px}.av-chat-thread-head .av-chat-avatar{flex-basis:32px;width:32px;height:32px}.av-chat-collection,.av-chat-block{padding:6px 6px;font-size:7px}.av-chat-compose-line{gap:6px}.av-chat-compose-line [data-chat-share-open]{flex-basis:34px;width:34px}.av-chat-compose-line>button[type=submit]{flex-basis:38px;width:38px;height:38px}}
+
+
+/* Site-wide UX pass: keep the dark experience consistent and make first discovery immediate. */
+.theme-quick-toggle,[data-theme-toggle],.theme-choice{display:none!important}
+#top-signin[hidden],#top-profile-button[hidden]{display:none!important}
+.top-signin{min-height:34px;padding:0 15px;border-radius:9px;font-size:10px;font-weight:800;letter-spacing:.03em}
+.poster-wrap img.poster-fallback{object-fit:contain;padding:18%;background:radial-gradient(circle at 50% 45%,rgba(244,63,94,.16),transparent 62%),#121215}
+.home-discovery-preview{margin-top:4px}
+.home-popular-preview{margin-top:24px}
+.home-discovery-preview .card-row{scroll-snap-type:x mandatory}
+.home-discovery-preview .anime-card{scroll-snap-align:start}
+@media(max-width:640px){
+  .home-welcome{gap:8px;padding-bottom:9px}
+  .home-welcome h1{font-size:clamp(23px,7vw,29px);line-height:1.08}
+  .home-welcome p{margin-top:5px}
+  .home-discover-cta{min-height:32px}
+  .home-shortcuts{margin-bottom:10px}
+  .home-hero{min-height:260px;margin-bottom:16px}
+  .home-hero .hero-content{padding:20px 15px 20px}
+  .home-hero .hero h1{font-size:25px}
+  .home-hero .hero-subtitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:9px}
+  .home-hero .hero-actions{gap:6px}
+  .home-hero .hero-actions .button{min-height:31px}
+  .home-discovery-preview .section-heading,.home-popular-preview .section-heading{margin-bottom:10px}
+  .home-popular-preview .catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+  .home-popular-preview .anime-card .card-title{font-size:9px}
+  .home-popular-preview .anime-card .card-meta{font-size:7px}
+  .breadcrumb{gap:7px}
+}
