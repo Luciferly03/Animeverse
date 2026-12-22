@@ -41,7 +41,7 @@
       '<button class="auth-submit auth-submit-clean" type="submit">' + (reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Verify email' : 'Sign in') + '<span>→</span></button></form>' +
       ((!reset && !update && !setPassword) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><button class="oauth-button" type="button" data-provider="google">' + googleIcon + '<span>Continue with Google</span></button><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
       '<p id="auth-message" class="auth-message" role="status" aria-live="polite" hidden></p>' +
-      '<p class="auth-terms auth-terms-clean">By continuing, you agree to ANIMEVERSE’s terms and acknowledge its privacy policy.</p></section>' +
+      '<p class="auth-terms auth-terms-clean">By continuing, you agree to ANIMEVERSE’s terms and acknowledge its privacy policy.</p><button class="auth-guest-link" type="button" data-auth-guest>Continue exploring as guest</button></section>' +
       '<footer class="auth-clean-footer"><span>© ANIMEVERSE</span><span>DISCOVER. TRACK. CONNECT.</span></footer></div></main>';
     if (message) showMessage(message);
   }
