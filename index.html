@@ -6,7 +6,7 @@
     <script>
       (() => {
         const routes = new Set(["home","discover","recommendations","library","socials","friends","community","leaderboards","profile","settings","anime-manga"]);
-        const path = location.pathname.replace(/^\\/+|\\/+$/g, "").toLowerCase();
+        const path = location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
         if (path && routes.has(path) && !location.hash) history.replaceState(null, "", location.pathname + location.search + "#" + (path === "socials" ? "friends" : path));
       })();
     </script>
