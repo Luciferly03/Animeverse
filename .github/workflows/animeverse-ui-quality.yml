@@ -25,6 +25,7 @@ on:
       - "styles.css"
       - "index.html"
       - "scripts/build-pages.sh"
+      - "sw.js"
       - "tests/discovery-ui.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
 
