@@ -11,7 +11,7 @@ assert.match(app, /featuredIndex: Math\.floor\(Math\.random\(\) \* 18\)/, "featu
 for (const service of ["Crunchyroll", "Netflix", "Prime Video", "Disney+", "YouTube", "Apple TV", "Hulu", "Max", "Tubi", "Paramount+"]) {
   assert.ok(app.includes('name:"' + service + '"'), "watch provider list includes " + service);
 }
-assert.match(app, /profile: \\(\) => window\\.profileView\\?\\.\\(\) \\|\\| profileView\\(\)/, "profile route uses the full profile module");
+assert.ok(app.includes("profile: () => window.profileView?.() || profileView()"), "profile route uses the full profile module");
 assert.match(app, /data-leaderboard-type="manga"/, "leaderboard has a manga category");
 assert.match(chat, /data-chat-emoji/, "chat supports quick emoji insertion");
 assert.match(chat, /data-chat-copy/, "chat supports copying a message");
