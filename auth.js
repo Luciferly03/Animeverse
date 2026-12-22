@@ -51,6 +51,18 @@
     gate.remove();
     window.dispatchEvent(new Event("animeverse:authenticated"));
   }
+  function enterGuestMode() {
+    document.querySelector("#intro")?.classList.add("hidden");
+    document.body.classList.remove("auth-required");
+    gate.remove();
+    window.dispatchEvent(new Event("animeverse:guest"));
+  }
+  function showAuthGate() {
+    document.body.classList.add("auth-required");
+    if (!document.body.contains(gate)) document.body.append(gate);
+    render();
+    gate.style.visibility = "visible";
+  }
   async function submit(form) {
     if (!client || busy) { showMessage("Authentication is unavailable. Refresh and try again.", true); return; }
     const data = new FormData(form);
@@ -145,6 +157,14 @@
       window.dispatchEvent(new Event("animeverse:intro-dismissed"));
       gate.style.visibility = "visible";
     }
+    if (event.target.closest("[data-auth-open]")) {
+      event.preventDefault();
+      showAuthGate();
+    }
+    if (event.target.closest("[data-auth-guest]")) {
+      event.preventDefault();
+      enterGuestMode();
+    }
     if (event.target.closest("[data-auth-signout]")) {
       client?.auth.signOut().then(() => window.dispatchEvent(new Event("animeverse:signed-out")));
     }
@@ -175,11 +195,10 @@
     } else if (data.session?.user) {
       if (data.session.user.user_metadata?.password_setup_required) { mode = "set-password"; render(); gate.style.visibility = "visible"; }
       else enterApp();
+    } else if (mode === "update") {
+      showAuthGate();
     } else {
-      document.body.classList.add("auth-required");
-      if (!document.body.contains(gate)) document.body.append(gate);
-      render();
-      revealGateAfterIntro();
+      enterGuestMode();
     }
   });
 })();
