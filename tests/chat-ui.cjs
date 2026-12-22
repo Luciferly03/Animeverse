@@ -19,19 +19,20 @@ const { chromium } = require("playwright");
     window.__chatMessages = [{"id":"message-1","sender_id":"friend-1","body":"<img src=x onerror=alert(1)> hello","created_at":"2026-12-22T08:55:30.169Z"}];
     window.AVSync.client.rpc = async (name, args = {}) => {
       window.__chatCalls.push({ name, args });
-      if (name === "animeverse_chat_inbox") return [window.__chatFriend];
-      if (name === "animeverse_chat_get_or_create") return "conversation-1";
-      if (name === "animeverse_chat_messages") return window.__chatMessages.slice();
-      if (name === "animeverse_chat_mark_read") return true;
-      if (name === "animeverse_chat_send") {
+      let data;
+      if (name === "animeverse_chat_inbox") data = [window.__chatFriend];
+      else if (name === "animeverse_chat_get_or_create") data = "conversation-1";
+      else if (name === "animeverse_chat_messages") data = window.__chatMessages.slice();
+      else if (name === "animeverse_chat_mark_read") data = true;
+      else if (name === "animeverse_chat_send") {
         window.__chatMessages.push({ id: "message-2", sender_id: "user-1", body: args.p_body, created_at: new Date().toISOString() });
-        return window.__chatMessages[window.__chatMessages.length - 1];
-      }
-      if (name === "animeverse_chat_report_message") return "report-1";
-      if (name === "animeverse_chat_block_user") return true;
-      if (name === "animeverse_chat_blocked_users") return [{ id: "friend-1", username: "friend", display_name: "Friend", avatar_url: null }];
-      if (name === "animeverse_chat_unblock_user") return true;
-      throw new Error("Unexpected RPC: " + name);
+        data = window.__chatMessages[window.__chatMessages.length - 1];
+      } else if (name === "animeverse_chat_report_message") data = "report-1";
+      else if (name === "animeverse_chat_block_user") data = true;
+      else if (name === "animeverse_chat_blocked_users") data = [{ id: "friend-1", username: "friend", display_name: "Friend", avatar_url: null }];
+      else if (name === "animeverse_chat_unblock_user") data = true;
+      else throw new Error("Unexpected RPC: " + name);
+      return { data, error: null };
     };
   });
   await page.addScriptTag({ path: path.join(__dirname, "..", "chat.js") });
