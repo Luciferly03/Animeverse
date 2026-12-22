@@ -13,6 +13,7 @@ on:
       - "scripts/build-pages.sh"
       - "sw.js"
       - "tests/discovery-ui.cjs"
+      - "tests/chat-ui.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
   push:
     branches: [main, "feature/**"]
