@@ -22,7 +22,7 @@
   function ensureOwnPresence() {
     const api = sync(), client = api?.client, user = api?.state?.user;
     if (!client || !user?.id || presence.own) return;
-    const channel = client.channel("animeverse-presence:" + user.id, { config:{ private:true, presence:{ key:user.id } } });
+    const channel = client.channel("animeverse-presence:" + user.id, { config:{ presence:{ key:user.id } } });
     presence.own = channel;
     channel.subscribe(async status => {
       if (status !== "SUBSCRIBED") return;
