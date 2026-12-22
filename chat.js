@@ -1,6 +1,6 @@
 (() => {
   // Keep the conversation inbox fresh even when no thread is selected.
-  const state = { open:false, inbox:[], blocked:[], blockedOpen:false, active:null, messages:[], loading:false, sending:false, error:"", channel:null, poll:null };
+  const state = { open:false, inbox:[], blocked:[], blockedOpen:false, active:null, messages:[], loading:false, sending:false, error:"", channel:null, poll:null, search:"" };
   const api = () => window.AVSync;
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const root = () => document.getElementById("av-chat-root");
@@ -19,30 +19,57 @@
     if (state.poll) clearInterval(state.poll);
     state.poll = null;
   }
+  function fallbackFriends() {
+    return (window.AVFriends?.getFriends?.() || []).map(person => ({
+      friend_id:String(person.id || person.friend_id || ""), username:person.username || "",
+      display_name:person.display_name || person.username || "Friend", avatar_url:person.avatar_url || null,
+      conversation_id:null, last_message:"", last_message_at:null, unread_count:0
+    })).filter(person => person.friend_id);
+  }
+  function mergedInbox(rows) {
+    const byId = new Map((Array.isArray(rows) ? rows : []).map(item => [String(item.friend_id), item]));
+    fallbackFriends().forEach(person => {
+      const existing=byId.get(person.friend_id);
+      byId.set(person.friend_id, existing ? {...person,...existing} : person);
+    });
+    return [...byId.values()].sort((a,b) => (new Date(b.last_message_at||0)-new Date(a.last_message_at||0)) || String(a.username).localeCompare(String(b.username)));
+  }
+  function relativeTime(value) {
+    if(!value) return "";
+    const seconds=Math.max(0,Math.floor((Date.now()-new Date(value).getTime())/1000));
+    if(!Number.isFinite(seconds)) return "";
+    if(seconds<60) return "now";
+    if(seconds<3600) return Math.floor(seconds/60)+"m";
+    if(seconds<86400) return Math.floor(seconds/3600)+"h";
+    if(seconds<604800) return Math.floor(seconds/86400)+"d";
+    return new Date(value).toLocaleDateString([],{month:"short",day:"numeric"});
+  }
   function render() {
     let host = root();
     if (!state.open) { host?.remove(); return; }
     if (!host) { host=document.createElement("div"); host.id="av-chat-root"; document.body.appendChild(host); }
     const me=userId();
     const inbox=state.inbox || [];
+    const filteredInbox=inbox.filter(item => !state.search || (String(item.display_name||"")+" "+String(item.username||"")).toLowerCase().includes(state.search.toLowerCase()));
     const active=state.active;
     const activeFriend=active || null;
     const list=state.blockedOpen
       ? (state.blocked.length ? state.blocked.map(person=>'<div class="av-chat-inbox-item av-chat-blocked-item"><span class="av-chat-avatar">'+(person.avatar_url?'<img src="'+esc(person.avatar_url)+'" alt="">':esc((person.display_name||person.username||"?").slice(0,1).toUpperCase()))+'</span><span class="av-chat-inbox-copy"><strong>'+esc(person.display_name||person.username)+'</strong><small>@'+esc(person.username)+'</small></span><button type="button" class="av-chat-unblock" data-chat-unblock="'+esc(person.id)+'">Unblock</button></div>').join("") : '<div class="av-chat-state">You have not blocked anyone.</div>')
-      : inbox.map(item => {
+      : filteredInbox.map(item => {
         const selected=activeFriend?.friend_id===item.friend_id;
-        return '<button type="button" class="av-chat-inbox-item '+(selected?'is-active':'')+'" data-chat-select="'+esc(item.friend_id)+'"><span class="av-chat-avatar">'+(item.avatar_url?'<img src="'+esc(item.avatar_url)+'" alt="">':esc((item.display_name||item.username||"?").slice(0,1).toUpperCase()))+'</span><span class="av-chat-inbox-copy"><strong>'+esc(item.display_name||item.username)+'</strong><small>@'+esc(item.username)+'</small><em>'+esc(item.last_message||"Start a conversation")+'</em></span>'+(Number(item.unread_count)>0?'<b class="av-chat-unread">'+Number(item.unread_count)+'</b>':'')+'</button>';
-      }).join("");
+        const presence=window.AVFriends?.presenceFor?.(item.friend_id) || "offline";
+        return '<button type="button" class="av-chat-inbox-item '+(selected?'is-active':'')+'" data-chat-select="'+esc(item.friend_id)+'"><span class="av-chat-avatar-wrap"><span class="av-chat-avatar">'+(item.avatar_url?'<img src="'+esc(item.avatar_url)+'" alt="">':esc((item.display_name||item.username||"?").slice(0,1).toUpperCase()))+'</span><i class="av-chat-presence-dot '+(presence==="online"?"is-online":"is-offline")+'"></i></span><span class="av-chat-inbox-copy"><strong>'+esc(item.display_name||item.username)+'</strong><small>@'+esc(item.username)+'</small><em>'+esc(item.last_message||"Tap to start chatting")+'</em></span><time class="av-chat-row-time">'+esc(relativeTime(item.last_message_at))+'</time>'+(Number(item.unread_count)>0?'<b class="av-chat-unread">'+Number(item.unread_count)+'</b>':'')+'</button>';
+      }).join("") || '<div class="av-chat-state">No friends match that search.</div>';
     const thread=activeFriend
       ? '<section class="av-chat-thread-panel"><header class="av-chat-thread-head"><button type="button" class="av-chat-back" data-chat-back aria-label="Back to conversations">←</button><span class="av-chat-avatar">'+(activeFriend.avatar_url?'<img src="'+esc(activeFriend.avatar_url)+'" alt="">':esc((activeFriend.display_name||activeFriend.username||"?").slice(0,1).toUpperCase()))+'</span><div><strong>'+esc(activeFriend.display_name||activeFriend.username)+'</strong><small>@'+esc(activeFriend.username)+'</small></div><button type="button" class="av-chat-block" data-chat-block="'+esc(activeFriend.friend_id)+'">Block</button></header><div class="av-chat-thread" aria-live="polite">'+(state.loading?'<p class="av-chat-state">Loading messages…</p>':state.messages.length?state.messages.map(message=>'<article class="av-chat-message '+(message.sender_id===me?'is-mine':'')+'"><p>'+esc(message.body)+'</p><time>'+new Date(message.created_at).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</time>'+(message.sender_id!==me?'<button type="button" data-chat-report="'+esc(message.id)+'">Report</button>':'')+'<button type="button" data-chat-copy="'+esc(message.id)+'" aria-label="Copy message">Copy</button></article>').join(""):'<div class="av-chat-empty"><span>✦</span><strong>Start your conversation</strong><p>Say hello or share what you’re watching.</p></div>')+'</div><form class="av-chat-compose" id="av-chat-compose"><div class="av-chat-emoji-row" aria-label="Quick emoji"><button type="button" data-chat-emoji="🔥">🔥</button><button type="button" data-chat-emoji="😂">😂</button><button type="button" data-chat-emoji="❤️">❤️</button><button type="button" data-chat-emoji="👀">👀</button><button type="button" data-chat-emoji="✨">✨</button></div><div class="av-chat-compose-line"><textarea name="body" maxlength="2000" rows="1" placeholder="Message '+esc(activeFriend.display_name||activeFriend.username)+'…" required></textarea><button type="submit" '+(state.sending?'disabled':'')+' aria-label="Send message">↗</button></div></form><p class="av-chat-footnote">Private messages are only available between accepted friends. Keep personal information private.</p></section>'
       : '<section class="av-chat-thread-panel av-chat-no-thread"><div class="av-chat-empty"><span>✦</span><strong>Your conversations</strong><p>Choose a friend to start chatting. Only accepted friends can message each other.</p></div></section>';
-    host.innerHTML='<div class="av-chat-backdrop" data-chat-close><section class="av-chat-window" role="dialog" aria-modal="true" aria-label="ANIMEVERSE messages"><header class="av-chat-main-head"><div><span class="av-friends-kicker">ANIMEVERSE DIRECT</span><h2>Messages</h2></div><button type="button" data-chat-close aria-label="Close messages">×</button></header><div class="av-chat-layout"><aside class="av-chat-inbox"><div class="av-chat-inbox-title">'+(state.blockedOpen?'BLOCKED MEMBERS':'YOUR FRIENDS')+' <span>'+(state.blockedOpen?state.blocked.length:inbox.length)+'</span><button type="button" data-chat-blocked-toggle>'+(state.blockedOpen?'Friends':'Blocked')+'</button></div>'+(state.blockedOpen?list:(inbox.length?list:'<div class="av-chat-state">Add friends to start a private conversation.</div>'))+'</aside>'+thread+'</div>'+(state.error?'<p class="av-chat-error">'+esc(state.error)+'</p>':'')+'</section></div>';
+    host.innerHTML='<div class="av-chat-backdrop" data-chat-close><section class="av-chat-window" role="dialog" aria-modal="true" aria-label="ANIMEVERSE messages"><header class="av-chat-main-head"><div><span class="av-friends-kicker">ANIMEVERSE DIRECT</span><h2>Messages</h2></div><button type="button" data-chat-close aria-label="Close messages">×</button></header><div class="av-chat-layout"><aside class="av-chat-inbox"><div class="av-chat-inbox-title">'+(state.blockedOpen?'BLOCKED MEMBERS':'YOUR FRIENDS')+' <span>'+(state.blockedOpen?state.blocked.length:inbox.length)+'</span><button type="button" data-chat-blocked-toggle>'+(state.blockedOpen?'Friends':'Blocked')+'</button></div>'+(state.blockedOpen?list:'<label class="av-chat-search"><span>⌕</span><input type="search" data-chat-search placeholder="Search friends…" value="'+esc(state.search)+'" autocomplete="off"></label><p class="av-chat-safety-note">Only accepted friends can message you.</p>'+(inbox.length?list:'<div class="av-chat-state">Your friends will appear here once Socials has loaded.</div>'))+'</aside>'+thread+'</div>'+(state.error?'<p class="av-chat-error">'+esc(state.error)+'</p>':'')+'</section></div>';
     const threadNode=host.querySelector(".av-chat-thread");
     if(threadNode) threadNode.scrollTop=threadNode.scrollHeight;
   }
   async function loadInbox() {
-    try { const data=await rpc("animeverse_chat_inbox"); state.inbox=Array.isArray(data)?data:[]; }
-    catch(error) { state.error=error.message||"Could not load conversations."; }
+    try { const data=await rpc("animeverse_chat_inbox"); state.inbox=mergedInbox(Array.isArray(data)?data:[]); state.error=""; }
+    catch(error) { state.inbox=mergedInbox([]); state.error=state.inbox.length ? "" : (error.message||"Could not load conversations."); }
     updateUnreadBadge();
     render();
   }
@@ -121,6 +148,7 @@
       await loadMessages(); await loadInbox();
     } catch(error) { state.sending=false; state.error=error.message||"Message could not be sent."; render(); }
   }
+  document.addEventListener("input",event=>{ if(event.target.matches("[data-chat-search]")) { state.search=event.target.value.trim(); render(); const input=root()?.querySelector("[data-chat-search]"); if(input){input.focus();input.setSelectionRange(input.value.length,input.value.length);} } });
   document.addEventListener("click",async event=>{
     const target=event.target instanceof Element?event.target:event.target?.parentElement;
     if(!target) return;
