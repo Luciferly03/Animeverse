@@ -27,6 +27,46 @@ const CONTENT_SECURITY_POLICY = [
   "upgrade-insecure-requests",
 ].join("; ");
 
+// Only these six pages receive crawler-friendly, route-specific metadata.
+// This is not a security bypass: Cloudflare security products run before the Worker.
+const PUBLIC_META = {
+  "/": {
+    title: "ANIMEVERSE — Discover. Track. Connect.",
+    description: "Discover anime and manga, explore recommendations, track your watchlist, and build your anime community.",
+  },
+  "/discover": {
+    title: "Discover Anime & Manga | ANIMEVERSE",
+    description: "Explore anime and manga, discover trending titles, and find your next favorite with ANIMEVERSE.",
+  },
+  "/recommendations": {
+    title: "Anime Recommendations | ANIMEVERSE",
+    description: "Find anime and manga recommendations and discover your next series with ANIMEVERSE.",
+  },
+  "/community": {
+    title: "Anime Community | ANIMEVERSE",
+    description: "Connect with anime fans, explore the ANIMEVERSE community, and share your anime interests.",
+  },
+  "/leaderboards": {
+    title: "Anime & Manga Leaderboards | ANIMEVERSE",
+    description: "Explore community anime and manga leaderboards on ANIMEVERSE.",
+  },
+  "/legal.html": {
+    title: "Legal & Privacy | ANIMEVERSE",
+    description: "Read ANIMEVERSE terms, privacy information, copyright, and contact details.",
+  },
+};
+
+const SPA_ROUTES = new Set([
+  ...Object.keys(PUBLIC_META),
+  "/home",
+  "/anime-manga",
+  "/library",
+  "/socials",
+  "/friends",
+  "/profile",
+  "/settings",
+]);
+
 function secureResponse(response, { html = false, cacheControl } = {}) {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
@@ -39,11 +79,61 @@ function secureResponse(response, { html = false, cacheControl } = {}) {
   });
 }
 
+function withPublicMetadata(response, pathname, origin) {
+  const metadata = PUBLIC_META[pathname];
+  if (!metadata || response.status !== 200) return response;
+
+  const canonicalUrl = new URL(pathname === "/" ? "/" : pathname, origin).toString();
+  return new HTMLRewriter()
+    .on("title", {
+      element(element) {
+        element.setInnerContent(metadata.title);
+      },
+    })
+    .on('meta[name="description"]', {
+      element(element) {
+        element.setAttribute("content", metadata.description);
+      },
+    })
+    .on('link[rel="canonical"]', {
+      element(element) {
+        element.setAttribute("href", canonicalUrl);
+      },
+    })
+    .on('meta[property="og:title"]', {
+      element(element) {
+        element.setAttribute("content", metadata.title);
+      },
+    })
+    .on('meta[property="og:description"]', {
+      element(element) {
+        element.setAttribute("content", metadata.description);
+      },
+    })
+    .on('meta[property="og:url"]', {
+      element(element) {
+        element.setAttribute("content", canonicalUrl);
+      },
+    })
+    .on('meta[name="twitter:title"]', {
+      element(element) {
+        element.setAttribute("content", metadata.title);
+      },
+    })
+    .on('meta[name="twitter:description"]', {
+      element(element) {
+        element.setAttribute("content", metadata.description);
+      },
+    })
+    .transform(response);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const pathname = url.pathname;
 
-    if (url.pathname === "/manifest.json") {
+    if (pathname === "/manifest.json") {
       const manifest = {
         name: "ANIMEVERSE",
         short_name: "ANIMEVERSE",
@@ -63,15 +153,18 @@ export default {
     }
 
     let response = await env.ASSETS.fetch(request);
-    if (response.status === 404 && !url.pathname.split("/").pop()?.includes(".")) {
+    if (response.status === 404 && SPA_ROUTES.has(pathname)) {
       response = await env.ASSETS.fetch(new Request(new URL("/index.html", url), request));
     }
+
     const contentType = response.headers.get("content-type") || "";
-    const pathname = url.pathname;
-    const html = pathname === "/" || pathname.endsWith(".html") || contentType.includes("text/html");
+    const isHtml = contentType.includes("text/html");
     const versionedAsset = /\.(js|css)$/.test(pathname) && url.searchParams.has("v");
 
-    if (html) {
+    if (isHtml) {
+      if (request.method === "GET" && PUBLIC_META[pathname]) {
+        response = withPublicMetadata(response, pathname, url.origin);
+      }
       return secureResponse(response, {
         html: true,
         cacheControl: "no-store, no-cache, must-revalidate, max-age=0",
