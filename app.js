@@ -57,7 +57,9 @@ const state = {
   libraryFilter: "all",
   catalogType: "anime",
   catalogFilter: "popular",
-  featuredIndex: 0,
+  featuredIndex: Math.floor(Math.random() * 18),
+  homePicks: [],
+  leaderboardType: "anime",
   activeFilterToken: 0,
   searchType: "anime",
   searchHistory: readStorage("animeverse-search-history", []),
@@ -214,6 +216,7 @@ function card(item, { library = false } = {}) {
   const image = animeImage(item);
   const rating = ratingOf(item);
   const genres = animeGenres(item).slice(0, 2).join(" · ") || item.type || "Anime";
+  const episodes = Number(item.episodes) > 0 ? Number(item.episodes) + " eps" : "";
   const saved = isSaved(item);
   const imageMarkup = image
     ? `<img loading="lazy" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">`
@@ -226,7 +229,7 @@ function card(item, { library = false } = {}) {
       ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
     </div>
     <h3 class="card-title">${escapeHtml(titleOf(item))}</h3>
-    <div class="card-meta"><span>${escapeHtml(genres)}</span>${item.year ? `<span>${escapeHtml(String(item.year))}</span>` : ""}</div>
+    <div class="card-meta"><span>${escapeHtml(genres)}</span>${item.year ? `<span>${escapeHtml(String(item.year))}</span>` : ""}${episodes ? `<span>${episodes}</span>` : `<span>${escapeHtml(item.type || "Anime")}</span>`}</div>
     ${item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
     ${library ? libraryProgressMarkup(item, key) : ""}
   </article>`;
@@ -288,9 +291,18 @@ function newGenAnime(items = state.anime) {
   return recent.length ? recent : uniqueItems(items || []).slice(0, 12);
 }
 
+function shuffleItems(items) {
+  const shuffled = [...(items || [])];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]];
+  }
+  return shuffled;
+}
+
 function featuredPool() {
   const pool = newGenAnime(state.anime.length ? state.anime : fallbackCatalog);
-  return pool.slice(0, Math.min(pool.length, 5));
+  return pool.slice(0, Math.min(pool.length, 18));
 }
 
 function weeklyRecapData() {
@@ -378,7 +390,7 @@ document.addEventListener("click", event => {
 function homeView() {
   const featuredItems = featuredPool();
   const featured = featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0];
-  const freshAnime = newGenAnime(state.anime);
+  const freshAnime = state.homePicks.length ? state.homePicks : newGenAnime(state.anime);
   const hiddenGems = freshAnime.filter((item) => item.popularity > 10 && item.score >= 7.5).slice(0, 8);
   const isFinished = item => item.libraryStatus === "completed" || item.libraryEntry?.status === "completed" || (Number(item.episodes) > 0 && Number(item.episodesWatched || 0) >= Number(item.episodes));
   const currentlyWatching = state.library.filter((item) => item.libraryStatus === "watching" && !isFinished(item));
@@ -725,10 +737,21 @@ function communityView() {
 }
 
 function leaderboardView() {
-  const ranked = [...state.topRated].filter((item) => item.score).sort((a, b) => b.score - a.score).slice(0, 10);
-  const rows = ranked.map((item, index) => `<article class="rank-row"><div class="rank-number">${String(index + 1).padStart(2, "0")}</div><div class="rank-poster">${animeImage(item) ? `<img loading="lazy" src="${escapeHtml(animeImage(item))}" alt="">` : ""}</div><div><div class="rank-title">${escapeHtml(titleOf(item))}</div><div class="rank-meta">${escapeHtml([item.type, item.year].filter(Boolean).join(" · ") || animeGenres(item).slice(0, 2).join(" · "))}</div></div><div class="rank-score">${icon("spark")} ${Number(item.score).toFixed(2)}</div></article>`).join("");
-  const empty = state.catalogFailed ? emptyState("Rankings need a live catalog", "Source scores aren’t included in the offline title index.") : emptyState("Rankings are unavailable", "The catalog hasn’t supplied scores for these titles yet.");
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A GOOD PLACE TO START</div><h1>Worlds worth your time.</h1><p>Explore top-rated anime, ranked by scores from the MyAnimeList catalog.</p></div></div><div class="rank-list">${state.catalogReady ? rows || empty : skeletonCards(6)}</div>`;
+  const manga = state.leaderboardType === "manga";
+  const source = manga ? state.manga : state.topRated;
+  const ranked = [...source].filter(item => Number(item.score) > 0).sort((a,b) => Number(b.score) - Number(a.score)).slice(0,20);
+  const rows = ranked.map((item,index) => `<article class="rank-row rank-row-premium">
+    <div class="rank-number rank-position rank-position-${index+1}">${index < 3 ? ["①","②","③"][index] : String(index+1).padStart(2,"0")}</div>
+    <div class="rank-poster">${animeImage(item) ? `<img loading="lazy" src="${escapeHtml(animeImage(item))}" alt="">` : ""}</div>
+    <div class="rank-copy"><div class="rank-title">${escapeHtml(titleOf(item))}</div><div class="rank-meta">${escapeHtml([item.type || (manga ? "Manga" : "Anime"),item.year || item.published?.prop?.from?.year].filter(Boolean).join(" · ") || animeGenres(item).slice(0,2).join(" · "))}</div></div>
+    <div class="rank-score"><strong>${Number(item.score).toFixed(2)}</strong><small>/ 10</small></div>
+    <button class="rank-open" type="button" data-anime-key="${escapeHtml(animeKey(item))}" aria-label="Open ${escapeHtml(titleOf(item))}">↗</button>
+  </article>`).join("");
+  const empty = state.catalogFailed ? emptyState("Rankings need a live catalog","Source scores aren’t included in the offline title index.") : emptyState("Rankings are unavailable","The catalog hasn’t supplied scores for these titles yet.");
+  return `<div class="page-intro leaderboard-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> COMMUNITY DISCOVERY</div><h1>Worlds worth your time.</h1><p>Explore the highest-rated stories in the catalog, then save your next favourite.</p></div></div>
+    <div class="leaderboard-switch" role="group" aria-label="Leaderboard category"><button type="button" data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.topRated.length}</span></button><button type="button" data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${state.manga.length}</span></button></div>
+    <div class="leaderboard-summary"><div><span>RANKED TITLES</span><strong>${ranked.length}</strong></div><div><span>TOP SCORE</span><strong>${ranked[0] ? Number(ranked[0].score).toFixed(2) : "—"}</strong></div><div><span>CATEGORY</span><strong>${manga?"MANGA":"ANIME"}</strong></div></div>
+    <div class="rank-list">${state.catalogReady ? rows || empty : skeletonCards(8)}</div>`;
 }
 
 function profileView() {
@@ -822,7 +845,7 @@ function render(force = false) {
     community: communityView,
     friends: () => window.AVFriends?.view() || `<div class="av-friends-page"><p>Loading your friends…</p></div>`,
     leaderboards: leaderboardView,
-    profile: profileView,
+    profile: () => window.profileView?.() || profileView(),
     settings: settingsView,
     "anime-detail": detailPageView,
     "character-detail": characterPageView,
@@ -957,6 +980,9 @@ async function loadCatalog() {
   }
   state.catalogFailed = loaded === 0;
   state.catalogReady = true;
+  state.homePicks = shuffleItems(newGenAnime(state.anime.length ? state.anime : fallbackCatalog)).slice(0, 8);
+  const featuredPoolForVisit = featuredPool();
+  state.featuredIndex = featuredPoolForVisit.length ? Math.floor(Math.random() * featuredPoolForVisit.length) : 0;
   if (loaded > 0 && failed > 0) toast(failed + " catalog section" + (failed === 1 ? "" : "s") + " could not load. Showing available sections.");
   if (loaded === 0) {
     state.anime = state.anime.length ? state.anime : fallbackCatalog;
@@ -1422,11 +1448,23 @@ function detailPageView() {
     type: entry.type === "manga" ? "Manga" : "TV",
     url: entry.url,
   }))).slice(0, 8);
-  const watchPlatforms = ["Crunchyroll", "Netflix", "Prime Video", "Disney+", "YouTube"];
+  const watchPlatforms = [
+    { name:"Crunchyroll", slug:"crunchyroll", color:"F47521" },
+    { name:"Netflix", slug:"netflix", color:"E50914" },
+    { name:"Prime Video", slug:"primevideo", color:"00A8E1" },
+    { name:"Disney+", slug:"disneyplus", color:"113CCF" },
+    { name:"YouTube", slug:"youtube", color:"FF0033" },
+    { name:"Apple TV", slug:"appletv", color:"FFFFFF" },
+    { name:"Hulu", slug:"hulu", color:"1CE783" },
+    { name:"Max", slug:"hbo", color:"8B5CF6" },
+    { name:"Tubi", slug:"tubi", color:"FA4B0B" },
+    { name:"Paramount+", slug:"paramountplus", color:"0064FF" },
+  ];
   const providerList = watchPlatforms.map((platform) => {
-    const query = encodeURIComponent(`${titleOf(item)} watch on ${platform}`);
+    const query = encodeURIComponent(`${titleOf(item)} watch on ${platform.name}`);
     const href = `https://www.google.com/search?q=${query}`;
-    return `<a class="provider-row" href="${href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true">${escapeHtml(platform.slice(0, 1))}</span><span><strong>${escapeHtml(platform)}</strong><small>Search for this title</small></span>${icon("arrow")}</a>`;
+    const logo = `https://cdn.simpleicons.org/${platform.slug}/${platform.color}`;
+    return `<a class="provider-row" href="${href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true"><img src="${logo}" alt="" loading="lazy" onerror="this.style.display='none';this.parentElement.textContent='${escapeHtml(platform.name.slice(0,1))}'"></span><span><strong>${escapeHtml(platform.name)}</strong><small>Check service availability</small></span>${icon("arrow")}</a>`;
   });
   const visibleProviders = state.detailProvidersExpanded ? providerList : providerList.slice(0, 2);
   const streams = visibleProviders.join("");
@@ -1796,6 +1834,11 @@ function handleClick(event) {
     state.searchHistory = [];
     saveStorage("animeverse-search-history", []);
     showSearchSuggestions();
+    return;
+  }
+  if (target.dataset.leaderboardType) {
+    state.leaderboardType = target.dataset.leaderboardType === "manga" ? "manga" : "anime";
+    render();
     return;
   }
   if (target.dataset.heroStep !== undefined) {
