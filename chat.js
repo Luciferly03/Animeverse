@@ -1,5 +1,5 @@
 (() => {
-  const state = { open:false, inbox:[], active:null, messages:[], loading:false, sending:false, error:"", channel:null, poll:null };
+  const state = { open:false, inbox:[], blocked:[], blockedOpen:false, active:null, messages:[], loading:false, sending:false, error:"", channel:null, poll:null };
   const api = () => window.AVSync;
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const root = () => document.getElementById("av-chat-root");
@@ -26,20 +26,27 @@
     const inbox=state.inbox || [];
     const active=state.active;
     const activeFriend=active || null;
-    const list=inbox.map(item => {
-      const selected=activeFriend?.friend_id===item.friend_id;
-      return '<button type="button" class="av-chat-inbox-item '+(selected?'is-active':'')+'" data-chat-select="'+esc(item.friend_id)+'"><span class="av-chat-avatar">'+(item.avatar_url?'<img src="'+esc(item.avatar_url)+'" alt="">':esc((item.display_name||item.username||"?").slice(0,1).toUpperCase()))+'</span><span class="av-chat-inbox-copy"><strong>'+esc(item.display_name||item.username)+'</strong><small>@'+esc(item.username)+'</small><em>'+esc(item.last_message||"Start a conversation")+'</em></span>'+(Number(item.unread_count)>0?'<b class="av-chat-unread">'+Number(item.unread_count)+'</b>':'')+'</button>';
-    }).join("");
+    const list=state.blockedOpen
+      ? (state.blocked.length ? state.blocked.map(person=>'<div class="av-chat-inbox-item av-chat-blocked-item"><span class="av-chat-avatar">'+(person.avatar_url?'<img src="'+esc(person.avatar_url)+'" alt="">':esc((person.display_name||person.username||"?").slice(0,1).toUpperCase()))+'</span><span class="av-chat-inbox-copy"><strong>'+esc(person.display_name||person.username)+'</strong><small>@'+esc(person.username)+'</small></span><button type="button" class="av-chat-unblock" data-chat-unblock="'+esc(person.id)+'">Unblock</button></div>').join("") : '<div class="av-chat-state">You have not blocked anyone.</div>')
+      : inbox.map(item => {
+        const selected=activeFriend?.friend_id===item.friend_id;
+        return '<button type="button" class="av-chat-inbox-item '+(selected?'is-active':'')+'" data-chat-select="'+esc(item.friend_id)+'"><span class="av-chat-avatar">'+(item.avatar_url?'<img src="'+esc(item.avatar_url)+'" alt="">':esc((item.display_name||item.username||"?").slice(0,1).toUpperCase()))+'</span><span class="av-chat-inbox-copy"><strong>'+esc(item.display_name||item.username)+'</strong><small>@'+esc(item.username)+'</small><em>'+esc(item.last_message||"Start a conversation")+'</em></span>'+(Number(item.unread_count)>0?'<b class="av-chat-unread">'+Number(item.unread_count)+'</b>':'')+'</button>';
+      }).join("");
     const thread=activeFriend
       ? '<section class="av-chat-thread-panel"><header class="av-chat-thread-head"><button type="button" class="av-chat-back" data-chat-back aria-label="Back to conversations">←</button><span class="av-chat-avatar">'+(activeFriend.avatar_url?'<img src="'+esc(activeFriend.avatar_url)+'" alt="">':esc((activeFriend.display_name||activeFriend.username||"?").slice(0,1).toUpperCase()))+'</span><div><strong>'+esc(activeFriend.display_name||activeFriend.username)+'</strong><small>@'+esc(activeFriend.username)+'</small></div><button type="button" class="av-chat-block" data-chat-block="'+esc(activeFriend.friend_id)+'">Block</button></header><div class="av-chat-thread" aria-live="polite">'+(state.loading?'<p class="av-chat-state">Loading messages…</p>':state.messages.length?state.messages.map(message=>'<article class="av-chat-message '+(message.sender_id===me?'is-mine':'')+'"><p>'+esc(message.body)+'</p><time>'+new Date(message.created_at).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</time>'+(message.sender_id!==me?'<button type="button" data-chat-report="'+esc(message.id)+'">Report</button>':'')+'</article>').join(""):'<div class="av-chat-empty"><span>✦</span><strong>Start your conversation</strong><p>Say hello or share what you’re watching.</p></div>')+'</div><form class="av-chat-compose" id="av-chat-compose"><textarea name="body" maxlength="2000" rows="1" placeholder="Message '+esc(activeFriend.display_name||activeFriend.username)+'…" required></textarea><button type="submit" '+(state.sending?'disabled':'')+' aria-label="Send message">↗</button></form><p class="av-chat-footnote">Private messages are only available between accepted friends. Keep personal information private.</p></section>'
       : '<section class="av-chat-thread-panel av-chat-no-thread"><div class="av-chat-empty"><span>✦</span><strong>Your conversations</strong><p>Choose a friend to start chatting. Only accepted friends can message each other.</p></div></section>';
-    host.innerHTML='<div class="av-chat-backdrop" data-chat-close><section class="av-chat-window" role="dialog" aria-modal="true" aria-label="ANIMEVERSE messages"><header class="av-chat-main-head"><div><span class="av-friends-kicker">ANIMEVERSE DIRECT</span><h2>Messages</h2></div><button type="button" data-chat-close aria-label="Close messages">×</button></header><div class="av-chat-layout"><aside class="av-chat-inbox"><div class="av-chat-inbox-title">YOUR FRIENDS <span>'+inbox.length+'</span></div>'+(inbox.length?list:'<div class="av-chat-state">Add friends to start a private conversation.</div>')+'</aside>'+thread+'</div>'+(state.error?'<p class="av-chat-error">'+esc(state.error)+'</p>':'')+'</section></div>';
+    host.innerHTML='<div class="av-chat-backdrop" data-chat-close><section class="av-chat-window" role="dialog" aria-modal="true" aria-label="ANIMEVERSE messages"><header class="av-chat-main-head"><div><span class="av-friends-kicker">ANIMEVERSE DIRECT</span><h2>Messages</h2></div><button type="button" data-chat-close aria-label="Close messages">×</button></header><div class="av-chat-layout"><aside class="av-chat-inbox"><div class="av-chat-inbox-title">'+(state.blockedOpen?'BLOCKED MEMBERS':'YOUR FRIENDS')+' <span>'+(state.blockedOpen?state.blocked.length:inbox.length)+'</span><button type="button" data-chat-blocked-toggle>'+(state.blockedOpen?'Friends':'Blocked')+'</button></div>'+(state.blockedOpen?list:(inbox.length?list:'<div class="av-chat-state">Add friends to start a private conversation.</div>'))+'</aside>'+thread+'</div>'+(state.error?'<p class="av-chat-error">'+esc(state.error)+'</p>':'')+'</section></div>';
     const threadNode=host.querySelector(".av-chat-thread");
     if(threadNode) threadNode.scrollTop=threadNode.scrollHeight;
   }
   async function loadInbox() {
     try { const data=await rpc("animeverse_chat_inbox"); state.inbox=Array.isArray(data)?data:[]; }
     catch(error) { state.error=error.message||"Could not load conversations."; }
+    render();
+  }
+  async function loadBlocked() {
+    try { const data=await rpc("animeverse_chat_blocked_users"); state.blocked=Array.isArray(data)?data:[]; }
+    catch(error) { state.error=error.message||"Could not load blocked members."; }
     render();
   }
   async function loadMessages() {
@@ -71,7 +78,7 @@
   }
   async function open(friendId) {
     if(!api()?.state?.user) { toast("Sign in to message your friends."); return; }
-    closeChannel(); state.open=true; state.error=""; state.active=null; state.messages=[]; render();
+    closeChannel(); state.open=true; state.error=""; state.blockedOpen=false; state.active=null; state.messages=[]; render();
     try {
       await loadInbox();
       const friend=state.inbox.find(item=>item.friend_id===friendId);
@@ -84,7 +91,7 @@
   }
   async function openCenter() {
     if(!api()?.state?.user) { toast("Sign in to view messages."); return; }
-    closeChannel(); state.open=true; state.active=null; state.messages=[]; state.error="";
+    closeChannel(); state.open=true; state.blockedOpen=false; state.active=null; state.messages=[]; state.error="";
     render(); await loadInbox();
   }
   async function send(event) {
@@ -104,17 +111,20 @@
     const openButton=target.closest("[data-chat-open]");
     if(openButton){event.preventDefault();void open(openButton.dataset.chatOpen);return;}
     if(target.closest("[data-chat-center]")){event.preventDefault();void openCenter();return;}
+    if(target.closest("[data-chat-blocked-toggle]")){state.blockedOpen=!state.blockedOpen;if(state.blockedOpen)void loadBlocked();else render();return;}
+    const unblock=target.closest("[data-chat-unblock]");
+    if(unblock){try{await rpc("animeverse_chat_unblock_user",{p_blocked_id:unblock.dataset.chatUnblock});toast("Member unblocked. Send a new friend request if you want to reconnect.");await loadBlocked();}catch(error){toast(error.message||"Could not unblock this member.");}return;}
     if(target.closest("[data-chat-close]")){if(target.closest(".av-chat-window")&&!target.matches("[data-chat-close]"))return;state.open=false;closeChannel();render();return;}
     const select=target.closest("[data-chat-select]");
-    if(select){const friend=state.inbox.find(item=>item.friend_id===select.dataset.chatSelect);if(friend){closeChannel();state.active=friend;state.messages=[];render();try{const id=friend.conversation_id||await rpc("animeverse_chat_get_or_create",{p_friend_id:friend.friend_id});state.active={...friend,conversation_id:id};await loadMessages();subscribe();}catch(error){state.error=error.message;render();}}return;}
+    if(select){const friend=state.inbox.find(item=>item.friend_id===select.dataset.chatSelect);if(friend){state.blockedOpen=false;closeChannel();state.active=friend;state.messages=[];render();try{const id=friend.conversation_id||await rpc("animeverse_chat_get_or_create",{p_friend_id:friend.friend_id});state.active={...friend,conversation_id:id};await loadMessages();subscribe();}catch(error){state.error=error.message;render();}}return;}
     if(target.closest("[data-chat-back]")){state.active=null;state.messages=[];closeChannel();render();return;}
     const block=target.closest("[data-chat-block]");
-    if(block){if(!confirm("Block this member? This will remove the friendship and stop messages between you."))return;try{await rpc("animeverse_chat_block_user",{p_friend_id:block.dataset.chatBlock});toast("Member blocked.");state.active=null;state.messages=[];closeChannel();await loadInbox();window.AVApp?.render();}catch(error){toast(error.message||"Could not block this member.");}return;}
+    if(block){if(!confirm("Block this member? This will remove the friendship and stop messages between you."))return;try{await rpc("animeverse_chat_block_user",{p_friend_id:block.dataset.chatBlock});toast("Member blocked.");state.active=null;state.messages=[];closeChannel();await loadInbox();state.blockedOpen=true;await loadBlocked();window.AVApp?.render();}catch(error){toast(error.message||"Could not block this member.");}return;}
     const report=target.closest("[data-chat-report]");
     if(report){const reason=prompt("Why are you reporting this message? Enter harassment, hate, spam, sexual_content, threats, or other.","other");if(!reason)return;const normalized=reason.trim().toLowerCase();const details=prompt("Add optional context (do not include sensitive personal information).","")||"";try{await rpc("animeverse_chat_report_message",{p_message_id:report.dataset.chatReport,p_reason:normalized,p_details:details});toast("Report submitted. Thank you for helping keep ANIMEVERSE safer.");}catch(error){toast(error.message||"Could not submit report.");}return;}
   });
   document.addEventListener("submit",event=>{if(event.target.id==="av-chat-compose")void send(event);});
-  window.addEventListener("animeverse:signed-out",()=>{state.open=false;state.active=null;state.messages=[];state.inbox=[];closeChannel();render();});
+  window.addEventListener("animeverse:signed-out",()=>{state.open=false;state.active=null;state.messages=[];state.inbox=[];state.blocked=[];state.blockedOpen=false;closeChannel();render();});
   window.addEventListener("beforeunload",closeChannel);
   window.AVChat={open,openCenter,refresh:loadInbox,close:()=>{state.open=false;closeChannel();render();}};
 })();
