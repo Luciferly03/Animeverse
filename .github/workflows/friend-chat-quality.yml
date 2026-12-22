@@ -9,7 +9,7 @@ on:
       - "supabase/migrations/*friend_messaging.sql"
       - ".github/workflows/friend-chat-quality.yml"
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
     paths:
       - "chat.js"
       - "friends.js"
