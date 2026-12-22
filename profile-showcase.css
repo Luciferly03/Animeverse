@@ -1,0 +1,44 @@
+
+/* Profile showcase: milestones, completion meter and 12-week activity */
+.av-profile-showcase{margin:0 0 18px;background:linear-gradient(145deg,rgba(255,71,87,.045),rgba(18,18,25,.98) 42%)}
+.av-showcase-top,.av-showcase-section-head,.av-completion-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.av-showcase-top h2{margin:5px 0 4px;font:750 19px "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.04em}
+.av-showcase-top p,.av-showcase-section-head p{margin:0;color:#898391;font-size:10px;line-height:1.5}
+.av-level-chip{padding:7px 10px;border:1px solid rgba(255,71,87,.25);border-radius:8px;color:#ff8992;background:rgba(255,71,87,.09);font-size:9px;font-weight:850;letter-spacing:.12em;white-space:nowrap}
+.av-showcase-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.8fr);gap:18px;align-items:center;margin-top:19px}
+.av-completion-head{margin-bottom:9px;color:#e9e5ed;font-size:11px}
+.av-completion-head b{color:#ff7884;font-size:13px;font-variant-numeric:tabular-nums}
+.av-completion-track{height:7px;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.08)}
+.av-completion-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff4757,#ff9a83);box-shadow:0 0 16px rgba(255,71,87,.28)}
+.av-profile-completion small{display:block;margin-top:8px;color:#898391;font-size:9px;line-height:1.5}
+.av-profile-mini-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.av-profile-mini-stats>div{display:grid;gap:5px;padding:11px 9px;border:1px solid rgba(255,255,255,.065);border-radius:9px;background:rgba(255,255,255,.018)}
+.av-profile-mini-stats strong{font-size:17px;font-variant-numeric:tabular-nums}
+.av-profile-mini-stats span{color:#817b89;font-size:7px;font-weight:800;letter-spacing:.1em}
+.av-showcase-divider{height:1px;margin:20px 0;border-top:1px solid rgba(255,255,255,.065)}
+.av-showcase-section-head{margin-bottom:12px}
+.av-showcase-section-head h3{margin:0 0 4px;font-size:12px}
+.av-showcase-section-head>span{color:#ff8992;font-size:9px;font-weight:750;white-space:nowrap}
+.av-achievement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.av-achievement{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.065);border-radius:9px;background:rgba(255,255,255,.018);opacity:.68}
+.av-achievement.is-earned{border-color:rgba(255,71,87,.2);background:rgba(255,71,87,.045);opacity:1}
+.av-achievement-icon{display:grid;place-items:center;width:31px;height:31px;flex:0 0 31px;border-radius:9px;color:#827c89;background:rgba(255,255,255,.055);font-size:15px}
+.av-achievement.is-earned .av-achievement-icon{color:#ff8992;background:rgba(255,71,87,.12)}
+.av-achievement>div{display:grid;gap:3px;min-width:0;flex:1}
+.av-achievement strong{font-size:9px}
+.av-achievement small{overflow:hidden;color:#898391;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.av-achievement>b{color:#817b89;font-size:7px;letter-spacing:.04em;white-space:nowrap}
+.av-achievement.is-earned>b{color:#ff8992}
+.av-activity-wrap{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.av-activity-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,9px);grid-auto-columns:9px;gap:4px}
+.av-activity-day{width:9px;height:9px;border-radius:2px;background:rgba(255,255,255,.07)}
+.av-activity-day.is-active{background:#ff4757;box-shadow:0 0 7px rgba(255,71,87,.2)}
+.av-activity-legend{display:flex;align-items:center;gap:4px;color:#898391;font-size:8px}
+.av-activity-legend i{width:8px;height:8px;border-radius:2px;background:rgba(255,255,255,.07)}
+.av-activity-legend i:nth-of-type(2){background:rgba(255,71,87,.35)}
+.av-activity-legend i:nth-of-type(3){background:rgba(255,71,87,.55)}
+.av-activity-legend i:nth-of-type(4){background:#ff4757}
+@media(max-width:680px){.av-showcase-grid{grid-template-columns:1fr;gap:13px}.av-achievement-grid{grid-template-columns:1fr}.av-profile-showcase{padding:15px}.av-activity-wrap{gap:10px}.av-activity-grid{grid-template-rows:repeat(7,8px);grid-auto-columns:8px;gap:3px}.av-activity-day{width:8px;height:8px}}
+html[data-theme="light"] .av-profile-showcase{background:linear-gradient(145deg,rgba(232,61,80,.045),#fff 45%)}
+html[data-theme="light"] .av-profile-mini-stats>div,html[data-theme="light"] .av-achievement{background:rgba(30,25,40,.025);border-color:rgba(30,25,40,.08)}
+html[data-theme="light"] .av-activity-day{background:rgba(30,25,40,.09)}
