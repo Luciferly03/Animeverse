@@ -433,6 +433,7 @@ function homeView() {
         <div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} Discover this story</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>
       </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title">‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title">›</button><button type="button" class="hero-shuffle" data-home-shuffle aria-label="Surprise me with fresh anime" title="Surprise me">⤨</button></div>
     </div>
+    ${discoveryPreview}
     ${trackBlock}
     ${weeklyRecap}
     ${collectionSections}
