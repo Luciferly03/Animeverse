@@ -7,7 +7,8 @@
     : '<span>' + esc(String(person?.display_name || person?.username || "?").trim().charAt(0).toUpperCase()) + '</span>';
   const empty = (title,copy) => '<div class="av-friends-empty"><span>✦</span><strong>' + esc(title) + '</strong><p>' + esc(copy) + '</p></div>';
   const count = value => Array.isArray(value) ? value.length : 0;
-  const presence = { own:null, channels:new Map(), online:new Set(), known:new Set() };
+  const presence = { own:null, channels:new Map(), online:new Set(), known:new Set(), timers:new Map() };
+  const presenceFor = id => presence.online.has(String(id)) ? "online" : "offline";
   function paintPresence() {
     document.querySelectorAll(".av-friend-status[data-presence-id]").forEach(node => {
       const id = node.dataset.presenceId, known = presence.known.has(id), online = presence.online.has(id);
@@ -38,14 +39,18 @@
     for (const [id, channel] of presence.channels) {
       if (wanted.has(id)) continue;
       client.removeChannel(channel); presence.channels.delete(id); presence.online.delete(id); presence.known.delete(id);
+      clearTimeout(presence.timers.get(id)); presence.timers.delete(id);
     }
     wanted.forEach(id => {
       if (presence.channels.has(id)) return;
-      const channel = client.channel("animeverse-presence:" + id, { config:{ private:true, presence:{ key:user.id } } });
+      const channel = client.channel("animeverse-presence:" + id, { config:{ presence:{ key:user.id } } });
+      const timer=setTimeout(()=>{if(!presence.known.has(id)){presence.known.add(id);presence.online.delete(id);paintPresence();}},3500);
+      presence.timers.set(id,timer);
       presence.channels.set(id, channel);
       const update = () => {
         const snapshot = channel.presenceState() || {};
         presence.known.add(id);
+        clearTimeout(presence.timers.get(id)); presence.timers.delete(id);
         if (Object.keys(snapshot).length) presence.online.add(id); else presence.online.delete(id);
         paintPresence();
       };
@@ -55,7 +60,8 @@
       channel.subscribe(status => {
         if (status === "SUBSCRIBED") update();
         else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-          presence.known.delete(id); presence.online.delete(id); paintPresence();
+          clearTimeout(presence.timers.get(id)); presence.timers.delete(id);
+          presence.known.add(id); presence.online.delete(id); paintPresence();
         }
       });
     });
@@ -68,6 +74,7 @@
       presence.channels.forEach(channel => client.removeChannel(channel));
     }
     presence.own = null; presence.channels.clear(); presence.online.clear(); presence.known.clear();
+    presence.timers.forEach(timer=>clearTimeout(timer)); presence.timers.clear();
   }
 
   function searchResultsView(center) {
@@ -301,7 +308,7 @@
       window.AVApp.openTitle(target.dataset.friendRate,target.dataset.friendType || "anime");
     }
   });
-  window.AVFriends = { view, refresh, openProfile };
+  window.AVFriends = { view, refresh, openProfile, getFriends:() => state.center?.friends || [], presenceFor };
   window.addEventListener("animeverse:route", event => {
     if (event.detail === "friends") { state.profile = null; void refresh(); }
   });
