@@ -1,0 +1,28 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const app = fs.readFileSync("app.js", "utf8");
+const chat = fs.readFileSync("chat.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
+const css = fs.readFileSync("styles.css", "utf8");
+
+assert.match(app, /function shuffleItems\(items\)/, "home picks are shuffled per visit");
+assert.match(app, /state\.homePicks = shuffleItems/, "home visit picks are refreshed after catalog load");
+assert.match(app, /featuredIndex: Math\.floor\(Math\.random\(\) \* 18\)/, "featured title starts at a random catalog position");
+for (const service of ["Crunchyroll", "Netflix", "Prime Video", "Disney+", "YouTube", "Apple TV", "Hulu", "Max", "Tubi", "Paramount+"]) {
+  assert.ok(app.includes('name:"' + service + '"'), "watch provider list includes " + service);
+}
+assert.match(app, /profile: \(\) => window\.profileView\?\(\) \|\| profileView\(\)/, "profile route uses the full profile module");
+assert.match(app, /data-leaderboard-type="manga"/, "leaderboard has a manga category");
+assert.match(chat, /data-chat-emoji/, "chat supports quick emoji insertion");
+assert.match(chat, /data-chat-copy/, "chat supports copying a message");
+assert.match(chat, /data-chat-unread/, "chat updates unread badges");
+const moreStart = html.indexOf('id="mobile-more-menu"');
+const navStart = html.indexOf('class="mobile-nav"');
+const moreEnd = html.indexOf("</div>", moreStart);
+const overflowMenu = html.slice(moreStart, navStart);
+const mobileNav = html.slice(navStart);
+assert.ok(!overflowMenu.includes('data-route="friends"'), "Socials is not duplicated in the overflow menu");
+assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bottom navigation");
+assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
+assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
+console.log("ANIMEVERSE discovery, profile, chat and mobile UI checks passed.");
