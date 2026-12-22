@@ -10,6 +10,7 @@ on:
       - "profile-showcase.js"
       - "styles.css"
       - "index.html"
+      - "scripts/build-pages.sh"
       - "tests/discovery-ui.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
   push:
@@ -46,6 +47,13 @@ jobs:
           node --check profile-showcase.js
       - name: Check UI regression assertions
         run: node tests/discovery-ui.cjs
+      - name: Build Cloudflare Pages artifact
+        run: bash scripts/build-pages.sh
+      - name: Verify Pages runtime assets
+        run: |
+          test -s dist/chat.js
+          test -s dist/profile-showcase.js
+          test -s dist/profile-showcase.css
       - name: Install Playwright
         run: npm install --no-save playwright
       - name: Install Chromium
