@@ -120,7 +120,7 @@
     if(target.closest("[data-chat-blocked-toggle]")){state.blockedOpen=!state.blockedOpen;if(state.blockedOpen)void loadBlocked();else render();return;}
     const unblock=target.closest("[data-chat-unblock]");
     if(unblock){try{await rpc("animeverse_chat_unblock_user",{p_blocked_id:unblock.dataset.chatUnblock});toast("Member unblocked. Send a new friend request if you want to reconnect.");await loadBlocked();}catch(error){toast(error.message||"Could not unblock this member.");}return;}
-    if(target.closest("[data-chat-close]")){if(target.closest(".av-chat-window")&&!target.matches("[data-chat-close]"))return;state.open=false;closeChannel();render();return;}
+    if(target.matches("[data-chat-close]")){state.open=false;closeChannel();render();return;}
     const select=target.closest("[data-chat-select]");
     if(select){const friend=state.inbox.find(item=>item.friend_id===select.dataset.chatSelect);if(friend){state.blockedOpen=false;closeChannel();state.active=friend;state.messages=[];render();try{const id=friend.conversation_id||await rpc("animeverse_chat_get_or_create",{p_friend_id:friend.friend_id});state.active={...friend,conversation_id:id};await loadMessages();subscribe();}catch(error){state.error=error.message;render();}}return;}
     if(target.closest("[data-chat-back]")){state.active=null;state.messages=[];subscribe();render();return;}
