@@ -16,9 +16,12 @@ on:
     paths:
       - "chat.js"
       - "tests/chat-ui.cjs"
+      - "tests/friend-chat-db.sql"
+      - "tests/friend-chat-db-setup.sql"
       - "friends.js"
       - "sync.js"
       - "supabase/migrations/*friend_messaging.sql"
+      - ".github/workflows/friend-chat-quality.yml"
 
 permissions:
   contents: read
