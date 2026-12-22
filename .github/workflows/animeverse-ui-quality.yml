@@ -23,6 +23,7 @@ on:
       - "profile-showcase.js"
       - "styles.css"
       - "index.html"
+      - "scripts/build-pages.sh"
       - "tests/discovery-ui.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
 
