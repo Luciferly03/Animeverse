@@ -424,7 +424,6 @@ function homeView() {
       <button type="button" data-route="recommendations"><span>${icon("spark")}</span><strong>For you</strong><small>Find your next favorite</small></button>
       <button type="button" data-route="library"><span>${icon("book")}</span><strong>My library</strong><small>${state.library.length} saved ${state.library.length === 1 ? "title" : "titles"}</small></button>
     </div>
-    ${discoveryPreview}
     <div class="hero home-hero">
       <div class="hero-image" role="img"></div><div class="hero-content">
         <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FEATURED STORY" : "FINDING YOUR NEXT STORY"}</div>
@@ -735,10 +734,10 @@ function libraryView() {
     ${filtered.length ? `<div class="catalog-grid">${cards(filtered, { library: true })}</div>` : emptyState(state.library.length ? "Nothing in this shelf yet" : "Your story starts with a save", state.library.length ? "Move a title here from its details, or explore something new." : "Save the anime and manga that catch your eye and they’ll find a place here.", "discover", "Explore the catalog")}`;
 }
 function communityView() {
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> FIND YOUR PEOPLE</div><h1>Stories are better shared.</h1><p>A welcoming corner for thoughtful recommendations, lively theories, and the worlds we love.</p></div></div>
-    <section class="community-banner"><h2>Your next great conversation starts here.</h2><p>Community spaces are taking shape. Pick a prompt, bring a friend, and help make this a home for anime fans.</p><button class="button button-primary" data-action="community">Explore community prompts ${icon("arrow")}</button></section>
-    <div class="section-heading"><div><h2>Start with a conversation</h2><p>No hot takes required — just a love of good stories.</p></div></div>
-    <div class="community-grid"><article class="community-card"><span class="topic-label">RECOMMENDATIONS</span><h3>What anime would you watch again for the first time?</h3><p>Share a story you wish you could experience all over again.</p></article><article class="community-card"><span class="topic-label">ANIME &amp; MANGA</span><h3>Which adaptation got it just right?</h3><p>Talk about the moments that came to life exactly as you imagined.</p></article><article class="community-card"><span class="topic-label">JUST FOR FUN</span><h3>Build your perfect weekend watchlist.</h3><p>One cozy pick, one epic adventure, and a wildcard.</p></article></div>`;
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> FIND YOUR PEOPLE</div><h1>Stories are better shared.</h1><p>A welcoming space for anime fans is on the way.</p></div></div>
+    <section class="community-banner community-coming-soon"><span class="feature-icon">${icon("users")}</span><h2>The community rooms are getting ready.</h2><p>Public discussions are not open yet. You can already meet other fans, add friends, browse their collections, and chat privately with accepted friends.</p><button class="button button-primary" data-route="friends">${icon("users")} Find your people ${icon("arrow")}</button></section>
+    <section class="section-block"><div class="section-heading"><div><h2>What you can do today</h2><p>Start building your corner of ANIMEVERSE while community discussions are being prepared.</p></div></div>
+    <div class="community-grid"><article class="community-card"><span class="topic-label">YOUR CIRCLE</span><h3>Find anime friends</h3><p>Search by username, send requests, and grow your circle.</p><button class="section-link" data-route="friends">Open Socials →</button></article><article class="community-card"><span class="topic-label">SHARED TASTE</span><h3>Explore collections</h3><p>See what your friends are watching and reading.</p><button class="section-link" data-route="friends">Browse friends →</button></article><article class="community-card"><span class="topic-label">DIRECT MESSAGES</span><h3>Keep the conversation going</h3><p>Chat privately with people who have accepted your friend request.</p><button class="section-link" data-route="friends">Open messages →</button></article></div></section>`;
 }
 
 function leaderboardView() {
