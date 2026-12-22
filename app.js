@@ -1459,7 +1459,7 @@ function detailPageView() {
     { name:"YouTube", slug:"youtube", color:"FF0033" },
     { name:"Apple TV", slug:"appletv", color:"FFFFFF" },
     { name:"Hulu", slug:"hulu", color:"1CE783" },
-    { name:"Max", slug:"hbo", color:"8B5CF6" },
+    { name:"Max", slug:"max", color:"8B5CF6" },
     { name:"Tubi", slug:"tubi", color:"FA4B0B" },
     { name:"Paramount+", slug:"paramountplus", color:"0064FF" },
   ];
