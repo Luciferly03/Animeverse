@@ -220,7 +220,7 @@ function card(item, { library = false } = {}) {
   const episodes = Number(item.episodes) > 0 ? Number(item.episodes) + " eps" : "";
   const saved = isSaved(item);
   const imageMarkup = image
-    ? `<img loading="lazy" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">`
+    ? `<img loading="lazy" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" onerror="this.onerror=null;this.src=&quot;/icons/animeverse.svg&quot;;this.classList.add(&quot;poster-fallback&quot;)">`
     : fallbackImage(item);
   return `<article class="anime-card ${library ? "library-card" : ""}" data-anime-key="${key}" tabindex="0" role="button" aria-label="View ${escapeHtml(titleOf(item))}">
     <div class="poster-wrap">
@@ -401,6 +401,9 @@ function homeView() {
     : state.library.length
       ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>Your library, at a glance</h2><p>Start an episode and your Continue watching row will appear here.</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards(state.library.slice(0, 6), { library: true })}</div></section>`
       : `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">MAKE IT YOURS</span><h2>Your anime journey starts here</h2><p>Save a title and build a watchlist that feels like you.</p></div></div><div class="tracking-empty"><div><strong>Your library is waiting</strong>Find a story you love and keep it close.</div><button class="button button-secondary button-small" data-route="discover">Explore anime ${icon("arrow")}</button></div></section>`;
+  const trendingItems = (state.airing.length ? state.airing : state.topRated.length ? state.topRated : fallbackCatalog).slice(0, 10);
+  const popularSeasonItems = (state.anime.length ? state.anime : state.topRated.length ? state.topRated : fallbackCatalog).slice(0, 8);
+  const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${state.catalogReady || trendingItems.length ? cards(trendingItems) : skeletonCards(6)}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">CURRENT FAVORITES</span><h2>Popular this season</h2><p>More stories getting fans talking.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${state.catalogReady || popularSeasonItems.length ? cards(popularSeasonItems) : skeletonCards(8)}</div></section>`;
   const weeklyRecap = weeklyRecapBlock();
   const collectionSections = state.catalogFailed
     ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Browse the titles available in the offline index.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Rankings, artwork, episode details and recommendations will return when the catalog is available.</div>`
@@ -421,6 +424,7 @@ function homeView() {
       <button type="button" data-route="recommendations"><span>${icon("spark")}</span><strong>For you</strong><small>Find your next favorite</small></button>
       <button type="button" data-route="library"><span>${icon("book")}</span><strong>My library</strong><small>${state.library.length} saved ${state.library.length === 1 ? "title" : "titles"}</small></button>
     </div>
+    ${discoveryPreview}
     <div class="hero home-hero">
       <div class="hero-image" role="img"></div><div class="hero-content">
         <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FEATURED STORY" : "FINDING YOUR NEXT STORY"}</div>
@@ -865,7 +869,12 @@ function render(force = false) {
   document.querySelector("#library-count").textContent = String(state.library.length);
   document.querySelector("#mobile-library-dot").textContent = state.library.length ? "" : "";
   document.querySelector(".mobile-more-toggle")?.classList.toggle("active", ["community", "leaderboards", "settings"].includes(state.route));
-  const name = readStorage("animeverse-name", "Anime fan");
+  const signedInUser = window.AVSync?.state?.user || null;
+  const name = window.AVSync?.profile?.display_name || readStorage("animeverse-name", "Anime fan");
+  const signInButton = document.querySelector("#top-signin");
+  const profileButton = document.querySelector("#top-profile-button");
+  if (signInButton) signInButton.hidden = !!signedInUser;
+  if (profileButton) profileButton.hidden = !signedInUser;
   const activeTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
     const nextLabel = activeTheme === "dark" ? "Light mode" : "Dark mode";
@@ -877,8 +886,10 @@ function render(force = false) {
       ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>'
       : '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/>';
   });
-  document.querySelector("#top-name").textContent = name;
-  document.querySelector("#top-avatar").textContent = name.charAt(0).toUpperCase() || "A";
+  const topName = document.querySelector("#top-name");
+  const topAvatar = document.querySelector("#top-avatar");
+  if (topName) topName.textContent = name;
+  if (topAvatar) topAvatar.textContent = name.charAt(0).toUpperCase() || "A";
   if (state.route === "home" && state.catalogReady) {
     const featuredItems = featuredPool();
     setHero(featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0]);
