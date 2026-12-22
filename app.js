@@ -2475,9 +2475,9 @@ window.addEventListener("appinstalled", () => {
   state.installAvailable = false;
   toast("ANIMEVERSE was added to your home screen.");
   if (state.route === "settings") render();
+});
 window.addEventListener("animeverse:guest", () => render(true));
 window.addEventListener("animeverse:authenticated", () => render(true));
-});
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("/sw.js").catch(error => console.warn("ANIMEVERSE offline shell could not be installed:", error.message));
