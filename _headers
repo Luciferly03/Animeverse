@@ -15,6 +15,21 @@
 /index.html
   Cache-Control: no-store, no-cache, must-revalidate, max-age=0
 
+/discover
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+
+/recommendations
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+
+/community
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+
+/leaderboards
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+
+/legal.html
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+
 /*.js
   Cache-Control: public, max-age=31536000, immutable
 
