@@ -26,6 +26,7 @@ const overflowMenu = html.slice(moreStart, navStart);
 const mobileNav = html.slice(navStart);
 assert.ok(!overflowMenu.includes('data-route="friends"'), "Socials is not duplicated in the overflow menu");
 assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bottom navigation");
+assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 console.log("ANIMEVERSE discovery, profile, chat and mobile UI checks passed.");
