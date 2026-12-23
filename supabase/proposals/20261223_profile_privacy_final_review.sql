@@ -19,6 +19,12 @@
 
 begin;
 
+-- Fail fast rather than waiting behind a long-running profile query.
+set local lock_timeout = '5s';
+
+-- Serialize profile writes for the short genre backup/merge/schema change.
+lock table public.profiles in access exclusive mode;
+
 -- 1) Preserve both genre columns before any mutation.
 create table if not exists public._migration_backup_profiles_genres_20261223 (
   profile_id uuid primary key,
