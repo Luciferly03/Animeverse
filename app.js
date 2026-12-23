@@ -65,6 +65,8 @@ const state = {
   catalogReady: false,
   catalogFailed: false,
   searchResults: null,
+  searchPages: { anime: 1, manga: 1 },
+  searchHasMore: { anime: true, manga: true },
   searchLoading: false,
   filteredResults: null,
   searchQuery: "",
@@ -259,10 +261,11 @@ function animeImage(item) {
 }
 
 function animeGenres(item) {
-  return (item.genres || []).map((genre) => {
-    const name = genre.name || genre;
-    return name === "Suspense" ? "Thriller" : name;
-  });
+  const names = (item.genres || []).map(genre => {
+    const raw = String(genre.name || genre || "").replace(/\b(TV|Manga)(?:\s+\1)+\b/gi, "$1").replace(/\s+/g, " ").trim();
+    return raw === "Suspense" ? "Thriller" : raw;
+  }).filter(Boolean);
+  return [...new Set(names)];
 }
 
 function ratingOf(item) {
@@ -310,8 +313,9 @@ function card(item, { library = false } = {}) {
   const key = escapeHtml(animeKey(item));
   const image = animeImage(item);
   const rating = ratingOf(item);
-  const cleanFormat = value => String(value || "Anime").replace(/\b(TV|Manga)(?:\s+\1)+\b/gi, "$1");
-  const genres = animeGenres(item).slice(0, 2).join(" · ") || cleanFormat(item.type);
+  const cleanFormat = value => String(value || "Anime").replace(/\b(TV|Manga)(?:\s+\1)+\b/gi, "$1").replace(/\s+/g, " ").trim();
+  const format = cleanFormat(item.type);
+  const genres = animeGenres(item).slice(0, 2).join(" · ") || format;
   const episodes = Number(item.episodes) > 0 ? Number(item.episodes) + " eps" : "";
   const saved = isSaved(item);
   const imageMarkup = image
@@ -325,7 +329,7 @@ function card(item, { library = false } = {}) {
       ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
     </div>
     <h3 class="card-title">${escapeHtml(titleOf(item))}</h3>
-    <div class="card-meta"><span>${escapeHtml(genres)}</span>${item.year ? `<span>${escapeHtml(String(item.year))}</span>` : ""}${episodes ? `<span>${episodes}</span>` : `<span>${escapeHtml(item.type || "Anime")}</span>`}</div>
+    <div class="card-meta"><span>${escapeHtml(genres)}</span>${item.year ? `<span>${escapeHtml(String(item.year))}</span>` : ""}${episodes ? `<span>${episodes}</span>` : `<span>${escapeHtml(format)}</span>`}</div>
     ${item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
     ${library ? libraryProgressMarkup(item, key) : ""}
   </article>`;
@@ -487,8 +491,9 @@ document.addEventListener("click", event => {
 function homeView() {
   const featuredItems = featuredPool();
   const featured = featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0];
-  const freshAnime = safeCatalog(state.homePicks.length ? state.homePicks : newGenAnime(state.anime));
-  const hiddenGems = safeCatalog(state.hiddenGems).filter((item) => Number(item.popularity) > 2500 && Number(item.score) >= 7.4 && !/(attack on titan|shingeki no kyojin|your name|kimi no na wa|my hero academia|boku no hero|fullmetal alchemist|hunter x hunter|death note|sword art online)/i.test(titleOf(item))).slice(0, 8);
+  const fillRow = (primary, backups, limit = 8) => uniqueItems([...safeCatalog(primary), ...backups.flatMap(list => safeCatalog(list || []))]).slice(0, limit);
+  const freshAnime = fillRow(state.homePicks.length ? state.homePicks : newGenAnime(state.anime), [newGenAnime(state.trending), newGenAnime(state.airing), newGenAnime(state.anime)]);
+  const hiddenGems = fillRow(safeCatalog(state.hiddenGems).filter((item) => Number(item.popularity) > 2500 && Number(item.score) >= 7.4 && !/(attack on titan|shingeki no kyojin|your name|kimi no na wa|my hero academia|boku no hero|fullmetal alchemist|hunter x hunter|death note|sword art online)/i.test(titleOf(item))), [state.completed, state.topRated, state.trending, state.anime].map(list => safeCatalog(list).filter(item => Number(item.score) >= 7.4 && !/(attack on titan|shingeki no kyojin|your name|kimi no na wa|my hero academia|boku no hero|fullmetal alchemist|hunter x hunter|death note|sword art online)/i.test(titleOf(item)))));
   const isFinished = item => item.libraryStatus === "completed" || item.libraryEntry?.status === "completed" || (Number(item.episodes) > 0 && Number(item.episodesWatched || 0) >= Number(item.episodes));
   const safeLibrary = safeCatalog(state.library);
   const currentlyWatching = safeLibrary.filter((item) => item.libraryStatus === "watching" && !isFinished(item));
@@ -507,11 +512,11 @@ function homeView() {
   const collectionSections = state.catalogFailed
     ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Browse the titles available in the offline index.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Rankings, artwork, episode details and recommendations will return when the catalog is available.</div>`
     : `${section("New-generation anime", "Fresh stories from the latest generations — no endless reruns of old classics.", freshAnime)}
-      ${hiddenGems.length ? section("Hidden gems", "Brilliant stories that deserve a place on your list.", hiddenGems) : ""}
+      ${section("Hidden gems", "Brilliant stories that deserve a place on your list.", hiddenGems)}
       ${section("Currently airing", "Fresh episodes and stories unfolding right now.", state.airing)}
       ${section("Coming soon", "The next releases to keep on your radar.", state.upcoming)}
-      ${section("Next year: " + (new Date().getFullYear() + 1), "A first look at the anime scheduled for next year.", state.upcomingNextYear, "discover", "No confirmed anime releases are available for next year yet.")}
-      ${section("Top-rated recent anime", "Highly rated stories released in the last five years.", safeCatalog(state.topRated).filter(isRecentAnime))}
+      ${section("Next year: " + (new Date().getFullYear() + 1), "A first look at anime scheduled for next year.", fillRow(state.upcomingNextYear, [state.upcoming.filter(item => Number(item.year || item.aired?.prop?.from?.year || String(item.aired?.from || "").slice(0,4)) === new Date().getFullYear() + 1)]), "discover", "No confirmed anime releases are available for next year yet.")}
+      ${section("Top-rated anime", "Highly rated stories across the catalog, from modern releases to enduring fan favorites.", fillRow(safeCatalog(state.topRated), [state.anime, state.completed]).filter(item => Number(item.score) >= 7.5))}
       ${state.recentlyViewed.length ? section("Recently explored", "Jump back into a title you were checking out.", state.recentlyViewed.slice(0, 8)) : ""}
       ${section("Manga worth turning the page for", "Your next great read could be one scroll away.", state.manga, "anime-manga")}`;
   return `<section class="home-welcome">
@@ -637,7 +642,7 @@ function discoverView() {
   const searchBar = `<div class="discover-search"><label for="discover-query">Search the catalog</label><form class="discover-search-form" id="discover-search-form"><input id="discover-query" value="${escapeHtml(state.searchQuery)}" placeholder="Find anime, manga, characters, or studios..." autocomplete="off"><button type="submit" class="button button-primary button-small">${icon("search")} Search</button></form></div>`;
   const toolbar = `<div class="catalog-toolbar"><span>${state.searchLoading ? "Searching catalog…" : state.searchResults ? `${state.searchType === "all" ? `${activeCount} search results` : `${activeCount} results`}` : `${filtered.length} titles in this catalog`}</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div>`;
   const catalogContent = !state.catalogReady && !state.searchResults ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : results;
-  const canLoadMore = !state.searchResults && ["anime", "manga"].includes(state.searchType);
+  const canLoadMore = ["anime", "manga"].includes(state.searchType) && (!state.searchResults || state.searchHasMore[state.searchType]);
   const loadMore = canLoadMore ? `<div class="catalog-load-more"><button class="button button-secondary" type="button" data-action="load-more-catalog" ${state.catalogLoadingMore ? "disabled" : ""}>${state.catalogLoadingMore ? "Loading more…" : "Load more titles"}</button></div>` : "";
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>Find a story to love.</h1><p>${desc}</p></div><button class="button button-secondary button-small" type="button" data-route="anime-manga">Browse full catalog ↗</button></div>${searchBar}${tabs}${filter}${toolbar}${state.searchLoading ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : catalogContent}${loadMore}${noResults}`;
 }
@@ -1099,6 +1104,28 @@ async function loadMoreCatalog() {
   if (!["anime", "manga"].includes(type) || state.catalogLoadingMore) return;
   state.catalogLoadingMore = true;
   render();
+  if (state.route === "discover" && state.searchQuery && state.searchResults) {
+    const nextSearchPage = (state.searchPages[type] || 1) + 1;
+    try {
+      const incoming = await fetchJSON(`/${type}?q=${encodeURIComponent(state.searchQuery)}&limit=24&page=${nextSearchPage}&sfw=true`);
+      if (!Array.isArray(incoming) || !incoming.length) {
+        state.searchHasMore[type] = false;
+        toast("No more search results were returned.");
+      } else {
+        state.searchResults[type] = uniqueItems([...(state.searchResults[type] || []), ...incoming]);
+        state.searchPages[type] = nextSearchPage;
+        state.searchHasMore[type] = incoming.length >= 24;
+        toast(`Loaded ${incoming.length} more ${type} results.`);
+      }
+    } catch (error) {
+      state.searchHasMore[type] = false;
+      toast(error.message || "Could not load more search results.");
+    } finally {
+      state.catalogLoadingMore = false;
+      render();
+    }
+    return;
+  }
   const nextPage = (state.catalogPages[type] || 1) + 1;
   const limit = type === "manga" ? 10 : 18;
   const path = `/top/${type}?filter=bypopularity&limit=${limit}&page=${nextPage}`;
@@ -1153,6 +1180,13 @@ async function loadCatalog() {
         } catch (fallbackError) { console.warn("Next-year fallback catalog unavailable:", fallbackError.message); }
       }
       state[key] = Array.isArray(data) ? data : [];
+      if (key === "upcomingNextYear" && state.upcomingNextYear.length < 6) {
+        const year = new Date().getFullYear() + 1;
+        try {
+          const extra = await fetchJSON("/anime?status=upcoming&start_date=" + year + "-01-01&end_date=" + year + "-12-31&order_by=popularity&sort=asc&limit=24");
+          state.upcomingNextYear = uniqueItems([...state.upcomingNextYear, ...(Array.isArray(extra) ? extra : [])]);
+        } catch (extraError) { console.warn("Additional next-year titles unavailable:", extraError.message); }
+      }
       loaded += 1;
     } catch (error) {
       failed += 1;
@@ -1644,26 +1678,18 @@ function detailPageView() {
     type: entry.type === "manga" ? "Manga" : "TV",
     url: entry.url,
   }))).slice(0, 8);
-  const watchPlatforms = [
-    { name:"Crunchyroll", mark:"CR", href:"https://www.crunchyroll.com/" },
-    { name:"Netflix", mark:"N", href:"https://www.netflix.com/" },
-    { name:"Prime Video", mark:"prime", href:"https://www.primevideo.com/" },
-    { name:"Disney+", mark:"Disney+", href:"https://www.disneyplus.com/" },
-    { name:"YouTube", mark:"▶", href:"https://www.youtube.com/" },
-    { name:"Apple TV", mark:"TV", href:"https://tv.apple.com/" },
-    { name:"Hulu", mark:"hulu", href:"https://www.hulu.com/" },
-    { name:"Max", mark:"M", href:"https://www.max.com/" },
-    { name:"Tubi", mark:"T", href:"https://tubitv.com/" },
-    { name:"Paramount+", mark:"P+", href:"https://www.paramountplus.com/" },
-  ];
   const officialStreams = Array.isArray(item.streaming)
     ? item.streaming.map((entry) => ({ name: String(entry.name || "Streaming service"), href: safeExternalUrl(entry.url) })).filter((entry) => entry.href)
     : [];
-  const providerList = (officialStreams.length ? officialStreams : watchPlatforms.map((platform) => ({ name: platform.name, href: platform.href, mark: platform.mark }))).map((platform) => {
-    const mark = platform.mark || platform.name.slice(0, 2).toUpperCase();
-    const note = officialStreams.length ? "Catalog-listed streaming link" : "Browse official service";
-    return `<a class="provider-row" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${escapeHtml(mark)}</span><span><strong>${escapeHtml(platform.name)}</strong><small>${note}</small></span>${icon("arrow")}</a>`;
-  });
+  const regionName = String(window.AVSync?.profile?.country_region || "India").trim();
+  const regionKey = regionName.toLowerCase();
+  const regionCodes = { india:"in", "united states":"us", usa:"us", "united kingdom":"gb", uk:"gb", canada:"ca", australia:"au", japan:"jp" };
+  const regionCode = regionCodes[regionKey] || "in";
+  const regionLabel = regionCodes[regionKey] ? regionName : "India";
+  const availabilityUrl = "https://www.justwatch.com/" + regionCode + "/search?q=" + encodeURIComponent(titleOf(item));
+  const providerList = officialStreams.length
+    ? officialStreams.map((platform) => `<a class="provider-row" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${icon("play-circle")}</span><span><strong>${escapeHtml(platform.name)}</strong><small>Catalog-listed streaming link · verify regional availability</small></span>${icon("arrow")}</a>`)
+    : [`<a class="provider-row" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${icon("search")}</span><span><strong>Check legal streaming availability</strong><small>Search this title on JustWatch · ${escapeHtml(regionLabel)}</small></span>${icon("arrow")}</a>`];
   const readPlatforms = [
     { name:"MANGA Plus", href:"https://mangaplus.shueisha.co.jp/titles", note:"Browse official Shueisha releases" },
     { name:"VIZ", href:"https://www.viz.com/search?search=" + encodeURIComponent(titleOf(item)), note:"Search the VIZ catalog" },
@@ -1699,7 +1725,7 @@ function detailPageView() {
     <div class="title-layout"><div class="title-main">
       <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(item.synopsis || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(item.background)}</p>` : ""}</section>
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
-      ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Open catalog-listed streaming links or browse official services. Availability depends on your region and subscription.</p>${streams}${providerToggle}<small class="provider-attribution">Catalog-listed links are not a guarantee of current regional availability.</small></section>`}
+      ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Open catalog-listed service links, or check licensed providers in your region. Availability can change.</p>${streams}${providerToggle}<small class="provider-attribution">ANIMEVERSE does not host streams. Check each provider for current title and regional availability.</small></section>`}
       ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Open the trailer on its original video platform.</p><a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Watch official trailer ${icon("arrow")}</a></section>` : ""}
       ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Tenrai.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
       <section class="detail-section"><div class="section-heading"><div><h2>${isManga(item) ? "Related manga &amp; anime" : "Similar anime"}</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">${state.detailLoading ? "Loading related titles…" : "No related-title recommendations are available."}</div>` : ""}</section>
@@ -1756,7 +1782,7 @@ async function openCharacter(characterId, name = "", image = "", pushHistory = t
   state.character = { mal_id: characterId, name, images: { jpg: { image_url: image } } };
   state.characterError = "";
   state.route = "character-detail";
-  if (pushHistory) history.pushState({ route: "character-detail", id: characterId }, "", `#character/${encodeURIComponent(characterId)}`);
+  if (pushHistory) history.pushState({ route: "character-detail", id: characterId }, "", `/character/${encodeURIComponent(characterId)}/${titleSlug(name || "character")}`);
   window.scrollTo(0, 0);
   render();
   try {
@@ -1866,6 +1892,8 @@ async function runSearch(query) {
   history.pushState({ route: "discover" }, "", "/discover");
   state.searchQuery = trimmed;
   state.searchResults = null;
+  state.searchPages = { anime: 1, manga: 1 };
+  state.searchHasMore = { anime: true, manga: true };
   state.filteredResults = null;
   state.searchLoading = true;
   state.searchHistory = [trimmed, ...state.searchHistory.filter((entry) => entry.toLowerCase() !== trimmed.toLowerCase())].slice(0, 8);
@@ -1875,7 +1903,7 @@ async function runSearch(query) {
   render();
   try {
     const fetchCategory = async (type) => {
-      if (type === "anime" || type === "manga") return fetchJSON(`/${type}?q=${encodeURIComponent(trimmed)}&limit=24&sfw=true`);
+      if (type === "anime" || type === "manga") return fetchJSON(`/${type}?q=${encodeURIComponent(trimmed)}&limit=24&page=1&sfw=true`);
       if (type === "characters") return fetchJSON(`/characters?q=${encodeURIComponent(trimmed)}&limit=24`);
       return fetchJSON(`/producers?q=${encodeURIComponent(trimmed)}&limit=24`);
     };
@@ -1883,8 +1911,11 @@ async function runSearch(query) {
       const [anime, manga, characters, studios] = await Promise.all(["anime", "manga", "characters", "studios"].map(fetchCategory));
       if (token !== state.activeSearchToken) return;
       state.searchResults = { anime, manga, characters, studios };
+      state.searchHasMore = { anime: anime.length >= 24, manga: manga.length >= 24 };
     } else {
-      state.searchResults = { [state.searchType]: await fetchCategory(state.searchType) };
+      const results = await fetchCategory(state.searchType);
+      state.searchResults = { [state.searchType]: results };
+      if (["anime", "manga"].includes(state.searchType)) state.searchHasMore[state.searchType] = results.length >= 24;
     }
   } catch (error) {
     if (token !== state.activeSearchToken) return;
@@ -1988,6 +2019,12 @@ async function applyCatalogFilters() {
 
 function showIntro() {
   const intro = document.querySelector("#intro");
+  if (document.documentElement.classList.contains("skip-intro-on-load")) {
+    intro.classList.add("hidden");
+    intro.setAttribute("aria-hidden", "true");
+    window.dispatchEvent(new Event("animeverse:intro-dismissed"));
+    return;
+  }
   const enabled = readStorage("animeverse-intro", true);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!enabled || reduced) {
@@ -2483,7 +2520,7 @@ document.addEventListener("error", (event) => {
   image.dataset.fallbackApplied = "true";
   const card = image.closest(".anime-card");
   if (card) {
-    const item = findItem(card.dataset.animeKey) || { title: String(image.alt || "Anime").replace(/\\s+(cover art|cover)$/i, "") };
+    const item = findItem(card.dataset.animeKey) || { title: String(image.alt || "Anime").replace(/\s+(cover art|cover)$/i, "") };
     image.replaceWith(document.createRange().createContextualFragment(fallbackImage(item)));
     return;
   }
@@ -2636,6 +2673,8 @@ function readLocationRoute() {
   const hash = location.hash.slice(1);
   const legacyTitle = hash.match(/^title\/(anime|manga)\/(.+)$/);
   if (legacyTitle) return { type: "title", resource: legacyTitle[1], id: decodeURIComponent(legacyTitle[2]) };
+  const pathCharacter = location.pathname.match(/^\/character\/(\d+)(?:\/[^/]+)?\/?$/);
+  if (pathCharacter) return { type: "character", id: pathCharacter[1] };
   const character = hash.match(/^character\/(.+)$/);
   if (character) return { type: "character", id: decodeURIComponent(character[1]) };
   const pathRoute = location.pathname.replace(/^\//, "").replace(/\/$/, "");

@@ -11,11 +11,8 @@ assert.match(app, /function shuffleItems\(items\)/, "home picks are shuffled per
 assert.match(app, /state\.homePicks = shuffleItems/, "home visit picks are refreshed after catalog load");
 assert.match(app, /data-home-shuffle/, "home has a one-tap surprise-me control");
 assert.match(app, /topMangaRated/, "manga leaderboard loads a dedicated top-rated source");
-assert.match(app, /const visibleProviders = providerList/, "all streaming service logos are visible by default");
+assert.match(app, /const visibleProviders = providerList/, "verified streaming links or one regional availability lookup render by default");
 assert.match(app, /featuredIndex: Math\.floor\(Math\.random\(\) \* 18\)/, "featured title starts at a random catalog position");
-for (const service of ["Crunchyroll", "Netflix", "Prime Video", "Disney+", "YouTube", "Apple TV", "Hulu", "Max", "Tubi", "Paramount+"]) {
-  assert.ok(app.includes('name:"' + service + '"'), "watch provider list includes " + service);
-}
 assert.ok(app.includes("profile: () => window.profileView?.() || profileView()"), "profile route uses the full profile module");
 assert.match(app, /data-leaderboard-type="manga"/, "leaderboard has a manga category");
 assert.match(chat, /data-chat-emoji/, "chat supports quick emoji insertion");
@@ -50,6 +47,9 @@ assert.match(app, /You’re exploring as a guest/, "guest settings explain how t
 assert.match(html, /href="legal\.html#privacy"/, "app footer links to the privacy section");
 const auth = fs.readFileSync("auth.js", "utf8");
 const friends = fs.readFileSync("friends.js", "utf8");
+assert.match(friends, /av-taste-match/, "friend collections expose the Taste Match comparison feature");
+assert.match(friends, /shared\.length >= 3/, "Taste Match avoids scoring tiny samples");
+assert.match(css, /\.av-taste-match/, "Taste Match has responsive presentation styles");
 const legal = fs.readFileSync("legal.html", "utf8");
 assert.match(auth, /href="\/legal\.html#terms"/, "auth gate links to terms");
 assert.match(auth, /href="\/legal\.html#privacy"/, "auth gate links to privacy");
@@ -57,6 +57,9 @@ assert.match(friends, /data-auth-open>Sign in or create account/, "guest Socials
 assert.doesNotMatch(legal, /Keep it updated as the product, data flows/, "internal legal drafting note is removed");
 
 assert.match(app, /async function loadMoreCatalog\(\)/, "anime and manga catalog support pagination");
+assert.match(app, /searchPages: \{ anime: 1, manga: 1 \}/, "search results track independent anime and manga pages");
+assert.match(app, /searchHasMore: \{ anime: true, manga: true \}/, "search pagination tracks whether more results are available");
+assert.match(app, /page=\$\{nextSearchPage\}/, "search can fetch additional result pages instead of stopping at the first 24");
 assert.match(app, /data-action="load-more-catalog"/, "catalog exposes a load-more control");
 assert.match(app, /safeCatalog\(state\.recommendationItems\)/, "recommendations filter mature titles too");
 assert.match(app, /SOURCE CATALOG RANKINGS/, "leaderboards are clearly attributed to source catalog scores");
@@ -66,7 +69,8 @@ assert.match(app, /"anime-manga": catalogView/, "Anime & Manga renders the full 
 assert.match(fs.readFileSync("profile.js", "utf8"), /Choose a username to create a shareable public link/, "profile does not show a fake /username URL");
 
 assert.match(app, /Where to read/, "manga detail pages include official reading-service discovery");
-assert.match(app, /provider-logo-mark/, "provider badges use reliable local monograms instead of fragile remote logo assets");
+assert.match(app, /justwatch\.com\//, "missing title-specific stream links fall back to a regional JustWatch availability lookup");
+assert.match(app, /icon\("play-circle"\)/, "stream providers use a service icon rather than fake letter monograms");
 assert.match(app, /Watch official trailer/, "title trailers open on their source platform instead of an empty embedded frame");
 
 const worker = fs.readFileSync("worker.js", "utf8");
@@ -76,9 +80,12 @@ assert.match(app, /API_FALLBACKS = \["https:\/\/api\.jikan\.moe\/v4"\]/, "catalo
 assert.match(app, /requestFrom\(fallback\)/, "fallback provider is attempted after retryable primary API errors");
 assert.match(app, /function titlePath\(resource, id, title\)/, "anime and manga detail pages have clean shareable URLs");
 assert.match(app, /function readLocationRoute\(\)/, "clean URLs and legacy hash links are both routable");
+assert.match(app, /pathCharacter = location\.pathname\.match/, "character profiles use clean path URLs");
+assert.match(app, /`\/character\/\$\{encodeURIComponent\(characterId\)\}/, "opening a character pushes a clean URL instead of a hash URL");
 assert.match(app, /rank-poster-fallback/, "leaderboard poster failures receive a local fallback");
 assert.match(worker, /async function withTitleMetadata/, "crawler receives title-specific server-rendered metadata on Worker hosting");
 assert.match(worker, /TITLE_ROUTE\.test\(pathname\)/, "Worker serves the app shell for clean title URLs");
+assert.match(worker, /CHARACTER_ROUTE\.test\(pathname\)/, "Worker serves the app shell for clean character URLs");
 assert.ok(vercel.rewrites.some((rule) => rule.source === "/anime/:id/:slug"), "Vercel rewrites clean anime title URLs");
 assert.ok(vercel.rewrites.some((rule) => rule.source === "/manga/:id/:slug"), "Vercel rewrites clean manga title URLs");
 
@@ -97,6 +104,7 @@ assert.match(app, /const legacyRoute = PAGE_NAMES\[hash\]/, "legacy hash routes 
 assert.match(worker, /https:\/\/api\.jikan\.moe/, "Worker CSP and crawler metadata allow the Jikan fallback");
 
 assert.match(app, /function appRoutePath\(route\)/, "primary navigation uses clean paths rather than hashes");
+assert.match(app, /skip-intro-on-load/, "direct title URLs bypass the intro overlay");
 assert.doesNotMatch(html, /history\.replaceState\(null, "", location\.pathname \+ location\.search \+ "#"/, "HTML shell does not rewrite clean routes back to hashes");
 assert.match(worker, /"\/socials": \{/, "Worker has crawlable metadata for Socials");
 

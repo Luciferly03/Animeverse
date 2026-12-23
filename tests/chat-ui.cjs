@@ -1,5 +1,11 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const fs = require("node:fs");
+const chatSource = fs.readFileSync(path.join(__dirname, "..", "chat.js"), "utf8");
+assert.match(chatSource, /event:"DELETE"/, "message DELETE events refresh the active conversation");
+assert.doesNotMatch(chatSource, /\.on\("broadcast",\{event:"reaction"/, "unused reaction broadcast listener is removed");
+assert.match(chatSource, /now-state\.typingLastSent>=800/, "typing broadcasts are throttled to 800ms");
+assert.match(chatSource, /scrollHeight-previousThread\.scrollTop-previousThread\.clientHeight<120/, "chat polling preserves scroll when the reader is away from the bottom");
 const { chromium } = require("playwright");
 (async () => {
   const browser = await chromium.launch({ headless: true });
@@ -68,10 +74,12 @@ const { chromium } = require("playwright");
   await page.locator('[data-chat-message="message-2"] [data-chat-delete]').click();
   await page.locator('[data-chat-delete-confirm]').click();
   await page.waitForFunction(() => window.__chatCalls.some(call => call.name === "animeverse_chat_delete_message"));
-  page.on("dialog", async dialog => { if (dialog.type() === "prompt") await dialog.accept(dialog.message().startsWith("Why") ? "harassment" : "Context"); else await dialog.dismiss(); });
   await page.locator('[data-chat-report="message-1"]').click();
+  await page.locator("[data-chat-report-form]").waitFor();
+  await page.locator('[data-chat-report-form] select[name="reason"]').selectOption("harassment");
+  await page.locator('[data-chat-report-form] textarea[name="details"]').fill("Context");
+  await page.locator("[data-chat-report-form]").evaluate(form => form.requestSubmit());
   await page.waitForFunction(() => window.__chatCalls.some(call => call.name === "animeverse_chat_report_message"));
-  page.removeAllListeners("dialog");
   await page.locator('[data-chat-block="friend-1"]').click();
   await page.locator('[data-chat-block-confirm]').click();
   await page.waitForFunction(() => window.__chatCalls.some(call => call.name === "animeverse_chat_block_user"));

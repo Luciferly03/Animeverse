@@ -3678,3 +3678,16 @@ input,select,textarea { accent-color: var(--accent); }
 .av-chat-inbox-title{display:flex;align-items:center;gap:8px}
 .av-chat-inbox-title>span{position:static!important;display:inline-grid;place-items:center;min-width:22px;height:22px;margin:0;padding:0 5px;border:1px solid var(--line);border-radius:20px;color:var(--accent);font-size:10px}
 .av-chat-inbox-title>button{margin-left:auto}
+
+
+/* Taste Match — compare shared public library titles and ratings. */
+.av-taste-match{display:grid;gap:12px;margin:18px 0;padding:18px 20px;border:1px solid rgba(255,71,87,.2);border-radius:15px;background:linear-gradient(135deg,rgba(255,71,87,.07),rgba(255,255,255,.018))}
+.av-taste-match-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.av-taste-match-head h2{margin:4px 0;font:700 19px "Plus Jakarta Sans","Inter",sans-serif;letter-spacing:-.04em}
+.av-taste-match-head p,.av-taste-match-note{margin:0;color:var(--muted);font-size:11px;line-height:1.55}
+.av-taste-match-score{color:var(--accent);font:800 32px "Plus Jakarta Sans","Inter",sans-serif;letter-spacing:-.06em}
+.av-taste-match ul{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.av-taste-match li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.025)}
+.av-taste-match li span{min-width:0;overflow:hidden;color:var(--text);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.av-taste-match li small{flex:0 0 auto;color:var(--muted);font-size:9px}
+@media(max-width:520px){.av-taste-match{padding:15px}.av-taste-match-head h2{font-size:17px}.av-taste-match-score{font-size:28px}.av-taste-match li{align-items:flex-start;flex-direction:column;gap:4px}}

@@ -1,6 +1,6 @@
 (() => {
   // Keep the conversation inbox fresh even when no thread is selected.
-  const state = { open:false, inbox:[], blocked:[], blockedOpen:false, active:null, messages:[], loading:false, sending:false, error:"", channel:null, poll:null, search:"", confirmBlock:null, confirmDelete:null, typing:false, typingTimer:null, typingIdle:null, seen:false, reactions:{} };
+  const state = { open:false, inbox:[], blocked:[], blockedOpen:false, active:null, messages:[], loading:false, sending:false, error:"", channel:null, poll:null, search:"", confirmBlock:null, confirmDelete:null, confirmReport:null, typing:false, typingTimer:null, typingIdle:null, typingLastSent:0, seen:false, reactions:{}, forceScroll:false };
   const api = () => window.AVSync;
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const root = () => document.getElementById("av-chat-root");
@@ -58,6 +58,8 @@
     let host=root();
     if(!state.open){host?.remove();return;}
     if(!host){host=document.createElement("div");host.id="av-chat-root";document.body.appendChild(host);}
+    const previousThread=host.querySelector(".av-chat-thread");
+    const wasNearBottom=!previousThread || previousThread.scrollHeight-previousThread.scrollTop-previousThread.clientHeight<120;
     const me=userId(), inbox=state.inbox||[];
     const filteredInbox=inbox.filter(item=>!state.search||(String(item.display_name||"")+" "+String(item.username||"")).toLowerCase().includes(state.search.toLowerCase()));
     const active=state.active, activeFriend=active||null;
@@ -77,8 +79,9 @@
       : '<section class="av-chat-thread-panel av-chat-no-thread"><div class="av-chat-empty"><span>✦</span><strong>Your conversations</strong><p>Choose a friend to start chatting.</p></div></section>';
     const confirm=state.confirmBlock?'<div class="av-chat-confirm-backdrop" data-chat-confirm-backdrop><section class="av-chat-confirm" role="alertdialog" aria-modal="true" aria-labelledby="av-chat-confirm-title"><span class="av-chat-confirm-icon">!</span><h3 id="av-chat-confirm-title">Block @'+esc(state.confirmBlock.username)+'?</h3><p>This will remove them from your friends list and stop private messages between you.</p><div><button type="button" data-chat-block-cancel>Cancel</button><button type="button" data-chat-block-confirm>Block Member</button></div></section></div>':'';
     const confirmDelete=state.confirmDelete?'<div class="av-chat-confirm-backdrop" data-chat-delete-backdrop><section class="av-chat-confirm" role="alertdialog" aria-modal="true" aria-labelledby="av-chat-delete-title"><span class="av-chat-confirm-icon">!</span><h3 id="av-chat-delete-title">Delete this message?</h3><p>This message will be removed from the conversation. This action cannot be undone.</p><div><button type="button" data-chat-delete-cancel>Cancel</button><button type="button" data-chat-delete-confirm>Delete message</button></div></section></div>':'';
-    host.innerHTML='<div class="av-chat-backdrop" data-chat-close><section class="av-chat-window '+(activeFriend?'has-active-thread':'')+'" role="dialog" aria-modal="true" aria-label="ANIMEVERSE messages"><header class="av-chat-main-head"><div><span class="av-friends-kicker">ANIMEVERSE DIRECT</span><h2>Messages</h2></div><button type="button" data-chat-close aria-label="Close messages">×</button></header><div class="av-chat-layout"><aside class="av-chat-inbox"><div class="av-chat-inbox-title">'+(state.blockedOpen?'BLOCKED MEMBERS':'YOUR FRIENDS')+' <span>'+(state.blockedOpen?state.blocked.length:inbox.length)+'</span><button type="button" data-chat-blocked-toggle>'+(state.blockedOpen?'Friends':'Blocked')+'</button></div>'+(state.blockedOpen?list:'<label class="av-chat-search"><span>⌕</span><input type="search" data-chat-search placeholder="Search friends…" value="'+esc(state.search)+'" autocomplete="off"></label><p class="av-chat-safety-note">Only accepted friends can message you.</p>'+(inbox.length?list:'<div class="av-chat-state">Your friends will appear here once Socials has loaded.</div>'))+'</aside>'+thread+'</div>'+(state.error?'<p class="av-chat-error">'+esc(state.error)+'</p>':'')+'</section></div>'+confirm+confirmDelete;
-    const threadNode=host.querySelector(".av-chat-thread");if(threadNode)threadNode.scrollTop=threadNode.scrollHeight;
+    const confirmReport=state.confirmReport?'<div class="av-chat-confirm-backdrop" data-chat-report-backdrop><form class="av-chat-confirm av-chat-report-form" data-chat-report-form role="dialog" aria-modal="true" aria-labelledby="av-chat-report-title"><span class="av-chat-confirm-icon">!</span><h3 id="av-chat-report-title">Report this message</h3><p>Tell us what is wrong. Reports are reviewed to help keep the community safe.</p><label>Reason<select name="reason" required><option value="harassment">Harassment</option><option value="hate">Hate</option><option value="spam">Spam</option><option value="sexual_content">Sexual content</option><option value="threats">Threats</option><option value="other" selected>Other</option></select></label><label>Optional context<textarea name="details" maxlength="1000" rows="3" placeholder="Add context (avoid sensitive personal information)."></textarea></label><div><button type="button" data-chat-report-cancel>Cancel</button><button type="submit">Submit report</button></div></form></div>':'';
+    host.innerHTML='<div class="av-chat-backdrop" data-chat-close><section class="av-chat-window '+(activeFriend?'has-active-thread':'')+'" role="dialog" aria-modal="true" aria-label="ANIMEVERSE messages"><header class="av-chat-main-head"><div><span class="av-friends-kicker">ANIMEVERSE DIRECT</span><h2>Messages</h2></div><button type="button" data-chat-close aria-label="Close messages">×</button></header><div class="av-chat-layout"><aside class="av-chat-inbox"><div class="av-chat-inbox-title">'+(state.blockedOpen?'BLOCKED MEMBERS':'YOUR FRIENDS')+' <span>'+(state.blockedOpen?state.blocked.length:inbox.length)+'</span><button type="button" data-chat-blocked-toggle>'+(state.blockedOpen?'Friends':'Blocked')+'</button></div>'+(state.blockedOpen?list:'<label class="av-chat-search"><span>⌕</span><input type="search" data-chat-search placeholder="Search friends…" value="'+esc(state.search)+'" autocomplete="off"></label><p class="av-chat-safety-note">Only accepted friends can message you.</p>'+(inbox.length?list:'<div class="av-chat-state">Your friends will appear here once Socials has loaded.</div>'))+'</aside>'+thread+'</div>'+(state.error?'<p class="av-chat-error">'+esc(state.error)+'</p>':'')+'</section></div>'+confirm+confirmDelete+confirmReport;
+    const threadNode=host.querySelector(".av-chat-thread");if(threadNode&&(state.forceScroll||wasNearBottom)){threadNode.scrollTop=threadNode.scrollHeight;state.forceScroll=false;}
   }
   async function loadInbox() {
     try { const data=await rpc("animeverse_chat_inbox"); state.inbox=mergedInbox(Array.isArray(data)?data:[]); state.error=""; }
@@ -127,9 +130,9 @@
     if(client && conversationId) {
       state.channel=client.channel("animeverse-chat:"+conversationId)
         .on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conversationId},()=>{ void loadMessages(); void loadInbox(); })
+        .on("postgres_changes",{event:"DELETE",schema:"public",table:"direct_messages"},()=>{ void loadMessages(); void loadInbox(); })
         .on("postgres_changes",{event:"*",schema:"public",table:"direct_message_reactions"},()=>{void loadMessages();})
         .on("broadcast",{event:"typing"},({payload})=>{ if(payload?.user_id!==userId()){state.typing=!!payload?.typing;clearTimeout(state.typingTimer);if(state.typing)state.typingTimer=setTimeout(()=>{state.typing=false;render();},2200);render();} })
-        .on("broadcast",{event:"reaction"},({payload})=>{if(payload?.message_id&&payload?.emoji){state.reactions[payload.message_id]=payload.emoji;render();}})
         .subscribe();
     }
     state.poll=setInterval(()=>{
@@ -163,13 +166,13 @@
     state.sending=true; render();
     try {
       await rpc("animeverse_chat_send",{p_conversation_id:state.active.conversation_id,p_body:body});
-      state.sending=false;
+      state.sending=false; state.forceScroll=true;
       await loadMessages(); await loadInbox();
     } catch(error) { state.sending=false; state.error=error.message||"Message could not be sent."; render(); }
   }
   document.addEventListener("input",event=>{
     if(event.target.matches("[data-chat-search]")) { const pos=event.target.selectionStart;state.search=event.target.value;render();const input=root()?.querySelector("[data-chat-search]");if(input){input.focus();input.setSelectionRange(pos,pos);}return; }
-    if(event.target.matches("#av-chat-compose textarea")&&state.channel){state.channel.send({type:"broadcast",event:"typing",payload:{user_id:userId(),typing:true}});clearTimeout(state.typingIdle);state.typingIdle=setTimeout(()=>state.channel?.send({type:"broadcast",event:"typing",payload:{user_id:userId(),typing:false}}),900);}
+    if(event.target.matches("#av-chat-compose textarea")&&state.channel){const now=Date.now();if(now-state.typingLastSent>=800){state.typingLastSent=now;state.channel.send({type:"broadcast",event:"typing",payload:{user_id:userId(),typing:true}});}clearTimeout(state.typingIdle);state.typingIdle=setTimeout(()=>state.channel?.send({type:"broadcast",event:"typing",payload:{user_id:userId(),typing:false}}),900);}
   });
   document.addEventListener("click",async event=>{
     const target=event.target instanceof Element?event.target:event.target?.parentElement;
@@ -211,9 +214,9 @@
     const block=target.closest("[data-chat-block]");
     if(block){state.confirmBlock={friend_id:block.dataset.chatBlock,username:state.active?.username||"member"};render();return;}
     const report=target.closest("[data-chat-report]");
-    if(report){const reason=prompt("Why are you reporting this message? Enter harassment, hate, spam, sexual_content, threats, or other.","other");if(!reason)return;const normalized=reason.trim().toLowerCase();const details=prompt("Add optional context (do not include sensitive personal information).","")||"";try{await rpc("animeverse_chat_report_message",{p_message_id:report.dataset.chatReport,p_reason:normalized,p_details:details});toast("Report submitted. Thank you for helping keep ANIMEVERSE safer.");}catch(error){toast(error.message||"Could not submit report.");}return;}
+    if(report){state.confirmReport=report.dataset.chatReport;render();return;}
   });
-  document.addEventListener("submit",event=>{if(event.target.id==="av-chat-compose")void send(event);});
+  document.addEventListener("submit",async event=>{if(event.target.id==="av-chat-compose"){void send(event);return;}if(event.target.matches("[data-chat-report-form]")){event.preventDefault();const form=event.target,messageId=state.confirmReport;const reason=form.elements.reason.value,details=String(form.elements.details.value||"").trim();if(!messageId)return;try{await rpc("animeverse_chat_report_message",{p_message_id:messageId,p_reason:reason,p_details:details});state.confirmReport=null;toast("Report submitted. Thank you for helping keep ANIMEVERSE safer.");render();}catch(error){toast(error.message||"Could not submit report.");}}});
   window.addEventListener("animeverse:signed-out",()=>{state.open=false;state.active=null;state.messages=[];state.inbox=[];state.blocked=[];state.blockedOpen=false;closeChannel();render();});
   window.addEventListener("beforeunload",closeChannel);
   window.AVChat={open,openCenter,refresh:loadInbox,close:()=>{state.open=false;closeChannel();render();}};

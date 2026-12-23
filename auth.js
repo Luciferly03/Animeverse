@@ -25,7 +25,7 @@
     const signup = mode === "signup", reset = mode === "reset", update = mode === "update";
     const setPassword = mode === "set-password";
     const title = signup ? "Create your account" : reset ? "Reset your password" : update || setPassword ? "Create your password" : "Welcome to ANIMEVERSE";
-    const subtitle = signup ? "Start with your email. We’ll verify it before you create a password." : reset ? "We’ll send you a secure password reset link." : setPassword ? "Your email is verified. Now secure your ANIMEVERSE account." : update ? "Choose a strong new password." : "Your next favourite story is waiting.";
+    const subtitle = signup ? "Start with your email. We’ll verify it before you create a password." : reset ? "We’ll send you a secure password reset link." : setPassword ? "Your email is verified. Now secure your ANIMEVERSE account." : update ? "Choose a strong new password." : "Your next favorite story is waiting.";
     const googleIcon = '<svg class="oauth-icon google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 18Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2Z"/></svg>';
     const discordIcon = '<svg class="oauth-icon discord-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.7 5.2a18.2 18.2 0 0 0-4.5-1.4.1.1 0 0 0-.1.1c-.2.4-.5.9-.6 1.3a16.5 16.5 0 0 0-5 0c-.2-.4-.4-.9-.6-1.3a.1.1 0 0 0-.1-.1 18.2 18.2 0 0 0-4.5 1.4.1.1 0 0 0 0 0C1.4 9 0.7 13.1 1.1 17.2a.1.1 0 0 0 0 .1 18.4 18.4 0 0 0 5.5 2.8.1.1 0 0 0 .1 0c.4-.6.8-1.2 1.1-1.9a.1.1 0 0 0 0-.1 12 12 0 0 1-1.7-.8.1.1 0 0 1 0-.2l.3-.3a.1.1 0 0 1 .1 0c3.6 1.7 7.5 1.7 11.1 0a.1.1 0 0 1 .1 0l.3.3a.1.1 0 0 1 0 .2 12 12 0 0 1-1.7.8.1.1 0 0 0 0 .1c.3.7.7 1.3 1.1 1.9a.1.1 0 0 0 .1 0 18.3 18.3 0 0 0 5.5-2.8.1.1 0 0 0 0-.1c.5-4.7-.8-8.8-3.4-12.5a.1.1 0 0 0-.1 0ZM8 14.9c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm8 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z"/></svg>';
     gate.innerHTML = '<main class="auth-screen auth-screen-clean"><div class="auth-clean-shell">' +
@@ -35,7 +35,7 @@
       ((!reset && !update && !setPassword) ? '<div class="auth-mode-switch" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
       '<form id="auth-form" class="auth-form auth-form-clean">' +
       (!update && !setPassword ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
-      ((!signup && !reset) ? '<label>Password<input name="password" type="password" minlength="8" autocomplete="' + ((update || setPassword) ? 'new-password' : 'current-password') + '" placeholder="' + (update || setPassword ? 'At least 8 characters' : 'Enter your password') + '" required></label>' : '') +
+      ((!signup && !reset) ? '<label>Password<input name="password" type="password" ' + ((update || setPassword) ? 'minlength="8" ' : '') + 'autocomplete="' + ((update || setPassword) ? 'new-password' : 'current-password') + '" placeholder="' + (update || setPassword ? 'At least 8 characters' : 'Enter your password') + '" required></label>' : '') +
       ((update || setPassword) ? '<label>Confirm password<input name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required></label>' : '') +
       (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : '') +
       '<button class="auth-submit auth-submit-clean" type="submit">' + (reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Verify email' : 'Sign in') + '<span>→</span></button></form>' +
@@ -45,19 +45,16 @@
       '<footer class="auth-clean-footer"><span>© ANIMEVERSE</span><span>DISCOVER. TRACK. CONNECT.</span></footer></div></main>';
     if (message) showMessage(message);
   }
-  function enterApp() {
+  function setAccessMode(eventName) {
     document.querySelector("#intro")?.classList.add("hidden");
     document.body.classList.remove("auth-required");
     gate.remove();
-    window.dispatchEvent(new Event("animeverse:authenticated"));
+    window.dispatchEvent(new Event(eventName));
   }
-  function enterGuestMode() {
-    document.querySelector("#intro")?.classList.add("hidden");
-    document.body.classList.remove("auth-required");
-    gate.remove();
-    window.dispatchEvent(new Event("animeverse:guest"));
-  }
+  const enterApp = () => setAccessMode("animeverse:authenticated");
+  const enterGuestMode = () => setAccessMode("animeverse:guest");
   function showAuthGate() {
+    if (mode !== "update" && mode !== "set-password") mode = "login";
     document.body.classList.add("auth-required");
     if (!document.body.contains(gate)) document.body.append(gate);
     render();
@@ -69,7 +66,6 @@
     const email = String(data.get("email") || "").trim().toLowerCase();
     const password = String(data.get("password") || "");
     const passwordConfirm = String(data.get("passwordConfirm") || "");
-    const displayName = String(data.get("displayName") || "").trim();
     busy = true;
     const button = form.querySelector("button[type=submit]");
     button.disabled = true; button.textContent = "Please wait…"; showMessage("");
@@ -95,16 +91,16 @@
       } else if (mode === "update" || mode === "set-password") {
         if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) throw new Error("Use at least 8 characters with uppercase, lowercase, and a number.");
         if (password !== passwordConfirm) throw new Error("The passwords do not match. Please re-enter them.");
-        result = await client.auth.updateUser({ password });
-        if (result.error) throw result.error;
         if (mode === "set-password") {
-          const user = (await client.auth.getUser()).data.user;
-          const metadata = { ...(user?.user_metadata || {}), password_setup_required: false };
-          const cleared = await client.auth.updateUser({ data: metadata });
-          if (cleared.error) throw cleared.error;
-          enterApp();
-          return;
+          const { data: currentUser, error: userError } = await client.auth.getUser();
+          if (userError) throw userError;
+          const metadata = { ...(currentUser.user?.user_metadata || {}), password_setup_required: false };
+          result = await client.auth.updateUser({ password, data: metadata });
+        } else {
+          result = await client.auth.updateUser({ password });
         }
+        if (result.error) throw result.error;
+        if (mode === "set-password") { enterApp(); return; }
         mode = "login"; render("Password updated. Sign in with your new password."); return;
       }
       if (result?.error) throw result.error;
@@ -187,17 +183,5 @@
       enterGuestMode();
     }
   });
-  client.auth.getSession().then(({ data, error }) => {
-    if (error) {
-      revealGateAfterIntro();
-      showMessage("Could not verify your session. Please refresh.", true);
-    } else if (data.session?.user) {
-      if (data.session.user.user_metadata?.password_setup_required) { mode = "set-password"; render(); gate.style.visibility = "visible"; }
-      else enterApp();
-    } else if (mode === "update") {
-      showAuthGate();
-    } else {
-      enterGuestMode();
-    }
-  });
+
 })();
