@@ -83,6 +83,7 @@ window.profileView = function() {
       ? '<img src="' + esc(profile.avatar_url) + '" alt="' + esc(name) + ' avatar">'
       : preset ? '<span class="av-avatar-emoji" aria-label="' + esc(preset.label) + ' avatar">' + preset.icon + '</span>' : esc(name.charAt(0).toUpperCase() || "A");
     const selected = profile.favorite_genres || [];
+    const genreCount = new Set([...selected, ...library.flatMap(item => (Array.isArray(item.genres) ? item.genres : []).map(genre => typeof genre === "string" ? genre : genre?.name).filter(Boolean))]).size;
     const bio = profile.bio || "No bio yet. Tell the community what kind of stories you love.";
     const visibleLibrary = library.slice(0,8);
     const collection = '<div class="av-profile-collection-grid">' +
@@ -107,7 +108,7 @@ window.profileView = function() {
           '<div class="av-profile-sharing"><button type="button" class="av-share-profile" data-action="share-profile" ' + (!username || !isPublic ? 'disabled' : '') + '>Share profile</button><button type="button" class="av-visibility-toggle" data-action="toggle-public-profile" aria-pressed="' + String(isPublic) + '">' + (isPublic ? 'Public profile' : 'Private profile') + '</button></div>' +
           '<button class="av-edit-jump" type="button" data-action="toggle-profile-editor" aria-controls="av-profile-editor" aria-expanded="false">Edit profile <span>↗</span></button>' +
         '</div>' +
-        '<div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + watching + '</strong><span>WATCHING</span></div><div><strong>' + completed + '</strong><span>COMPLETED</span></div><div><strong>' + selected.length + '</strong><span>GENRES</span></div></div>' + 
+        '<div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + watching + '</strong><span>WATCHING</span></div><div><strong>' + completed + '</strong><span>COMPLETED</span></div><div><strong>' + genreCount + '</strong><span>GENRES</span></div></div>' + 
         statsMarkup + (username ? '<p class="av-profile-link-row">Public link: <code>/u/' + esc(username) + '</code></p>' : (window.AVSync?.state?.user ? '<p class="av-profile-link-row">Choose a username to create a shareable public link.</p>' : '')) +
       '</section>' +
       '<div class="av-profile-layout">' +
