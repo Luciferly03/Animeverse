@@ -34,10 +34,10 @@ assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary s
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 assert.match(app, /const hasGenres = genreList\.length > 0/, "format fallback is emitted only once when a title has no genres");
 assert.doesNotMatch(app, /author\.type \?/, "author type metadata is not appended to displayed author names");
-assert.match(worker, /image && \/\^https:\\\/\\//i.test(image)/, "crawler social images are restricted to HTTPS URLs");
+assert.ok(worker.includes('image && /^https:\/\//i.test(image)'), "crawler social images are restricted to HTTPS URLs");
 for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css"]) {
-  const htmlVersion = html.match(new RegExp(asset + "\\\\?v=([^\\\\\"']+)"))?.[1];
-  const shellVersion = serviceWorker.match(new RegExp("/" + asset + "\\\\?v=([^\\\\\"']+)"))?.[1];
+  const htmlVersion = html.match(new RegExp(asset + "\\?v=([^\\"']+)"))?.[1];
+  const shellVersion = serviceWorker.match(new RegExp("/" + asset + "\\?v=([^\\"']+)"))?.[1];
   assert.ok(htmlVersion && htmlVersion === shellVersion, asset + " cache-busting version matches the service-worker shell");
 }
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
