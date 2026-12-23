@@ -6,6 +6,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("styles.css", "utf8");
 const pagesBuild = fs.readFileSync("scripts/build-pages.sh", "utf8");
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
+const showcase = fs.readFileSync("profile-showcase.js", "utf8");
 
 assert.match(app, /function shuffleItems\(items\)/, "home picks are shuffled per visit");
 assert.match(app, /state\.homePicks = shuffleItems/, "home visit picks are refreshed after catalog load");
@@ -49,8 +50,8 @@ for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends
 assert.match(app, /let results = await fetchCategory\(state\.searchType\)/, "single-category anime search results are mutable before ranking");
 assert.match(app, /rankAnimeSearch\(uniqueItems\(\[\.\.\.\(state\.searchResults\[type\] \|\| \[\]\), \.\.\.incoming\]\), state\.searchQuery\)/, "anime pagination reapplies global ranking and commercial filtering");
 assert.match(css, /\.global-search input \{ flex: 1 1 0; min-width: 0; width: auto; box-sizing: border-box;/, "global search input shrinks without clipping the first character");
-assert.match(ps, /icon:"◆",title:"Collector"/, "Collector achievement uses a reliably rendered icon glyph");
-assert.match(ps, /profile\.favorite_genres[\s\S]*library\.flatMap/, "profile genre explorer uses saved genres plus collection genres");
+assert.match(showcase, /icon:"◆",title:"Collector"/, "Collector achievement uses a reliably rendered icon glyph");
+assert.match(showcase, /profile\.favorite_genres[\s\S]*library\.flatMap/, "profile genre explorer uses saved genres plus collection genres");
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
  
