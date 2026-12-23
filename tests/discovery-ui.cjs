@@ -67,3 +67,15 @@ assert.match(fs.readFileSync("profile.js", "utf8"), /Choose a username to create
 assert.match(app, /Where to read/, "manga detail pages include official reading-service discovery");
 assert.match(app, /provider-logo-mark/, "provider badges use reliable local monograms instead of fragile remote logo assets");
 assert.match(app, /Watch official trailer/, "title trailers open on their source platform instead of an empty embedded frame");
+
+const worker = fs.readFileSync("worker.js", "utf8");
+const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+assert.match(app, /API_FALLBACKS = \["https:\/\/api\.jikan\.moe\/v4"\]/, "catalog has a Jikan fallback if Tenrai is unavailable");
+assert.match(app, /requestFrom\(fallback\)/, "fallback provider is attempted after retryable primary API errors");
+assert.match(app, /function titlePath\(resource, id, title\)/, "anime and manga detail pages have clean shareable URLs");
+assert.match(app, /function readLocationRoute\(\)/, "clean URLs and legacy hash links are both routable");
+assert.match(app, /rank-poster-fallback/, "leaderboard poster failures receive a local fallback");
+assert.match(worker, /async function withTitleMetadata/, "crawler receives title-specific server-rendered metadata on Worker hosting");
+assert.match(worker, /TITLE_ROUTE\.test\(pathname\)/, "Worker serves the app shell for clean title URLs");
+assert.ok(vercel.rewrites.some((rule) => rule.source === "/anime/:id/:slug"), "Vercel rewrites clean anime title URLs");
+assert.ok(vercel.rewrites.some((rule) => rule.source === "/manga/:id/:slug"), "Vercel rewrites clean manga title URLs");
