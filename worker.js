@@ -19,7 +19,7 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https:",
-  "connect-src 'self' https://api.tenrai.org https://nytgvprcjydzargtyxau.supabase.co wss://nytgvprcjydzargtyxau.supabase.co",
+  "connect-src 'self' https://api.tenrai.org https://api.jikan.moe https://nytgvprcjydzargtyxau.supabase.co wss://nytgvprcjydzargtyxau.supabase.co",
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
   "media-src 'self' https: blob:",
   "worker-src 'self' blob:",
@@ -134,12 +134,19 @@ async function withTitleMetadata(response, pathname, origin, match) {
   if (!match || response.status !== 200) return response;
   const [, resource, id] = match;
   try {
-    const upstream = await fetch(`https://api.tenrai.org/v1/${resource}/${id}`, {
-      headers: { Accept: "application/json" },
-      cf: { cacheTtl: 3600, cacheEverything: true },
-    });
-    if (!upstream.ok) return response;
-    const payload = await upstream.json();
+    let payload = null;
+    for (const base of ["https://api.tenrai.org/v1", "https://api.jikan.moe/v4"]) {
+      try {
+        const upstream = await fetch(`${base}/${resource}/${id}`, {
+          headers: { Accept: "application/json" },
+          cf: { cacheTtl: 3600, cacheEverything: true },
+        });
+        if (upstream.ok) { payload = await upstream.json(); break; }
+      } catch {
+        // Try the compatible fallback provider before returning generic metadata.
+      }
+    }
+    if (!payload) return response;
     const item = payload.data || {};
     const title = String(item.title_english || item.title || `${resource} ${id}`).slice(0, 180);
     const description = String(item.synopsis || item.background || `Discover ${title} on ANIMEVERSE. Track your progress and explore related anime and manga.`)
