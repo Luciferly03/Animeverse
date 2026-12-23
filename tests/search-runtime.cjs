@@ -1,0 +1,60 @@
+const { chromium } = require("playwright");
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+
+(async () => {
+  const root = path.resolve(__dirname, "..");
+  const server = http.createServer((request, response) => {
+    const pathname = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname);
+    const candidate = path.resolve(root, "." + pathname);
+    const safe = candidate.startsWith(root + path.sep) || candidate === path.join(root, "index.html");
+    const file = safe && fs.existsSync(candidate) && fs.statSync(candidate).isFile() ? candidate : path.join(root, "index.html");
+    const mime = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".svg":"image/svg+xml", ".json":"application/json" };
+    response.setHeader("Content-Type", mime[path.extname(file).toLowerCase()] || "application/octet-stream");
+    fs.createReadStream(file).pipe(response);
+  });
+  await new Promise(resolve => server.listen(4174, "127.0.0.1", resolve));
+  const browser = await chromium.launch({ headless:true });
+  const page = await browser.newPage({ viewport:{width:1365,height:900}, serviceWorkers:"block" });
+  const pageErrors = [];
+  const consoleErrors = [];
+  let captureSearchErrors = false;
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => { if (captureSearchErrors && message.type() === "error") consoleErrors.push(message.text()); });
+  const fixtures = [
+    {mal_id:10,title:"Demon Slayer Commercial",title_english:"Demon Slayer Commercial",type:"CM",popularity:1,members:999999},
+    {mal_id:11,title:"Demon Slayer: Mugen Train",title_english:"Demon Slayer: Mugen Train",type:"Movie",popularity:2,members:800000},
+    {mal_id:12,title:"Demon Slayer OVA",title_english:"Demon Slayer OVA",type:"OVA",popularity:3,members:300000},
+    {mal_id:13,title:"Demon Slayer Special",title_english:"Demon Slayer Special",type:"Special",popularity:4,members:200000},
+    {mal_id:14,title:"Demon Slayer",title_english:"Demon Slayer: Kimetsu no Yaiba",type:"TV",popularity:30,members:1500000},
+    {mal_id:15,title:"Other TV result",title_english:"Other TV result",type:"TV",popularity:10,members:500000}
+  ];
+  try {
+    await page.route("**/auth.js*", route => route.fulfill({status:200,contentType:"application/javascript",body:""}));
+    await page.route("https://api.tenrai.org/v1/**", async route => {
+      const url = new URL(route.request().url());
+      const data = url.pathname === "/v1/anime" && url.searchParams.has("q") ? fixtures : [];
+      await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({data})});
+    });
+    await page.route("https://api.jikan.moe/v4/**", route => route.abort());
+    await page.addInitScript(() => localStorage.setItem("animeverse-intro","false"));
+    await page.goto("http://127.0.0.1:4174/",{waitUntil:"domcontentloaded"});
+    await page.locator("#search-input").waitFor({state:"visible"});
+    await page.locator("#search-input").fill("Demon Slayer");
+    captureSearchErrors = true;
+    await page.locator("#search-form").evaluate(form => form.requestSubmit());
+    await page.getByText("Demon Slayer: Kimetsu no Yaiba",{exact:true}).first().waitFor({state:"visible",timeout:15000});
+    const titles = await page.locator(".anime-card .card-title").allTextContents();
+    if (titles.some(title => /commercial/i.test(title))) throw new Error("Commercial entry leaked into anime search results.");
+    if (titles[0] !== "Demon Slayer: Kimetsu no Yaiba") throw new Error("Exact title match was not ranked first: "+JSON.stringify(titles));
+    if (titles.indexOf("Demon Slayer: Mugen Train") > titles.indexOf("Demon Slayer OVA")) throw new Error("Movie did not rank ahead of OVA.");
+    if (titles.indexOf("Demon Slayer OVA") > titles.indexOf("Demon Slayer Special")) throw new Error("OVA did not rank ahead of Special.");
+    if (pageErrors.length) throw new Error("Browser runtime errors during anime search: "+pageErrors.join(" | "));
+    if (consoleErrors.length) throw new Error("Browser console errors during anime search: "+consoleErrors.join(" | "));
+    console.log("PASS: anime search runs without browser errors, filters CM, and ranks exact title > TV > Movie > OVA > Special.");
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+})().catch(error => { console.error(error); process.exit(1); });

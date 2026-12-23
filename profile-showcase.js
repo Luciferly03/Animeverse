@@ -14,7 +14,7 @@
       const average = Number(statValues.find(item => item.label === "AVG RATING")?.value || 0);
       const genres = Number(statValues.find(item => item.label === "GENRES")?.value || 0);
       const badges = [
-        {icon:"✦",title:"Collector",earned:collection>=10,progress:Math.min(collection,10)+"/10 titles"},
+        {icon:"◆",title:"Collector",earned:collection>=10,progress:Math.min(collection,10)+"/10 titles"},
         {icon:"✓",title:"Story finisher",earned:episodes>=100,progress:Math.min(episodes,100)+"/100 episodes"},
         {icon:"★",title:"Community critic",earned:average>=8,progress:average?average.toFixed(1)+"/10 rating":"Not rated yet"},
         {icon:"⌘",title:"Genre explorer",earned:genres>=5,progress:Math.min(genres,5)+"/5 genres"}
@@ -29,7 +29,7 @@
     const ratings = read("animeverse-ratings", {});
     const completed = library.filter(item => String(item.libraryStatus || "").toLowerCase() === "completed").length;
     const rated = library.filter(item => { const score = Number(ratings[window.animeKey?.(item) || ""] || 0); return score >= 1 && score <= 10; }).length;
-    const genres = new Set(library.flatMap(item => (Array.isArray(item.genres) ? item.genres : []).map(g => typeof g === "string" ? g : g?.name).filter(Boolean)));
+    const genres = new Set([...(Array.isArray(profile.favorite_genres) ? profile.favorite_genres : []), ...library.flatMap(item => (Array.isArray(item.genres) ? item.genres : []).map(g => typeof g === "string" ? g : g?.name).filter(Boolean))]);
     const progress = new Set(library.flatMap(item => Array.isArray(item.progressDates) ? item.progressDates : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)));
     const bio = String(profile.bio || "").trim();
     const completenessFields = [!!profile.display_name, !!profile.username, !!profile.avatar_url || !!profile.preferences?.avatar_preset, !!bio, (profile.favorite_genres || []).length > 0, !!profile.preferences?.banner_preset];

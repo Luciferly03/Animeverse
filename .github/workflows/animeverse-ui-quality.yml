@@ -21,6 +21,7 @@ on:
       - "tests/discovery-ui.cjs"
       - "tests/chat-ui.cjs"
       - "tests/mobile-layout.cjs"
+      - "tests/search-runtime.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
   push:
     branches: [main, "feature/**", "review/**"]
@@ -41,6 +42,7 @@ on:
       - "auth.js"
       - "legal.html"
       - "tests/discovery-ui.cjs"
+      - "tests/search-runtime.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
 
 permissions:
@@ -49,7 +51,7 @@ permissions:
 jobs:
   static-and-browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,6 +68,7 @@ jobs:
           node --check profile-showcase.js
           node --check sw.js
           node --check tests/mobile-layout.cjs
+          node --check tests/search-runtime.cjs
           node --input-type=module --check < worker.js
           node --input-type=module --check < proxy.js
       - name: Check UI regression assertions
@@ -85,5 +88,7 @@ jobs:
         run: node tests/chat-ui.cjs
       - name: Test mobile navigation and layout
         run: node tests/mobile-layout.cjs
+      - name: Test real anime search runtime and ranking
+        run: node tests/search-runtime.cjs
       - name: Check patch whitespace
         run: git diff --check
