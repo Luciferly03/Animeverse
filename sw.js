@@ -1,11 +1,11 @@
-const CACHE_NAME = "animeverse-shell-v59";
+const CACHE_NAME = "animeverse-shell-v60";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/canonical.js?v=20261223-pr54-v1",
   "/auth.js?v=20261223-pr54-v2",
-  "/styles.css?v=20261223-pr54-v7",
-  "/app.js?v=20261223-pr54-v3",
+  "/styles.css?v=20261223-pr55-v1",
+  "/app.js?v=20261223-pr55-v1",
   "/sync.js?v=20261223-canonical-sync-v3",
   "/profile.js?v=20261223-pr54-v4",
   "/profile-showcase.js?v=20261222-profile-showcase-v1",
@@ -13,7 +13,8 @@ const APP_SHELL = [
   "/friends.js?v=20261223-pr54-v5",
   "/chat.js?v=20261223-pr54-v6",
   "/manifest.json",
-  "/icons/animeverse.svg"
+  "/icons/animeverse.svg",
+  "/assets/frieren-featured-fallback.svg"
 ];
 
 self.addEventListener("install", event => {
