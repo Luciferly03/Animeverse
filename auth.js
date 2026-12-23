@@ -5,7 +5,7 @@
   window.animeverseSupabase = client;
   let mode = location.hash.includes("type=recovery") ? "update" : "login";
   let busy = false;
-  const CANONICAL_ORIGIN = "https://animeverse.aclclouds.online";
+  const CANONICAL_ORIGIN = "https://www.animeverse.aclclouds.online";
   const redirect = () => CANONICAL_ORIGIN + location.pathname;
   document.body.classList.add("auth-required");
   const gate = document.createElement("div");
