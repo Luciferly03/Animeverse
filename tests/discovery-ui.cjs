@@ -72,7 +72,7 @@ assert.match(app, /\["\/seasons\/now\?limit=24", "seasonNow"\]/, "seasonal carou
 assert.match(app, /Read more/, "long source reviews are expandable instead of bloating the detail page");
 assert.match(app, /window\.scrollTo\(0, 0\)/, "route changes reset the document scroll position");
 assert.match(app, /You’re exploring as a guest/, "guest settings explain how to sign in");
-assert.match(html, /href="legal\.html#privacy"/, "app footer links to the privacy section");
+assert.match(html, /href="\/legal\.html#privacy"/, "app footer links to the privacy section");
 const auth = fs.readFileSync("auth.js", "utf8");
 const friends = fs.readFileSync("friends.js", "utf8");
 assert.match(friends, /av-taste-match/, "friend collections expose the Taste Match comparison feature");
