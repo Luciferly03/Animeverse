@@ -89,3 +89,5 @@ assert.match(worker, /withTitleMetadata/, "Worker adds per-title crawler metadat
 assert.match(worker, /api\.tenrai\.org\/v1\//, "Worker resolves title metadata from the catalog API");
 assert.ok(vercel.rewrites.some((rule) => rule.source === "/anime/:id/:slug"), "Vercel handles clean anime detail URLs");
 assert.ok(vercel.rewrites.some((rule) => rule.source === "/manga/:id/:slug"), "Vercel handles clean manga detail URLs");
+
+assert.match(app, /const legacyRoute = PAGE_NAMES\[hash\]/, "legacy hash routes remain supported when loading at the site root");
