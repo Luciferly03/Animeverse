@@ -1051,6 +1051,7 @@ async function loadCatalog() {
 }
 
 function setRoute(route) {
+  if (route === "anime-manga") route = "discover";
   if (!PAGE_NAMES[route] && !["anime-detail", "character-detail"].includes(route)) return;
   const previousRoute = state.route;
   if (["discover", "anime-manga"].includes(route) && previousRoute !== route) {
@@ -2460,7 +2461,7 @@ window.addEventListener("popstate", () => {
     openCharacter(decodeURIComponent(characterMatch[1]), "", "", false);
     return;
   }
-  state.route = PAGE_NAMES[hash] ? hash : "home";
+  state.route = PAGE_NAMES[hash] ? (hash === "anime-manga" ? "discover" : hash) : "home";
   window.scrollTo(0, 0);
   render();
 });
@@ -2469,7 +2470,7 @@ state.selectedGenres = new Set(readStorage("animeverse-genres", []));
 const initialHash = location.hash.slice(1);
 const initialTitle = initialHash.match(/^title\/(anime|manga)\/(.+)$/);
 const initialCharacter = initialHash.match(/^character\/(.+)$/);
-if (PAGE_NAMES[initialHash]) state.route = initialHash;
+if (PAGE_NAMES[initialHash]) state.route = initialHash === "anime-manga" ? "discover" : initialHash;
 render();
 showIntro();
 loadCatalog();
