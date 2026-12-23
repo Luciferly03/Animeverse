@@ -3612,3 +3612,12 @@ input,select,textarea { accent-color: var(--accent); }
   .av-chat-compose-line textarea{flex:1 1 0;min-width:0;width:0;}
   .home-hero{min-height:210px;margin-bottom:12px;}
 }
+
+
+/* Audit follow-ups: accessible legal links and expandable source reviews. */
+.auth-terms-clean a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.review-read-more{margin-top:8px;color:var(--accent);font-size:12px}
+.review-read-more summary{cursor:pointer;font-weight:700}
+.review-read-more p{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.settings-signin-link{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:750;text-decoration:underline;cursor:pointer}
+.av-friends-empty-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px auto 0}
