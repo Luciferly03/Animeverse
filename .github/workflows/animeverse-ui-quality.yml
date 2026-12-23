@@ -8,6 +8,7 @@ on:
       - "friends.js"
       - "profile.js"
       - "profile-showcase.js"
+      - "profile-showcase.css"
       - "styles.css"
       - "index.html"
       - "scripts/build-pages.sh"
@@ -22,6 +23,7 @@ on:
       - "tests/chat-ui.cjs"
       - "tests/mobile-layout.cjs"
       - "tests/search-runtime.cjs"
+      - "tests/live-catalog-smoke.cjs"
       - "tests/live-catalog-smoke.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
   push:
@@ -70,6 +72,7 @@ jobs:
           node --check sw.js
           node --check tests/mobile-layout.cjs
           node --check tests/search-runtime.cjs
+          node --check tests/live-catalog-smoke.cjs
           node --input-type=module --check < worker.js
           node --input-type=module --check < proxy.js
       - name: Check UI regression assertions
