@@ -51,7 +51,7 @@ assert.match(app, /let results = await fetchCategory\(state\.searchType\)/, "sin
 assert.match(app, /rankAnimeSearch\(uniqueItems\(\[\.\.\.\(state\.searchResults\[type\] \|\| \[\]\), \.\.\.incoming\]\), state\.searchQuery\)/, "anime pagination reapplies global ranking and commercial filtering");
 assert.match(css, /\.global-search input \{ flex: 1 1 0; min-width: 0; width: auto; box-sizing: border-box;/, "global search input shrinks without clipping the first character");
 assert.match(showcase, /icon:"◆",title:"Collector"/, "public Collector achievement uses a visible icon glyph");
-assert.match(showcase, /title:"Collector"[\\s\\S]*?viewBox="0 0 24 24"/, "private Collector achievement uses a vector icon instead of a missing font glyph");
+assert.match(showcase, /title:"Collector"[\s\S]*?viewBox="0 0 24 24"/, "private Collector achievement uses a vector icon instead of a missing font glyph");
 assert.doesNotMatch(app, /frieren-featured-fallback\.svg/, "hero has no orphaned title-specific SVG fallback");
 assert.match(app, /type=tv&order_by=members&sort=desc/, "anime search asks the upstream catalog for popular TV adaptations");
 assert.match(app, /syncSearchFields\(event\.target\.value, "discover-query"\)/, "header and Discover search fields stay synchronized");
