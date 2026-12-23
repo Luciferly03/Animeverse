@@ -3,13 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <script src="/canonical.js?v=20261220-secure-v1"></script>
-    <script>
-      (() => {
-        const routes = new Set(["home","discover","recommendations","library","socials","friends","community","leaderboards","profile","settings","anime-manga"]);
-        const path = location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
-        if (path && routes.has(path) && !location.hash) history.replaceState(null, "", location.pathname + location.search + "#" + (path === "socials" ? "friends" : path));
-      })();
-    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0D0D12" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
