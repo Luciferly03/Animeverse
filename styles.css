@@ -3626,3 +3626,5 @@ input,select,textarea { accent-color: var(--accent); }
 .catalog-load-more .button{min-width:190px}
 
 .av-profile-link-row{padding:10px 12px;margin:12px 0 0;border:1px solid var(--line);border-radius:9px;overflow-wrap:anywhere}
+
+.provider-logo-mark{font-weight:900;letter-spacing:-.04em;font-size:12px;color:var(--accent);text-shadow:0 0 16px color-mix(in srgb,var(--accent) 35%,transparent)}
