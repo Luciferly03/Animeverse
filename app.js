@@ -2344,9 +2344,25 @@ function readFilterControls() {
 document.addEventListener("click", handleClick);
 document.addEventListener("error", (event) => {
   const image = event.target;
-  if (!(image instanceof HTMLImageElement) || !image.closest(".anime-card")) return;
-  const item = findItem(image.closest(".anime-card").dataset.animeKey);
-  if (item) image.replaceWith(document.createRange().createContextualFragment(fallbackImage(item)));
+  if (!(image instanceof HTMLImageElement)) return;
+  if (image.dataset.fallbackApplied === "true") return;
+  image.dataset.fallbackApplied = "true";
+  const card = image.closest(".anime-card");
+  if (card) {
+    const item = findItem(card.dataset.animeKey);
+    if (item) image.replaceWith(document.createRange().createContextualFragment(fallbackImage(item)));
+    return;
+  }
+  const titleCover = image.closest(".title-cover");
+  if (titleCover && state.detail) {
+    titleCover.innerHTML = fallbackImage(state.detail);
+    return;
+  }
+  const rankPoster = image.closest(".rank-poster");
+  if (rankPoster) {
+    const item = findItem(rankPoster.closest(".rank-row")?.querySelector("[data-anime-key]")?.dataset.animeKey || "");
+    rankPoster.innerHTML = `<span class="rank-poster-fallback">${escapeHtml(titleOf(item || { title: image.alt || "Anime" }).charAt(0).toUpperCase())}</span>`;
+  }
 }, true);
 document.querySelector("#search-form").addEventListener("submit", (event) => {
   event.preventDefault();
