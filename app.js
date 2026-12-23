@@ -2476,8 +2476,8 @@ document.addEventListener("error", (event) => {
   image.dataset.fallbackApplied = "true";
   const card = image.closest(".anime-card");
   if (card) {
-    const item = findItem(card.dataset.animeKey);
-    if (item) image.replaceWith(document.createRange().createContextualFragment(fallbackImage(item)));
+    const item = findItem(card.dataset.animeKey) || { title: String(image.alt || "Anime").replace(/\\s+(cover art|cover)$/i, "") };
+    image.replaceWith(document.createRange().createContextualFragment(fallbackImage(item)));
     return;
   }
   const titleCover = image.closest(".title-cover");
