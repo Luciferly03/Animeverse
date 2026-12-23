@@ -346,7 +346,7 @@ function setHero(item) {
   hero.querySelector(".hero-image").style.backgroundImage = background;
   hero.querySelector(".hero-image").setAttribute("aria-label", `${titleOf(item)} artwork`);
   hero.dataset.featured = animeKey(item);
-  hero.querySelector(".hero h1").textContent = titleOf(item);
+  hero.querySelector(".hero h2").textContent = titleOf(item);
   hero.querySelector(".hero-subtitle").textContent = item.synopsis || (state.catalogFailed
     ? "This title is in the offline index. Reconnect to load verified synopsis, artwork, and catalog details."
     : "A story to explore. Connect to the catalog for verified synopsis and title details.");
@@ -509,7 +509,7 @@ function homeView() {
     <div class="hero home-hero">
       <div class="hero-image" role="img"></div><div class="hero-content">
         <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FEATURED STORY" : "FINDING YOUR NEXT STORY"}</div>
-        <h1>${escapeHtml(titleOf(featured))}</h1>
+        <h2>${escapeHtml(titleOf(featured))}</h2>
         <p class="hero-subtitle">${escapeHtml(featured.synopsis || (state.catalogFailed ? "This title is available in the offline index. Reconnect for verified artwork and details." : "A story worth discovering. Explore the title to see its details."))}</p>
         <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
         <div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} Discover this story</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>
@@ -658,7 +658,7 @@ function recommendationsView() {
             : "Choose genres or save a few titles to make your suggestions more personal.";
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MAGIC, A LOT OF TASTE</div><h1>Your next favorite, found.</h1><p>Suggestions improve as you save anime and choose the genres you love.</p></div></div>
     <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>What are you in the mood for?</h2><p>Pick as many as you like. We’ll combine your choices with related titles from the catalog.</p></div></div><div class="mood-options" aria-label="Choose a mood">${moodControls}</div><div class="genre-options">${controls}</div><div class="recommend-actions"><button class="button button-secondary" data-action="surprise-me">Surprise me</button><button class="button button-primary" data-action="recommend" ${state.recommendationsLoading ? "disabled" : ""}>${icon("spark")} ${state.recommendationsLoading ? "Finding your picks…" : "Find my anime"}</button><span class="local-note">Your library and genre choices stay on this device.</span></div></section>
-    <div class="result-section"><h2>${state.recommendationItems.length ? "Picked for your taste" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${items.length ? `<div class="catalog-grid">${cards(items)}</div>` : state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Tenrai catalog.</div>` : state.catalogReady ? `<div class="inline-state">No matches yet. Try another genre or save a title to your library.</div>` : `<div class="catalog-grid">${skeletonCards(8)}</div>`}</div>`;
+    <div class="result-section"><h2>${state.recommendationItems.length ? "Picked for your taste" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${items.length ? `<div class="catalog-grid">${cards(items)}</div>` : state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Tenrai catalog.</div>` : state.catalogReady ? `<div class="inline-state">No matches yet. Try another genre or save a title to your library.</div>` : `<div class="catalog-grid recommendation-grid">${skeletonCards(8)}</div>`}</div>`;
 }
 
 async function loadPersonalizedRecommendations() {
