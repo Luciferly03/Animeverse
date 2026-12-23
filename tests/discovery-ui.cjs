@@ -69,6 +69,7 @@ assert.match(app, /provider-logo-mark/, "provider badges use reliable local mono
 assert.match(app, /Watch official trailer/, "title trailers open on their source platform instead of an empty embedded frame");
 
 const worker = fs.readFileSync("worker.js", "utf8");
+const proxy = fs.readFileSync("proxy.js", "utf8");
 const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
 assert.match(app, /API_FALLBACKS = \["https:\/\/api\.jikan\.moe\/v4"\]/, "catalog has a Jikan fallback if Tenrai is unavailable");
 assert.match(app, /requestFrom\(fallback\)/, "fallback provider is attempted after retryable primary API errors");
@@ -112,3 +113,7 @@ assert.match(css, /\.recommendation-grid\{grid-template-columns:repeat\(4/, "rec
 
 assert.match(app, /<h2>\$\{escapeHtml\(titleOf\(featured\)\)\}<\/h2>/, "featured Home title is not a second h1");
 assert.doesNotMatch(app, /next favorite|Your next favorite|community favorites/, "user-facing copy uses consistent British English spelling");
+
+assert.match(proxy, /async function proxy\(request\)/, "Vercel serves title-specific metadata before the SPA shell");
+assert.match(proxy, /API_BASES = \["https:\/\/api\.tenrai\.org\/v1", "https:\/\/api\.jikan\.moe\/v4"\]/, "Vercel metadata uses the catalog fallback chain");
+assert.ok(vercel.proxy?.entrypoint === "proxy.js", "Vercel Routing Middleware is configured for detail metadata");
