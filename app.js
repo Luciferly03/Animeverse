@@ -170,7 +170,7 @@ function escapeHtml(value = "") {
 }
 
 function titleSlug(value) {
-  return String(value || "title").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 72) || "title";
+  return String(value || "title").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 72) || "title";
 }
 
 function titlePath(resource, id, title) {
@@ -1450,7 +1450,7 @@ async function loadTitleDetails(item) {
     const full = await fetchJSON(`/${resource}/${encodeURIComponent(key)}/full`);
     if (state.route !== "anime-detail" || sourceId(state.detail || {}) !== key) return;
     state.detail = full;
-    if (/^\\/(anime|manga)\\/\\d+\\//.test(location.pathname)) history.replaceState({ route: "anime-detail", id: key, resource }, "", titlePath(resource, key, titleOf(full)));
+    if (/^\/(anime|manga)\/\\d+\//.test(location.pathname)) history.replaceState({ route: "anime-detail", id: key, resource }, "", titlePath(resource, key, titleOf(full)));
     render();
     const [relation, reviews, characters] = await Promise.allSettled([
       fetchJSON(`/${resource}/${encodeURIComponent(key)}/recommendations`),
@@ -2497,14 +2497,14 @@ document.querySelector("#page-content").addEventListener("change", async (event)
   if (event.target.matches("[data-filter]")) state.filters[event.target.dataset.filter] = event.target.value.trim();
 });
 function readLocationRoute() {
-  const cleanTitle = location.pathname.match(/^\\/(anime|manga)\\/(\\d+)(?:\\/[^/]+)?\\/?$/);
+  const cleanTitle = location.pathname.match(/^\/(anime|manga)\/(\\d+)(?:\/[^/]+)?\/?$/);
   if (cleanTitle) return { type: "title", resource: cleanTitle[1], id: cleanTitle[2] };
   const hash = location.hash.slice(1);
-  const legacyTitle = hash.match(/^title\\/(anime|manga)\\/(.+)$/);
+  const legacyTitle = hash.match(/^title\/(anime|manga)\/(.+)$/);
   if (legacyTitle) return { type: "title", resource: legacyTitle[1], id: decodeURIComponent(legacyTitle[2]) };
-  const character = hash.match(/^character\\/(.+)$/);
+  const character = hash.match(/^character\/(.+)$/);
   if (character) return { type: "character", id: decodeURIComponent(character[1]) };
-  const pathRoute = location.pathname.replace(/^\\//, "").replace(/\\/$/, "");
+  const pathRoute = location.pathname.replace(/^\//, "").replace(/\/$/, "");
   const route = !pathRoute || pathRoute === "home" ? "home" : pathRoute === "anime-manga" ? "discover" : pathRoute === "socials" ? "friends" : pathRoute;
   return { type: "page", route: PAGE_NAMES[route] ? route : (PAGE_NAMES[hash] ? (hash === "anime-manga" ? "discover" : hash) : "home") };
 }
