@@ -538,7 +538,7 @@ function discoverView() {
     : state.searchType === "studios"
       ? (state.searchResults?.studios || []).map(studioCard).join("")
       : state.searchType === "all"
-        ? `<h2 class="search-group-title">Anime <span>${(state.searchResults?.anime || []).length}</span></h2><div class="catalog-grid">${cards(state.searchResults?.anime || [])}</div><h2 class="search-group-title">Manga <span>${(state.searchResults?.manga || []).length}</span></h2><div class="catalog-grid">${cards(state.searchResults?.manga || [])}</div><h2 class="search-group-title">Characters <span>${(state.searchResults?.characters || []).length}</span></h2><div class="catalog-grid">${(state.searchResults?.characters || []).map(characterCard).join("")}</div><h2 class="search-group-title">Studios <span>${(state.searchResults?.studios || []).length}</span></h2><div class="catalog-grid">${(state.searchResults?.studios || []).map(studioCard).join("")}</div>`
+        ? `<h2 class="search-group-title">Anime <span>${safeCatalog(state.searchResults?.anime || []).length}</span></h2><div class="catalog-grid">${cards(safeCatalog(state.searchResults?.anime || []))}</div><h2 class="search-group-title">Manga <span>${safeCatalog(state.searchResults?.manga || []).length}</span></h2><div class="catalog-grid">${cards(safeCatalog(state.searchResults?.manga || []))}</div><h2 class="search-group-title">Characters <span>${(state.searchResults?.characters || []).length}</span></h2><div class="catalog-grid">${(state.searchResults?.characters || []).map(characterCard).join("")}</div><h2 class="search-group-title">Studios <span>${(state.searchResults?.studios || []).length}</span></h2><div class="catalog-grid">${(state.searchResults?.studios || []).map(studioCard).join("")}</div>`
         : `<div class="catalog-grid" id="catalog-grid">${cards(filtered)}</div>`;
   const activeCount = state.searchType === "all"
     ? ["anime", "manga", "characters", "studios"].reduce((total, key) => total + (state.searchResults?.[key]?.length || 0), 0)
@@ -572,9 +572,9 @@ function recommendationsView() {
   const moods = [["Cozy", ["Slice of Life", "Comedy"]], ["Hyped", ["Action", "Adventure"]], ["Mind-bending", ["Mystery", "Thriller"]], ["Heartfelt", ["Drama", "Romance"]], ["Epic quest", ["Adventure", "Fantasy"]], ["A little spooky", ["Supernatural", "Thriller"]]];
   const moodControls = moods.map(([mood, genres]) => `<button type="button" class="pill mood-chip" data-mood="${escapeHtml(mood)}" aria-pressed="${genres.every((genre) => selected.has(genre))}">${escapeHtml(mood)}</button>`).join("");
   const controls = GENRES.map((genre) => `<button class="pill ${selected.has(genre) ? "selected" : ""}" data-recommend-genre="${escapeHtml(genre)}" aria-pressed="${selected.has(genre)}">${genre}</button>`).join("");
-  const localMatches = state.anime.filter((item) => !selected.size || animeGenres(item).some((genre) => selected.has(genre)));
+  const localMatches = safeCatalog(state.anime).filter((item) => !selected.size || animeGenres(item).some((genre) => selected.has(genre)));
   const items = state.recommendationItems.length
-    ? state.recommendationItems
+    ? safeCatalog(state.recommendationItems)
     : [...localMatches].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 8);
   const libraryCount = state.library.filter((item) => item.mal_id && item.libraryStatus !== "dropped").length;
   const status = state.recommendationsLoading
@@ -760,7 +760,7 @@ function communityView() {
 
 function leaderboardView() {
   const manga = state.leaderboardType === "manga";
-  const source = manga ? (state.topMangaRated.length ? state.topMangaRated : state.manga) : state.topRated;
+  const source = safeCatalog(manga ? (state.topMangaRated.length ? state.topMangaRated : state.manga) : state.topRated);
   const ranked = [...source].filter(item => Number(item.score) > 0).sort((a,b) => Number(b.score) - Number(a.score)).slice(0,20);
   const rows = ranked.map((item,index) => `<article class="rank-row rank-row-premium">
     <div class="rank-number rank-position rank-position-${index+1}">${index < 3 ? ["①","②","③"][index] : String(index+1).padStart(2,"0")}</div>
