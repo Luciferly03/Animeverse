@@ -20,7 +20,7 @@ function isMatureTitle(item) {
   const rating = String(item?.rating || item?.age_rating || "").toLowerCase();
   const genres = (item?.genres || []).map((genre) => String(genre?.name || genre).toLowerCase());
   const themes = (item?.themes || []).map((theme) => String(theme?.name || theme).toLowerCase());
-  return /\brx\b|r\s*\+|hentai|erotica|adult/.test(rating) || [...genres, ...themes].some((value) => /hentai|erotica|adult/.test(value));
+  return /\brx\b|r\s*\+|r\s*-\s*17\+|hentai|erotica|adult/.test(rating) || [...genres, ...themes].some((value) => /hentai|erotica|adult/.test(value));
 }
 
 function safeCatalog(items) {
@@ -1372,6 +1372,7 @@ function openDetails(key) {
   const resource = isManga(item) ? "manga" : "anime";
   const id = sourceId(item);
   history.pushState({ route: "anime-detail", id, resource }, "", `#title/${resource}/${encodeURIComponent(id)}`);
+  window.scrollTo(0, 0);
   closeModal();
   render();
   loadTitleDetails(item);
@@ -1526,7 +1527,7 @@ function detailPageView() {
 
 function fact(label, value) {
   if (value === undefined || value === null || value === "") return "";
-  const clean = entry => String(entry ?? "").replace(/\\s*\\(people\\)/gi, "").trim();
+  const clean = entry => String(entry ?? "").replace(/\s*\(people\)/gi, "").trim();
   const display = Array.isArray(value) ? value.map(clean).filter(Boolean).join(", ") : clean(value);
   return display ? `<div class="fact-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(display)}</strong></div>` : "";
 }
@@ -1573,6 +1574,7 @@ async function openCharacter(characterId, name = "", image = "", pushHistory = t
   state.characterError = "";
   state.route = "character-detail";
   if (pushHistory) history.pushState({ route: "character-detail", id: characterId }, "", `#character/${encodeURIComponent(characterId)}`);
+  window.scrollTo(0, 0);
   render();
   try {
     const data = await fetchJSON(`/characters/${encodeURIComponent(characterId)}/full`);
