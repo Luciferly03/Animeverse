@@ -86,11 +86,28 @@ declare
   v_count bigint;
   v_sql text;
 begin
-  raise notice 'profiles rows: %', (select count(*) from public.profiles);
-  raise notice 'profile_private_details rows: %', (select count(*) from public.profile_private_details);
-  raise notice 'library_items rows: %', (select count(*) from public.library_items);
-  raise notice 'ratings rows: %', (select count(*) from public.ratings);
-  raise notice 'reviews rows: %', (select count(*) from public.reviews);
+  if to_regclass('public.profiles') is not null then
+    execute 'select count(*) from public.profiles' into v_count;
+    raise notice 'profiles rows: %', v_count;
+  end if;
+  if to_regclass('public.profile_private_details') is not null then
+    execute 'select count(*) from public.profile_private_details' into v_count;
+    raise notice 'profile_private_details rows: %', v_count;
+  else
+    raise notice 'profile_private_details table: absent';
+  end if;
+  if to_regclass('public.library_items') is not null then
+    execute 'select count(*) from public.library_items' into v_count;
+    raise notice 'library_items rows: %', v_count;
+  end if;
+  if to_regclass('public.ratings') is not null then
+    execute 'select count(*) from public.ratings' into v_count;
+    raise notice 'ratings rows: %', v_count;
+  end if;
+  if to_regclass('public.reviews') is not null then
+    execute 'select count(*) from public.reviews' into v_count;
+    raise notice 'reviews rows: %', v_count;
+  end if;
 
   if to_regclass('public.user_titles') is not null then
     execute 'select count(*) from public.user_titles' into v_count;
