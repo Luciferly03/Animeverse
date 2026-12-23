@@ -130,7 +130,7 @@
     if(client && conversationId) {
       state.channel=client.channel("animeverse-chat:"+conversationId)
         .on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conversationId},()=>{ void loadMessages(); void loadInbox(); })
-        .on("postgres_changes",{event:"DELETE",schema:"public",table:"direct_messages",filter:"conversation_id=eq."+conversationId},()=>{ void loadMessages(); void loadInbox(); })
+        .on("postgres_changes",{event:"DELETE",schema:"public",table:"direct_messages"},()=>{ void loadMessages(); void loadInbox(); })
         .on("postgres_changes",{event:"*",schema:"public",table:"direct_message_reactions"},()=>{void loadMessages();})
         .on("broadcast",{event:"typing"},({payload})=>{ if(payload?.user_id!==userId()){state.typing=!!payload?.typing;clearTimeout(state.typingTimer);if(state.typing)state.typingTimer=setTimeout(()=>{state.typing=false;render();},2200);render();} })
         .subscribe();
