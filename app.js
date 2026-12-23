@@ -1127,7 +1127,7 @@ async function loadCatalog() {
     ["/top/anime?filter=airing&limit=10", "airing"],
     ["/top/anime?filter=bypopularity&limit=20&page=2", "trending"],
     ["/seasons/now?limit=24", "seasonNow"],
-    ["/top/anime?filter=bypopularity&limit=25&page=41", "hiddenGems"],
+    ["/top/anime?filter=bypopularity&limit=25&page=101", "hiddenGems"],
     ["/anime?status=complete&order_by=end_date&sort=desc&limit=18", "completed"],
     ["/seasons/upcoming?limit=24", "upcoming"],
     ["/seasons/" + (new Date().getFullYear() + 1) + "?limit=24", "upcomingNextYear"],
