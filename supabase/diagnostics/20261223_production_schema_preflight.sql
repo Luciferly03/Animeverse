@@ -121,7 +121,7 @@ begin
 
   if exists (select 1 from information_schema.columns
              where table_schema='public' and table_name='library_items' and column_name='cover_image') then
-    execute 'select count(*) from public.library_items where cover_image is not null and cover_image <> ''''' into v_count;
+    execute 'select count(*) from public.library_items where cover_image is not null' into v_count;
     raise notice 'library_items.cover_image populated rows: %', v_count;
   end if;
 
