@@ -262,7 +262,7 @@ function animeImage(item) {
 
 function animeGenres(item) {
   const names = (item.genres || []).map(genre => {
-    const raw = String(genre.name || genre || "").replace(/\b(TV|Manga)(?:\s+\\1)+\b/gi, "$1").replace(/\s+/g, " ").trim();
+    const raw = String(genre.name || genre || "").replace(/\b(TV|Manga)(?:\s+\1)+\b/gi, "$1").replace(/\s+/g, " ").trim();
     return raw === "Suspense" ? "Thriller" : raw;
   }).filter(Boolean);
   return [...new Set(names)];
