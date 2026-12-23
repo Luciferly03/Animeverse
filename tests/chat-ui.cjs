@@ -4,6 +4,7 @@ const { chromium } = require("playwright");
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.setContent("<!doctype html><html><body></body></html>");
   await page.evaluate(() => {
     window.AVSync = {
