@@ -259,10 +259,11 @@ function animeImage(item) {
 }
 
 function animeGenres(item) {
-  return (item.genres || []).map((genre) => {
-    const name = genre.name || genre;
-    return name === "Suspense" ? "Thriller" : name;
-  });
+  const names = (item.genres || []).map(genre => {
+    const raw = String(genre.name || genre || "").replace(/\\b(TV|Manga)(?:\\s+\\1)+\\b/gi, "$1").replace(/\\s+/g, " ").trim();
+    return raw === "Suspense" ? "Thriller" : raw;
+  }).filter(Boolean);
+  return [...new Set(names)];
 }
 
 function ratingOf(item) {
@@ -1155,6 +1156,13 @@ async function loadCatalog() {
         } catch (fallbackError) { console.warn("Next-year fallback catalog unavailable:", fallbackError.message); }
       }
       state[key] = Array.isArray(data) ? data : [];
+      if (key === "upcomingNextYear" && state.upcomingNextYear.length < 6) {
+        const year = new Date().getFullYear() + 1;
+        try {
+          const extra = await fetchJSON("/anime?status=upcoming&start_date=" + year + "-01-01&end_date=" + year + "-12-31&order_by=popularity&sort=asc&limit=24");
+          state.upcomingNextYear = uniqueItems([...state.upcomingNextYear, ...(Array.isArray(extra) ? extra : [])]);
+        } catch (extraError) { console.warn("Additional next-year titles unavailable:", extraError.message); }
+      }
       loaded += 1;
     } catch (error) {
       failed += 1;
