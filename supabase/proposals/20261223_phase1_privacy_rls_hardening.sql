@@ -12,7 +12,7 @@ begin
   for p in
     select policyname
     from pg_policies
-    where schemaname='public' and tablename='profiles' and cmd in ('SELECT','ALL')
+    where schemaname='public' and tablename='profiles'
   loop
     execute format('drop policy %I on public.profiles', p.policyname);
   end loop;
@@ -297,6 +297,44 @@ $function$;
 revoke all on function public.animeverse_search_users(text) from public, anon, authenticated;
 grant execute on function public.animeverse_search_users(text) to authenticated;
 
+ 
+-- Verify all client-callable SECURITY DEFINER RPCs use a fixed search_path and
+-- derive the acting identity from auth.uid(). Public profile lookup is the
+-- intentional anonymous exception and returns only the allowlisted projection.
+do $rpc_verify$
+declare f record; definition text;
+begin
+  for f in
+    select p.oid, p.proname, p.proconfig, p.oid::regprocedure as signature
+    from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.prosecdef
+      and p.proname = any(array[
+        'animeverse_find_user','animeverse_send_friend_request',
+        'animeverse_respond_friend_request','animeverse_friend_center',
+        'animeverse_remove_friend','animeverse_get_friend_profile',
+        'animeverse_search_users','animeverse_chat_can_access_pair',
+        'animeverse_chat_inbox','animeverse_chat_get_or_create',
+        'animeverse_chat_messages','animeverse_chat_send',
+        'animeverse_chat_mark_read','animeverse_chat_block_user',
+        'animeverse_chat_blocked_users','animeverse_chat_unblock_user',
+        'animeverse_chat_report_message','animeverse_chat_react_message',
+        'animeverse_chat_delete_message','is_animeverse_username_available'
+      ])
+  loop
+    if f.proconfig is null or not exists (
+      select 1 from unnest(f.proconfig) setting where setting like 'search_path=%'
+    ) then
+      raise exception 'SECURITY DEFINER function % has no fixed search_path.', f.signature;
+    end if;
+    definition := pg_get_functiondef(f.oid);
+    if position('auth.uid' in lower(definition)) = 0 then
+      raise exception 'SECURITY DEFINER RPC % does not derive identity from auth.uid().', f.signature;
+    end if;
+  end loop;
+end;
+$rpc_verify$;
+
 -- Verify required row ownership and deny any unexpected direct-write policies.
 do $verify$
 begin
@@ -306,7 +344,7 @@ begin
       and cmd in ('SELECT','ALL')
       and policyname <> 'Profiles owner can select own row'
   ) then
-    raise exception 'Unexpected broad profiles SELECT policy remains.';
+    raise exception 'Unexpected direct profiles policy remains after owner-only policy recreation.';
   end if;
 
   if exists (
