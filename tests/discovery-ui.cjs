@@ -34,7 +34,6 @@ assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary s
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 assert.match(app, /const hasGenres = genreList\.length > 0/, "format fallback is emitted only once when a title has no genres");
 assert.doesNotMatch(app, /author\.type \?/, "author type metadata is not appended to displayed author names");
-assert.ok(worker.includes('image && /^https:\/\//i.test(image)'), "crawler social images are restricted to HTTPS URLs");
 for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css"]) {
   const htmlVersion = html.includes(asset + "?v=") ? html.split(asset + "?v=")[1].split('"')[0] : "";
   const shellVersion = serviceWorker.includes("/" + asset + "?v=") ? serviceWorker.split("/" + asset + "?v=")[1].split('"')[0] : "";
@@ -82,6 +81,7 @@ assert.match(app, /icon\("play-circle"\)/, "stream providers use a service icon 
 assert.match(app, /Watch official trailer/, "title trailers open on their source platform instead of an empty embedded frame");
 
 const worker = fs.readFileSync("worker.js", "utf8");
+assert.ok(worker.includes('image && /^https:\/\//i.test(image)'), "crawler social images are restricted to HTTPS URLs");
 const proxy = fs.readFileSync("proxy.js", "utf8");
 const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
 assert.match(app, /API_FALLBACKS = \["https:\/\/api\.jikan\.moe\/v4"\]/, "catalog has a Jikan fallback if Tenrai is unavailable");
