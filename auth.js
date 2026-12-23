@@ -179,7 +179,7 @@
   }
   client.auth.onAuthStateChange((event, session) => {
     // INITIAL_SESSION is emitted by Supabase when this listener subscribes.
-    // Keep it as the single source of truth instead of racing getSession().
+    // Keep it as the single source of truth instead of racing a second session read.
     if (event === "PASSWORD_RECOVERY") { mode = "update"; render(); revealGateAfterIntro(); return; }
     if (session?.user) {
       if (session.user.user_metadata?.password_setup_required) {
