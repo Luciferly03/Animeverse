@@ -79,3 +79,13 @@ assert.match(worker, /async function withTitleMetadata/, "crawler receives title
 assert.match(worker, /TITLE_ROUTE\.test\(pathname\)/, "Worker serves the app shell for clean title URLs");
 assert.ok(vercel.rewrites.some((rule) => rule.source === "/anime/:id/:slug"), "Vercel rewrites clean anime title URLs");
 assert.ok(vercel.rewrites.some((rule) => rule.source === "/manga/:id/:slug"), "Vercel rewrites clean manga title URLs");
+
+assert.match(app, /function updatePageMetadata\(item, resource, id\)/, "detail pages update their document and social metadata");
+assert.match(app, /function updateRouteMetadata\(route\)/, "section navigation resets document metadata");
+assert.match(app, /api\.jikan\.moe\/v4/, "catalog fallback points to Jikan v4");
+assert.match(app, /requestFrom\(API\)/, "primary Tenrai API remains first choice");
+assert.match(app, /requestFrom\(fallback\)/, "Jikan fallback is only attempted after retryable Tenrai failures");
+assert.match(worker, /withTitleMetadata/, "Worker adds per-title crawler metadata");
+assert.match(worker, /api\.tenrai\.org\/v1\//, "Worker resolves title metadata from the catalog API");
+assert.ok(vercel.rewrites.some((rule) => rule.source === "/anime/:id/:slug"), "Vercel handles clean anime detail URLs");
+assert.ok(vercel.rewrites.some((rule) => rule.source === "/manga/:id/:slug"), "Vercel handles clean manga detail URLs");
