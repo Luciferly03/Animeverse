@@ -3691,3 +3691,12 @@ input,select,textarea { accent-color: var(--accent); }
 .av-taste-match li span{min-width:0;overflow:hidden;color:var(--text);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
 .av-taste-match li small{flex:0 0 auto;color:var(--muted);font-size:9px}
 @media(max-width:520px){.av-taste-match{padding:15px}.av-taste-match-head h2{font-size:17px}.av-taste-match-score{font-size:28px}.av-taste-match li{align-items:flex-start;flex-direction:column;gap:4px}}
+
+
+/* Keep the app custom clear control as the only search-field × button. */
+.global-search input[type="search"]::-webkit-search-cancel-button,
+.global-search input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
