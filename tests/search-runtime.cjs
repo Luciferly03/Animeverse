@@ -65,7 +65,9 @@ const path = require("node:path");
     const searchInput = new URL(page.url());
     if (!titles.length) throw new Error("Anime search rendered no visible cards.");
     const firstResult = await page.locator(".catalog-toolbar span").first().textContent();
-    if (!/results/.test(firstResult || "")) throw new Error("Search count did not render from visible results.");
+    const visibleCards = await page.locator(".anime-card").count();
+    const displayedCount = Number((firstResult || "").match(/\\d+/)?.[0] || -1);
+    if (!/results/.test(firstResult || "") || displayedCount !== visibleCards) throw new Error("Search count did not match rendered cards: "+firstResult+" vs "+visibleCards);
 
     await page.locator("#discover-query").fill("Attack on Titan");
     if (await page.locator("#search-input").inputValue() !== "Attack on Titan") throw new Error("Discover search did not synchronize the header search field.");
