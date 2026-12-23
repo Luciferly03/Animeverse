@@ -19,7 +19,7 @@ const GENRES = ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Mystery", 
 
 function isMatureTitle(item) {
   const rating = String(item?.rating || item?.age_rating || "").toLowerCase();
-  const titleText = [item?.title,item?.title_english,item?.title_japanese,...(item?.title_synonyms||[])].filter(Boolean).join(" ").toLowerCase();
+  const titleText = [item?.title,item?.title_english,item?.title_japanese,...(Array.isArray(item?.title_synonyms)?item.title_synonyms:[])].filter(Boolean).join(" ").toLowerCase();
   const tags = ["genres","themes","explicit_genres","demographics"].flatMap(key => (Array.isArray(item?.[key])?item[key]:[]).map(entry=>String(entry?.name||entry).toLowerCase()));
   return /\brx\b|r\s*\+|r\s*-\s*17\+|18\s*\+|nc-?17|hentai|erotica|adult/.test(rating)
     || /\bhentai\b|\berotica\b|\badult\b|inaka no hitozuma-tachi/.test(titleText)
@@ -310,7 +310,7 @@ function card(item, { library = false } = {}) {
   const key = escapeHtml(animeKey(item));
   const image = animeImage(item);
   const rating = ratingOf(item);
-  const cleanFormat = value => String(value || "Anime").replace(/\b(TV)(?:\s+TV)+\b/gi, "TV");
+  const cleanFormat = value => String(value || "Anime").replace(/\b(TV|Manga)(?:\s+\1)+\b/gi, "$1");
   const genres = animeGenres(item).slice(0, 2).join(" · ") || cleanFormat(item.type);
   const episodes = Number(item.episodes) > 0 ? Number(item.episodes) + " eps" : "";
   const saved = isSaved(item);
@@ -1710,7 +1710,7 @@ function detailPageView() {
 
 function fact(label, value) {
   if (value === undefined || value === null || value === "") return "";
-  const clean = entry => String(entry ?? "").replace(/\s*\(people\)/gi, "").replace(/\b(TV)(?:\s+TV)+\b/gi, "TV").trim();
+  const clean = entry => String(entry ?? "").replace(/\s*\(people\)/gi, "").replace(/\b(TV|Manga)(?:\s+\1)+\b/gi, "$1").trim();
   const display = Array.isArray(value) ? value.map(clean).filter(Boolean).join(", ") : clean(value);
   return display ? `<div class="fact-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(display)}</strong></div>` : "";
 }
