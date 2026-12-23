@@ -1,6 +1,7 @@
 const API = "https://api.tenrai.org/v1";
+const API_FALLBACKS = ["https://api.jikan.moe/v4"];
 const CACHE_TTL = 30 * 60 * 1000;
-const REQUEST_GAP = 380;
+const REQUEST_GAP = 420;
 const GENRE_IDS = { Action: 1, Adventure: 2, Comedy: 4, Drama: 8, Fantasy: 10, Mystery: 7, Romance: 22, "Sci-Fi": 24, "Slice of Life": 36, Sports: 30, Supernatural: 37, Thriller: 41 };
 const PAGE_NAMES = {
   home: "HOME",
@@ -914,14 +915,15 @@ function render(force = false) {
 }
 
 async function fetchJSON(path) {
-  const cacheKey = `animeverse-api:${path}`;
+  const cacheKey = `animeverse-api:v2:${path}`;
   try {
     const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
     if (cached && Date.now() - cached.savedAt < CACHE_TTL) return cached.data;
   } catch {
-    // Continue to the API when session storage is disabled.
+    // Continue to the network when session storage is disabled.
   }
-  const request = async (attempt = 0) => {
+
+  const requestFrom = async (base, attempt = 0) => {
     const waitForSlot = Math.max(0, REQUEST_GAP - (Date.now() - state.apiLastRequest));
     if (waitForSlot) await wait(waitForSlot);
     state.apiLastRequest = Date.now();
@@ -929,34 +931,53 @@ async function fetchJSON(path) {
     const timeoutId = setTimeout(() => controller.abort(), 12000);
     let response;
     try {
-      response = await fetch(`${API}${path}`, {
+      response = await fetch(`${base}${path}`, {
         headers: { Accept: "application/json" },
         signal: controller.signal,
       });
     } catch (error) {
-      if (error.name === "AbortError") throw new Error("The catalog request timed out. Please try again.");
+      if (error.name === "AbortError") throw new Error("The catalog request timed out.");
       throw error;
     } finally {
       clearTimeout(timeoutId);
     }
+
     if (response.status === 429 && attempt < 2) {
       const retryHeader = Number(response.headers.get("Retry-After"));
-      if (retryHeader > 10) throw new Error("The catalog is rate-limited. Please try again shortly.");
-      const retryAfter = retryHeader || (2 ** (attempt + 1));
-      await wait(retryAfter * 1000);
-      return request(attempt + 1);
+      if (retryHeader > 10) throw Object.assign(new Error("Catalog rate limit exceeded."), { status: 429 });
+      await wait((retryHeader || (2 ** (attempt + 1))) * 1000);
+      return requestFrom(base, attempt + 1);
     }
-    if (!response.ok) throw new Error(`Catalog request failed (${response.status})`);
+    if (!response.ok) throw Object.assign(new Error(`Catalog request failed (${response.status})`), { status: response.status });
     const payload = await response.json();
-    const data = payload.data ?? [];
+    return payload.data ?? [];
+  };
+
+  const queued = state.apiQueue.then(async () => {
+    let data;
+    try {
+      data = await requestFrom(API);
+    } catch (primaryError) {
+      const retryable = !primaryError.status || primaryError.status === 429 || primaryError.status >= 500;
+      if (!retryable || !API_FALLBACKS.length) throw primaryError;
+      let fallbackError = primaryError;
+      for (const fallback of API_FALLBACKS) {
+        try {
+          data = await requestFrom(fallback);
+          break;
+        } catch (error) {
+          fallbackError = error;
+        }
+      }
+      if (data === undefined) throw fallbackError;
+    }
     try {
       sessionStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), data }));
     } catch {
       // Session cache is optional when browser storage is full or unavailable.
     }
     return data;
-  };
-  const queued = state.apiQueue.then(request, request);
+  }, async () => requestFrom(API));
   state.apiQueue = queued.catch(() => {});
   return queued;
 }
