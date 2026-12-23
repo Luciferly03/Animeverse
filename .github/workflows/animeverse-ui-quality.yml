@@ -22,6 +22,7 @@ on:
       - "tests/chat-ui.cjs"
       - "tests/mobile-layout.cjs"
       - "tests/search-runtime.cjs"
+      - "tests/live-catalog-smoke.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
   push:
     branches: [main, "feature/**", "review/**"]
@@ -90,5 +91,7 @@ jobs:
         run: node tests/mobile-layout.cjs
       - name: Test real anime search runtime and ranking
         run: node tests/search-runtime.cjs
+      - name: Verify real Tenrai TV search results
+        run: node tests/live-catalog-smoke.cjs
       - name: Check patch whitespace
         run: git diff --check
