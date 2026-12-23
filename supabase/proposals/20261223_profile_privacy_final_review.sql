@@ -275,6 +275,7 @@ begin
         'media_id', li.media_id,
         'title', li.title,
         'cover_url', coalesce(li.cover_url, li.cover_image),
+        'metadata', jsonb_build_object('images', li.metadata->'images'),
         'status', li.status,
         'progress', li.progress,
         'total_episodes', li.total_episodes,
