@@ -177,7 +177,7 @@ assert.match(app, /data-action="expand-review"/, "full review text is inserted o
 assert.match(app, /expanded \? "Read less" : "Read more"/, "expanded reviews can be collapsed again");
 assert.doesNotMatch(app, /<details class="review-read-more"/, "full review text is not kept in the initial page DOM");
 assert.match(app, /page=101/, "hidden-gems discovery queries beyond the mainstream catalog pages");
-assert.match(app, /inaka no hitozuma-tachi/, "the reported adult title is explicitly excluded by default");
+assert.doesNotMatch(app, /inaka no hitozuma-tachi/i, "mature filtering contains no hardcoded title exceptions");
 assert.match(app, /attack on titan\\|shingeki no kyojin\\|your name/, "mainstream hits are excluded from hidden gems");
 assert.match(app, /const trendingPool = .*filter\(\(item\) => !airingKeys\.has/, "Trending now excludes titles already in Currently airing");
 assert.match(css, /catalog-grid:has\(> \.anime-card:nth-child\(8\):last-child\)/, "seven/eight-item catalog grids use balanced columns");
