@@ -1,5 +1,11 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const fs = require("node:fs");
+const chatSource = fs.readFileSync(path.join(__dirname, "..", "chat.js"), "utf8");
+assert.match(chatSource, /event:"DELETE"/, "message DELETE events refresh the active conversation");
+assert.doesNotMatch(chatSource, /\.on\("broadcast",\{event:"reaction"/, "unused reaction broadcast listener is removed");
+assert.match(chatSource, /now-state\.typingLastSent>=800/, "typing broadcasts are throttled to 800ms");
+assert.match(chatSource, /scrollHeight-previousThread\.scrollTop-previousThread\.clientHeight<120/, "chat polling preserves scroll when the reader is away from the bottom");
 const { chromium } = require("playwright");
 (async () => {
   const browser = await chromium.launch({ headless: true });
