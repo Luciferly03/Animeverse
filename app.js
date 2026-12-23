@@ -530,7 +530,7 @@ function homeView() {
       <button type="button" data-route="library"><span>${icon("book")}</span><strong>My library</strong><small>${state.library.length} saved ${state.library.length === 1 ? "title" : "titles"}</small></button>
     </div>
     <div class="hero home-hero">
-      <div class="hero-image" role="img" style="background-image:url('/assets/frieren-featured-fallback.svg')"></div><div class="hero-content">
+      <div class="hero-image" role="img" aria-label="Featured anime artwork"></div><div class="hero-content">
         <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FEATURED STORY" : "FINDING YOUR NEXT STORY"}</div>
         <h2>${escapeHtml(titleOf(featured))}</h2>
         <p class="hero-subtitle">${escapeHtml(featured.synopsis || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.")}</p>
@@ -645,9 +645,12 @@ function discoverView() {
         ? `<h2 class="search-group-title">Anime <span>${safeCatalog(state.searchResults?.anime || []).length}</span></h2><div class="catalog-grid">${cards(safeCatalog(state.searchResults?.anime || []))}</div><h2 class="search-group-title">Manga <span>${safeCatalog(state.searchResults?.manga || []).length}</span></h2><div class="catalog-grid">${cards(safeCatalog(state.searchResults?.manga || []))}</div><h2 class="search-group-title">Characters <span>${(state.searchResults?.characters || []).length}</span></h2><div class="catalog-grid">${(state.searchResults?.characters || []).map(characterCard).join("")}</div><h2 class="search-group-title">Studios <span>${(state.searchResults?.studios || []).length}</span></h2><div class="catalog-grid">${(state.searchResults?.studios || []).map(studioCard).join("")}</div>`
         : `<div class="catalog-grid" id="catalog-grid">${cards(filtered)}</div>`;
   const activeCount = state.searchType === "all"
-    ? ["anime", "manga", "characters", "studios"].reduce((total, key) => total + (state.searchResults?.[key]?.length || 0), 0)
-    : state.filteredResults !== null && ["anime", "manga"].includes(state.searchType)
-      ? state.filteredResults.length
+    ? safeCatalog(state.searchResults?.anime || []).length
+      + safeCatalog(state.searchResults?.manga || []).length
+      + (state.searchResults?.characters?.length || 0)
+      + (state.searchResults?.studios?.length || 0)
+    : ["anime", "manga"].includes(state.searchType)
+      ? filtered.length
       : state.searchResults?.[state.searchType]?.length || 0;
   const noResults = state.searchResults && activeCount === 0
     ? emptyState("No matches in this search", "Try another title, character, studio, or spelling.")
@@ -1121,7 +1124,7 @@ async function loadMoreCatalog() {
   if (state.route === "discover" && state.searchQuery && state.searchResults) {
     const nextSearchPage = (state.searchPages[type] || 1) + 1;
     try {
-      const incoming = await fetchJSON(`/${type}?q=${encodeURIComponent(state.searchQuery)}&limit=24&page=${nextSearchPage}&sfw=true`);
+      const incoming = await fetchJSON(`/${type}?q=${encodeURIComponent(state.searchQuery)}&order_by=members&sort=desc&limit=24&page=${nextSearchPage}&sfw=true`);
       if (!Array.isArray(incoming) || !incoming.length) {
         state.searchHasMore[type] = false;
         toast("No more search results were returned.");
@@ -1898,6 +1901,16 @@ function toast(message) {
   state.toastTimer = setTimeout(() => { region.innerHTML = ""; }, 2500);
 }
 
+function syncSearchFields(value, sourceId = "") {
+  const text = String(value ?? "");
+  const globalInput = document.querySelector("#search-input");
+  const discoverInput = document.querySelector("#discover-query");
+  if (globalInput && sourceId !== "search-input") globalInput.value = text;
+  if (discoverInput && sourceId !== "discover-query") discoverInput.value = text;
+  const clearButton = document.querySelector("#global-clear-search");
+  if (clearButton) clearButton.hidden = !text.trim();
+}
+
 async function runSearch(query) {
   const trimmed = query.trim();
   if (!trimmed) return;
@@ -1906,6 +1919,7 @@ async function runSearch(query) {
   state.route = "discover";
   history.pushState({ route: "discover" }, "", "/discover");
   state.searchQuery = trimmed;
+  syncSearchFields(trimmed);
   state.searchResults = null;
   state.searchPages = { anime: 1, manga: 1 };
   state.searchHasMore = { anime: true, manga: true };
@@ -1918,7 +1932,18 @@ async function runSearch(query) {
   render();
   try {
     const fetchCategory = async (type) => {
-      if (type === "anime" || type === "manga") return fetchJSON(`/${type}?q=${encodeURIComponent(trimmed)}&limit=24&page=1&sfw=true`);
+      if (type === "anime") {
+        // Tenrai fuzzy search can rank spin-offs and collaborations above the
+        // main TV series. A dedicated popularity-sorted TV query makes sure
+        // the primary adaptation is present before client-side ranking.
+        const query = encodeURIComponent(trimmed);
+        const [tv, broad] = await Promise.all([
+          fetchJSON(`/anime?q=${query}&type=tv&order_by=members&sort=desc&limit=50&page=1&sfw=true`),
+          fetchJSON(`/anime?q=${query}&order_by=members&sort=desc&limit=50&page=1&sfw=true`),
+        ]);
+        return uniqueItems([...(Array.isArray(tv) ? tv : []), ...(Array.isArray(broad) ? broad : [])]);
+      }
+      if (type === "manga") return fetchJSON(`/manga?q=${encodeURIComponent(trimmed)}&limit=24&page=1&sfw=true`);
       if (type === "characters") return fetchJSON(`/characters?q=${encodeURIComponent(trimmed)}&limit=24`);
       return fetchJSON(`/producers?q=${encodeURIComponent(trimmed)}&limit=24`);
     };
@@ -1932,7 +1957,7 @@ async function runSearch(query) {
       let results = await fetchCategory(state.searchType);
       if (state.searchType === "anime") results = rankAnimeSearch(results, trimmed);
       state.searchResults = { [state.searchType]: results };
-      if (["anime", "manga"].includes(state.searchType)) state.searchHasMore[state.searchType] = results.length >= 24;
+      if (["anime", "manga"].includes(state.searchType)) state.searchHasMore[state.searchType] = results.length >= (state.searchType === "anime" ? 24 : 24);
     }
   } catch (error) {
     if (token !== state.activeSearchToken) return;
@@ -2036,25 +2061,28 @@ async function applyCatalogFilters() {
 
 function showIntro() {
   const intro = document.querySelector("#intro");
-  if (document.documentElement.classList.contains("skip-intro-on-load")) {
+  const fullyHide = () => {
     intro.classList.add("hidden");
     intro.setAttribute("aria-hidden", "true");
+    window.setTimeout(() => { if (intro.classList.contains("hidden")) intro.hidden = true; }, 650);
+  };
+  if (document.documentElement.classList.contains("skip-intro-on-load")) {
+    fullyHide();
     window.dispatchEvent(new Event("animeverse:intro-dismissed"));
     return;
   }
   const enabled = readStorage("animeverse-intro", true);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!enabled || reduced) {
-    intro.classList.add("hidden");
-    intro.setAttribute("aria-hidden", "true");
+    fullyHide();
     window.dispatchEvent(new Event("animeverse:intro-dismissed"));
     return;
   }
+  intro.hidden = false;
   intro.classList.remove("hidden");
   intro.setAttribute("aria-hidden", "false");
   const dismiss = () => {
-    intro.classList.add("hidden");
-    intro.setAttribute("aria-hidden", "true");
+    fullyHide();
     saveStorage("animeverse-intro-seen", true);
     window.dispatchEvent(new Event("animeverse:intro-dismissed"));
   };
@@ -2089,6 +2117,7 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "clear-search") {
+    syncSearchFields("", "search-input");
     document.querySelector("#search-input").value = "";
     document.querySelector("#global-clear-search").hidden = true;
     state.searchQuery = "";
@@ -2556,6 +2585,9 @@ document.querySelector("#search-form").addEventListener("submit", (event) => {
   event.preventDefault();
   runSearch(document.querySelector("#search-input").value);
 });
+document.querySelector("#page-content").addEventListener("input", (event) => {
+  if (event.target.id === "discover-query") syncSearchFields(event.target.value, "discover-query");
+});
 document.querySelector("#page-content").addEventListener("submit", (event) => {
   if (event.target.id === "discover-search-form") {
     event.preventDefault();
@@ -2570,6 +2602,7 @@ document.querySelector("#modal-root").addEventListener("submit", (event) => {
 });
 document.querySelector("#search-input").addEventListener("focus", showSearchSuggestions);
 document.querySelector("#search-input").addEventListener("input", (event) => {
+  syncSearchFields(event.currentTarget.value, "search-input");
   showSearchSuggestions();
   const value = event.currentTarget.value.trim();
   document.querySelector("#global-clear-search").hidden = !value;
@@ -2583,6 +2616,7 @@ document.addEventListener("click", (event) => {
 });
 document.querySelector("#search-input").addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
+    syncSearchFields("", "search-input");
     event.currentTarget.value = "";
     document.querySelector("#global-clear-search").hidden = true;
     document.querySelector("#search-suggestions").classList.remove("open");
