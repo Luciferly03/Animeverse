@@ -63,7 +63,7 @@ const { chromium } = require("playwright");
     }));
     throw new Error("Conversation did not open: " + JSON.stringify(debug));
   });
-  await page.locator(".av-chat-message").waitFor();
+  await page.locator(".av-chat-message").first().waitFor();
   const thread = page.locator(".av-chat-thread");
   await thread.evaluate(node => { node.scrollTop = Math.min(120, node.scrollHeight - node.clientHeight); });
   const savedScrollTop = await thread.evaluate(node => node.scrollTop);
