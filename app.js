@@ -2016,6 +2016,12 @@ async function applyCatalogFilters() {
 
 function showIntro() {
   const intro = document.querySelector("#intro");
+  if (document.documentElement.classList.contains("skip-intro-on-load")) {
+    intro.classList.add("hidden");
+    intro.setAttribute("aria-hidden", "true");
+    window.dispatchEvent(new Event("animeverse:intro-dismissed"));
+    return;
+  }
   const enabled = readStorage("animeverse-intro", true);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!enabled || reduced) {
