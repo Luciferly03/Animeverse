@@ -22,6 +22,7 @@ on:
       - "tests/chat-ui.cjs"
       - "tests/mobile-layout.cjs"
       - "tests/search-runtime.cjs"
+      - "tests/search-runtime.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
   push:
     branches: [main, "feature/**", "review/**"]
@@ -68,6 +69,7 @@ jobs:
           node --check sw.js
           node --check tests/mobile-layout.cjs
           node --check tests/search-runtime.cjs
+          node --check tests/search-runtime.cjs
           node --input-type=module --check < worker.js
           node --input-type=module --check < proxy.js
       - name: Check UI regression assertions
@@ -87,6 +89,8 @@ jobs:
         run: node tests/chat-ui.cjs
       - name: Test mobile navigation and layout
         run: node tests/mobile-layout.cjs
+      - name: Test real anime search runtime and ranking
+        run: node tests/search-runtime.cjs
       - name: Test real anime search runtime and ranking
         run: node tests/search-runtime.cjs
       - name: Check patch whitespace
