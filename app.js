@@ -2556,8 +2556,9 @@ function readLocationRoute() {
   const character = hash.match(/^character\/(.+)$/);
   if (character) return { type: "character", id: decodeURIComponent(character[1]) };
   const pathRoute = location.pathname.replace(/^\//, "").replace(/\/$/, "");
-  const route = !pathRoute || pathRoute === "home" ? "home" : pathRoute === "anime-manga" ? "discover" : pathRoute === "socials" ? "friends" : pathRoute;
-  return { type: "page", route: PAGE_NAMES[route] ? route : (PAGE_NAMES[hash] ? (hash === "anime-manga" ? "discover" : hash) : "home") };
+  const legacyRoute = PAGE_NAMES[hash] ? (hash === "anime-manga" ? "discover" : hash) : "home";
+  const route = pathRoute ? (pathRoute === "home" ? "home" : pathRoute === "anime-manga" ? "discover" : pathRoute === "socials" ? "friends" : pathRoute) : legacyRoute;
+  return { type: "page", route: PAGE_NAMES[route] ? route : "home" };
 }
 
 window.addEventListener("popstate", () => {
