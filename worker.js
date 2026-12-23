@@ -36,7 +36,7 @@ const PUBLIC_META = {
   },
   "/discover": {
     title: "Discover Anime & Manga | ANIMEVERSE",
-    description: "Explore anime and manga, discover trending titles, and find your next favorite with ANIMEVERSE.",
+    description: "Explore anime and manga, discover trending titles, and find your next favourite with ANIMEVERSE.",
   },
   "/recommendations": {
     title: "Anime Recommendations | ANIMEVERSE",
