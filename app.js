@@ -20,14 +20,22 @@ const GENRES = ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Mystery", 
 function isMatureTitle(item) {
   const rating = String(item?.rating || item?.age_rating || "").toLowerCase();
   const titleText = [item?.title,item?.title_english,item?.title_japanese,...(Array.isArray(item?.title_synonyms)?item.title_synonyms:[])].filter(Boolean).join(" ").toLowerCase();
-  const tags = ["genres","themes","explicit_genres","demographics"].flatMap(key => (Array.isArray(item?.[key])?item[key]:[]).map(entry=>String(entry?.name||entry).toLowerCase()));
-  return /\brx\b|r\s*\+|r\s*-\s*17\+|18\s*\+|nc-?17|hentai|erotica|adult/.test(rating)
-    || /\bhentai\b|\berotica\b|\badult\b|inaka no hitozuma-tachi/.test(titleText)
-    || tags.some(value=>/hentai|erotica|adult|ecchi/.test(value));
+  const tags = ["genres","explicit_genres"].flatMap(key => (Array.isArray(item?.[key])?item[key]:[]).map(entry=>String(entry?.name||entry).toLowerCase()));
+  const explicitAdultTag = tags.some(value => /hentai|erotica|adult/.test(value));
+  return /\brx\b|nc-?17|hentai|erotica/.test(rating)
+    || /\bhentai\b|\berotica\b/.test(titleText)
+    || explicitAdultTag;
+}
+
+function isEcchiTitle(item) {
+  return ["genres","explicit_genres","themes"].some(key =>
+    (Array.isArray(item?.[key]) ? item[key] : []).some(entry => /\becchi\b/i.test(String(entry?.name || entry)))
+  );
 }
 
 function safeCatalog(items) {
-  return (Array.isArray(items) ? items : []).filter((item) => !isMatureTitle(item));
+  const hideEcchi = readStorage("animeverse-hide-ecchi", false) === true;
+  return (Array.isArray(items) ? items : []).filter(item => !isMatureTitle(item) && !(hideEcchi && isEcchiTitle(item)));
 }
 const fallbackCatalog = [
   { mal_id: 52991, title: "Frieren: Beyond Journey’s End", genres: [{ name: "Adventure" }, { name: "Drama" }, { name: "Fantasy" }] },
@@ -507,7 +515,7 @@ function homeView() {
   const airingKeys = new Set(safeCatalog(state.airing).map(animeKey));
   const trendingPool = [...safeCatalog(state.trending), ...safeCatalog(state.anime)].filter((item) => !airingKeys.has(animeKey(item)));
   const trendingItems = uniqueItems(trendingPool).slice(0, 10);
-  const popularSeasonItems = safeCatalog(state.seasonNow).filter((item) => !isMatureTitle(item)).slice(0, 8);
+  const popularSeasonItems = safeCatalog(state.seasonNow).slice(0, 8);
   const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${state.catalogReady || trendingItems.length ? cards(trendingItems) : skeletonCards(6)}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">THIS SEASON</span><h2>Popular this season</h2><p>Current-season stories, not all-time classics.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${state.catalogReady || popularSeasonItems.length ? cards(popularSeasonItems) : skeletonCards(8)}</div></section>`;
   const weeklyRecap = weeklyRecapBlock();
   const collectionSections = state.catalogFailed
@@ -809,6 +817,7 @@ function exportLibraryBackup() {
       theme: readStorage("animeverse-theme", "dark"),
       accent: readStorage("animeverse-accent", "crimson"),
       intro: readStorage("animeverse-intro", true),
+      hideEcchi: readStorage("animeverse-hide-ecchi", false),
       compact: readStorage("animeverse-compact", false),
       reducedMotion: readStorage("animeverse-reduced-motion", false),
     },
@@ -920,6 +929,7 @@ function settingsView() {
   const name = readStorage("animeverse-name", "Anime fan");
   const signedInUser = !!window.AVSync?.state?.user;
   const introEnabled = readStorage("animeverse-intro", true);
+  const hideEcchi = readStorage("animeverse-hide-ecchi", false);
   const reducedMotion = readStorage("animeverse-reduced-motion", false);
   const compact = readStorage("animeverse-compact", false);
   const theme = readStorage("animeverse-theme", "dark") === "light" ? "light" : "dark";
@@ -961,7 +971,8 @@ function settingsView() {
         <section class="settings-panel" id="settings-experience">
           <div class="settings-panel-heading"><div><span class="settings-overline">YOUR WORKFLOW</span><h2>Experience</h2><p>Small details that make the app feel right.</p></div><span class="settings-panel-icon">${icon("settings")}</span></div>
           <div class="settings-preference-list">
-            <div class="settings-preference"><div class="settings-preference-icon">${icon("play")}</div><div class="settings-preference-copy"><strong>Cinematic intro</strong><small>Show the ANIMEVERSE reveal when you visit.</small></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></div>
+            <div class="settings-preference"><div class="settings-preference-icon">${icon("play")}</div><div class="settings-preference-copy"><strong>Cinematic intro</strong><small>Show the ANIMEVERSE reveal on the home page once per session.</small></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></div>
+            <div class="settings-preference"><div class="settings-preference-icon">${icon("eye")}</div><div class="settings-preference-copy"><strong>Hide ecchi titles</strong><small>Optional filter. Mainstream anime stays visible by default.</small></div><button class="toggle" type="button" role="switch" aria-checked="${hideEcchi}" data-setting="hide-ecchi" aria-label="Hide ecchi titles"></button></div>
             <div class="settings-preference"><div class="settings-preference-icon">${icon("grid")}</div><div class="settings-preference-copy"><strong>Compact layout</strong><small>Fit more titles and information on screen.</small></div><button class="toggle" type="button" role="switch" aria-checked="${compact}" data-setting="compact" aria-label="Compact layout"></button></div>
             <div class="settings-preference"><div class="settings-preference-icon">${icon("check")}</div><div class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit animated transitions and movement.</small></div><button class="toggle" type="button" role="switch" aria-checked="${reducedMotion}" data-setting="reduced-motion" aria-label="Reduce motion"></button></div>
           </div>
@@ -2066,7 +2077,12 @@ function showIntro() {
     intro.setAttribute("aria-hidden", "true");
     window.setTimeout(() => { if (intro.classList.contains("hidden")) intro.hidden = true; }, 650);
   };
-  if (document.documentElement.classList.contains("skip-intro-on-load")) {
+  const isHomeRoute = state.route === "home" && location.pathname === "/";
+  const alreadyShownThisSession = (() => {
+    try { return sessionStorage.getItem("animeverse-intro-seen") === "1"; }
+    catch { return true; }
+  })();
+  if (!isHomeRoute || document.documentElement.classList.contains("skip-intro-on-load") || alreadyShownThisSession) {
     fullyHide();
     window.dispatchEvent(new Event("animeverse:intro-dismissed"));
     return;
@@ -2081,9 +2097,9 @@ function showIntro() {
   intro.hidden = false;
   intro.classList.remove("hidden");
   intro.setAttribute("aria-hidden", "false");
+  try { sessionStorage.setItem("animeverse-intro-seen", "1"); } catch {}
   const dismiss = () => {
     fullyHide();
-    saveStorage("animeverse-intro-seen", true);
     window.dispatchEvent(new Event("animeverse:intro-dismissed"));
   };
   document.querySelector("#skip-intro").addEventListener("click", dismiss, { once: true });
@@ -2484,19 +2500,19 @@ function handleClick(event) {
     return;
   }
   const settingName = target.getAttribute("data-setting");
-  if (["intro", "compact", "reduced-motion"].includes(settingName)) {
+  if (["intro", "hide-ecchi", "compact", "reduced-motion"].includes(settingName)) {
     const next = target.getAttribute("aria-checked") !== "true";
-    const key = settingName === "intro" ? "animeverse-intro" : settingName === "compact" ? "animeverse-compact" : "animeverse-reduced-motion";
+    const key = settingName === "intro" ? "animeverse-intro" : settingName === "hide-ecchi" ? "animeverse-hide-ecchi" : settingName === "compact" ? "animeverse-compact" : "animeverse-reduced-motion";
     saveStorage(key, next);
     if (settingName === "intro" && next) localStorage.removeItem("animeverse-intro-seen");
     applyUserPreferences();
     render();
-    toast(settingName === "intro" ? (next ? "Cinematic intro enabled." : "Cinematic intro disabled.") : settingName === "compact" ? (next ? "Compact layout enabled." : "Comfortable layout enabled.") : (next ? "Reduced motion enabled." : "Full motion enabled."));
+    toast(settingName === "intro" ? (next ? "Cinematic intro enabled." : "Cinematic intro disabled.") : settingName === "hide-ecchi" ? (next ? "Ecchi titles hidden." : "Ecchi titles visible.") : settingName === "compact" ? (next ? "Compact layout enabled." : "Comfortable layout enabled.") : (next ? "Reduced motion enabled." : "Full motion enabled."));
     return;
   }
   if (target.dataset.action === "reset-preferences") {
     if (!window.confirm("Reset appearance and experience preferences to their defaults? Your library and account will not be changed.")) return;
-    ["animeverse-name","animeverse-intro","animeverse-theme","animeverse-accent","animeverse-compact","animeverse-reduced-motion"].forEach(key => localStorage.removeItem(key));
+    ["animeverse-name","animeverse-intro","animeverse-hide-ecchi","animeverse-theme","animeverse-accent","animeverse-compact","animeverse-reduced-motion"].forEach(key => localStorage.removeItem(key));
     applyUserPreferences();
     render();
     toast("Preferences restored to defaults.");
@@ -2694,6 +2710,7 @@ document.querySelector("#page-content").addEventListener("change", async (event)
         if (["dark","light"].includes(preferences.theme)) saveStorage("animeverse-theme", preferences.theme);
         if (["crimson","violet","ocean","emerald","amber"].includes(preferences.accent)) saveStorage("animeverse-accent", preferences.accent);
         if (typeof preferences.intro === "boolean") saveStorage("animeverse-intro", preferences.intro);
+        if (typeof preferences.hideEcchi === "boolean") saveStorage("animeverse-hide-ecchi", preferences.hideEcchi);
         if (typeof preferences.compact === "boolean") saveStorage("animeverse-compact", preferences.compact);
         if (typeof preferences.reducedMotion === "boolean") saveStorage("animeverse-reduced-motion", preferences.reducedMotion);
         applyUserPreferences();
@@ -2758,7 +2775,7 @@ void restoreSavedTitlesOffline().then(() => cacheSavedTitlesOffline()).catch(err
 
 window.addEventListener("storage", event => {
   if (!event.key) return;
-  const preferenceKeys = new Set(["animeverse-theme","animeverse-accent","animeverse-compact","animeverse-reduced-motion","animeverse-intro","animeverse-name"]);
+  const preferenceKeys = new Set(["animeverse-theme","animeverse-accent","animeverse-compact","animeverse-reduced-motion","animeverse-intro","animeverse-hide-ecchi","animeverse-name"]);
   if (event.key === "animeverse-library") {
     try {
       const updatedLibrary = event.newValue ? JSON.parse(event.newValue) : [];
