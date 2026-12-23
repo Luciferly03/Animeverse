@@ -1601,16 +1601,24 @@ function detailPageView() {
     url: entry.url,
   }))).slice(0, 8);
   const watchPlatforms = [
-    { name:"Crunchyroll", mark:"CR" }, { name:"Netflix", mark:"N" },
-    { name:"Prime Video", mark:"P" }, { name:"Disney+", mark:"D+" },
-    { name:"YouTube", mark:"▶" }, { name:"Apple TV", mark:"TV" },
-    { name:"Hulu", mark:"h" }, { name:"Max", mark:"M" },
-    { name:"Tubi", mark:"T" }, { name:"Paramount+", mark:"P+" },
+    { name:"Crunchyroll", mark:"CR", href:"https://www.crunchyroll.com/" },
+    { name:"Netflix", mark:"N", href:"https://www.netflix.com/" },
+    { name:"Prime Video", mark:"P", href:"https://www.primevideo.com/" },
+    { name:"Disney+", mark:"D+", href:"https://www.disneyplus.com/" },
+    { name:"YouTube", mark:"▶", href:"https://www.youtube.com/" },
+    { name:"Apple TV", mark:"TV", href:"https://tv.apple.com/" },
+    { name:"Hulu", mark:"h", href:"https://www.hulu.com/" },
+    { name:"Max", mark:"M", href:"https://www.max.com/" },
+    { name:"Tubi", mark:"T", href:"https://tubitv.com/" },
+    { name:"Paramount+", mark:"P+", href:"https://www.paramountplus.com/" },
   ];
-  const providerList = watchPlatforms.map((platform) => {
-    const query = encodeURIComponent(`${titleOf(item)} watch on ${platform.name}`);
-    const href = `https://www.google.com/search?q=${query}`;
-    return `<a class="provider-row" href="${href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${platform.mark}</span><span><strong>${escapeHtml(platform.name)}</strong><small>Search official availability</small></span>${icon("arrow")}</a>`;
+  const officialStreams = Array.isArray(item.streaming)
+    ? item.streaming.map((entry) => ({ name: String(entry.name || "Streaming service"), href: safeExternalUrl(entry.url) })).filter((entry) => entry.href)
+    : [];
+  const providerList = (officialStreams.length ? officialStreams : watchPlatforms.map((platform) => ({ name: platform.name, href: platform.href, mark: platform.mark }))).map((platform) => {
+    const mark = platform.mark || platform.name.slice(0, 2).toUpperCase();
+    const note = officialStreams.length ? "Catalog-listed streaming link" : "Browse official service";
+    return `<a class="provider-row" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${escapeHtml(mark)}</span><span><strong>${escapeHtml(platform.name)}</strong><small>${note}</small></span>${icon("arrow")}</a>`;
   });
   const readPlatforms = [
     { name:"MANGA Plus", href:"https://mangaplus.shueisha.co.jp/titles", note:"Browse official Shueisha releases" },
@@ -1639,7 +1647,7 @@ function detailPageView() {
     <div class="title-layout"><div class="title-main">
       <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(item.synopsis || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(item.background)}</p>` : ""}</section>
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
-      ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Search popular streaming platforms for this title. Availability depends on your region and subscription.</p>${streams}${providerToggle}<small class="provider-attribution">These are search links, not confirmed availability.</small></section>`}
+      ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Open catalog-listed streaming links or browse official services. Availability depends on your region and subscription.</p>${streams}${providerToggle}<small class="provider-attribution">Catalog-listed links are not a guarantee of current regional availability.</small></section>`}
       ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Open the trailer on its original video platform.</p><a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Watch official trailer ${icon("arrow")}</a></section>` : ""}
       ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Tenrai.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
       <section class="detail-section"><div class="section-heading"><div><h2>${isManga(item) ? "Related manga &amp; anime" : "Similar anime"}</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">${state.detailLoading ? "Loading related titles…" : "No related-title recommendations are available."}</div>` : ""}</section>
