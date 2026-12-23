@@ -1025,7 +1025,7 @@ async function fetchJSON(path) {
     try {
       data = await requestFrom(API);
     } catch (primaryError) {
-      const retryable = !primaryError.status || primaryError.status === 429 || primaryError.status >= 500;
+      const retryable = !primaryError.status || [404, 429].includes(primaryError.status) || primaryError.status >= 500;
       if (!retryable || !API_FALLBACKS.length) throw primaryError;
       let fallbackError = primaryError;
       for (const fallback of API_FALLBACKS) {
