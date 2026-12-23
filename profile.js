@@ -108,7 +108,7 @@ window.profileView = function() {
           '<button class="av-edit-jump" type="button" data-action="toggle-profile-editor" aria-controls="av-profile-editor" aria-expanded="false">Edit profile <span>↗</span></button>' +
         '</div>' +
         '<div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + watching + '</strong><span>WATCHING</span></div><div><strong>' + completed + '</strong><span>COMPLETED</span></div><div><strong>' + selected.length + '</strong><span>GENRES</span></div></div>' + 
-        statsMarkup + '<p class="av-profile-link-row">Public link: <code>/u' + (username ? '/' + esc(username) : '/username') + '</code></p>' +
+        statsMarkup + (username ? '<p class="av-profile-link-row">Public link: <code>/u/' + esc(username) + '</code></p>' : '<p class="av-profile-link-row">Choose a username to create a shareable public link.</p>') +
       '</section>' +
       '<div class="av-profile-layout">' +
         '<main class="av-profile-main">' + top4Section +
