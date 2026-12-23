@@ -35,7 +35,7 @@
     const completenessFields = [!!profile.display_name, !!profile.username, !!profile.avatar_url || !!profile.preferences?.avatar_preset, !!bio, (profile.favorite_genres || []).length > 0, !!profile.preferences?.banner_preset];
     const completeness = Math.round(completenessFields.filter(Boolean).length / completenessFields.length * 100);
     const badges = [
-      { icon:"✦", title:"Collector", detail:"Save 10 titles", earned:library.length >= 10, progress:Math.min(library.length,10)+"/10" },
+      { icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5zM5 4.5v14A2.5 2.5 0 0 1 7.5 16H20"/></svg>', title:"Collector", detail:"Save 10 titles", earned:library.length >= 10, progress:Math.min(library.length,10)+"/10" },
       { icon:"★", title:"Critic", detail:"Rate 5 titles", earned:rated >= 5, progress:Math.min(rated,5)+"/5" },
       { icon:"✓", title:"Finisher", detail:"Complete 5 titles", earned:completed >= 5, progress:Math.min(completed,5)+"/5" },
       { icon:"⌘", title:"Genre explorer", detail:"Explore 5 genres", earned:genres.size >= 5, progress:Math.min(genres.size,5)+"/5" },

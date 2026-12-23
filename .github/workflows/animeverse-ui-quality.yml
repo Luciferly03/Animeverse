@@ -8,6 +8,7 @@ on:
       - "friends.js"
       - "profile.js"
       - "profile-showcase.js"
+      - "profile-showcase.css"
       - "styles.css"
       - "index.html"
       - "scripts/build-pages.sh"
@@ -22,7 +23,9 @@ on:
       - "tests/chat-ui.cjs"
       - "tests/mobile-layout.cjs"
       - "tests/search-runtime.cjs"
+      - "tests/live-catalog-smoke.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
+      - ".github/workflows/cloudflare-pages-deploy.yml"
   push:
     branches: [main, "feature/**", "review/**"]
     paths:
@@ -31,6 +34,7 @@ on:
       - "friends.js"
       - "profile.js"
       - "profile-showcase.js"
+      - "profile-showcase.css"
       - "styles.css"
       - "index.html"
       - "scripts/build-pages.sh"
@@ -43,6 +47,7 @@ on:
       - "legal.html"
       - "tests/discovery-ui.cjs"
       - "tests/search-runtime.cjs"
+      - "tests/live-catalog-smoke.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
 
 permissions:
@@ -69,6 +74,7 @@ jobs:
           node --check sw.js
           node --check tests/mobile-layout.cjs
           node --check tests/search-runtime.cjs
+          node --check tests/live-catalog-smoke.cjs
           node --input-type=module --check < worker.js
           node --input-type=module --check < proxy.js
       - name: Check UI regression assertions
@@ -90,5 +96,7 @@ jobs:
         run: node tests/mobile-layout.cjs
       - name: Test real anime search runtime and ranking
         run: node tests/search-runtime.cjs
+      - name: Verify real Tenrai TV search results
+        run: node tests/live-catalog-smoke.cjs
       - name: Check patch whitespace
         run: git diff --check

@@ -18,9 +18,17 @@ const path = require("node:path");
   const browser = await chromium.launch({ headless:true });
   const page = await browser.newPage({ viewport:{width:1365,height:900}, serviceWorkers:"block" });
   const pageErrors = [];
+  const stylesheetResponses = [];
+  const apiRequests = [];
+  const failedAssetResponses = [];
   const consoleErrors = [];
   let captureSearchErrors = false;
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("response", response => {
+    const request = response.request();
+    if (request.resourceType() === "stylesheet") stylesheetResponses.push({url:response.url(),status:response.status(),type:response.headers()["content-type"] || ""});
+    if (new URL(response.url()).origin === "http://127.0.0.1:4174" && response.status() >= 400) failedAssetResponses.push({url:response.url(),status:response.status()});
+  });
   page.on("console", message => { if (captureSearchErrors && message.type() === "error") consoleErrors.push(message.text()); });
   const fixtures = [
     {mal_id:10,title:"Demon Slayer Commercial",title_english:"Demon Slayer Commercial",type:"CM",popularity:1,members:999999},
@@ -34,6 +42,7 @@ const path = require("node:path");
     await page.route("**/auth.js*", route => route.fulfill({status:200,contentType:"application/javascript",body:""}));
     await page.route("https://api.tenrai.org/v1/**", async route => {
       const url = new URL(route.request().url());
+      apiRequests.push(url);
       const data = url.pathname === "/v1/anime" && url.searchParams.has("q") ? fixtures : [];
       await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({data})});
     });
@@ -47,12 +56,30 @@ const path = require("node:path");
     await page.getByText("Demon Slayer: Kimetsu no Yaiba",{exact:true}).first().waitFor({state:"visible",timeout:15000});
     const titles = await page.locator(".anime-card .card-title").allTextContents();
     if (titles.some(title => /commercial/i.test(title))) throw new Error("Commercial entry leaked into anime search results.");
+    if (!apiRequests.some(url => url.pathname === "/v1/anime" && url.searchParams.get("type") === "tv" && url.searchParams.get("order_by") === "members" && url.searchParams.get("sort") === "desc")) throw new Error("Search did not request the upstream popularity-sorted TV catalog.");
     if (titles[0] !== "Demon Slayer: Kimetsu no Yaiba") throw new Error("Exact title match was not ranked first: "+JSON.stringify(titles));
     if (titles.indexOf("Demon Slayer: Mugen Train") > titles.indexOf("Demon Slayer OVA")) throw new Error("Movie did not rank ahead of OVA.");
     if (titles.indexOf("Demon Slayer OVA") > titles.indexOf("Demon Slayer Special")) throw new Error("OVA did not rank ahead of Special.");
     if (pageErrors.length) throw new Error("Browser runtime errors during anime search: "+pageErrors.join(" | "));
     if (consoleErrors.length) throw new Error("Browser console errors during anime search: "+consoleErrors.join(" | "));
-    console.log("PASS: anime search runs without browser errors, filters CM, and ranks exact title > TV > Movie > OVA > Special.");
+    const searchInput = new URL(page.url());
+    if (!titles.length) throw new Error("Anime search rendered no visible cards.");
+    const firstResult = await page.locator(".catalog-toolbar span").first().textContent();
+    const visibleCards = await page.locator(".anime-card").count();
+    const displayedCount = Number((firstResult || "").match(/\d+/)?.[0] || -1);
+    if (!/results/.test(firstResult || "") || displayedCount !== visibleCards) throw new Error("Search count did not match rendered cards: "+firstResult+" vs "+visibleCards);
+
+    await page.locator("#discover-query").fill("Attack on Titan");
+    if (await page.locator("#search-input").inputValue() !== "Attack on Titan") throw new Error("Discover search did not synchronize the header search field.");
+    await page.goto("http://127.0.0.1:4174/manga/2/berserk", {waitUntil:"networkidle"});
+    const background = await page.locator("body").evaluate(node => getComputedStyle(node).backgroundColor);
+    if (background === "rgb(255, 255, 255)" || background === "rgba(0, 0, 0, 0)") throw new Error("Deep-linked title route did not load the dark app stylesheet: "+background);
+    const deepLinkStylesheets = await page.evaluate(() => Array.from(document.styleSheets).map(sheet => sheet.href).filter(Boolean));
+    const deepLinkStylePaths = deepLinkStylesheets.map(url => new URL(url).pathname);
+    if (deepLinkStylePaths.length < 2 || !deepLinkStylePaths.includes("/styles.css") || !deepLinkStylePaths.includes("/profile-showcase.css") || deepLinkStylePaths.some(path => path.startsWith("/manga/2/"))) throw new Error("Deep-linked title route did not resolve root-relative stylesheets: "+JSON.stringify(deepLinkStylePaths));
+    if (stylesheetResponses.length < 2 || stylesheetResponses.some(item => item.status !== 200 || !item.type.includes("text/css"))) throw new Error("App shell stylesheet responses were not valid CSS: "+JSON.stringify(stylesheetResponses));
+    if (failedAssetResponses.length) throw new Error("Deep-linked route returned failed local assets: "+JSON.stringify(failedAssetResponses));
+    console.log("PASS: live search query path, browser ranking, root-relative deep-link assets, and dark styles.");
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));

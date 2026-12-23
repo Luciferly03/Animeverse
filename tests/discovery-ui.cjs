@@ -34,10 +34,10 @@ assert.ok(!overflowMenu.includes('data-route="friends"'), "Socials is not duplic
 assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bottom navigation");
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
-assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261223-hotfix-profile-v1") && serviceWorker.includes("/profile-showcase.css?v=20261223-hotfix-profile-v1"), "offline shell caches profile showcase assets");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261223-hotfix-profile-icon-v2") && serviceWorker.includes("/profile-showcase.css?v=20261223-hotfix-profile-icon-v2"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v61"/, "service-worker cache version advances after frontend asset changes");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v62"/, "service-worker cache version advances after frontend asset changes");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 assert.match(app, /const hasGenres = genreList\.length > 0/, "format fallback is emitted only once when a title has no genres");
@@ -50,7 +50,14 @@ for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends
 assert.match(app, /let results = await fetchCategory\(state\.searchType\)/, "single-category anime search results are mutable before ranking");
 assert.match(app, /rankAnimeSearch\(uniqueItems\(\[\.\.\.\(state\.searchResults\[type\] \|\| \[\]\), \.\.\.incoming\]\), state\.searchQuery\)/, "anime pagination reapplies global ranking and commercial filtering");
 assert.match(css, /\.global-search input \{ flex: 1 1 0; min-width: 0; width: auto; box-sizing: border-box;/, "global search input shrinks without clipping the first character");
-assert.match(showcase, /icon:"◆",title:"Collector"/, "Collector achievement uses a reliably rendered icon glyph");
+assert.match(showcase, /icon:"◆",title:"Collector"/, "public Collector achievement uses a visible icon glyph");
+assert.match(showcase, /title:"Collector"[\s\S]*?viewBox="0 0 24 24"/, "private Collector achievement uses a vector icon instead of a missing font glyph");
+assert.doesNotMatch(app, /frieren-featured-fallback\.svg/, "hero has no orphaned title-specific SVG fallback");
+assert.match(app, /type=tv&order_by=members&sort=desc/, "anime search asks the upstream catalog for popular TV adaptations");
+assert.match(app, /syncSearchFields\(event\.target\.value, "discover-query"\)/, "header and Discover search fields stay synchronized");
+assert.match(app, /const activeCount = state\.searchType === "all"/, "search toolbar derives counts from rendered result lists");
+const localRefs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(match => match[1]).filter(value => !value.startsWith("/") && !value.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/i.test(value));
+assert.deepEqual(localRefs, [], "all local index.html assets and legal links are root-relative for deep routes");
 assert.match(showcase, /profile\.favorite_genres[\s\S]*library\.flatMap/, "profile genre explorer uses saved genres plus collection genres");
 assert.match(fs.readFileSync("profile.js", "utf8"), /genreCount/, "top profile genre count uses the same combined genre source as Genre Explorer");
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
@@ -65,7 +72,7 @@ assert.match(app, /\["\/seasons\/now\?limit=24", "seasonNow"\]/, "seasonal carou
 assert.match(app, /Read more/, "long source reviews are expandable instead of bloating the detail page");
 assert.match(app, /window\.scrollTo\(0, 0\)/, "route changes reset the document scroll position");
 assert.match(app, /You’re exploring as a guest/, "guest settings explain how to sign in");
-assert.match(html, /href="legal\.html#privacy"/, "app footer links to the privacy section");
+assert.match(html, /href="\/legal\.html#privacy"/, "app footer links to the privacy section");
 const auth = fs.readFileSync("auth.js", "utf8");
 const friends = fs.readFileSync("friends.js", "utf8");
 assert.match(friends, /av-taste-match/, "friend collections expose the Taste Match comparison feature");

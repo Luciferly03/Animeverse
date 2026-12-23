@@ -3700,3 +3700,7 @@ input,select,textarea { accent-color: var(--accent); }
   appearance: none;
   display: none;
 }
+
+/* The featured hero starts with a neutral ANIMEVERSE treatment, never a title-specific flash. */
+.hero-image{background-image:radial-gradient(ellipse at 78% 24%,rgba(255,71,87,.2),transparent 42%),linear-gradient(135deg,#25121a 0%,#111116 58%,#1b141c 100%)}
+.intro[hidden]{display:none!important}
