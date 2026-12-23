@@ -3634,3 +3634,9 @@ input,select,textarea { accent-color: var(--accent); }
 .recommendation-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:900px){.recommendation-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.recommendation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Balance small catalog previews instead of leaving half a six-column row empty. */
+.catalog-grid:has(> .anime-card:nth-child(7):last-child),
+.catalog-grid:has(> .anime-card:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.catalog-grid:has(> .anime-card:nth-child(7):last-child),.catalog-grid:has(> .anime-card:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:640px){.catalog-grid:has(> .anime-card:nth-child(7):last-child),.catalog-grid:has(> .anime-card:nth-child(8):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
