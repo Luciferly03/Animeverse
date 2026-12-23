@@ -16,6 +16,8 @@ on:
       - "proxy.js"
       - "sync.js"
       - "auth.js"
+      - "supabase/functions/account-actions/index.ts"
+      - "tests/auth-regressions.cjs"
       - "legal.html"
       - "vercel.json"
       - "tests/discovery-ui.cjs"
@@ -39,6 +41,8 @@ on:
       - "vercel.json"
       - "sync.js"
       - "auth.js"
+      - "supabase/functions/account-actions/index.ts"
+      - "tests/auth-regressions.cjs"
       - "legal.html"
       - "tests/discovery-ui.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
@@ -59,6 +63,7 @@ jobs:
         run: |
           node --check app.js
           node --check auth.js
+          node --check tests/auth-regressions.cjs
           node --check sync.js
           node --check chat.js
           node --check friends.js
@@ -70,6 +75,8 @@ jobs:
           node --input-type=module --check < proxy.js
       - name: Check UI regression assertions
         run: node tests/discovery-ui.cjs
+      - name: Check authentication regressions
+        run: node tests/auth-regressions.cjs
       - name: Build Cloudflare Pages artifact
         run: bash scripts/build-pages.sh
       - name: Verify Pages runtime assets
