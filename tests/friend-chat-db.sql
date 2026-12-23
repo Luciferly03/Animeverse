@@ -56,6 +56,7 @@ begin
   if not v_denied then raise exception 'A friend deleted another sender message'; end if;
 
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+  v_denied := false;
   begin
     perform public.animeverse_chat_messages(v_conversation,50);
   exception when others then
@@ -65,6 +66,9 @@ begin
   if not v_denied then raise exception 'Non-friend could read a conversation'; end if;
   if (select count(*) from public.direct_messages) <> 0 then
     raise exception 'RLS exposed messages to a non-participant';
+  end if;
+  if (select count(*) from public.direct_message_reactions) <> 0 then
+    raise exception 'RLS exposed reactions to a non-participant';
   end if;
 
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
