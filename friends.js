@@ -124,6 +124,30 @@
     const filteredLibrary = state.profileFilter === "all" ? library : library.filter(item => String(item.media_type || "anime").toLowerCase() === state.profileFilter);
     const avg = library.map(item => Number(item.score ?? ratings.get(item.media_type + ":" + item.media_id) ?? 0)).filter(score => score > 0);
     const average = avg.length ? (avg.reduce((a,b)=>a+b,0)/avg.length).toFixed(1) : "—";
+    const ownLibrary = (() => { try { const value = JSON.parse(localStorage.getItem("animeverse-library") || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } })();
+    const ownRatings = (() => { try { return JSON.parse(localStorage.getItem("animeverse-ratings") || "{}"); } catch { return {}; } })();
+    const normalizeType = value => /manga|manhwa|manhua|light novel|novel|one.?shot/i.test(String(value || "")) ? "manga" : "anime";
+    const ownMap = new Map(ownLibrary.map(item => {
+      const type = normalizeType(item.media_type || item.mediaType || item.type);
+      const id = String(item.media_id ?? item.mal_id ?? item.id ?? "");
+      return [type + ":" + id, { title:item.title || item.title_english || "Untitled", score:Number(item.score ?? item.libraryEntry?.score ?? ownRatings[type + ":" + id] ?? 0) }];
+    }).filter(([key]) => !key.endsWith(":")));
+    const friendMap = new Map(library.map(item => {
+      const type = normalizeType(item.media_type);
+      const id = String(item.media_id ?? "");
+      const score = Number(item.score ?? ratings.get(type + ":" + id) ?? 0);
+      return [type + ":" + id, { title:item.title || "Untitled", score }];
+    }).filter(([key]) => !key.endsWith(":")));
+    const shared = [...ownMap.entries()].filter(([key]) => friendMap.has(key)).map(([key, mine]) => ({ key, title:friendMap.get(key).title || mine.title, mine:mine.score, theirs:friendMap.get(key).score }));
+    const unionSize = new Set([...ownMap.keys(), ...friendMap.keys()]).size;
+    const overlap = unionSize ? shared.length / unionSize * 100 : 0;
+    const ratedPairs = shared.filter(item => item.mine > 0 && item.theirs > 0);
+    const ratingAgreement = ratedPairs.length ? 100 - ratedPairs.reduce((sum,item) => sum + Math.min(10,Math.abs(item.mine-item.theirs)),0) / ratedPairs.length * 10 : 50;
+    const tasteScore = Math.round(overlap * .7 + ratingAgreement * .3);
+    const sharedPreview = shared.slice(0,3).map(item => '<li><span>' + esc(item.title) + '</span><small>' + (item.mine ? 'You ' + item.mine.toFixed(1) : 'You unrated') + ' · ' + (item.theirs ? 'Them ' + item.theirs.toFixed(1) : 'Them unrated') + '</small></li>').join("");
+    const tasteMatch = '<section class="av-taste-match"><div class="av-taste-match-head"><div><span class="av-friends-kicker">YOUR SHARED UNIVERSE</span><h2>Taste Match</h2><p>Based on titles in both public libraries and how similarly you rate them.</p></div><strong class="av-taste-match-score">' + (shared.length >= 3 ? tasteScore + '%' : '—') + '</strong></div>' +
+      (shared.length >= 3 ? '<p class="av-taste-match-note">' + shared.length + ' shared titles · ' + ratedPairs.length + ' rated by both</p>' : '<p class="av-taste-match-note">You share ' + shared.length + ' title' + (shared.length === 1 ? '' : 's') + '. Add at least 3 shared titles to calculate a useful match.</p>') +
+      (sharedPreview ? '<ul>' + sharedPreview + '</ul>' : '<p class="av-taste-match-note">Your shared titles will appear here when both libraries have synced.</p>') + '</section>';
     const list = filteredLibrary.length ? '<div class="av-friend-library-grid">' + filteredLibrary.map(item => {
       const key = item.media_type + ":" + item.media_id;
       const score = item.score ?? ratings.get(key);
@@ -137,6 +161,7 @@
     const reviewList = reviews.slice(0,8).map(review => { const title = library.find(item => String(item.media_id) === String(review.media_id) && item.media_type === review.media_type)?.title || (String(review.media_type || "anime").toUpperCase() + " · " + review.media_id); return '<article class="av-friend-review"><div><strong>' + esc(title) + '</strong><b>★ ' + Number(review.score).toFixed(1) + '</b></div><p>' + esc(review.body) + '</p></article>'; }).join("");
     return '<div class="av-friends-page av-friend-profile-page"><button type="button" class="av-friends-back" data-friend-back>← Back to Socials</button><header class="av-friend-profile-hero"><div class="av-friend-profile-avatar">' + avatar(p) + '</div><div><span class="av-friends-kicker">ANIMEVERSE MEMBER</span><h1>' + esc(p.display_name || p.username) + '</h1><p>@' + esc(p.username) + '</p><div class="av-friend-bio">' + esc(p.bio || "No bio added yet.") + '</div></div></header>' +
       '<div class="av-friend-profile-stats"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + library.filter(item => item.media_type === "anime").length + '</strong><span>ANIME</span></div><div><strong>' + library.filter(item => item.media_type === "manga").length + '</strong><span>MANGA</span></div><div><strong>' + avg.length + '</strong><span>RATED</span></div><div><strong>' + average + '</strong><span>AVG. SCORE</span></div></div>' +
+      tasteMatch +
       '<section class="av-friends-section"><div class="av-friends-section-head av-social-collection-head"><div><span class="av-friends-kicker">THEIR COLLECTION</span><h2>Explore their universe</h2><p>Browse their anime and manga list. Open a title to leave your own rating.</p></div><div class="av-social-filter" role="group" aria-label="Filter collection"><button type="button" data-profile-filter="all" aria-pressed="' + (state.profileFilter === "all" ? "true" : "false") + '" class="' + (state.profileFilter === "all" ? "active" : "") + '">All <span>' + library.length + '</span></button><button type="button" data-profile-filter="anime" aria-pressed="' + (state.profileFilter === "anime" ? "true" : "false") + '" class="' + (state.profileFilter === "anime" ? "active" : "") + '">Anime</button><button type="button" data-profile-filter="manga" aria-pressed="' + (state.profileFilter === "manga" ? "true" : "false") + '" class="' + (state.profileFilter === "manga" ? "active" : "") + '">Manga</button></div></div>' + list + '</section>' +
       (reviewList ? '<section class="av-friends-section"><div class="av-friends-section-head"><div><span class="av-friends-kicker">THEIR THOUGHTS</span><h2>Recent reviews</h2></div></div><div class="av-friend-reviews">' + reviewList + '</div></section>' : '') +
       '</div>';
