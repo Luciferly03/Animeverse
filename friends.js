@@ -124,8 +124,9 @@
     const filteredLibrary = state.profileFilter === "all" ? library : library.filter(item => String(item.media_type || "anime").toLowerCase() === state.profileFilter);
     const avg = library.map(item => Number(item.score ?? ratings.get(item.media_type + ":" + item.media_id) ?? 0)).filter(score => score > 0);
     const average = avg.length ? (avg.reduce((a,b)=>a+b,0)/avg.length).toFixed(1) : "—";
-    const ownLibrary = (() => { try { const value = JSON.parse(localStorage.getItem("animeverse-library") || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } })();
-    const ownRatings = (() => { try { return JSON.parse(localStorage.getItem("animeverse-ratings") || "{}"); } catch { return {}; } })();
+    const ownTaste = window.AVApp?.getTasteData?.() || window.AVSync?.getTasteData?.() || {};
+    const ownLibrary = Array.isArray(ownTaste.library) ? ownTaste.library : (window.AVApp?.getLibraryItems?.() || []);
+    const ownRatings = ownTaste.ratings && typeof ownTaste.ratings === "object" ? ownTaste.ratings : {};
     const normalizeType = value => /manga|manhwa|manhua|light novel|novel|one.?shot/i.test(String(value || "")) ? "manga" : "anime";
     const ownMap = new Map(ownLibrary.map(item => {
       const type = normalizeType(item.media_type || item.mediaType || item.type);
@@ -303,6 +304,23 @@
     void openProfile(target.dataset.socialProfile || target.dataset.friendProfile || "");
   }, true);
   document.addEventListener("click", event => {
+    const clicked = event.target instanceof Element ? event.target : event.target?.parentElement;
+    if (!clicked) return;
+    const removeBackdrop = clicked.closest("[data-friend-remove-backdrop]");
+    if (removeBackdrop && (clicked === removeBackdrop || clicked.closest("[data-friend-remove-cancel]"))) {
+      state.confirmRemove = null;
+      window.AVApp?.render();
+      return;
+    }
+    const removeConfirm = clicked.closest("[data-friend-remove-confirm]");
+    if (removeConfirm) {
+      const friendId = state.confirmRemove;
+      if (!friendId) return;
+      state.confirmRemove = null;
+      window.AVApp?.render();
+      void act(removeConfirm, () => sync().removeFriend(friendId), "Friend removed.");
+      return;
+    }
     if(event.target.closest("[data-social-incoming]")){state.tab="incoming";window.AVApp?.render();return;}
     if(event.target.closest("[data-social-clear]")){state.search="";state.results=[];const input=document.querySelector("#av-social-search-input");if(input){input.value="";input.focus();}const clear=document.querySelector("[data-social-clear]");if(clear)clear.hidden=true;const host=document.querySelector("#av-social-search-results");if(host)host.innerHTML='<p class="av-social-search-state">Start typing a username to discover people.</p>';return;}
     const add = event.target.closest("[data-social-add]");

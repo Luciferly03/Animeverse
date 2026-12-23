@@ -315,7 +315,9 @@ function card(item, { library = false } = {}) {
   const rating = ratingOf(item);
   const cleanFormat = value => String(value || "Anime").replace(/\b(TV|Manga)(?:\s+\1)+\b/gi, "$1").replace(/\s+/g, " ").trim();
   const format = cleanFormat(item.type);
-  const genres = animeGenres(item).slice(0, 2).join(" · ") || format;
+  const genreList = animeGenres(item).slice(0, 2);
+  const hasGenres = genreList.length > 0;
+  const genres = genreList.join(" · ") || format;
   const episodes = Number(item.episodes) > 0 ? Number(item.episodes) + " eps" : "";
   const saved = isSaved(item);
   const imageMarkup = image
@@ -329,7 +331,7 @@ function card(item, { library = false } = {}) {
       ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
     </div>
     <h3 class="card-title">${escapeHtml(titleOf(item))}</h3>
-    <div class="card-meta"><span>${escapeHtml(genres)}</span>${item.year ? `<span>${escapeHtml(String(item.year))}</span>` : ""}${episodes ? `<span>${episodes}</span>` : `<span>${escapeHtml(format)}</span>`}</div>
+    <div class="card-meta"><span>${escapeHtml(genres)}</span>${item.year ? `<span>${escapeHtml(String(item.year))}</span>` : ""}${episodes ? `<span>${episodes}</span>` : hasGenres ? `<span>${escapeHtml(format)}</span>` : ""}</div>
     ${item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
     ${library ? libraryProgressMarkup(item, key) : ""}
   </article>`;
@@ -1240,7 +1242,8 @@ window.AVApp = {
   getRoute: () => state.route,
   toast,
   openTitle: (id, type = "anime") => openTitleId(id, type),
-  getLibraryItems: () => state.library.map(item => ({ id:String(item.mal_id ?? item.id ?? ""), title:titleOf(item), type:isManga(item)?"manga":"anime", image:animeImage(item), progress:Number(isManga(item)?item.chaptersRead:item.episodesWatched)||0, total:Number(isManga(item)?item.chapters:item.episodes)||0 }))
+  getLibraryItems: () => state.library.map(item => ({ id:String(item.mal_id ?? item.id ?? ""), title:titleOf(item), type:isManga(item)?"manga":"anime", image:animeImage(item), progress:Number(isManga(item)?item.chaptersRead:item.episodesWatched)||0, total:Number(isManga(item)?item.chapters:item.episodes)||0 })),
+  getTasteData: () => ({ library: state.library.map(item => ({ ...item })), ratings: readStorage("animeverse-ratings", {}) })
 };
 
 function findItem(key) {
@@ -1730,7 +1733,7 @@ function detailPageView() {
       ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Tenrai.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
       <section class="detail-section"><div class="section-heading"><div><h2>${isManga(item) ? "Related manga &amp; anime" : "Similar anime"}</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">${state.detailLoading ? "Loading related titles…" : "No related-title recommendations are available."}</div>` : ""}</section>
       <section class="detail-section"><h2>User reviews</h2>${reviews || `<div class="inline-state">${state.detailLoading ? "Loading source reviews…" : "No source reviews are available yet. You can add a local review above."}</div>`}</section>
-    </div>        <aside class="title-facts"><h2>At a glance</h2>${fact("Japanese title", item.title_japanese)}${fact("Year", year)}${fact("Season", season)}${fact("Format", item.type)}${fact(isManga(item) ? "Chapters" : "Episodes", isManga(item) ? item.chapters : item.episodes)}${fact(isManga(item) ? "Volumes" : "Duration", isManga(item) ? item.volumes : item.duration)}${fact("Status", item.status)}${fact("Age rating", item.rating)}${fact("Studios", studios.join(", "))}${fact("Producers", producers.join(", "))}${fact("Authors / artists", (item.authors || []).map((author) => `${author.name}${author.type ? ` (${author.type})` : ""}`).join(", "))}${fact("Publisher", (item.publishers || []).map((entry) => entry.name).join(", "))}${fact("Serialization", (item.serializations || []).map((entry) => entry.name).join(", "))}${fact("Source rating", score ? `${score} / 10` : "")}<div class="community-rating"><strong>${userRating ? `${userRating} / 10` : "Not rated"}</strong><span>Your rating · stored on this device</span></div>${state.detailError ? `<p class="inline-error">Some catalog sections could not load: ${escapeHtml(state.detailError)}</p>` : ""}</aside></div>
+    </div>        <aside class="title-facts"><h2>At a glance</h2>${fact("Japanese title", item.title_japanese)}${fact("Year", year)}${fact("Season", season)}${fact("Format", item.type)}${fact(isManga(item) ? "Chapters" : "Episodes", isManga(item) ? item.chapters : item.episodes)}${fact(isManga(item) ? "Volumes" : "Duration", isManga(item) ? item.volumes : item.duration)}${fact("Status", item.status)}${fact("Age rating", item.rating)}${fact("Studios", studios.join(", "))}${fact("Producers", producers.join(", "))}${fact("Authors / artists", (item.authors || []).map((author) => author.name).join(", "))}${fact("Publisher", (item.publishers || []).map((entry) => entry.name).join(", "))}${fact("Serialization", (item.serializations || []).map((entry) => entry.name).join(", "))}${fact("Source rating", score ? `${score} / 10` : "")}<div class="community-rating"><strong>${userRating ? `${userRating} / 10` : "Not rated"}</strong><span>Your rating · stored on this device</span></div>${state.detailError ? `<p class="inline-error">Some catalog sections could not load: ${escapeHtml(state.detailError)}</p>` : ""}</aside></div>
   </div>`;
 }
 

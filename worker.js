@@ -166,8 +166,8 @@ async function withTitleMetadata(response, pathname, origin, match) {
       .on('meta[property="og:url"]', { element(element) { element.setAttribute("content", canonicalUrl); } })
       .on('meta[name="twitter:title"]', { element(element) { element.setAttribute("content", pageTitle); } })
       .on('meta[name="twitter:description"]', { element(element) { element.setAttribute("content", description); } })
-      .on('meta[property="og:image"]', { element(element) { const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url; if (image) element.setAttribute("content", image); } })
-      .on('meta[name="twitter:image"]', { element(element) { const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url; if (image) element.setAttribute("content", image); } })
+      .on('meta[property="og:image"]', { element(element) { const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url; if (image && /^https:\/\//i.test(image)) element.setAttribute("content", image); } })
+      .on('meta[name="twitter:image"]', { element(element) { const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url; if (image && /^https:\/\//i.test(image)) element.setAttribute("content", image); } })
       .transform(response);
   } catch {
     return response;
