@@ -3624,3 +3624,5 @@ input,select,textarea { accent-color: var(--accent); }
 
 .catalog-load-more{display:flex;justify-content:center;padding:22px 0 36px}
 .catalog-load-more .button{min-width:190px}
+
+.av-profile-link-row{padding:10px 12px;margin:12px 0 0;border:1px solid var(--line);border-radius:9px;overflow-wrap:anywhere}
