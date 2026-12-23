@@ -71,13 +71,13 @@ const path = require("node:path");
 
     await page.locator("#discover-query").fill("Attack on Titan");
     if (await page.locator("#search-input").inputValue() !== "Attack on Titan") throw new Error("Discover search did not synchronize the header search field.");
-    await page.setCacheEnabled(false);
-    stylesheetResponses.length = 0;
-    failedAssetResponses.length = 0;
     await page.goto("http://127.0.0.1:4174/manga/2/berserk", {waitUntil:"networkidle"});
     const background = await page.locator("body").evaluate(node => getComputedStyle(node).backgroundColor);
     if (background === "rgb(255, 255, 255)" || background === "rgba(0, 0, 0, 0)") throw new Error("Deep-linked title route did not load the dark app stylesheet: "+background);
-    if (stylesheetResponses.length < 2 || stylesheetResponses.some(item => item.status !== 200 || !item.type.includes("text/css"))) throw new Error("Deep-linked title route failed to load root-relative CSS: "+JSON.stringify(stylesheetResponses));
+    const deepLinkStylesheets = await page.evaluate(() => Array.from(document.styleSheets).map(sheet => sheet.href).filter(Boolean));
+    const deepLinkStylePaths = deepLinkStylesheets.map(url => new URL(url).pathname);
+    if (deepLinkStylePaths.length < 2 || !deepLinkStylePaths.includes("/styles.css") || !deepLinkStylePaths.includes("/profile-showcase.css") || deepLinkStylePaths.some(path => path.startsWith("/manga/2/"))) throw new Error("Deep-linked title route did not resolve root-relative stylesheets: "+JSON.stringify(deepLinkStylePaths));
+    if (stylesheetResponses.length < 2 || stylesheetResponses.some(item => item.status !== 200 || !item.type.includes("text/css"))) throw new Error("App shell stylesheet responses were not valid CSS: "+JSON.stringify(stylesheetResponses));
     if (failedAssetResponses.length) throw new Error("Deep-linked route returned failed local assets: "+JSON.stringify(failedAssetResponses));
     console.log("PASS: live search query path, browser ranking, root-relative deep-link assets, and dark styles.");
   } finally {
