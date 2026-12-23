@@ -14,6 +14,7 @@ on:
       - "sw.js"
       - "worker.js"
       - "proxy.js"
+      - "proxy.js"
       - "vercel.json"
       - "tests/discovery-ui.cjs"
       - "tests/chat-ui.cjs"
@@ -56,6 +57,7 @@ jobs:
           node --check sw.js
           node --check tests/mobile-layout.cjs
           node --input-type=module --check < worker.js
+          node --input-type=module --check < proxy.js
           node --input-type=module --check < proxy.js
       - name: Check UI regression assertions
         run: node tests/discovery-ui.cjs
