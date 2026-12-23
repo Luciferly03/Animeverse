@@ -418,7 +418,7 @@ window.profileView = function() {
       const pins = [];
       const byKey = new Map(library.map(item => [item.media_type + ':' + item.media_id, item]));
       const pinned = pins.map(key => byKey.get(key)).filter(Boolean);
-      const episodes = library.reduce((sum,item) => sum + Number(item.progress || 0), 0);
+      const episodes = library.filter(item => String(item.media_type || item.type || "").toLowerCase() === "anime").reduce((sum,item) => sum + Number(item.progress || 0), 0);
       const scores = ratings.map(item => Number(item.score)).filter(score => score >= 1 && score <= 10);
       const average = scores.length ? (scores.reduce((sum,score) => sum + score,0) / scores.length).toFixed(1) : '—';
       const rank = episodes >= 100 ? 'Binge Warrior' : episodes >= 50 ? 'Episode Hunter' : episodes >= 10 ? 'Story Seeker' : 'Rising Otaku';
