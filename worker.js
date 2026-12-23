@@ -128,7 +128,7 @@ function withPublicMetadata(response, pathname, origin) {
     .transform(response);
 }
 
-const TITLE_ROUTE = /^\/(anime|manga)\/(\\d+)(?:\/[^/]+)?\/?$/;
+const TITLE_ROUTE = /^\/(anime|manga)\/(\d+)(?:\/[^/]+)?\/?$/;
 
 async function withTitleMetadata(response, pathname, origin, match) {
   if (!match || response.status !== 200) return response;
