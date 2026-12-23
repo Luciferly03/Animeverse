@@ -15,6 +15,17 @@ const PAGE_NAMES = {
   settings: "SETTINGS",
 };
 const GENRES = ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller"];
+
+function isMatureTitle(item) {
+  const rating = String(item?.rating || item?.age_rating || "").toLowerCase();
+  const genres = (item?.genres || []).map((genre) => String(genre?.name || genre).toLowerCase());
+  const themes = (item?.themes || []).map((theme) => String(theme?.name || theme).toLowerCase());
+  return /\brx\b|r\s*\+|hentai|erotica|adult/.test(rating) || [...genres, ...themes].some((value) => /hentai|erotica|adult/.test(value));
+}
+
+function safeCatalog(items) {
+  return (Array.isArray(items) ? items : []).filter((item) => !isMatureTitle(item));
+}
 const fallbackCatalog = [
   { mal_id: 52991, title: "Frieren: Beyond Journey’s End", genres: [{ name: "Adventure" }, { name: "Drama" }, { name: "Fantasy" }] },
   { mal_id: 16498, title: "Attack on Titan", genres: [{ name: "Action" }, { name: "Drama" }, { name: "Fantasy" }, { name: "Mystery" }] },
@@ -245,6 +256,7 @@ function skeletonCards(count = 6) {
 }
 
 function section(title, subtitle, items, route = "discover", emptyMessage = "Catalog data isn’t available right now.") {
+  items = safeCatalog(items);
   const contents = !state.catalogReady
     ? `<div class="card-row">${skeletonCards(6)}</div>`
     : items?.length
@@ -302,7 +314,7 @@ function shuffleItems(items) {
 }
 
 function featuredPool() {
-  const pool = newGenAnime(state.anime.length ? state.anime : fallbackCatalog);
+  const pool = newGenAnime(safeCatalog(state.anime.length ? state.anime : fallbackCatalog));
   return pool.slice(0, Math.min(pool.length, 18));
 }
 
@@ -391,8 +403,8 @@ document.addEventListener("click", event => {
 function homeView() {
   const featuredItems = featuredPool();
   const featured = featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0];
-  const freshAnime = state.homePicks.length ? state.homePicks : newGenAnime(state.anime);
-  const hiddenGems = freshAnime.filter((item) => item.popularity > 10 && item.score >= 7.5).slice(0, 8);
+  const freshAnime = safeCatalog(state.homePicks.length ? state.homePicks : newGenAnime(state.anime));
+  const hiddenGems = freshAnime.filter((item) => Number(item.popularity) > 1000 && Number(item.score) >= 7.5).slice(0, 8);
   const isFinished = item => item.libraryStatus === "completed" || item.libraryEntry?.status === "completed" || (Number(item.episodes) > 0 && Number(item.episodesWatched || 0) >= Number(item.episodes));
   const currentlyWatching = state.library.filter((item) => item.libraryStatus === "watching" && !isFinished(item));
   const continueItems = currentlyWatching.length ? currentlyWatching : state.library.filter(item => Number(item.episodesWatched || 0) > 0 && !isFinished(item) && item.libraryStatus !== "dropped");
@@ -401,9 +413,9 @@ function homeView() {
     : state.library.length
       ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>Your library, at a glance</h2><p>Start an episode and your Continue watching row will appear here.</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards(state.library.slice(0, 6), { library: true })}</div></section>`
       : `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">MAKE IT YOURS</span><h2>Your anime journey starts here</h2><p>Save a title and build a watchlist that feels like you.</p></div></div><div class="tracking-empty"><div><strong>Your library is waiting</strong>Find a story you love and keep it close.</div><button class="button button-secondary button-small" data-route="discover">Explore anime ${icon("arrow")}</button></div></section>`;
-  const trendingItems = (state.airing.length ? state.airing : state.topRated.length ? state.topRated : fallbackCatalog).slice(0, 10);
-  const popularSeasonItems = (state.anime.length ? state.anime : state.topRated.length ? state.topRated : fallbackCatalog).slice(0, 8);
-  const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${state.catalogReady || trendingItems.length ? cards(trendingItems) : skeletonCards(6)}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">CURRENT FAVORITES</span><h2>Popular this season</h2><p>More stories getting fans talking.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${state.catalogReady || popularSeasonItems.length ? cards(popularSeasonItems) : skeletonCards(8)}</div></section>`;
+  const trendingItems = safeCatalog(state.anime.length ? state.anime : fallbackCatalog).slice(0, 10);
+  const popularSeasonItems = safeCatalog(state.topRated.length ? state.topRated : fallbackCatalog).slice(0, 8);
+  const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${state.catalogReady || trendingItems.length ? cards(trendingItems) : skeletonCards(6)}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">CURRENT FAVORITES</span><h2>Popular picks</h2><p>Highly rated favourites from across the catalog.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${state.catalogReady || popularSeasonItems.length ? cards(popularSeasonItems) : skeletonCards(8)}</div></section>`;
   const weeklyRecap = weeklyRecapBlock();
   const collectionSections = state.catalogFailed
     ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Browse the titles available in the offline index.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Rankings, artwork, episode details and recommendations will return when the catalog is available.</div>`
@@ -484,6 +496,7 @@ function filterPanel(type = "anime") {
 }
 
 function filteredCatalog(items, type) {
+  items = safeCatalog(items);
   const filters = state.filters;
   const manga = type === "manga";
   let results = [...(items || [])];
@@ -770,6 +783,7 @@ function profileView() {
 
 function settingsView() {
   const name = readStorage("animeverse-name", "Anime fan");
+  const signedInUser = !!window.AVSync?.state?.user;
   const introEnabled = readStorage("animeverse-intro", true);
   const reducedMotion = readStorage("animeverse-reduced-motion", false);
   const compact = readStorage("animeverse-compact", false);
@@ -827,8 +841,7 @@ function settingsView() {
         </section>
         <section class="settings-panel" id="settings-account">
           <div class="settings-panel-heading"><div><span class="settings-overline">ACCOUNT SECURITY</span><h2>Account</h2><p>Manage your sign-in and connected account.</p></div><span class="settings-panel-icon">${icon("settings")}</span></div>
-          <div class="settings-preference"><div class="settings-preference-icon">${icon("arrow")}</div><div class="settings-preference-copy"><strong>Sign out</strong><small>Sign out of this device. Your account stays intact.</small></div><button class="button button-secondary button-small" type="button" data-auth-signout>Sign out</button></div>
-          <div class="settings-danger-action settings-account-delete"><div><strong>Delete account</strong><small>Permanently remove your account and cloud profile. This cannot be undone.</small></div><button class="button button-danger button-small" type="button" data-action="delete-account">Delete account</button></div>
+          ${signedInUser ? `<div class="settings-preference"><div class="settings-preference-icon">${icon("arrow")}</div><div class="settings-preference-copy"><strong>Sign out</strong><small>Sign out of this device. Your account stays intact.</small></div><button class="button button-secondary button-small" type="button" data-auth-signout>Sign out</button></div><div class="settings-danger-action settings-account-delete"><div><strong>Delete account</strong><small>Permanently remove your account and cloud profile. This cannot be undone.</small></div><button class="button button-danger button-small" type="button" data-action="delete-account">Delete account</button></div>` : `<div class="settings-inline-note"><span>${icon("user")}</span><p>You’re exploring as a guest. <button type="button" class="settings-signin-link" data-auth-open>Sign in or create an account</button> to manage account security and cloud data.</p></div>`}
         </section>
         <div class="settings-footer"><span>ANIMEVERSE · CTRL/⌘ K SEARCH · / QUICK SEARCH · ESC CLOSE</span><button type="button" data-action="reset-preferences">Reset preferences</button></div>
       </div>
@@ -1022,6 +1035,7 @@ function setRoute(route) {
   render();
   document.querySelector("#page-content").focus({ preventScroll: true });
   document.querySelector("#page-content").scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 window.AVApp = {
@@ -1486,7 +1500,7 @@ function detailPageView() {
   const providerToggle = "";
   const localReviews = readStorage("animeverse-reviews", {})[key] || [];
   const reviews = [...localReviews.map((review) => ({ user: { username: readStorage("animeverse-name", "Anime fan") }, review: review.text, score: review.score, local: true })), ...(state.detailReviews || [])]
-    .map((review) => `<article class="review-card"><div class="review-heading"><strong>${escapeHtml(review.user?.username || "MyAnimeList user")}</strong><span>${review.score ? `★ ${escapeHtml(review.score)}` : "Source review"}${review.local ? " · on this device" : ""}</span></div><p>${escapeHtml(review.review || "Review text is not available.")}</p></article>`).join("");
+    .map((review) => { const body = String(review.review || "Review text is not available."); const long = body.length > 520; const preview = long ? body.slice(0, 520).trimEnd() + "…" : body; return `<article class="review-card"><div class="review-heading"><strong>${escapeHtml(review.user?.username || "MyAnimeList user")}</strong><span>${review.score ? `★ ${escapeHtml(review.score)}` : "Source review"}${review.local ? " · on this device" : ""}</span></div><p>${escapeHtml(preview)}</p>${long ? `<details class="review-read-more"><summary>Read full review</summary><p>${escapeHtml(body)}</p></details>` : ""}</article>`; }).join("");
   const aliases = [item.title_english, item.title_japanese, ...titles].filter((title, index, list) => title && title !== item.title && list.indexOf(title) === index);
   return `<div class="title-page">
     <button class="back-link" type="button" data-action="back-discover">${icon("arrow")} Back to discovery</button>
@@ -1512,7 +1526,9 @@ function detailPageView() {
 
 function fact(label, value) {
   if (value === undefined || value === null || value === "") return "";
-  return `<div class="fact-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(Array.isArray(value) ? value.join(", ") : value)}</strong></div>`;
+  const clean = entry => String(entry ?? "").replace(/\\s*\\(people\\)/gi, "").trim();
+  const display = Array.isArray(value) ? value.map(clean).filter(Boolean).join(", ") : clean(value);
+  return display ? `<div class="fact-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(display)}</strong></div>` : "";
 }
 
 function characterCreditCard(credit) {
