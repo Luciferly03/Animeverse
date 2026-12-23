@@ -260,7 +260,7 @@ function animeImage(item) {
 
 function animeGenres(item) {
   const names = (item.genres || []).map(genre => {
-    const raw = String(genre.name || genre || "").replace(/\\b(TV|Manga)(?:\\s+\\1)+\\b/gi, "$1").replace(/\\s+/g, " ").trim();
+    const raw = String(genre.name || genre || "").replace(/\b(TV|Manga)(?:\s+\\1)+\b/gi, "$1").replace(/\s+/g, " ").trim();
     return raw === "Suspense" ? "Thriller" : raw;
   }).filter(Boolean);
   return [...new Set(names)];
@@ -2493,7 +2493,7 @@ document.addEventListener("error", (event) => {
   image.dataset.fallbackApplied = "true";
   const card = image.closest(".anime-card");
   if (card) {
-    const item = findItem(card.dataset.animeKey) || { title: String(image.alt || "Anime").replace(/\\s+(cover art|cover)$/i, "") };
+    const item = findItem(card.dataset.animeKey) || { title: String(image.alt || "Anime").replace(/\s+(cover art|cover)$/i, "") };
     image.replaceWith(document.createRange().createContextualFragment(fallbackImage(item)));
     return;
   }
