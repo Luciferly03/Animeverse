@@ -93,3 +93,7 @@ assert.ok(vercel.rewrites.some((rule) => rule.source === "/manga/:id/:slug"), "V
 assert.match(app, /const legacyRoute = PAGE_NAMES\[hash\]/, "legacy hash routes remain supported when loading at the site root");
 
 assert.match(worker, /https:\/\/api\.jikan\.moe/, "Worker CSP and crawler metadata allow the Jikan fallback");
+
+assert.match(app, /function appRoutePath\(route\)/, "primary navigation uses clean paths rather than hashes");
+assert.doesNotMatch(html, /history\.replaceState\(null, "", location\.pathname \+ location\.search \+ "#"/, "HTML shell does not rewrite clean routes back to hashes");
+assert.match(worker, /"\/socials": \{/, "Worker has crawlable metadata for Socials");
