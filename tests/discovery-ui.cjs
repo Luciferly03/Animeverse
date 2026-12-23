@@ -36,8 +36,8 @@ assert.match(app, /const hasGenres = genreList\.length > 0/, "format fallback is
 assert.doesNotMatch(app, /author\.type \?/, "author type metadata is not appended to displayed author names");
 assert.ok(worker.includes('image && /^https:\/\//i.test(image)'), "crawler social images are restricted to HTTPS URLs");
 for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css"]) {
-  const htmlVersion = html.match(new RegExp(asset + "\\?v=([^\\"']+)"))?.[1];
-  const shellVersion = serviceWorker.match(new RegExp("/" + asset + "\\?v=([^\\"']+)"))?.[1];
+  const htmlVersion = html.includes(asset + "?v=") ? html.split(asset + "?v=")[1].split('"')[0] : "";
+  const shellVersion = serviceWorker.includes("/" + asset + "?v=") ? serviceWorker.split("/" + asset + "?v=")[1].split('"')[0] : "";
   assert.ok(htmlVersion && htmlVersion === shellVersion, asset + " cache-busting version matches the service-worker shell");
 }
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
