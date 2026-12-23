@@ -146,7 +146,7 @@ function openTitleId(key, resource = "anime", pushHistory = true) {
   state.detailProviders = null;
   state.detailProvidersError = "";
   state.route = "anime-detail";
-  if (pushHistory) history.pushState({ route: "anime-detail", id: key, resource }, "", `#title/${resource}/${encodeURIComponent(key)}`);
+  if (pushHistory) history.pushState({ route: "anime-detail", id: key, resource }, "", titlePath(resource, key, "title"));
   render();
   loadTitleDetails(item);
 }
@@ -167,6 +167,14 @@ function escapeHtml(value = "") {
   return String(value).replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[character]);
+}
+
+function titleSlug(value) {
+  return String(value || "title").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 72) || "title";
+}
+
+function titlePath(resource, id, title) {
+  return `/${resource}/${encodeURIComponent(id)}/${titleSlug(title)}`;
 }
 
 function titleOf(item) {
@@ -1423,7 +1431,7 @@ function openDetails(key) {
   state.route = "anime-detail";
   const resource = isManga(item) ? "manga" : "anime";
   const id = sourceId(item);
-  history.pushState({ route: "anime-detail", id, resource }, "", `#title/${resource}/${encodeURIComponent(id)}`);
+  history.pushState({ route: "anime-detail", id, resource }, "", titlePath(resource, id, titleOf(item)));
   window.scrollTo(0, 0);
   closeModal();
   render();
@@ -1442,6 +1450,7 @@ async function loadTitleDetails(item) {
     const full = await fetchJSON(`/${resource}/${encodeURIComponent(key)}/full`);
     if (state.route !== "anime-detail" || sourceId(state.detail || {}) !== key) return;
     state.detail = full;
+    if (/^\\/(anime|manga)\\/\\d+\\//.test(location.pathname)) history.replaceState({ route: "anime-detail", id: key, resource }, "", titlePath(resource, key, titleOf(full)));
     render();
     const [relation, reviews, characters] = await Promise.allSettled([
       fetchJSON(`/${resource}/${encodeURIComponent(key)}/recommendations`),
@@ -2471,33 +2480,36 @@ document.querySelector("#page-content").addEventListener("change", async (event)
   }
   if (event.target.matches("[data-filter]")) state.filters[event.target.dataset.filter] = event.target.value.trim();
 });
-window.addEventListener("popstate", () => {
+function readLocationRoute() {
+  const cleanTitle = location.pathname.match(/^\\/(anime|manga)\\/(\\d+)(?:\\/[^/]+)?\\/?$/);
+  if (cleanTitle) return { type: "title", resource: cleanTitle[1], id: cleanTitle[2] };
   const hash = location.hash.slice(1);
-  const titleMatch = hash.match(/^title\/(anime|manga)\/(.+)$/);
-  const characterMatch = hash.match(/^character\/(.+)$/);
-  if (titleMatch) {
-    openTitleId(decodeURIComponent(titleMatch[2]), titleMatch[1], false);
-    return;
-  }
-  if (characterMatch) {
-    openCharacter(decodeURIComponent(characterMatch[1]), "", "", false);
-    return;
-  }
-  state.route = PAGE_NAMES[hash] ? (hash === "anime-manga" ? "discover" : hash) : "home";
+  const legacyTitle = hash.match(/^title\\/(anime|manga)\\/(.+)$/);
+  if (legacyTitle) return { type: "title", resource: legacyTitle[1], id: decodeURIComponent(legacyTitle[2]) };
+  const character = hash.match(/^character\\/(.+)$/);
+  if (character) return { type: "character", id: decodeURIComponent(character[1]) };
+  const pathRoute = location.pathname.replace(/^\\//, "").replace(/\\/$/, "");
+  const route = !pathRoute || pathRoute === "home" ? "home" : pathRoute === "anime-manga" ? "discover" : pathRoute === "socials" ? "friends" : pathRoute;
+  return { type: "page", route: PAGE_NAMES[route] ? route : (PAGE_NAMES[hash] ? (hash === "anime-manga" ? "discover" : hash) : "home") };
+}
+
+window.addEventListener("popstate", () => {
+  const current = readLocationRoute();
+  if (current.type === "title") { openTitleId(current.id, current.resource, false); return; }
+  if (current.type === "character") { openCharacter(current.id, "", "", false); return; }
+  state.route = current.route;
   window.scrollTo(0, 0);
   render();
 });
 
 state.selectedGenres = new Set(readStorage("animeverse-genres", []));
-const initialHash = location.hash.slice(1);
-const initialTitle = initialHash.match(/^title\/(anime|manga)\/(.+)$/);
-const initialCharacter = initialHash.match(/^character\/(.+)$/);
-if (PAGE_NAMES[initialHash]) state.route = initialHash === "anime-manga" ? "discover" : initialHash;
+const initialLocation = readLocationRoute();
+if (initialLocation.type === "page") state.route = initialLocation.route;
 render();
 showIntro();
 loadCatalog();
-if (initialTitle) openTitleId(decodeURIComponent(initialTitle[2]), initialTitle[1], false);
-if (initialCharacter) openCharacter(decodeURIComponent(initialCharacter[1]), "", "", false);
+if (initialLocation.type === "title") openTitleId(initialLocation.id, initialLocation.resource, false);
+if (initialLocation.type === "character") openCharacter(initialLocation.id, "", "", false);
 
 
 void restoreSavedTitlesOffline().then(() => cacheSavedTitlesOffline()).catch(error => console.warn("Saved titles offline cache could not be updated:", error.message));
