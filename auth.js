@@ -91,9 +91,14 @@
       } else if (mode === "update" || mode === "set-password") {
         if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) throw new Error("Use at least 8 characters with uppercase, lowercase, and a number.");
         if (password !== passwordConfirm) throw new Error("The passwords do not match. Please re-enter them.");
-        result = mode === "set-password"
-          ? await client.auth.updateUser({ password, data: { password_setup_required: false } })
-          : await client.auth.updateUser({ password });
+        if (mode === "set-password") {
+          const { data: currentUser, error: userError } = await client.auth.getUser();
+          if (userError) throw userError;
+          const metadata = { ...(currentUser.user?.user_metadata || {}), password_setup_required: false };
+          result = await client.auth.updateUser({ password, data: metadata });
+        } else {
+          result = await client.auth.updateUser({ password });
+        }
         if (result.error) throw result.error;
         if (mode === "set-password") { enterApp(); return; }
         mode = "login"; render("Password updated. Sign in with your new password."); return;
