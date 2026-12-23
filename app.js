@@ -605,7 +605,7 @@ function prioritizeAnimeSearch(items, query) {
     if (leftMain !== rightMain) return rightMain - leftMain;
     const leftExact = /^attack on titan$|^shingeki no kyojin$/i.test(titleOf(left).trim()) ? 1 : 0;
     const rightExact = /^attack on titan$|^shingeki no kyojin$/i.test(titleOf(right).trim()) ? 1 : 0;
-    return rightExact - leftExact || (Number(left.popularity) || Infinity) - (Number(right.popularity) || Infinity);
+    return rightExact - leftExact;
   });
   return filtered;
 }
