@@ -128,7 +128,7 @@ function withPublicMetadata(response, pathname, origin) {
     .transform(response);
 }
 
-const TITLE_ROUTE = /^\\/(anime|manga)\\/(\\d+)(?:\\/[^/]+)?\\/?$/;
+const TITLE_ROUTE = /^\/(anime|manga)\/(\\d+)(?:\/[^/]+)?\/?$/;
 
 async function withTitleMetadata(response, pathname, origin, match) {
   if (!match || response.status !== 200) return response;
@@ -143,7 +143,7 @@ async function withTitleMetadata(response, pathname, origin, match) {
     const item = payload.data || {};
     const title = String(item.title_english || item.title || `${resource} ${id}`).slice(0, 180);
     const description = String(item.synopsis || item.background || `Discover ${title} on ANIMEVERSE. Track your progress and explore related anime and manga.`)
-      .replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 190);
+      .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 190);
     const canonicalUrl = new URL(pathname, origin).toString();
     const pageTitle = `${title} | ANIMEVERSE`;
     return new HTMLRewriter()
