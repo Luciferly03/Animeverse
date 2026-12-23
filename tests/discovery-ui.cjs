@@ -32,7 +32,7 @@ assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("pro
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261222-profile-showcase-v1") && serviceWorker.includes("/profile-showcase.css?v=20261222-profile-showcase-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v42"/, "service-worker cache version advances to activate the new strategy");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v43"/, "service-worker cache version advances to activate the new strategy");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
@@ -59,3 +59,7 @@ assert.match(app, /async function loadMoreCatalog\(\)/, "anime and manga catalog
 assert.match(app, /data-action="load-more-catalog"/, "catalog exposes a load-more control");
 assert.match(app, /safeCatalog\(state\.recommendationItems\)/, "recommendations filter mature titles too");
 assert.match(app, /SOURCE CATALOG RANKINGS/, "leaderboards are clearly attributed to source catalog scores");
+
+assert.ok(!html.includes('data-route="anime-manga"'), "duplicate Anime & Manga sidebar destination is removed");
+assert.match(app, /if \(route === "anime-manga"\) route = "discover"/, "legacy Anime & Manga links route into Discover");
+assert.match(fs.readFileSync("profile.js", "utf8"), /Choose a username to create a shareable public link/, "profile does not show a fake /username URL");
