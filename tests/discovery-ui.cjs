@@ -36,3 +36,21 @@ assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v42"/, "servic
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
+
+ 
+// Gemini live-site audit regressions: mature content defaults, legal links, guest actions and review length.
+assert.match(app, /function isMatureTitle\(item\)/, "mature titles are identified before public catalog rendering");
+assert.match(app, /function safeCatalog\(items\)/, "public catalog lists filter mature titles by default");
+assert.match(app, /Number\(item\.popularity\) > 1000/, "hidden gems exclude mainstream popularity ranks");
+assert.match(app, /Popular picks/, "home row label does not falsely claim a season filter");
+assert.match(app, /Read full review/, "long source reviews are expandable instead of bloating the detail page");
+assert.match(app, /window\.scrollTo\(0, 0\)/, "route changes reset the document scroll position");
+assert.match(app, /You’re exploring as a guest/, "guest settings explain how to sign in");
+assert.match(html, /href="legal\.html#privacy"/, "app footer links to the privacy section");
+const auth = fs.readFileSync("auth.js", "utf8");
+const friends = fs.readFileSync("friends.js", "utf8");
+const legal = fs.readFileSync("legal.html", "utf8");
+assert.match(auth, /href="\/legal\.html#terms"/, "auth gate links to terms");
+assert.match(auth, /href="\/legal\.html#privacy"/, "auth gate links to privacy");
+assert.match(friends, /data-auth-open>Sign in or create account/, "guest Socials gate has a working sign-in action");
+assert.doesNotMatch(legal, /Keep it updated as the product, data flows/, "internal legal drafting note is removed");
