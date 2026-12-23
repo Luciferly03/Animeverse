@@ -32,7 +32,7 @@ assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("pro
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261222-profile-showcase-v1") && serviceWorker.includes("/profile-showcase.css?v=20261222-profile-showcase-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v48"/, "service-worker cache version advances to activate the new strategy");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v49"/, "service-worker cache version advances to activate the new strategy");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
@@ -97,3 +97,5 @@ assert.match(worker, /https:\/\/api\.jikan\.moe/, "Worker CSP and crawler metada
 assert.match(app, /function appRoutePath\(route\)/, "primary navigation uses clean paths rather than hashes");
 assert.doesNotMatch(html, /history\.replaceState\(null, "", location\.pathname \+ location\.search \+ "#"/, "HTML shell does not rewrite clean routes back to hashes");
 assert.match(worker, /"\/socials": \{/, "Worker has crawlable metadata for Socials");
+
+assert.match(html, /Catalog data via Tenrai API with Jikan fallback/, "catalog provider and fallback are disclosed in the footer");
