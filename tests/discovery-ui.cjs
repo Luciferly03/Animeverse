@@ -81,7 +81,7 @@ assert.match(app, /icon\("play-circle"\)/, "stream providers use a service icon 
 assert.match(app, /Watch official trailer/, "title trailers open on their source platform instead of an empty embedded frame");
 
 const worker = fs.readFileSync("worker.js", "utf8");
-assert.ok(worker.includes('image && /^https:\/\//i.test(image)'), "crawler social images are restricted to HTTPS URLs");
+assert.ok(worker.includes("image && /^https:\\/\\//i.test(image)"), "crawler social images are restricted to HTTPS URLs");
 const proxy = fs.readFileSync("proxy.js", "utf8");
 const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
 assert.match(app, /API_FALLBACKS = \["https:\/\/api\.jikan\.moe\/v4"\]/, "catalog has a Jikan fallback if Tenrai is unavailable");
