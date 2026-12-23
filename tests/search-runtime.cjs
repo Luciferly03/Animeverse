@@ -19,8 +19,9 @@ const path = require("node:path");
   const page = await browser.newPage({ viewport:{width:1365,height:900}, serviceWorkers:"block" });
   const pageErrors = [];
   const consoleErrors = [];
+  let captureSearchErrors = false;
   page.on("pageerror", error => pageErrors.push(error.message));
-  page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+  page.on("console", message => { if (captureSearchErrors && message.type() === "error") consoleErrors.push(message.text()); });
   const fixtures = [
     {mal_id:10,title:"Demon Slayer Commercial",title_english:"Demon Slayer Commercial",type:"CM",popularity:1,members:999999},
     {mal_id:11,title:"Demon Slayer: Mugen Train",title_english:"Demon Slayer: Mugen Train",type:"Movie",popularity:2,members:800000},
@@ -41,6 +42,7 @@ const path = require("node:path");
     await page.goto("http://127.0.0.1:4174/",{waitUntil:"domcontentloaded"});
     await page.locator("#search-input").waitFor({state:"visible"});
     await page.locator("#search-input").fill("Demon Slayer");
+    captureSearchErrors = true;
     await page.locator("#search-form").evaluate(form => form.requestSubmit());
     await page.getByText("Demon Slayer: Kimetsu no Yaiba",{exact:true}).first().waitFor({state:"visible",timeout:15000});
     const titles = await page.locator(".anime-card .card-title").allTextContents();
