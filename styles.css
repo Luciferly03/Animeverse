@@ -3621,3 +3621,6 @@ input,select,textarea { accent-color: var(--accent); }
 .review-read-more p{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .settings-signin-link{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:750;text-decoration:underline;cursor:pointer}
 .av-friends-empty-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px auto 0}
+
+.catalog-load-more{display:flex;justify-content:center;padding:22px 0 36px}
+.catalog-load-more .button{min-width:190px}
