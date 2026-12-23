@@ -9,6 +9,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/character/:id/:slug",
+      "destination": "/index.html"
+    },
+    {
       "source": "/discover",
       "destination": "/index.html"
     },
