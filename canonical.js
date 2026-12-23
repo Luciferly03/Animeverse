@@ -1,5 +1,6 @@
 // Keep authentication sessions on the canonical production origin.
 (() => {
+  if (/^#title\/(anime|manga)\//.test(location.hash)) document.documentElement.classList.add("skip-intro-on-load");
   const canonicalOrigin = "https://animeverse.aclclouds.online";
   const alternateHosts = new Set([
     "animeverse.animeeverse.workers.dev",
