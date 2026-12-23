@@ -54,3 +54,8 @@ assert.match(auth, /href="\/legal\.html#terms"/, "auth gate links to terms");
 assert.match(auth, /href="\/legal\.html#privacy"/, "auth gate links to privacy");
 assert.match(friends, /data-auth-open>Sign in or create account/, "guest Socials gate has a working sign-in action");
 assert.doesNotMatch(legal, /Keep it updated as the product, data flows/, "internal legal drafting note is removed");
+
+assert.match(app, /async function loadMoreCatalog\(\)/, "anime and manga catalog support pagination");
+assert.match(app, /data-action="load-more-catalog"/, "catalog exposes a load-more control");
+assert.match(app, /safeCatalog\(state\.recommendationItems\)/, "recommendations filter mature titles too");
+assert.match(app, /SOURCE CATALOG RANKINGS/, "leaderboards are clearly attributed to source catalog scores");
