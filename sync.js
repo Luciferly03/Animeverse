@@ -87,6 +87,7 @@
         end_date: saved.end_date || item.finishDate || null,
         updated_at: saved.updated_at || new Date().toISOString()
       };
+      const { score: _localScore, ...metadataEntry } = entry;
       return {
         user_id: state.user.id, media_type: type, media_id: id, title: entry.title,
         cover_url: cover, status: entry.status,
@@ -95,7 +96,7 @@
         chapters_read: entry.chapters_read, total_chapters: entry.total_chapters,
         volumes_read: entry.volumes_read, total_volumes: entry.total_volumes,
         start_date: entry.start_date, end_date: entry.end_date, updated_at: entry.updated_at,
-        metadata: { ...item, libraryEntry: entry }
+        metadata: { ...item, libraryEntry: metadataEntry }
       };
     });
     const ratingRows = Object.entries(ratings).map(([key,score]) => {
