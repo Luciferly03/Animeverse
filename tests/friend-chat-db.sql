@@ -6,6 +6,7 @@ declare
   v_conversation uuid;
   v_first_message jsonb;
   v_messages jsonb;
+  v_delete_message jsonb;
   v_blocked boolean := false;
   v_rate_limited boolean := false;
   v_denied boolean := false;
@@ -15,6 +16,14 @@ begin
   v_conversation := public.animeverse_chat_get_or_create('00000000-0000-0000-0000-000000000002');
   v_first_message := public.animeverse_chat_send(v_conversation,'Hello Bob');
   if v_first_message->>'body' <> 'Hello Bob' then raise exception 'Message send returned unexpected content'; end if;
+  v_delete_message := public.animeverse_chat_send(v_conversation,'Delete this own message');
+  perform public.animeverse_chat_react_message((v_delete_message->>'id')::uuid,'🔥');
+  if not public.animeverse_chat_delete_message((v_delete_message->>'id')::uuid) then
+    raise exception 'Sender could not delete own message';
+  end if;
+  if exists(select 1 from public.direct_message_reactions where message_id=(v_delete_message->>'id')::uuid) then
+    raise exception 'Message reactions did not cascade on delete';
+  end if;
 
   for i in 1..19 loop
     perform public.animeverse_chat_send(v_conversation,'Rate test ' || i);
@@ -30,8 +39,24 @@ begin
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
   v_messages := public.animeverse_chat_messages(v_conversation,100);
   if jsonb_array_length(v_messages) <> 20 then raise exception 'Friend did not receive expected message history'; end if;
+  perform public.animeverse_chat_react_message((v_first_message->>'id')::uuid,'❤️');
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+  perform public.animeverse_chat_react_message((v_first_message->>'id')::uuid,'🔥');
+  if (select count(*) from public.direct_message_reactions where message_id=(v_first_message->>'id')::uuid) <> 2 then
+    raise exception 'Reactions were not shared between both chat participants';
+  end if;
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+  v_denied := false;
+  begin
+    perform public.animeverse_chat_delete_message((v_first_message->>'id')::uuid);
+  exception when others then
+    if sqlerrm not like 'You can only delete your own messages%' then raise; end if;
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'A friend deleted another sender message'; end if;
 
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+  v_denied := false;
   begin
     perform public.animeverse_chat_messages(v_conversation,50);
   exception when others then
@@ -41,6 +66,9 @@ begin
   if not v_denied then raise exception 'Non-friend could read a conversation'; end if;
   if (select count(*) from public.direct_messages) <> 0 then
     raise exception 'RLS exposed messages to a non-participant';
+  end if;
+  if (select count(*) from public.direct_message_reactions) <> 0 then
+    raise exception 'RLS exposed reactions to a non-participant';
   end if;
 
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
@@ -52,6 +80,7 @@ begin
   if public.animeverse_chat_report_message((v_first_message->>'id')::uuid,'harassment','Test report') is null then
     raise exception 'Message report was not created';
   end if;
+
 
   v_denied := false;
   begin
