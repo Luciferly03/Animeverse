@@ -87,6 +87,7 @@ const state = {
   detailCharacters: [],
   detailReviews: [],
   detailReviewLimit: 5,
+  expandedReviewIds: new Set(),
   hiddenGems: [],
   detailProvidersExpanded: false,
   detailProviders: null,
@@ -145,6 +146,7 @@ function openTitleId(key, resource = "anime", pushHistory = true) {
   state.detailCharacters = [];
   state.detailReviews = [];
   state.detailReviewLimit = 5;
+  state.expandedReviewIds = new Set();
   state.detailProvidersExpanded = false;
   state.detailProviders = null;
   state.detailProvidersError = "";
@@ -481,12 +483,13 @@ function homeView() {
   const freshAnime = safeCatalog(state.homePicks.length ? state.homePicks : newGenAnime(state.anime));
   const hiddenGems = safeCatalog(state.hiddenGems).filter((item) => Number(item.popularity) > 1000 && Number(item.score) >= 7.5).slice(0, 8);
   const isFinished = item => item.libraryStatus === "completed" || item.libraryEntry?.status === "completed" || (Number(item.episodes) > 0 && Number(item.episodesWatched || 0) >= Number(item.episodes));
-  const currentlyWatching = state.library.filter((item) => item.libraryStatus === "watching" && !isFinished(item));
-  const continueItems = currentlyWatching.length ? currentlyWatching : state.library.filter(item => Number(item.episodesWatched || 0) > 0 && !isFinished(item) && item.libraryStatus !== "dropped");
+  const safeLibrary = safeCatalog(state.library);
+  const currentlyWatching = safeLibrary.filter((item) => item.libraryStatus === "watching" && !isFinished(item));
+  const continueItems = currentlyWatching.length ? currentlyWatching : safeLibrary.filter(item => Number(item.episodesWatched || 0) > 0 && !isFinished(item) && item.libraryStatus !== "dropped");
   const trackBlock = continueItems.length
     ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>Continue watching</h2><p>Your current stories are waiting for you. Update progress one episode at a time.</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards(continueItems.slice(0, 6), { library: true })}</div></section>`
     : state.library.length
-      ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>Your library, at a glance</h2><p>Start an episode and your Continue watching row will appear here.</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards(state.library.slice(0, 6), { library: true })}</div></section>`
+      ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>Your library, at a glance</h2><p>Start an episode and your Continue watching row will appear here.</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards(safeLibrary.slice(0, 6), { library: true })}</div></section>`
       : `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">MAKE IT YOURS</span><h2>Your anime journey starts here</h2><p>Save a title and build a watchlist that feels like you.</p></div></div><div class="tracking-empty"><div><strong>Your library is waiting</strong>Find a story you love and keep it close.</div><button class="button button-secondary button-small" data-route="discover">Explore anime ${icon("arrow")}</button></div></section>`;
   const airingKeys = new Set(safeCatalog(state.airing).map(animeKey));
   const trendingPool = [...safeCatalog(state.anime), ...safeCatalog(state.topRated)].filter((item) => !airingKeys.has(animeKey(item)));
@@ -1643,7 +1646,13 @@ function detailPageView() {
   const allReviews = [...localReviews.map((review) => ({ user: { username: readStorage("animeverse-name", "Anime fan") }, review: review.text, score: review.score, local: true })), ...(state.detailReviews || [])];
   const visibleReviews = allReviews.slice(0, state.detailReviewLimit);
   const reviews = visibleReviews
-    .map((review) => { const body = String(review.review || "Review text is not available."); const long = body.length > 520; const preview = long ? body.slice(0, 520).trimEnd() + "…" : body; return `<article class="review-card"><div class="review-heading"><strong>${escapeHtml(review.user?.username || "MyAnimeList user")}</strong><span>${review.score ? `★ ${escapeHtml(review.score)}` : "Source review"}${review.local ? " · on this device" : ""}</span></div><p>${escapeHtml(preview)}</p>${long ? `<details class="review-read-more"><summary>Read full review</summary><p>${escapeHtml(body)}</p></details>` : ""}</article>`; }).join("") + (allReviews.length > state.detailReviewLimit ? `<button type="button" class="button button-secondary button-small" data-action="load-more-reviews">Load more reviews (${Math.min(allReviews.length - state.detailReviewLimit, 5)} more)</button>` : "");
+    .map((review, index) => {
+      const body = String(review.review || "Review text is not available.");
+      const long = body.length > 520;
+      const expanded = state.expandedReviewIds.has(index);
+      const preview = long && !expanded ? body.slice(0, 520).trimEnd() + "…" : body;
+      return `<article class="review-card"><div class="review-heading"><strong>${escapeHtml(review.user?.username || "MyAnimeList user")}</strong><span>${review.score ? `★ ${escapeHtml(review.score)}` : "Source review"}${review.local ? " · on this device" : ""}</span></div><p>${escapeHtml(preview)}</p>${long && !expanded ? `<button type="button" class="review-read-more" data-action="expand-review" data-review-index="${index}">Read more</button>` : ""}</article>`;
+    }).join("") + (allReviews.length > state.detailReviewLimit ? `<button type="button" class="button button-secondary button-small" data-action="load-more-reviews">Load more reviews (${Math.min(allReviews.length - state.detailReviewLimit, 5)} more)</button>` : "");
   const aliases = [item.title_english, item.title_japanese, ...titles].filter((title, index, list) => title && title !== item.title && list.indexOf(title) === index);
   return `<div class="title-page">
     <button class="back-link" type="button" data-action="back-discover">${icon("arrow")} Back to discovery</button>
@@ -2060,6 +2069,11 @@ function handleClick(event) {
   }
   if (target.dataset.action === "load-more-reviews") {
     state.detailReviewLimit = Math.min(state.detailReviewLimit + 5, 30);
+    render();
+    return;
+  }
+  if (target.dataset.action === "expand-review") {
+    state.expandedReviewIds.add(Number(target.dataset.reviewIndex));
     render();
     return;
   }
