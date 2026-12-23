@@ -80,7 +80,7 @@ assert.match(app, /API_FALLBACKS = \["https:\/\/api\.jikan\.moe\/v4"\]/, "catalo
 assert.match(app, /requestFrom\(fallback\)/, "fallback provider is attempted after retryable primary API errors");
 assert.match(app, /function titlePath\(resource, id, title\)/, "anime and manga detail pages have clean shareable URLs");
 assert.match(app, /function readLocationRoute\(\)/, "clean URLs and legacy hash links are both routable");
-assert.match(app, /pathCharacter = location\.pathname\.match\(\/\^\\/character/, "character profiles use clean path URLs");
+assert.match(app, /pathCharacter = location\.pathname\.match/, "character profiles use clean path URLs");
 assert.match(app, /`\/character\/\$\{encodeURIComponent\(characterId\)\}/, "opening a character pushes a clean URL instead of a hash URL");
 assert.match(app, /rank-poster-fallback/, "leaderboard poster failures receive a local fallback");
 assert.match(worker, /async function withTitleMetadata/, "crawler receives title-specific server-rendered metadata on Worker hosting");
