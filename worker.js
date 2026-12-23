@@ -19,7 +19,7 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https:",
-  "connect-src 'self' https://api.tenrai.org https://api.jikan.moe https://nytgvprcjydzargtyxau.supabase.co wss://nytgvprcjydzargtyxau.supabase.co",
+  "connect-src 'self' https://api.tenrai.org https://api.jikan.moe https://nytgvprcjydzargtyxau.supabase.co wss://nytgvprcjydzargtyxau.supabase.co https://api.qrserver.com",
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
   "media-src 'self' https: blob:",
   "worker-src 'self' blob:",
@@ -166,6 +166,8 @@ async function withTitleMetadata(response, pathname, origin, match) {
       .on('meta[property="og:url"]', { element(element) { element.setAttribute("content", canonicalUrl); } })
       .on('meta[name="twitter:title"]', { element(element) { element.setAttribute("content", pageTitle); } })
       .on('meta[name="twitter:description"]', { element(element) { element.setAttribute("content", description); } })
+      .on('meta[property="og:image"]', { element(element) { const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url; if (image) element.setAttribute("content", image); } })
+      .on('meta[name="twitter:image"]', { element(element) { const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url; if (image) element.setAttribute("content", image); } })
       .transform(response);
   } catch {
     return response;
