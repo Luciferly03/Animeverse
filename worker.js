@@ -128,6 +128,39 @@ function withPublicMetadata(response, pathname, origin) {
     .transform(response);
 }
 
+const TITLE_ROUTE = /^\\/(anime|manga)\\/(\\d+)(?:\\/[^/]+)?\\/?$/;
+
+async function withTitleMetadata(response, pathname, origin, match) {
+  if (!match || response.status !== 200) return response;
+  const [, resource, id] = match;
+  try {
+    const upstream = await fetch(`https://api.tenrai.org/v1/${resource}/${id}`, {
+      headers: { Accept: "application/json" },
+      cf: { cacheTtl: 3600, cacheEverything: true },
+    });
+    if (!upstream.ok) return response;
+    const payload = await upstream.json();
+    const item = payload.data || {};
+    const title = String(item.title_english || item.title || `${resource} ${id}`).slice(0, 180);
+    const description = String(item.synopsis || item.background || `Discover ${title} on ANIMEVERSE. Track your progress and explore related anime and manga.`)
+      .replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 190);
+    const canonicalUrl = new URL(pathname, origin).toString();
+    const pageTitle = `${title} | ANIMEVERSE`;
+    return new HTMLRewriter()
+      .on("title", { element(element) { element.setInnerContent(pageTitle); } })
+      .on('meta[name="description"]', { element(element) { element.setAttribute("content", description); } })
+      .on('link[rel="canonical"]', { element(element) { element.setAttribute("href", canonicalUrl); } })
+      .on('meta[property="og:title"]', { element(element) { element.setAttribute("content", pageTitle); } })
+      .on('meta[property="og:description"]', { element(element) { element.setAttribute("content", description); } })
+      .on('meta[property="og:url"]', { element(element) { element.setAttribute("content", canonicalUrl); } })
+      .on('meta[name="twitter:title"]', { element(element) { element.setAttribute("content", pageTitle); } })
+      .on('meta[name="twitter:description"]', { element(element) { element.setAttribute("content", description); } })
+      .transform(response);
+  } catch {
+    return response;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -153,7 +186,7 @@ export default {
     }
 
     let response = await env.ASSETS.fetch(request);
-    if (response.status === 404 && SPA_ROUTES.has(pathname)) {
+    if (response.status === 404 && (SPA_ROUTES.has(pathname) || TITLE_ROUTE.test(pathname))) {
       response = await env.ASSETS.fetch(new Request(new URL("/index.html", url), request));
     }
 
@@ -164,6 +197,9 @@ export default {
     if (isHtml) {
       if (request.method === "GET" && PUBLIC_META[pathname]) {
         response = withPublicMetadata(response, pathname, url.origin);
+      } else if (request.method === "GET") {
+        const titleMatch = pathname.match(TITLE_ROUTE);
+        if (titleMatch) response = await withTitleMetadata(response, pathname, url.origin, titleMatch);
       }
       return secureResponse(response, {
         html: true,
