@@ -1450,7 +1450,7 @@ async function loadTitleDetails(item) {
     const full = await fetchJSON(`/${resource}/${encodeURIComponent(key)}/full`);
     if (state.route !== "anime-detail" || sourceId(state.detail || {}) !== key) return;
     state.detail = full;
-    if (/^\/(anime|manga)\/\\d+\//.test(location.pathname)) history.replaceState({ route: "anime-detail", id: key, resource }, "", titlePath(resource, key, titleOf(full)));
+    if (/^\/(anime|manga)\/\d+\//.test(location.pathname)) history.replaceState({ route: "anime-detail", id: key, resource }, "", titlePath(resource, key, titleOf(full)));
     render();
     const [relation, reviews, characters] = await Promise.allSettled([
       fetchJSON(`/${resource}/${encodeURIComponent(key)}/recommendations`),
@@ -2497,7 +2497,7 @@ document.querySelector("#page-content").addEventListener("change", async (event)
   if (event.target.matches("[data-filter]")) state.filters[event.target.dataset.filter] = event.target.value.trim();
 });
 function readLocationRoute() {
-  const cleanTitle = location.pathname.match(/^\/(anime|manga)\/(\\d+)(?:\/[^/]+)?\/?$/);
+  const cleanTitle = location.pathname.match(/^\/(anime|manga)\/(\d+)(?:\/[^/]+)?\/?$/);
   if (cleanTitle) return { type: "title", resource: cleanTitle[1], id: cleanTitle[2] };
   const hash = location.hash.slice(1);
   const legacyTitle = hash.match(/^title\/(anime|manga)\/(.+)$/);
