@@ -589,12 +589,12 @@ function filterPanel(type = "anime") {
 }
 
 function normalizeSearchText(value) {
-  return String(value || "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function rankAnimeSearch(items, query) {
   const normalizedQuery = normalizeSearchText(query);
-  const formatPriority = { TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3 };
+  const formatPriority = { TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3, "TV SPECIAL": 3 };
   return (Array.isArray(items) ? items : []).filter(item => String(item?.type || "").toUpperCase() !== "CM").map((item, index) => {
     const titles = [item.title, item.title_english, item.title_japanese, ...(Array.isArray(item.title_synonyms) ? item.title_synonyms : [])].map(normalizeSearchText).filter(Boolean);
     return { item, index, exact: normalizedQuery && titles.includes(normalizedQuery) ? 1 : 0, format: formatPriority[String(item.type || "").toUpperCase()] ?? 4, popularity: Number(item.popularity) > 0 ? Number(item.popularity) : Infinity, members: Number(item.members) > 0 ? Number(item.members) : 0 };
