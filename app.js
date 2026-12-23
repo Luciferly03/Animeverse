@@ -1681,12 +1681,15 @@ function detailPageView() {
   const officialStreams = Array.isArray(item.streaming)
     ? item.streaming.map((entry) => ({ name: String(entry.name || "Streaming service"), href: safeExternalUrl(entry.url) })).filter((entry) => entry.href)
     : [];
-  const regionName = String(window.AVSync?.profile?.country_region || "India").trim().toLowerCase();
-  const regionCode = ({ india:"in", "united states":"us", usa:"us", "united kingdom":"gb", uk:"gb", canada:"ca", australia:"au", japan:"jp" })[regionName] || "in";
+  const regionName = String(window.AVSync?.profile?.country_region || "India").trim();
+  const regionKey = regionName.toLowerCase();
+  const regionCodes = { india:"in", "united states":"us", usa:"us", "united kingdom":"gb", uk:"gb", canada:"ca", australia:"au", japan:"jp" };
+  const regionCode = regionCodes[regionKey] || "in";
+  const regionLabel = regionCodes[regionKey] ? regionName : "India";
   const availabilityUrl = "https://www.justwatch.com/" + regionCode + "/search?q=" + encodeURIComponent(titleOf(item));
   const providerList = officialStreams.length
     ? officialStreams.map((platform) => `<a class="provider-row" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${icon("play-circle")}</span><span><strong>${escapeHtml(platform.name)}</strong><small>Catalog-listed streaming link · verify regional availability</small></span>${icon("arrow")}</a>`)
-    : [`<a class="provider-row" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${icon("search")}</span><span><strong>Check legal streaming availability</strong><small>Search this title on JustWatch · India</small></span>${icon("arrow")}</a>`];
+    : [`<a class="provider-row" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${icon("search")}</span><span><strong>Check legal streaming availability</strong><small>Search this title on JustWatch · ${escapeHtml(regionLabel)}</small></span>${icon("arrow")}</a>`];
   const readPlatforms = [
     { name:"MANGA Plus", href:"https://mangaplus.shueisha.co.jp/titles", note:"Browse official Shueisha releases" },
     { name:"VIZ", href:"https://www.viz.com/search?search=" + encodeURIComponent(titleOf(item)), note:"Search the VIZ catalog" },
