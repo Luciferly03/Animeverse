@@ -1,6 +1,26 @@
 const { chromium } = require("playwright");
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
 
 (async () => {
+  let server = null;
+  let baseUrl = process.env.BASE_URL || "";
+  if (!baseUrl) {
+    const root = path.resolve(__dirname, "..");
+    const staticRoot = fs.existsSync(path.join(root, "dist", "index.html")) ? path.join(root, "dist") : root;
+    const mime = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".svg":"image/svg+xml", ".json":"application/json", ".webmanifest":"application/manifest+json", ".png":"image/png", ".webp":"image/webp", ".jpg":"image/jpeg", ".jpeg":"image/jpeg", ".ico":"image/x-icon" };
+    server = http.createServer((request, response) => {
+      const pathname = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname);
+      const candidate = path.resolve(staticRoot, "." + pathname);
+      const safe = candidate.startsWith(staticRoot + path.sep) || candidate === path.join(staticRoot, "index.html");
+      const file = safe && fs.existsSync(candidate) && fs.statSync(candidate).isFile() ? candidate : path.join(staticRoot, "index.html");
+      response.setHeader("Content-Type", mime[path.extname(file).toLowerCase()] || "application/octet-stream");
+      fs.createReadStream(file).pipe(response);
+    });
+    await new Promise(resolve => server.listen(4173, "127.0.0.1", resolve));
+    baseUrl = "http://127.0.0.1:4173/";
+  }
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -13,7 +33,7 @@ const { chromium } = require("playwright");
     await page.route("**/auth.js*", (route) => route.abort());
     await page.route("https://api.tenrai.org/**", (route) => route.abort());
     await page.route("https://api.jikan.moe/**", (route) => route.abort());
-    await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
     await page.waitForSelector(".mobile-nav", { state: "visible" });
 
     const navCount = await page.locator(".mobile-nav a").count();
@@ -44,6 +64,7 @@ const { chromium } = require("playwright");
     console.log("PASS: mobile bottom navigation, clean routes, and horizontal overflow checks.");
   } finally {
     await browser.close();
+    if (server) await new Promise(resolve => server.close(resolve));
   }
 })().catch((error) => {
   console.error(error);
