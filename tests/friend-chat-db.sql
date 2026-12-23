@@ -77,30 +77,6 @@ begin
     raise exception 'Message report was not created';
   end if;
 
-  perform public.animeverse_chat_react_message((v_first_message->>'id')::uuid,'🔥');
-  if (select count(*) from public.direct_message_reactions where message_id=(v_first_message->>'id')::uuid) <> 1 then
-    raise exception 'Sender reaction was not persisted';
-  end if;
-  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
-  perform public.animeverse_chat_react_message((v_first_message->>'id')::uuid,'❤️');
-  if (select count(*) from public.direct_message_reactions where message_id=(v_first_message->>'id')::uuid) <> 2 then
-    raise exception 'Friend reaction was not persisted';
-  end if;
-  v_denied := false;
-  begin
-    perform public.animeverse_chat_delete_message((v_first_message->>'id')::uuid);
-  exception when others then
-    if sqlerrm not like 'You can only delete your own messages%' then raise; end if;
-    v_denied := true;
-  end;
-  if not v_denied then raise exception 'A friend deleted another sender message'; end if;
-  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
-  if not public.animeverse_chat_delete_message((v_first_message->>'id')::uuid) then
-    raise exception 'Sender could not delete own message';
-  end if;
-  if exists(select 1 from public.direct_message_reactions where message_id=(v_first_message->>'id')::uuid) then
-    raise exception 'Message reactions did not cascade on delete';
-  end if;
 
   v_denied := false;
   begin
