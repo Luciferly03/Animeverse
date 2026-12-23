@@ -10,6 +10,7 @@ on:
       - "friends.js"
       - "sync.js"
       - "supabase/migrations/*friend_messaging.sql"
+      - "supabase/migrations/*chat_reactions_and_delete.sql"
       - ".github/workflows/friend-chat-quality.yml"
   push:
     branches: [main, 'feature/**']
@@ -21,6 +22,7 @@ on:
       - "friends.js"
       - "sync.js"
       - "supabase/migrations/*friend_messaging.sql"
+      - "supabase/migrations/*chat_reactions_and_delete.sql"
       - ".github/workflows/friend-chat-quality.yml"
 
 permissions:
@@ -93,4 +95,5 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/friend-chat-db-setup.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612220001_friend_messaging.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612230002_chat_reactions_and_delete.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/friend-chat-db.sql
