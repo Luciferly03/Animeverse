@@ -92,7 +92,7 @@
   }
 
   function view() {
-    if (!sync()?.state?.user) return '<section class="av-friends-page">' + empty("Sign in to connect","Your friends and invitations are linked to your ANIMEVERSE account.") + '</section>';
+    if (!sync()?.state?.user) return '<section class="av-friends-page">' + empty("Sign in to connect","Your friends and invitations are linked to your ANIMEVERSE account.") + '<div class="av-friends-empty-actions"><button type="button" class="button button-primary" data-auth-open>Sign in or create account</button><button type="button" class="button button-secondary" data-route="discover">Explore anime first</button></div></section>';
     if (state.profileLoading) return '<section class="av-friends-page"><div class="av-friends-empty"><span class="av-search-spinner"></span><strong>Opening collection…</strong><p>Loading this member’s anime, manga, ratings and reviews.</p></div></section>';
     if (state.profileError) return '<section class="av-friends-page"><button type="button" class="av-friends-back" data-friend-back>← Back to Socials</button>' + empty("Could not open this collection", state.profileError) + '<button type="button" class="button button-primary" data-profile-retry>Try again</button></section>';
     if (state.profile) return profileView(state.profile);

@@ -12,8 +12,15 @@ on:
       - "index.html"
       - "scripts/build-pages.sh"
       - "sw.js"
+      - "worker.js"
+      - "proxy.js"
+      - "sync.js"
+      - "auth.js"
+      - "legal.html"
+      - "vercel.json"
       - "tests/discovery-ui.cjs"
       - "tests/chat-ui.cjs"
+      - "tests/mobile-layout.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
   push:
     branches: [main, "feature/**", "review/**"]
@@ -27,6 +34,12 @@ on:
       - "index.html"
       - "scripts/build-pages.sh"
       - "sw.js"
+      - "worker.js"
+      - "proxy.js"
+      - "vercel.json"
+      - "sync.js"
+      - "auth.js"
+      - "legal.html"
       - "tests/discovery-ui.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
 
@@ -45,11 +58,16 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check auth.js
+          node --check sync.js
           node --check chat.js
           node --check friends.js
           node --check profile.js
           node --check profile-showcase.js
           node --check sw.js
+          node --check tests/mobile-layout.cjs
+          node --input-type=module --check < worker.js
+          node --input-type=module --check < proxy.js
       - name: Check UI regression assertions
         run: node tests/discovery-ui.cjs
       - name: Build Cloudflare Pages artifact
@@ -65,5 +83,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test friend chat interactions
         run: node tests/chat-ui.cjs
+      - name: Test mobile navigation and layout
+        run: node tests/mobile-layout.cjs
       - name: Check patch whitespace
         run: git diff --check

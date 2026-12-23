@@ -87,16 +87,16 @@
         end_date: saved.end_date || item.finishDate || null,
         updated_at: saved.updated_at || new Date().toISOString()
       };
+      const { score: _localScore, ...metadataEntry } = entry;
       return {
         user_id: state.user.id, media_type: type, media_id: id, title: entry.title,
-        cover_url: cover, cover_image: cover, status: entry.status,
+        cover_url: cover, status: entry.status,
         progress: type === "manga" ? entry.chapters_read : entry.episodes_watched,
-        total_episodes: entry.total_episodes, score: entry.score,
-        episodes_watched: entry.episodes_watched, season_number: entry.season_number,
+        total_episodes: entry.total_episodes, season_number: entry.season_number,
         chapters_read: entry.chapters_read, total_chapters: entry.total_chapters,
         volumes_read: entry.volumes_read, total_volumes: entry.total_volumes,
         start_date: entry.start_date, end_date: entry.end_date, updated_at: entry.updated_at,
-        metadata: { ...item, libraryEntry: entry }
+        metadata: { ...item, libraryEntry: metadataEntry }
       };
     });
     const ratingRows = Object.entries(ratings).map(([key,score]) => {
@@ -178,15 +178,18 @@
     for (const result of [libraryResult,ratingResult,reviewResult]) if (result.error) throw result.error;
     const localLibrary = read("animeverse-library", []);
     const byKey = new Map(localLibrary.map(item => [mediaKey(typeOf(item),idOf(item)), item]));
+    const ratings = read("animeverse-ratings", {});
+    for (const row of ratingResult.data || []) ratings[mediaKey(row.media_type,row.media_id)] = Number(row.score);
+    write("animeverse-ratings", ratings);
     const displayStatus = { watching:"watching", reading:"reading", completed:"completed", on_hold:"on hold", dropped:"dropped", plan_to_watch:"plan to watch", plan_to_read:"plan to read" };
     for (const row of libraryResult.data || []) {
       const item = row.metadata && typeof row.metadata === "object" ? { ...row.metadata } : {};
       const type = row.media_type;
       const entry = {
         media_id: String(row.media_id), media_type: type, title: row.title,
-        cover_image: row.cover_image || row.cover_url || "",
-        status: row.status, score: row.score === null || row.score === undefined ? null : Number(row.score),
-        episodes_watched: row.episodes_watched ?? (type === "anime" ? row.progress : null),
+        cover_image: row.cover_url || row.cover_image || "",
+        status: row.status, score: Object.prototype.hasOwnProperty.call(ratings, mediaKey(type,row.media_id)) ? Number(ratings[mediaKey(type,row.media_id)]) : null,
+        episodes_watched: type === "anime" ? Number(row.progress ?? row.episodes_watched ?? 0) : null,
         total_episodes: row.total_episodes ?? null, season_number: row.season_number ?? null,
         chapters_read: row.chapters_read ?? (type === "manga" ? row.progress : null),
         total_chapters: row.total_chapters ?? null, volumes_read: row.volumes_read ?? null,
@@ -213,9 +216,6 @@
       byKey.set(mediaKey(type,row.media_id), item);
     }
     write("animeverse-library", [...byKey.values()]);
-    const ratings = read("animeverse-ratings", {});
-    for (const row of ratingResult.data || []) ratings[mediaKey(row.media_type,row.media_id)] = Number(row.score);
-    write("animeverse-ratings", ratings);
     const reviews = read("animeverse-reviews", {});
     const syncedFingerprints = new Set(read("animeverse-synced-review-fingerprints", []));
     for (const row of reviewResult.data || []) {

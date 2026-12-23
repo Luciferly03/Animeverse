@@ -3,13 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <script src="/canonical.js?v=20261220-secure-v1"></script>
-    <script>
-      (() => {
-        const routes = new Set(["home","discover","recommendations","library","socials","friends","community","leaderboards","profile","settings","anime-manga"]);
-        const path = location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
-        if (path && routes.has(path) && !location.hash) history.replaceState(null, "", location.pathname + location.search + "#" + (path === "socials" ? "friends" : path));
-      })();
-    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0D0D12" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -53,15 +46,15 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/icons/animeverse.svg" />
     <link rel="apple-touch-icon" href="/icons/animeverse.svg" />
-    <link rel="stylesheet" href="styles.css?v=20261222-sitewide-ux-v3" />
+    <link rel="stylesheet" href="styles.css?v=20261223-audit-fixes-v9" />
     <link rel="stylesheet" href="profile-showcase.css?v=20261222-profile-showcase-v1" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" defer></script>
-    <script src="auth.js?v=20261222-guest-browse-v1" defer></script>
-    <script src="app.js?v=20261222-sitewide-ux-v2" defer></script>
-    <script src="sync.js?v=20261220-social-command-v1" defer></script>
-    <script src="profile.js?v=20261220-secure-v1" defer></script>
+    <script src="auth.js?v=20261223-audit-fixes-v2" defer></script>
+    <script src="app.js?v=20261223-audit-fixes-v17" defer></script>
+    <script src="sync.js?v=20261223-canonical-sync-v3" defer></script>
+    <script src="profile.js?v=20261223-safe-public-profile-v2" defer></script>
     <script src="profile-showcase.js?v=20261222-profile-showcase-v1" defer></script>
-    <script src="friends.js?v=20261222-sitewide-ux-v2" defer></script>
+    <script src="friends.js?v=20261223-audit-fixes-v2" defer></script>
     <script src="chat.js?v=20261222-sitewide-ux-v2" defer></script>
   </head>
   <body>
@@ -114,13 +107,11 @@
         <nav class="side-nav" aria-label="Main navigation">
           <a href="#home" data-route="home"><svg><use href="#i-home" /></svg><span>Home</span></a>
           <a href="#discover" data-route="discover"><svg><use href="#i-compass" /></svg><span>Discover</span></a>
-          <a href="#anime-manga" data-route="anime-manga"><svg><use href="#i-grid" /></svg><span>Anime &amp; Manga</span></a>
           <a href="#recommendations" data-route="recommendations"><svg><use href="#i-spark" /></svg><span>Recommendations</span><span class="nav-new">NEW</span></a>
           <a href="#library" data-route="library"><svg><use href="#i-book" /></svg><span>My library</span><span class="library-count" id="library-count">0</span></a>
         </nav>
         <div class="side-label community-label">YOUR SPACE</div>
         <nav class="side-nav" aria-label="Your space">
-          <a href="#community" data-route="community"><svg><use href="#i-users" /></svg><span>Community</span></a>
           <a href="#friends" data-route="friends"><svg><use href="#i-users" /></svg><span>Socials</span><span class="nav-new">NEW</span></a>
           <a href="#leaderboards" data-route="leaderboards"><svg><use href="#i-trophy" /></svg><span>Leaderboards</span></a>
         </nav>
@@ -132,7 +123,7 @@
           </nav>
           <div class="sidebar-note">
             <span class="note-orb"><svg><use href="#i-spark" /></svg></span>
-            <div><strong>Your next favorite is out there.</strong><span>Let’s find it together.</span></div>
+            <div><strong>Your next favourite is out there.</strong><span>Let’s find it together.</span></div>
             <button type="button" class="note-arrow" data-route="discover" aria-label="Explore anime"><svg><use href="#i-arrow" /></svg></button>
           </div>
           <div class="sidebar-foot">MADE FOR THE LOVE OF ANIME <span>✦</span></div>
@@ -165,13 +156,12 @@
           </div>
         </header>
         <div class="page-content" id="page-content" tabindex="-1"></div>
-        <footer class="site-footer"><span>ANIMEVERSE</span><span>Discover. Track. Connect.</span><span class="site-footer-legal"><a href="legal.html#terms">Terms</a><a href="legal.html#privacy">Privacy</a><a href="legal.html#copyright">Copyright</a><a href="legal.html#about">About &amp; Contact</a></span><span>Catalog by Tenrai API · Artwork © respective creators</span><span class="site-creator-credit">Created by <strong>Lucifer.ly</strong></span></footer>
+        <footer class="site-footer"><span>ANIMEVERSE</span><span>Discover. Track. Connect.</span><span class="site-footer-legal"><a href="legal.html#terms">Terms</a><a href="legal.html#privacy">Privacy</a><a href="legal.html#copyright">Copyright</a><a href="legal.html#about">About &amp; Contact</a></span><span>Catalog data via Tenrai API with Jikan fallback · Artwork © respective creators</span><span class="site-creator-credit">Created by <strong>Lucifer.ly</strong></span></footer>
       </main>
     </div>
 
     <div class="mobile-more-menu" id="mobile-more-menu" aria-label="More navigation" aria-hidden="true">
       <button type="button" data-route="recommendations"><svg><use href="#i-spark" /></svg>Recommendations</button>
-      <button type="button" data-route="community"><svg><use href="#i-users" /></svg>Community</button>
       <button type="button" data-route="leaderboards"><svg><use href="#i-trophy" /></svg>Leaderboards</button>
       <button type="button" data-route="settings"><svg><use href="#i-settings" /></svg>Settings</button>
     </div>

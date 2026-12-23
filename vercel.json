@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/anime/:id/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/manga/:id/:slug",
+      "destination": "/index.html"
+    },
+    {
       "source": "/discover",
       "destination": "/index.html"
     },
@@ -40,5 +48,12 @@
       "source": "/anime-manga",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "proxy": {
+    "entrypoint": "proxy.js",
+    "matcher": [
+      "/anime/:id/:slug",
+      "/manga/:id/:slug"
+    ]
+  }
 }

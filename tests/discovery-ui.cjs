@@ -32,7 +32,108 @@ assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("pro
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261222-profile-showcase-v1") && serviceWorker.includes("/profile-showcase.css?v=20261222-profile-showcase-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v42"/, "service-worker cache version advances to activate the new strategy");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v58"/, "service-worker cache version advances to activate the new strategy");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
+
+ 
+// Gemini live-site audit regressions: mature content defaults, legal links, guest actions and review length.
+assert.match(app, /function isMatureTitle\(item\)/, "mature titles are identified before public catalog rendering");
+assert.match(app, /function safeCatalog\(items\)/, "public catalog lists filter mature titles by default");
+assert.match(app, /Number\(item\.popularity\) > 1000/, "hidden gems exclude mainstream popularity ranks");
+assert.match(app, /Popular picks/, "home row label does not falsely claim a season filter");
+assert.match(app, /Read more/, "long source reviews are expandable instead of bloating the detail page");
+assert.match(app, /window\.scrollTo\(0, 0\)/, "route changes reset the document scroll position");
+assert.match(app, /You’re exploring as a guest/, "guest settings explain how to sign in");
+assert.match(html, /href="legal\.html#privacy"/, "app footer links to the privacy section");
+const auth = fs.readFileSync("auth.js", "utf8");
+const friends = fs.readFileSync("friends.js", "utf8");
+const legal = fs.readFileSync("legal.html", "utf8");
+assert.match(auth, /href="\/legal\.html#terms"/, "auth gate links to terms");
+assert.match(auth, /href="\/legal\.html#privacy"/, "auth gate links to privacy");
+assert.match(friends, /data-auth-open>Sign in or create account/, "guest Socials gate has a working sign-in action");
+assert.doesNotMatch(legal, /Keep it updated as the product, data flows/, "internal legal drafting note is removed");
+
+assert.match(app, /async function loadMoreCatalog\(\)/, "anime and manga catalog support pagination");
+assert.match(app, /data-action="load-more-catalog"/, "catalog exposes a load-more control");
+assert.match(app, /safeCatalog\(state\.recommendationItems\)/, "recommendations filter mature titles too");
+assert.match(app, /SOURCE CATALOG RANKINGS/, "leaderboards are clearly attributed to source catalog scores");
+
+assert.ok(!html.includes('data-route="anime-manga"'), "duplicate Anime & Manga sidebar destination is removed");
+assert.match(app, /if \(route === "anime-manga"\) route = "discover"/, "legacy Anime & Manga links route into Discover");
+assert.match(fs.readFileSync("profile.js", "utf8"), /Choose a username to create a shareable public link/, "profile does not show a fake /username URL");
+
+assert.match(app, /Where to read/, "manga detail pages include official reading-service discovery");
+assert.match(app, /provider-logo-mark/, "provider badges use reliable local monograms instead of fragile remote logo assets");
+assert.match(app, /Watch official trailer/, "title trailers open on their source platform instead of an empty embedded frame");
+
+const worker = fs.readFileSync("worker.js", "utf8");
+const proxy = fs.readFileSync("proxy.js", "utf8");
+const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+assert.match(app, /API_FALLBACKS = \["https:\/\/api\.jikan\.moe\/v4"\]/, "catalog has a Jikan fallback if Tenrai is unavailable");
+assert.match(app, /requestFrom\(fallback\)/, "fallback provider is attempted after retryable primary API errors");
+assert.match(app, /function titlePath\(resource, id, title\)/, "anime and manga detail pages have clean shareable URLs");
+assert.match(app, /function readLocationRoute\(\)/, "clean URLs and legacy hash links are both routable");
+assert.match(app, /rank-poster-fallback/, "leaderboard poster failures receive a local fallback");
+assert.match(worker, /async function withTitleMetadata/, "crawler receives title-specific server-rendered metadata on Worker hosting");
+assert.match(worker, /TITLE_ROUTE\.test\(pathname\)/, "Worker serves the app shell for clean title URLs");
+assert.ok(vercel.rewrites.some((rule) => rule.source === "/anime/:id/:slug"), "Vercel rewrites clean anime title URLs");
+assert.ok(vercel.rewrites.some((rule) => rule.source === "/manga/:id/:slug"), "Vercel rewrites clean manga title URLs");
+
+assert.match(app, /function updatePageMetadata\(item, resource, id\)/, "detail pages update their document and social metadata");
+assert.match(app, /function updateRouteMetadata\(route\)/, "section navigation resets document metadata");
+assert.match(app, /api\.jikan\.moe\/v4/, "catalog fallback points to Jikan v4");
+assert.match(app, /requestFrom\(API\)/, "primary Tenrai API remains first choice");
+assert.match(app, /requestFrom\(fallback\)/, "Jikan fallback is only attempted after retryable Tenrai failures");
+assert.match(worker, /withTitleMetadata/, "Worker adds per-title crawler metadata");
+assert.match(worker, /https:\/\/api\.tenrai\.org\/v1/, "Worker resolves title metadata from the catalog API");
+assert.ok(vercel.rewrites.some((rule) => rule.source === "/anime/:id/:slug"), "Vercel handles clean anime detail URLs");
+assert.ok(vercel.rewrites.some((rule) => rule.source === "/manga/:id/:slug"), "Vercel handles clean manga detail URLs");
+
+assert.match(app, /const legacyRoute = PAGE_NAMES\[hash\]/, "legacy hash routes remain supported when loading at the site root");
+
+assert.match(worker, /https:\/\/api\.jikan\.moe/, "Worker CSP and crawler metadata allow the Jikan fallback");
+
+assert.match(app, /function appRoutePath\(route\)/, "primary navigation uses clean paths rather than hashes");
+assert.doesNotMatch(html, /history\.replaceState\(null, "", location\.pathname \+ location\.search \+ "#"/, "HTML shell does not rewrite clean routes back to hashes");
+assert.match(worker, /"\/socials": \{/, "Worker has crawlable metadata for Socials");
+
+assert.match(html, /Catalog data via Tenrai API with Jikan fallback/, "catalog provider and fallback are disclosed in the footer");
+
+assert.match(app, /Array\.isArray\(item\.streaming\)/, "detail pages prefer direct catalog streaming links");
+assert.doesNotMatch(app, /google\.com\/search\?q=/, "watch providers no longer send users to generic Google searches");
+
+assert.doesNotMatch(html, /data-route="community"/, "unfinished community rooms are not exposed in primary navigation");
+assert.match(app, /data-route="friends">Meet your people/, "home community teaser leads to live Socials");
+
+assert.match(app, /hero\.querySelector\("\.hero h2"\)/, "featured Home title is a second-level heading, not a duplicate h1");
+assert.match(app, /recommendation-grid/, "recommendation results use a balanced grid");
+assert.match(css, /\.recommendation-grid\{grid-template-columns:repeat\(4/, "recommendation grid uses four columns on desktop");
+
+assert.match(app, /<h2>\$\{escapeHtml\(titleOf\(featured\)\)\}<\/h2>/, "featured Home title is not a second h1");
+assert.doesNotMatch(app, /next favorite|Your next favorite|community favorites/, "user-facing copy uses consistent British English spelling");
+
+assert.match(proxy, /async function proxy\(request\)/, "Vercel serves title-specific metadata before the SPA shell");
+assert.match(proxy, /API_BASES = \["https:\/\/api\.tenrai\.org\/v1", "https:\/\/api\.jikan\.moe\/v4"\]/, "Vercel metadata uses the catalog fallback chain");
+assert.ok(vercel.proxy?.entrypoint === "proxy.js", "Vercel Routing Middleware is configured for detail metadata");
+
+assert.match(app, /\[404, 429\]\.includes\(primaryError\.status\)/, "catalog falls back when Tenrai lacks an endpoint as well as during outages");
+
+const sync = fs.readFileSync("sync.js", "utf8");
+const profile = fs.readFileSync("profile.js", "utf8");
+assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
+assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
+assert.doesNotMatch(sync, /cover_url: cover, cover_image: cover/, "library sync no longer writes the duplicate cover_image column");
+assert.doesNotMatch(sync, /episodes_watched: entry\.episodes_watched/, "library sync no longer writes the duplicate episodes_watched column");
+assert.doesNotMatch(profile, /profile\.preferences\?\./, "public profile rendering does not expose private profile preferences");
+assert.match(app, /detailReviewLimit/, "detail reviews are paginated");
+assert.match(app, /data-action="load-more-leaderboard"/, "anime and manga leaderboards support pagination");
+assert.match(app, /data-action="expand-review"/, "full review text is inserted only after an explicit Read more action");
+assert.doesNotMatch(app, /<details class="review-read-more"/, "full review text is not kept in the initial page DOM");
+assert.match(app, /page=41/, "hidden-gems discovery queries a less-popular catalog page");
+assert.match(app, /const trendingPool = .*filter\(\(item\) => !airingKeys\.has/, "Trending now excludes titles already in Currently airing");
+assert.match(css, /catalog-grid:has\(> \.anime-card:nth-child\(8\):last-child\)/, "seven/eight-item catalog grids use balanced columns");
+assert.match(fs.readFileSync("tests/mobile-layout.cjs", "utf8"), /http\.createServer/, "mobile browser test starts its own static server in CI");
+
+assert.match(sync, /const \{ score: _localScore, \.\.\.metadataEntry \} = entry/, "library metadata no longer duplicates personal scores");
