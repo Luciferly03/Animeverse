@@ -321,7 +321,7 @@
       void act(removeConfirm, () => sync().removeFriend(friendId), "Friend removed.");
       return;
     }
-    if(event.target.closest("[data-social-incoming]"){state.tab="incoming";window.AVApp?.render();return;}
+    if(event.target.closest("[data-social-incoming]")){state.tab="incoming";window.AVApp?.render();return;}
     if(event.target.closest("[data-social-clear]")){state.search="";state.results=[];const input=document.querySelector("#av-social-search-input");if(input){input.value="";input.focus();}const clear=document.querySelector("[data-social-clear]");if(clear)clear.hidden=true;const host=document.querySelector("#av-social-search-results");if(host)host.innerHTML='<p class="av-social-search-state">Start typing a username to discover people.</p>';return;}
     const add = event.target.closest("[data-social-add]");
     if (add) { void act(add,()=>sync().sendFriendRequest(add.dataset.socialAdd),"Friend invitation sent."); return; }
