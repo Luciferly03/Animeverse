@@ -30,7 +30,7 @@ const path = require("node:path");
     {mal_id:15,title:"Other TV result",title_english:"Other TV result",type:"TV",popularity:10,members:500000}
   ];
   try {
-    await page.route("**/auth.js*", route => route.abort());
+    await page.route("**/auth.js*", route => route.fulfill({status:200,contentType:"application/javascript",body:""}));
     await page.route("https://api.tenrai.org/v1/**", async route => {
       const url = new URL(route.request().url());
       const data = url.pathname === "/v1/anime" && url.searchParams.has("q") ? fixtures : [];
