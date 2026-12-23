@@ -42,6 +42,10 @@ const PUBLIC_META = {
     title: "Anime Recommendations | ANIMEVERSE",
     description: "Find anime and manga recommendations and discover your next series with ANIMEVERSE.",
   },
+  "/socials": {
+    title: "Anime Friends & Socials | ANIMEVERSE",
+    description: "Connect with friends and share your anime interests on ANIMEVERSE.",
+  },
   "/community": {
     title: "Anime Community | ANIMEVERSE",
     description: "Connect with anime fans, explore the ANIMEVERSE community, and share your anime interests.",
