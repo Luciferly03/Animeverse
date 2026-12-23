@@ -68,6 +68,8 @@ const state = {
   recentlyViewed: readStorage("animeverse-recently-viewed", []),
   libraryFilter: "all",
   catalogType: "anime",
+  catalogPages: { anime: 1, manga: 1 },
+  catalogLoadingMore: false,
   catalogFilter: "popular",
   featuredIndex: Math.floor(Math.random() * 18),
   homePicks: [],
@@ -550,7 +552,9 @@ function discoverView() {
   const searchBar = `<div class="discover-search"><label for="discover-query">Search the catalog</label><form class="discover-search-form" id="discover-search-form"><input id="discover-query" value="${escapeHtml(state.searchQuery)}" placeholder="Find anime, manga, characters, or studios..." autocomplete="off"><button type="submit" class="button button-primary button-small">${icon("search")} Search</button></form></div>`;
   const toolbar = `<div class="catalog-toolbar"><span>${state.searchLoading ? "Searching catalog…" : state.searchResults ? `${state.searchType === "all" ? `${activeCount} search results` : `${activeCount} results`}` : `${filtered.length} titles in this catalog`}</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div>`;
   const catalogContent = !state.catalogReady && !state.searchResults ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : results;
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>Find a story to love.</h1><p>${desc}</p></div></div>${searchBar}${tabs}${filter}${toolbar}${state.searchLoading ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : catalogContent}${noResults}`;
+  const canLoadMore = !state.searchResults && ["anime", "manga"].includes(state.searchType);
+  const loadMore = canLoadMore ? `<div class="catalog-load-more"><button class="button button-secondary" type="button" data-action="load-more-catalog" ${state.catalogLoadingMore ? "disabled" : ""}>${state.catalogLoadingMore ? "Loading more…" : "Load more titles"}</button></div>` : "";
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>Find a story to love.</h1><p>${desc}</p></div></div>${searchBar}${tabs}${filter}${toolbar}${state.searchLoading ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : catalogContent}${loadMore}${noResults}`;
 }
 
 function catalogView() {
@@ -560,7 +564,7 @@ function catalogView() {
   const desc = state.catalogFailed
     ? "Offline title index only — metadata and current discovery data need a connection."
     : manga ? "Find a new world between the covers." : "A handpicked starting point for your next watch.";
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> DISCOVERY DATABASE</div><h1>${manga ? "Stories worth turning pages for." : "Find your next anime."}</h1><p>${desc}</p></div></div>${tabs}${filterPanel(manga ? "manga" : "anime")}<div class="catalog-toolbar"><span>${filteredCatalog(items, manga ? "manga" : "anime").length} titles</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div><div class="catalog-grid" id="catalog-grid">${cards(filteredCatalog(items, manga ? "manga" : "anime"))}</div>`;
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> DISCOVERY DATABASE</div><h1>${manga ? "Stories worth turning pages for." : "Find your next anime."}</h1><p>${desc}</p></div></div>${tabs}${filterPanel(manga ? "manga" : "anime")}<div class="catalog-toolbar"><span>${filteredCatalog(items, manga ? "manga" : "anime").length} titles loaded</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div><div class="catalog-grid" id="catalog-grid">${cards(filteredCatalog(items, manga ? "manga" : "anime"))}</div><div class="catalog-load-more"><button class="button button-secondary" type="button" data-action="load-more-catalog" ${state.catalogLoadingMore ? "disabled" : ""}>${state.catalogLoadingMore ? "Loading more…" : "Load more titles"}</button></div>`;
 }
 
 function recommendationsView() {
@@ -959,6 +963,32 @@ async function fetchJSON(path) {
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function loadMoreCatalog() {
+  const type = state.route === "anime-manga" ? state.catalogType : state.searchType;
+  if (!["anime", "manga"].includes(type) || state.catalogLoadingMore) return;
+  state.catalogLoadingMore = true;
+  render();
+  const nextPage = (state.catalogPages[type] || 1) + 1;
+  const limit = type === "manga" ? 10 : 18;
+  const path = `/top/${type}?filter=bypopularity&limit=${limit}&page=${nextPage}`;
+  try {
+    const incoming = await fetchJSON(path);
+    if (!Array.isArray(incoming) || !incoming.length) {
+      toast("No more titles were returned by the catalog.");
+    } else {
+      state[type] = uniqueItems([...(state[type] || []), ...incoming]);
+      state.catalogPages[type] = nextPage;
+      state.filteredResults = null;
+      toast(`Loaded ${incoming.length} more ${type} titles.`);
+    }
+  } catch (error) {
+    toast(error.message || "Could not load more titles.");
+  } finally {
+    state.catalogLoadingMore = false;
+    render();
+  }
 }
 
 async function loadCatalog() {
@@ -1911,6 +1941,10 @@ function handleClick(event) {
       ? state.filters.genres.filter((entry) => entry !== genre)
       : [...state.filters.genres, genre];
     render();
+    return;
+  }
+  if (target.dataset.action === "load-more-catalog") {
+    loadMoreCatalog();
     return;
   }
   if (target.dataset.action === "apply-filters") {
