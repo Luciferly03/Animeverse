@@ -1510,23 +1510,24 @@ function detailPageView() {
     url: entry.url,
   }))).slice(0, 8);
   const watchPlatforms = [
-    { name:"Crunchyroll", slug:"crunchyroll", color:"F47521" },
-    { name:"Netflix", slug:"netflix", color:"E50914" },
-    { name:"Prime Video", slug:"primevideo", color:"00A8E1" },
-    { name:"Disney+", slug:"disneyplus", color:"113CCF" },
-    { name:"YouTube", slug:"youtube", color:"FF0033" },
-    { name:"Apple TV", slug:"appletv", color:"FFFFFF" },
-    { name:"Hulu", slug:"hulu", color:"1CE783" },
-    { name:"Max", slug:"max", color:"8B5CF6" },
-    { name:"Tubi", slug:"tubi", color:"FA4B0B" },
-    { name:"Paramount+", slug:"paramountplus", color:"0064FF" },
+    { name:"Crunchyroll", mark:"CR" }, { name:"Netflix", mark:"N" },
+    { name:"Prime Video", mark:"P" }, { name:"Disney+", mark:"D+" },
+    { name:"YouTube", mark:"▶" }, { name:"Apple TV", mark:"TV" },
+    { name:"Hulu", mark:"h" }, { name:"Max", mark:"M" },
+    { name:"Tubi", mark:"T" }, { name:"Paramount+", mark:"P+" },
   ];
   const providerList = watchPlatforms.map((platform) => {
     const query = encodeURIComponent(`${titleOf(item)} watch on ${platform.name}`);
     const href = `https://www.google.com/search?q=${query}`;
-    const logo = `https://cdn.simpleicons.org/${platform.slug}/${platform.color}`;
-    return `<a class="provider-row" href="${href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo" aria-hidden="true"><img src="${logo}" alt="" loading="lazy" onerror="this.style.display='none';this.parentElement.textContent='${escapeHtml(platform.name.slice(0,1))}'"></span><span><strong>${escapeHtml(platform.name)}</strong><small>Check service availability</small></span>${icon("arrow")}</a>`;
+    return `<a class="provider-row" href="${href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${platform.mark}</span><span><strong>${escapeHtml(platform.name)}</strong><small>Search official availability</small></span>${icon("arrow")}</a>`;
   });
+  const readPlatforms = [
+    { name:"MANGA Plus", href:"https://mangaplus.shueisha.co.jp/titles", note:"Browse official Shueisha releases" },
+    { name:"VIZ", href:"https://www.viz.com/search?search=" + encodeURIComponent(titleOf(item)), note:"Search the VIZ catalog" },
+    { name:"BookWalker", href:"https://global.bookwalker.jp/search/?q=" + encodeURIComponent(titleOf(item)), note:"Search digital manga editions" },
+    { name:"Kindle Store", href:"https://www.amazon.com/s?k=" + encodeURIComponent(titleOf(item) + " manga"), note:"Search ebook editions" },
+  ];
+  const readLinks = readPlatforms.map((platform) => `<a class="provider-row" href="${platform.href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${escapeHtml(platform.name.slice(0,2).toUpperCase())}</span><span><strong>${escapeHtml(platform.name)}</strong><small>${escapeHtml(platform.note)}</small></span>${icon("arrow")}</a>`).join("");
   const visibleProviders = providerList;
   const streams = visibleProviders.join("");
   const providerToggle = "";
@@ -1547,8 +1548,8 @@ function detailPageView() {
     <div class="title-layout"><div class="title-main">
       <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(item.synopsis || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(item.background)}</p>` : ""}</section>
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
-      ${!isManga(item) ? `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Search popular streaming platforms for this title. Availability depends on your region and subscription.</p>${streams}${providerToggle}<small class="provider-attribution">These are search links, not confirmed availability.</small></section>` : ""}
-      ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2>${embedUrl ? `<div class="trailer-frame"><iframe src="${escapeHtml(embedUrl)}" title="${escapeHtml(titleOf(item))} trailer" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>` : `<a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Open trailer ${icon("arrow")}</a>`}</section>` : ""}
+      ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Search popular streaming platforms for this title. Availability depends on your region and subscription.</p>${streams}${providerToggle}<small class="provider-attribution">These are search links, not confirmed availability.</small></section>`}
+      ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Open the trailer on its original video platform.</p><a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Watch official trailer ${icon("arrow")}</a></section>` : ""}
       ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Tenrai.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
       <section class="detail-section"><div class="section-heading"><div><h2>${isManga(item) ? "Related manga &amp; anime" : "Similar anime"}</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">${state.detailLoading ? "Loading related titles…" : "No related-title recommendations are available."}</div>` : ""}</section>
       <section class="detail-section"><h2>User reviews</h2>${reviews || `<div class="inline-state">${state.detailLoading ? "Loading source reviews…" : "No source reviews are available yet. You can add a local review above."}</div>`}</section>
