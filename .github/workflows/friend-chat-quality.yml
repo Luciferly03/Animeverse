@@ -5,6 +5,7 @@ on:
     paths:
       - "chat.js"
       - "tests/chat-ui.cjs"
+      - "tests/friends-ui.cjs"
       - "tests/friend-chat-db.sql"
       - "tests/friend-chat-db-setup.sql"
       - "friends.js"
@@ -17,6 +18,7 @@ on:
     paths:
       - "chat.js"
       - "tests/chat-ui.cjs"
+      - "tests/friends-ui.cjs"
       - "tests/friend-chat-db.sql"
       - "tests/friend-chat-db-setup.sql"
       - "friends.js"
@@ -69,6 +71,8 @@ jobs:
           exit 1
       - name: Test friend chat UI interactions
         run: node tests/chat-ui.cjs
+      - name: Test friend removal modal interactions
+        run: node tests/friends-ui.cjs
 
   database:
     runs-on: ubuntu-latest
