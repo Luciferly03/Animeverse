@@ -50,10 +50,6 @@
     }
   ],
   "proxy": {
-    "entrypoint": "proxy.js",
-    "matcher": [
-      "/anime/:id/:slug",
-      "/manga/:id/:slug"
-    ]
+    "entrypoint": "proxy.js"
   }
 }
