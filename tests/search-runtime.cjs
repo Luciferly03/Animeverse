@@ -66,7 +66,7 @@ const path = require("node:path");
     if (!titles.length) throw new Error("Anime search rendered no visible cards.");
     const firstResult = await page.locator(".catalog-toolbar span").first().textContent();
     const visibleCards = await page.locator(".anime-card").count();
-    const displayedCount = Number((firstResult || "").match(/\\d+/)?.[0] || -1);
+    const displayedCount = Number((firstResult || "").match(/\d+/)?.[0] || -1);
     if (!/results/.test(firstResult || "") || displayedCount !== visibleCards) throw new Error("Search count did not match rendered cards: "+firstResult+" vs "+visibleCards);
 
     await page.locator("#discover-query").fill("Attack on Titan");
