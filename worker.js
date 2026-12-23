@@ -199,7 +199,8 @@ export default {
     }
 
     let response = await env.ASSETS.fetch(request);
-    if (response.status === 404 && (SPA_ROUTES.has(pathname) || TITLE_ROUTE.test(pathname))) {
+    const CHARACTER_ROUTE = /^\/character\/\d+(?:\/[^/]+)?\/?$/;
+    if (response.status === 404 && (SPA_ROUTES.has(pathname) || TITLE_ROUTE.test(pathname) || CHARACTER_ROUTE.test(pathname))) {
       response = await env.ASSETS.fetch(new Request(new URL("/index.html", url), request));
     }
 
