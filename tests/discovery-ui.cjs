@@ -16,7 +16,7 @@ assert.match(app, /const visibleProviders = providerList/, "verified streaming l
 assert.match(app, /featuredIndex: Math\.floor\(Math\.random\(\) \* fallbackCatalog\.length\)/, "featured title is not pinned to a hardcoded default");
 assert.match(app, /function rankAnimeSearch\(items, query\)/, "all anime searches use the shared global ranking function");
 assert.match(app, /\.filter\(item => String\(item\?\.type \|\| ""\)\.toUpperCase\(\) !== "CM"\)/, "commercial entries are excluded from all anime searches");
-assert.match(app, /formatPriority = \{ TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3 \}/, "anime search prefers TV, Movie, OVA, then Special");
+assert.match(app, /formatPriority = \{ TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3, "TV SPECIAL": 3 \}/, "anime search prefers TV, Movie, OVA, then Special");
 assert.doesNotMatch(app, /isAttackOnTitanQuery|ensureAttackOnTitanMain|prioritizeAnimeSearch|snickers|attack on skytree/, "anime search ranking contains no title-specific hacks");
 assert.doesNotMatch(app, /FRIEREN_FALLBACK|FEATURED_FALLBACK_ART/, "featured hero has no Frieren-only fallback");
 assert.match(css, /::-webkit-search-cancel-button/, "native search clear button is hidden");
