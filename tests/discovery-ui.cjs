@@ -32,7 +32,7 @@ assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("pro
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261222-profile-showcase-v1") && serviceWorker.includes("/profile-showcase.css?v=20261222-profile-showcase-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v54"/, "service-worker cache version advances to activate the new strategy");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v55"/, "service-worker cache version advances to activate the new strategy");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
@@ -117,3 +117,5 @@ assert.doesNotMatch(app, /next favorite|Your next favorite|community favorites/,
 assert.match(proxy, /async function proxy\(request\)/, "Vercel serves title-specific metadata before the SPA shell");
 assert.match(proxy, /API_BASES = \["https:\/\/api\.tenrai\.org\/v1", "https:\/\/api\.jikan\.moe\/v4"\]/, "Vercel metadata uses the catalog fallback chain");
 assert.ok(vercel.proxy?.entrypoint === "proxy.js", "Vercel Routing Middleware is configured for detail metadata");
+
+assert.match(app, /\[404, 429\]\.includes\(primaryError\.status\)/, "catalog falls back when Tenrai lacks an endpoint as well as during outages");
