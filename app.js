@@ -19,9 +19,8 @@ const GENRES = ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Mystery", 
 
 function isMatureTitle(item) {
   const rating = String(item?.rating || item?.age_rating || "").toLowerCase();
-  const genres = (item?.genres || []).map((genre) => String(genre?.name || genre).toLowerCase());
-  const themes = (item?.themes || []).map((theme) => String(theme?.name || theme).toLowerCase());
-  return /\brx\b|r\s*\+|r\s*-\s*17\+|hentai|erotica|adult/.test(rating) || [...genres, ...themes].some((value) => /hentai|erotica|adult/.test(value));
+  const tags = ["genres","themes","explicit_genres","demographics"].flatMap((key) => (item?.[key] || []).map((entry) => String(entry?.name || entry).toLowerCase()));
+  return /\brx\b|r\s*\+|r\s*-\s*17\+|hentai|erotica|adult/.test(rating) || tags.some((value) => /hentai|erotica|adult/.test(value));
 }
 
 function safeCatalog(items) {
@@ -2068,7 +2067,7 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "load-more-reviews") {
-    state.detailReviewLimit = Math.min(state.detailReviewLimit + 5, 30);
+    state.detailReviewLimit = Math.min(state.detailReviewLimit + 5, 35);
     render();
     return;
   }
