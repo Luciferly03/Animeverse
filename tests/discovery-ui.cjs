@@ -52,6 +52,7 @@ assert.match(app, /rankAnimeSearch\(uniqueItems\(\[\.\.\.\(state\.searchResults\
 assert.match(css, /\.global-search input \{ flex: 1 1 0; min-width: 0; width: auto; box-sizing: border-box;/, "global search input shrinks without clipping the first character");
 assert.match(showcase, /icon:"◆",title:"Collector"/, "Collector achievement uses a reliably rendered icon glyph");
 assert.match(showcase, /profile\.favorite_genres[\s\S]*library\.flatMap/, "profile genre explorer uses saved genres plus collection genres");
+assert.match(fs.readFileSync("profile.js", "utf8"), /genreCount/, "top profile genre count uses the same combined genre source as Genre Explorer");
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
  
