@@ -376,7 +376,7 @@ function isRecentAnime(item, years = 5) {
 
 function newGenAnime(items = state.anime) {
   const recent = uniqueItems(items || []).filter(isRecentAnime);
-  return recent.length ? recent : uniqueItems(items || []).slice(0, 12);
+  return recent;
 }
 
 function shuffleItems(items) {
@@ -501,7 +501,7 @@ function homeView() {
       ${section("Currently airing", "Fresh episodes and stories unfolding right now.", state.airing)}
       ${section("Coming soon", "The next releases to keep on your radar.", state.upcoming)}
       ${section("Next year: " + (new Date().getFullYear() + 1), "A first look at the anime scheduled for next year.", state.upcomingNextYear, "discover", "No confirmed anime releases are available for next year yet.")}
-      ${section("Top-rated new-generation anime", "Highly rated favourites from the latest generations.", newGenAnime(state.topRated))}
+      ${section("Top-rated recent anime", "Highly rated stories released in the last five years.", safeCatalog(state.topRated).filter(isRecentAnime))}
       ${state.recentlyViewed.length ? section("Recently explored", "Jump back into a title you were checking out.", state.recentlyViewed.slice(0, 8)) : ""}
       ${section("Manga worth turning the page for", "Your next great read could be one scroll away.", state.manga, "anime-manga")}`;
   return `<section class="home-welcome">
@@ -856,7 +856,7 @@ function profileView() {
   const watching = state.library.filter((item) => item.libraryStatus === "watching").length;
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR SPACE IN THE VERSE</div><h1>A little more you.</h1><p>Keep your profile feeling like home.</p></div><button class="button button-secondary button-small" data-route="settings">${icon("settings")} Edit profile</button></div>
     <div class="profile-cover"></div><div class="profile-summary"><div class="profile-avatar">${escapeHtml(name.charAt(0).toUpperCase() || "A")}</div><div><h2>${escapeHtml(name)}</h2><p>Finding good stories, one episode at a time.</p></div></div>
-    <div class="profile-stats"><div class="profile-stat"><strong>${state.library.length}</strong><span>In your library</span></div><div class="profile-stat"><strong>${watching}</strong><span>Currently watching</span></div><div class="profile-stat"><strong>${state.selectedGenres.size}</strong><span>Favorite genres</span></div></div>
+    <div class="profile-stats"><div class="profile-stat"><strong>${state.library.length}</strong><span>In your library</span></div><div class="profile-stat"><strong>${watching}</strong><span>Currently watching</span></div><div class="profile-stat"><strong>${state.selectedGenres.size}</strong><span>Favourite genres</span></div></div>
     <section class="section-block"><div class="section-heading"><div><h2>Your collection, at a glance</h2><p>Everything you’ve saved in one place.</p></div><button class="section-link" data-route="library">Open library ${icon("arrow")}</button></div>${state.library.length ? `<div class="card-row">${cards(state.library.slice(0, 6))}</div>` : emptyState("A collection in the making", "Save titles you want to remember.", "discover", "Explore anime")}</section>`;
 }
 
@@ -1651,7 +1651,7 @@ function detailPageView() {
       <div class="title-hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> ${isManga(item) ? "MANGA" : "ANIME"} DETAIL</span>
       <h1>${escapeHtml(titleOf(item))}</h1>${aliases.length ? `<p class="title-aliases">${aliases.map(escapeHtml).join(" · ")}</p>` : ""}
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
-      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favourite ? "is-saved" : ""}" data-action="favourite" data-key="${escapeHtml(key)}">${icon("heart")} ${favourite ? "Favorited" : "Favourite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
+      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favourite ? "is-saved" : ""}" data-action="favourite" data-key="${escapeHtml(key)}">${icon("heart")} ${favourite ? "Favourited" : "Favourite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
       <div class="title-cover">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
@@ -1707,7 +1707,7 @@ function characterPageView() {
     <section class="detail-section"><h2>Anime appearances</h2>${animeMarkup ? `<div class="appearance-list">${animeMarkup}</div>` : `<div class="inline-state">No anime appearances are listed in the source catalog.</div>`}</section>
     <section class="detail-section"><h2>Voice actors</h2>${voices.length ? `<div class="character-grid">${voices.map((entry) => { const voiceImage = safeExternalUrl(entry.person?.images?.jpg?.image_url || ""); return `<article class="character-credit"><span class="cast-image">${voiceImage ? `<img src="${escapeHtml(voiceImage)}" alt="">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(entry.person?.name || "Voice actor")}</strong><small>${escapeHtml(entry.language || "Language not listed")}</small></span></article>`; }).join("")}</div>` : `<div class="inline-state">Voice actor credits are not available.</div>`}</section>
     ${character.nicknames?.length ? `<section class="detail-section"><h2>Also known as</h2><div class="detail-tags">${character.nicknames.map((name) => `<span>${escapeHtml(name)}</span>`).join("")}</div></section>` : ""}
-    <section class="detail-section"><h2>Relationships &amp; community favourites</h2><p class="detail-synopsis">The source catalog does not provide verified relationship data for every character. Community favorites are stored locally on this device.</p><button class="button button-secondary ${isFavourite ? "is-saved" : ""}" data-action="character-favourite" data-key="${escapeHtml(character.mal_id)}">${icon("heart")} ${isFavourite ? "Favorited" : "Add to favorites"}${character.favorites ? ` · ${Number(character.favorites).toLocaleString()} source favorites` : ""}</button></section>`;
+    <section class="detail-section"><h2>Relationships &amp; community favourites</h2><p class="detail-synopsis">The source catalog does not provide verified relationship data for every character. Community favorites are stored locally on this device.</p><button class="button button-secondary ${isFavourite ? "is-saved" : ""}" data-action="character-favourite" data-key="${escapeHtml(character.mal_id)}">${icon("heart")} ${isFavourite ? "Favourited" : "Add to favourites"}${character.favorites ? ` · ${Number(character.favorites).toLocaleString()} source favorites` : ""}</button></section>`;
 }
 
 async function openCharacter(characterId, name = "", image = "", pushHistory = true) {
