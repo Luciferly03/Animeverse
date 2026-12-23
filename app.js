@@ -520,7 +520,7 @@ function homeView() {
     ${weeklyRecap}
     ${collectionSections}
     <section class="section-block home-community">
-      <div class="section-heading"><div><span class="home-kicker">MORE THAN WATCHING</span><h2>Stories are better shared.</h2><p>Bring your opinions, theories and recommendations into the conversation.</p></div><button class="section-link" type="button" data-route="community">Explore community ${icon("arrow")}</button></div>
+      <div class="section-heading"><div><span class="home-kicker">MORE THAN WATCHING</span><h2>Stories are better shared.</h2><p>Bring your opinions, theories and recommendations into the conversation.</p></div><button class="section-link" type="button" data-route="friends">Meet your people ${icon("arrow")}</button></div>
       <div class="community-grid"><article class="community-card"><span class="topic-label">THE BIG QUESTION</span><h3>What anime would you watch again for the first time?</h3><p>Every fan has that one unforgettable story.</p></article><article class="community-card"><span class="topic-label">HOT TAKES</span><h3>Which character deserved a better ending?</h3><p>Make your case and hear what other fans think.</p></article><article class="community-card"><span class="topic-label">YOUR WATCHLIST</span><h3>Build your perfect weekend lineup.</h3><p>One comfort pick, one epic adventure, one wildcard.</p></article></div>
     </section>`;
 }
