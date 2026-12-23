@@ -3674,3 +3674,7 @@ input,select,textarea { accent-color: var(--accent); }
  .av-chat-message-action-list{display:none;opacity:1;pointer-events:auto}
  .av-chat-message.is-actions-open .av-chat-message-action-list{display:flex}
 }
+
+.av-chat-inbox-title{display:flex;align-items:center;gap:8px}
+.av-chat-inbox-title>span{position:static!important;display:inline-grid;place-items:center;min-width:22px;height:22px;margin:0;padding:0 5px;border:1px solid var(--line);border-radius:20px;color:var(--accent);font-size:10px}
+.av-chat-inbox-title>button{margin-left:auto}
