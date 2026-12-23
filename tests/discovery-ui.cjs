@@ -32,7 +32,7 @@ assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("pro
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261222-profile-showcase-v1") && serviceWorker.includes("/profile-showcase.css?v=20261222-profile-showcase-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v49"/, "service-worker cache version advances to activate the new strategy");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v50"/, "service-worker cache version advances to activate the new strategy");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
@@ -99,3 +99,6 @@ assert.doesNotMatch(html, /history\.replaceState\(null, "", location\.pathname \
 assert.match(worker, /"\/socials": \{/, "Worker has crawlable metadata for Socials");
 
 assert.match(html, /Catalog data via Tenrai API with Jikan fallback/, "catalog provider and fallback are disclosed in the footer");
+
+assert.match(app, /Array\.isArray\(item\.streaming\)/, "detail pages prefer direct catalog streaming links");
+assert.doesNotMatch(app, /google\.com\/search\?q=/, "watch providers no longer send users to generic Google searches");
