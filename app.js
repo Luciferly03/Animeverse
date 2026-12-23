@@ -623,7 +623,7 @@ function filteredCatalog(items, type) {
     newest: (a, b) => (b.mal_id || 0) - (a.mal_id || 0),
   };
   results.sort(sorters[state.sortBy] || sorters.popularity);
-  if (!manga && state.route === "discover" && isAttackOnTitanQuery(state.searchQuery)) results = prioritizeAnimeSearch(results, state.searchQuery);
+  if (!manga && state.route === "discover" && state.searchQuery) results = rankAnimeSearch(results, state.searchQuery);
   return results;
 }
 
