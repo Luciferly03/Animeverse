@@ -639,7 +639,7 @@ function discoverView() {
   const catalogContent = !state.catalogReady && !state.searchResults ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : results;
   const canLoadMore = !state.searchResults && ["anime", "manga"].includes(state.searchType);
   const loadMore = canLoadMore ? `<div class="catalog-load-more"><button class="button button-secondary" type="button" data-action="load-more-catalog" ${state.catalogLoadingMore ? "disabled" : ""}>${state.catalogLoadingMore ? "Loading more…" : "Load more titles"}</button></div>` : "";
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>Find a story to love.</h1><p>${desc}</p></div></div>${searchBar}${tabs}${filter}${toolbar}${state.searchLoading ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : catalogContent}${loadMore}${noResults}`;
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>Find a story to love.</h1><p>${desc}</p></div><button class="button button-secondary button-small" type="button" data-route="anime-manga">Browse full catalog ↗</button></div>${searchBar}${tabs}${filter}${toolbar}${state.searchLoading ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : catalogContent}${loadMore}${noResults}`;
 }
 
 function catalogView() {
