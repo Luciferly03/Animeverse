@@ -86,7 +86,7 @@ assert.match(app, /api\.jikan\.moe\/v4/, "catalog fallback points to Jikan v4");
 assert.match(app, /requestFrom\(API\)/, "primary Tenrai API remains first choice");
 assert.match(app, /requestFrom\(fallback\)/, "Jikan fallback is only attempted after retryable Tenrai failures");
 assert.match(worker, /withTitleMetadata/, "Worker adds per-title crawler metadata");
-assert.match(worker, /api\.tenrai\.org\/v1\//, "Worker resolves title metadata from the catalog API");
+assert.match(worker, /https:\/\/api\.tenrai\.org\/v1/, "Worker resolves title metadata from the catalog API");
 assert.ok(vercel.rewrites.some((rule) => rule.source === "/anime/:id/:slug"), "Vercel handles clean anime detail URLs");
 assert.ok(vercel.rewrites.some((rule) => rule.source === "/manga/:id/:slug"), "Vercel handles clean manga detail URLs");
 
