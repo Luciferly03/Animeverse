@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/anime/:id/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/manga/:id/:slug",
+      "destination": "/index.html"
+    },
+    {
       "source": "/discover",
       "destination": "/index.html"
     },
