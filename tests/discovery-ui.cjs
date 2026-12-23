@@ -41,8 +41,9 @@ console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy c
 // Gemini live-site audit regressions: mature content defaults, legal links, guest actions and review length.
 assert.match(app, /function isMatureTitle\(item\)/, "mature titles are identified before public catalog rendering");
 assert.match(app, /function safeCatalog\(items\)/, "public catalog lists filter mature titles by default");
-assert.match(app, /Number\(item\.popularity\) > 1000/, "hidden gems exclude mainstream popularity ranks");
-assert.match(app, /Popular picks/, "home row label does not falsely claim a season filter");
+assert.match(app, /Number\(item\.popularity\) > 2500/, "hidden gems exclude mainstream popularity ranks");
+assert.match(app, /Popular this season/, "seasonal home row is clearly labeled");
+assert.match(app, /\["\/seasons\/now\?limit=24", "seasonNow"\]/, "seasonal carousel uses the current-season catalog endpoint");
 assert.match(app, /Read more/, "long source reviews are expandable instead of bloating the detail page");
 assert.match(app, /window\.scrollTo\(0, 0\)/, "route changes reset the document scroll position");
 assert.match(app, /You’re exploring as a guest/, "guest settings explain how to sign in");
@@ -60,8 +61,8 @@ assert.match(app, /data-action="load-more-catalog"/, "catalog exposes a load-mor
 assert.match(app, /safeCatalog\(state\.recommendationItems\)/, "recommendations filter mature titles too");
 assert.match(app, /SOURCE CATALOG RANKINGS/, "leaderboards are clearly attributed to source catalog scores");
 
-assert.ok(!html.includes('data-route="anime-manga"'), "duplicate Anime & Manga sidebar destination is removed");
-assert.match(app, /if \(route === "anime-manga"\) route = "discover"/, "legacy Anime & Manga links route into Discover");
+assert.match(app, /if \(route === "anime-manga"\) return "\/anime-manga"/, "Anime & Manga has its own catalog route");
+assert.match(app, /"anime-manga": catalogView/, "Anime & Manga renders the full catalog view independently of Discover");
 assert.match(fs.readFileSync("profile.js", "utf8"), /Choose a username to create a shareable public link/, "profile does not show a fake /username URL");
 
 assert.match(app, /Where to read/, "manga detail pages include official reading-service discovery");
@@ -112,7 +113,7 @@ assert.match(app, /recommendation-grid/, "recommendation results use a balanced 
 assert.match(css, /\.recommendation-grid\{grid-template-columns:repeat\(4/, "recommendation grid uses four columns on desktop");
 
 assert.match(app, /<h2>\$\{escapeHtml\(titleOf\(featured\)\)\}<\/h2>/, "featured Home title is not a second h1");
-assert.doesNotMatch(app, /next favorite|Your next favorite|community favorites/, "user-facing copy uses consistent British English spelling");
+assert.doesNotMatch(app + friends + legal, /favourite/i, "user-facing copy uses consistent American English spelling");
 
 assert.match(proxy, /async function proxy\(request\)/, "Vercel serves title-specific metadata before the SPA shell");
 assert.match(proxy, /API_BASES = \["https:\/\/api\.tenrai\.org\/v1", "https:\/\/api\.jikan\.moe\/v4"\]/, "Vercel metadata uses the catalog fallback chain");
@@ -132,8 +133,10 @@ assert.doesNotMatch(profile, /profile\.preferences\?\./, "public profile renderi
 assert.match(app, /detailReviewLimit/, "detail reviews are paginated");
 assert.match(app, /data-action="load-more-leaderboard"/, "anime and manga leaderboards support pagination");
 assert.match(app, /data-action="expand-review"/, "full review text is inserted only after an explicit Read more action");
+assert.match(app, /expanded \? "Read less" : "Read more"/, "expanded reviews can be collapsed again");
 assert.doesNotMatch(app, /<details class="review-read-more"/, "full review text is not kept in the initial page DOM");
 assert.match(app, /page=41/, "hidden-gems discovery queries a less-popular catalog page");
+assert.match(app, /!\/(attack on titan\|shingeki no kyojin/, "mainstream hits are excluded from hidden gems");
 assert.match(app, /const trendingPool = .*filter\(\(item\) => !airingKeys\.has/, "Trending now excludes titles already in Currently airing");
 assert.match(css, /catalog-grid:has\(> \.anime-card:nth-child\(8\):last-child\)/, "seven/eight-item catalog grids use balanced columns");
 assert.match(fs.readFileSync("tests/mobile-layout.cjs", "utf8"), /http\.createServer/, "mobile browser test starts its own static server in CI");
