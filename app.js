@@ -177,6 +177,13 @@ function titlePath(resource, id, title) {
   return `/${resource}/${encodeURIComponent(id)}/${titleSlug(title)}`;
 }
 
+function appRoutePath(route) {
+  if (route === "home") return "/";
+  if (route === "friends") return "/socials";
+  if (route === "anime-manga") return "/discover";
+  return `/${route}`;
+}
+
 function updateRouteMetadata(route) {
   const pages = {
     home: ["ANIMEVERSE — Discover. Track. Connect.", "Discover anime and manga, explore recommendations, track your watchlist, and build your anime community."],
@@ -200,6 +207,9 @@ function updateRouteMetadata(route) {
   setMeta('meta[property="og:description"]', "content", description);
   setMeta('meta[name="twitter:title"]', "content", title);
   setMeta('meta[name="twitter:description"]', "content", description);
+  const canonical = new URL(appRoutePath(route), location.origin).href;
+  setMeta('link[rel="canonical"]', "href", canonical);
+  setMeta('meta[property="og:url"]', "content", canonical);
 }
 
 function updatePageMetadata(item, resource, id) {
@@ -1141,7 +1151,7 @@ function setRoute(route) {
   if (PAGE_NAMES[route]) updateRouteMetadata(route);
   window.dispatchEvent(new CustomEvent("animeverse:route", { detail:route }));
   if (route === "discover") state.catalogFilter = "popular";
-  if (PAGE_NAMES[route] && location.hash !== `#${route}`) history.replaceState(null, "", `#${route}`);
+  if (PAGE_NAMES[route] && location.pathname !== appRoutePath(route)) history.replaceState({ route }, "", appRoutePath(route));
   render();
   document.querySelector("#page-content").focus({ preventScroll: true });
   document.querySelector("#page-content").scrollTo({ top: 0, behavior: "smooth" });
@@ -1793,7 +1803,7 @@ async function runSearch(query) {
   const token = ++state.activeSearchToken;
   state.activeFilterToken += 1;
   state.route = "discover";
-  history.pushState(null, "", "#discover");
+  history.pushState({ route: "discover" }, "", "/discover");
   state.searchQuery = trimmed;
   state.searchResults = null;
   state.filteredResults = null;
@@ -1947,7 +1957,7 @@ function handleClick(event) {
     document.querySelector("#mobile-more-menu").classList.remove("open");
     document.querySelector("#mobile-more-menu").setAttribute("aria-hidden", "true");
     document.querySelector(".mobile-more-toggle")?.setAttribute("aria-expanded", "false");
-    if (target.matches("a")) history.pushState(null, "", `#${route}`);
+    if (target.matches("a")) history.pushState({ route }, "", appRoutePath(route));
     setRoute(route);
     return;
   }
