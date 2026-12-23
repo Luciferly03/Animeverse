@@ -82,7 +82,7 @@ window.profileView = function() {
     const avatar = profile.avatar_url
       ? '<img src="' + esc(profile.avatar_url) + '" alt="' + esc(name) + ' avatar">'
       : preset ? '<span class="av-avatar-emoji" aria-label="' + esc(preset.label) + ' avatar">' + preset.icon + '</span>' : esc(name.charAt(0).toUpperCase() || "A");
-    const selected = profile.favorite_genres || [];
+    const selected = Array.isArray(profile.favorite_genres) ? profile.favorite_genres : [];
     const genreCount = new Set([...selected, ...library.flatMap(item => (Array.isArray(item.genres) ? item.genres : []).map(genre => typeof genre === "string" ? genre : genre?.name).filter(Boolean))]).size;
     const bio = profile.bio || "No bio yet. Tell the community what kind of stories you love.";
     const visibleLibrary = library.slice(0,8);
