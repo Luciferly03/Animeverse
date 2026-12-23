@@ -766,7 +766,7 @@ function leaderboardView() {
     <button class="rank-open" type="button" data-anime-key="${escapeHtml(animeKey(item))}" aria-label="Open ${escapeHtml(titleOf(item))}">↗</button>
   </article>`).join("");
   const empty = state.catalogFailed ? emptyState("Rankings need a live catalog","Source scores aren’t included in the offline title index.") : emptyState("Rankings are unavailable","The catalog hasn’t supplied scores for these titles yet.");
-  return `<div class="page-intro leaderboard-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> COMMUNITY DISCOVERY</div><h1>Worlds worth your time.</h1><p>Explore the highest-rated stories in the catalog, then save your next favourite.</p></div></div>
+  return `<div class="page-intro leaderboard-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> SOURCE CATALOG RANKINGS</div><h1>Worlds worth your time.</h1><p>Explore the highest-rated stories supplied by the catalog, then save your next favourite.</p></div></div>
     <div class="leaderboard-switch" role="group" aria-label="Leaderboard category"><button type="button" data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.topRated.length}</span></button><button type="button" data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${state.manga.length}</span></button></div>
     <div class="leaderboard-summary"><div><span>RANKED TITLES</span><strong>${ranked.length}</strong></div><div><span>TOP SCORE</span><strong>${ranked[0] ? Number(ranked[0].score).toFixed(2) : "—"}</strong></div><div><span>CATEGORY</span><strong>${manga?"MANGA":"ANIME"}</strong></div></div>
     <div class="rank-list">${state.catalogReady ? rows || empty : skeletonCards(8)}</div>`;
@@ -2427,6 +2427,7 @@ window.addEventListener("popstate", () => {
     return;
   }
   state.route = PAGE_NAMES[hash] ? hash : "home";
+  window.scrollTo(0, 0);
   render();
 });
 
