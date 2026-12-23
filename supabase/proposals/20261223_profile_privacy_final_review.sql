@@ -36,6 +36,7 @@ create table if not exists public._migration_backup_profiles_genres_20261223 (
 
 revoke all on table public._migration_backup_profiles_genres_20261223
   from public, anon, authenticated;
+alter table public._migration_backup_profiles_genres_20261223 enable row level security;
 
 insert into public._migration_backup_profiles_genres_20261223
   (profile_id, username, favourite_genres, favorite_genres)
