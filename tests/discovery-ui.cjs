@@ -117,6 +117,8 @@ assert.doesNotMatch(app, /next favorite|Your next favorite|community favorites/,
 assert.match(proxy, /async function proxy\(request\)/, "Vercel serves title-specific metadata before the SPA shell");
 assert.match(proxy, /API_BASES = \["https:\/\/api\.tenrai\.org\/v1", "https:\/\/api\.jikan\.moe\/v4"\]/, "Vercel metadata uses the catalog fallback chain");
 assert.ok(vercel.proxy?.entrypoint === "proxy.js", "Vercel Routing Middleware is configured for detail metadata");
+assert.doesNotMatch(JSON.stringify(vercel.proxy), /matcher/, "Vercel matcher is configured only in proxy.js to avoid conflicting declarations");
+assert.match(proxy, /export const config = \{\s*matcher:/, "proxy.js owns the Vercel route matcher");
 
 assert.match(app, /\[404, 429\]\.includes\(primaryError\.status\)/, "catalog falls back when Tenrai lacks an endpoint as well as during outages");
 
