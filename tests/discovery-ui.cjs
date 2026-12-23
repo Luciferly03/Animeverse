@@ -12,7 +12,14 @@ assert.match(app, /state\.homePicks = shuffleItems/, "home visit picks are refre
 assert.match(app, /data-home-shuffle/, "home has a one-tap surprise-me control");
 assert.match(app, /topMangaRated/, "manga leaderboard loads a dedicated top-rated source");
 assert.match(app, /const visibleProviders = providerList/, "verified streaming links or one regional availability lookup render by default");
-assert.match(app, /featuredIndex: Math\.floor\(Math\.random\(\) \* 18\)/, "featured title starts at a random catalog position");
+assert.match(app, /featuredIndex: 0,/, "featured title starts with the bundled Frieren fallback");
+assert.match(app, /function ensureAttackOnTitanMain\(results, query\)/, "Attack on Titan search guarantees the canonical 2013 TV entry");
+assert.match(app, /Number\(left\.mal_id\) === 16498/, "Attack on Titan main series ranks above spin-offs and collaborations");
+assert.match(app, /String\(item\.type \|\| ""\)\.toUpperCase\(\) !== "CM"/, "commercial anime entries are excluded from Attack on Titan search");
+assert.match(app, /After the Demon King’s defeat/, "Frieren has bundled fallback synopsis copy");
+assert.match(app, /FEATURED_FALLBACK_ART = "\/assets\/frieren-featured-fallback\.svg"/, "featured hero has bundled fallback artwork");
+assert.match(css, /::-webkit-search-cancel-button/, "native search clear button is hidden");
+assert.match(app, /favorite \? "Favorited" : "Favorite"/, "detail favorite button uses title case");
 assert.ok(app.includes("profile: () => window.profileView?.() || profileView()"), "profile route uses the full profile module");
 assert.match(app, /data-leaderboard-type="manga"/, "leaderboard has a manga category");
 assert.match(chat, /data-chat-emoji/, "chat supports quick emoji insertion");
@@ -29,7 +36,8 @@ assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("pro
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261222-profile-showcase-v1") && serviceWorker.includes("/profile-showcase.css?v=20261222-profile-showcase-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v59"/, "service-worker cache version advances after frontend asset changes");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v60"/, "service-worker cache version advances after frontend asset changes");
+assert.match(serviceWorker, /\/assets\/frieren-featured-fallback\.svg/, "offline shell precaches featured hero fallback artwork");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 assert.match(app, /const hasGenres = genreList\.length > 0/, "format fallback is emitted only once when a title has no genres");
