@@ -91,3 +91,5 @@ assert.ok(vercel.rewrites.some((rule) => rule.source === "/anime/:id/:slug"), "V
 assert.ok(vercel.rewrites.some((rule) => rule.source === "/manga/:id/:slug"), "Vercel handles clean manga detail URLs");
 
 assert.match(app, /const legacyRoute = PAGE_NAMES\[hash\]/, "legacy hash routes remain supported when loading at the site root");
+
+assert.match(worker, /https:\/\/api\.jikan\.moe/, "Worker CSP and crawler metadata allow the Jikan fallback");
