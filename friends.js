@@ -280,8 +280,6 @@
   document.addEventListener("click", event => {
     if(event.target.closest("[data-social-incoming]")){state.tab="incoming";window.AVApp?.render();return;}
     if(event.target.closest("[data-social-clear]")){state.search="";state.results=[];const input=document.querySelector("#av-social-search-input");if(input){input.value="";input.focus();}const clear=document.querySelector("[data-social-clear]");if(clear)clear.hidden=true;const host=document.querySelector("#av-social-search-results");if(host)host.innerHTML='<p class="av-social-search-state">Start typing a username to discover people.</p>';return;}
-    const publicProfile = event.target.closest("[data-social-profile]");
-    if (publicProfile) { state.profile = null; state.profileError = ""; state.profileFilter = "all"; void openProfile(publicProfile.dataset.socialProfile); return; }
     const add = event.target.closest("[data-social-add]");
     if (add) { void act(add,()=>sync().sendFriendRequest(add.dataset.socialAdd),"Friend invitation sent."); return; }
     if (event.target.closest("[data-referral-copy]")) { const input=document.querySelector("#av-referral-link"); if(!input) return; input.select(); const value=input.value; if(navigator.clipboard?.writeText) navigator.clipboard.writeText(value).then(()=>window.AVApp?.toast("Invite link copied."),()=>window.AVApp?.toast("Select and copy your invite link.")); else window.AVApp?.toast("Select and copy your invite link."); return; }
