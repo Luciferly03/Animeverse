@@ -29,8 +29,6 @@ function isMatureTitle(item) {
 function safeCatalog(items) {
   return (Array.isArray(items) ? items : []).filter((item) => !isMatureTitle(item));
 }
-const FRIEREN_FALLBACK = { mal_id:52991, title:"Frieren: Beyond Journey’s End", title_english:"Frieren: Beyond Journey’s End", type:"TV", year:2023, synopsis:"After the Demon King’s defeat, the elven mage Frieren begins a new journey to understand the brief lives and lasting memories of the people who once travelled beside her.", genres:[{name:"Adventure"},{name:"Drama"},{name:"Fantasy"}] };
-const FEATURED_FALLBACK_ART = "/assets/frieren-featured-fallback.svg";
 const fallbackCatalog = [
   { mal_id: 52991, title: "Frieren: Beyond Journey’s End", genres: [{ name: "Adventure" }, { name: "Drama" }, { name: "Fantasy" }] },
   { mal_id: 16498, title: "Attack on Titan", genres: [{ name: "Action" }, { name: "Drama" }, { name: "Fantasy" }, { name: "Mystery" }] },
@@ -80,7 +78,7 @@ const state = {
   catalogPages: { anime: 1, manga: 1 },
   catalogLoadingMore: false,
   catalogFilter: "popular",
-  featuredIndex: 0,
+  featuredIndex: Math.floor(Math.random() * fallbackCatalog.length),
   homePicks: [],
   leaderboardType: "anime",
   leaderboardPages: { anime: 1, manga: 1 },
@@ -363,13 +361,13 @@ function section(title, subtitle, items, route = "discover", emptyMessage = "Cat
 function setHero(item) {
   const hero = document.querySelector(".hero");
   if (!hero || !item) return;
-  const image = animeImage(item) || (Number(item.mal_id) === 52991 ? FEATURED_FALLBACK_ART : "");
+  const image = animeImage(item);
   const background = image ? `url("${image.replace(/["\\]/g, "")}")` : "radial-gradient(ellipse at 75% 30%,rgba(255,71,87,.28),transparent 35%),linear-gradient(115deg,#171116,#29171e 60%,#111015)";
   hero.querySelector(".hero-image").style.backgroundImage = background;
   hero.querySelector(".hero-image").setAttribute("aria-label", `${titleOf(item)} artwork`);
   hero.dataset.featured = animeKey(item);
   hero.querySelector(".hero h2").textContent = titleOf(item);
-  hero.querySelector(".hero-subtitle").textContent = item.synopsis || (Number(item.mal_id) === 52991 ? FRIEREN_FALLBACK.synopsis : "Every story opens a new world. Explore the title to discover its characters, themes, and journey.");
+  hero.querySelector(".hero-subtitle").textContent = item.synopsis || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.";
   const metadata = [];
   if (item.score) metadata.push(`<span class="rating">★ ${Number(item.score).toFixed(2)}</span>`);
   const releaseYear = item.year || item.aired?.prop?.from?.year;
@@ -404,9 +402,9 @@ function shuffleItems(items) {
 }
 
 function featuredPool() {
-  const pool = newGenAnime(safeCatalog(state.anime.length ? state.anime : fallbackCatalog));
-  const frieren = pool.find(item => Number(item.mal_id) === 52991) || FRIEREN_FALLBACK;
-  return [frieren, ...pool.filter(item => Number(item.mal_id) !== 52991)].slice(0, 18);
+  const catalog = safeCatalog(state.anime.length ? state.anime : fallbackCatalog);
+  const recent = newGenAnime(catalog);
+  return uniqueItems(recent.length ? recent : catalog).slice(0, 18);
 }
 
 function weeklyRecapData() {
@@ -590,38 +588,17 @@ function filterPanel(type = "anime") {
   </details>`;
 }
 
-function isAttackOnTitanQuery(value) {
-  return /attack\s+on\s+titan|shingeki\s+no\s+kyojin/i.test(String(value || ""));
+function normalizeSearchText(value) {
+  return String(value || "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-function prioritizeAnimeSearch(items, query) {
-  const results = [...(items || [])];
-  if (!isAttackOnTitanQuery(query)) return results;
-  const filtered = results.filter(item => String(item.type || "").toUpperCase() !== "CM"
-    && !/\b(snickers|attack on skytree)\b/i.test([titleOf(item), ...(item.title_synonyms || [])].join(" ")));
-  filtered.sort((left, right) => {
-    const leftMain = Number(left.mal_id) === 16498 ? 1 : 0;
-    const rightMain = Number(right.mal_id) === 16498 ? 1 : 0;
-    if (leftMain !== rightMain) return rightMain - leftMain;
-    const leftExact = /^attack on titan$|^shingeki no kyojin$/i.test(titleOf(left).trim()) ? 1 : 0;
-    const rightExact = /^attack on titan$|^shingeki no kyojin$/i.test(titleOf(right).trim()) ? 1 : 0;
-    return rightExact - leftExact;
-  });
-  return filtered;
-}
-
-async function ensureAttackOnTitanMain(results, query) {
-  if (!isAttackOnTitanQuery(query) || results.some(item => Number(item.mal_id) === 16498)) return prioritizeAnimeSearch(results, query);
-  try {
-    const response = await fetchJSON("/anime/16498/full");
-    const canonical = Array.isArray(response) ? response[0] : response;
-    if (canonical && Number(canonical.mal_id || canonical.id) === 16498) results = [...results, canonical];
-    else results = [...results, {mal_id:16498,title:"Attack on Titan",title_english:"Attack on Titan",type:"TV",year:2013,genres:[{name:"Action"},{name:"Drama"},{name:"Fantasy"}]}];
-  } catch (error) {
-    console.warn("Could not fetch the canonical Attack on Titan entry:", error.message);
-    results = [...results, {mal_id:16498,title:"Attack on Titan",title_english:"Attack on Titan",type:"TV",year:2013,genres:[{name:"Action"},{name:"Drama"},{name:"Fantasy"}]}];
-  }
-  return prioritizeAnimeSearch(results, query);
+function rankAnimeSearch(items, query) {
+  const normalizedQuery = normalizeSearchText(query);
+  const formatPriority = { TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3 };
+  return (Array.isArray(items) ? items : []).filter(item => String(item?.type || "").toUpperCase() !== "CM").map((item, index) => {
+    const titles = [item.title, item.title_english, item.title_japanese, ...(Array.isArray(item.title_synonyms) ? item.title_synonyms : [])].map(normalizeSearchText).filter(Boolean);
+    return { item, index, exact: normalizedQuery && titles.includes(normalizedQuery) ? 1 : 0, format: formatPriority[String(item.type || "").toUpperCase()] ?? 4, popularity: Number(item.popularity) > 0 ? Number(item.popularity) : Infinity, members: Number(item.members) > 0 ? Number(item.members) : 0 };
+  }).sort((left, right) => right.exact - left.exact || left.format - right.format || left.popularity - right.popularity || right.members - left.members || left.index - right.index).map(entry => entry.item);
 }
 function filteredCatalog(items, type) {
   items = safeCatalog(items);
@@ -1149,7 +1126,7 @@ async function loadMoreCatalog() {
         state.searchHasMore[type] = false;
         toast("No more search results were returned.");
       } else {
-        state.searchResults[type] = uniqueItems([...(state.searchResults[type] || []), ...incoming]);
+        state.searchResults[type] = type === "anime" ? rankAnimeSearch(uniqueItems([...(state.searchResults[type] || []), ...incoming]), state.searchQuery) : uniqueItems([...(state.searchResults[type] || []), ...incoming]);
         state.searchPages[type] = nextSearchPage;
         state.searchHasMore[type] = incoming.length >= 24;
         toast(`Loaded ${incoming.length} more ${type} results.`);
@@ -1948,12 +1925,12 @@ async function runSearch(query) {
     if (state.searchType === "all") {
       const [anime, manga, characters, studios] = await Promise.all(["anime", "manga", "characters", "studios"].map(fetchCategory));
       if (token !== state.activeSearchToken) return;
-      const prioritizedAnime = await ensureAttackOnTitanMain(anime, trimmed);
+      const prioritizedAnime = rankAnimeSearch(anime, trimmed);
       state.searchResults = { anime: prioritizedAnime, manga, characters, studios };
       state.searchHasMore = { anime: anime.length >= 24, manga: manga.length >= 24 };
     } else {
-      const results = await fetchCategory(state.searchType);
-      if (state.searchType === "anime") results = await ensureAttackOnTitanMain(results, trimmed);
+      let results = await fetchCategory(state.searchType);
+      if (state.searchType === "anime") results = rankAnimeSearch(results, trimmed);
       state.searchResults = { [state.searchType]: results };
       if (["anime", "manga"].includes(state.searchType)) state.searchHasMore[state.searchType] = results.length >= 24;
     }
@@ -1965,7 +1942,7 @@ async function runSearch(query) {
       return haystack.includes(trimmed.toLowerCase());
     });
     state.searchResults = {
-      anime: matches(state.anime.length ? state.anime : fallbackCatalog),
+      anime: rankAnimeSearch(matches(state.anime.length ? state.anime : fallbackCatalog), trimmed),
       manga: matches(state.manga.length ? state.manga : fallbackManga),
       characters: [],
       studios: [],
