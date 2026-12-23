@@ -43,7 +43,7 @@ assert.match(app, /function isMatureTitle\(item\)/, "mature titles are identifie
 assert.match(app, /function safeCatalog\(items\)/, "public catalog lists filter mature titles by default");
 assert.match(app, /Number\(item\.popularity\) > 1000/, "hidden gems exclude mainstream popularity ranks");
 assert.match(app, /Popular picks/, "home row label does not falsely claim a season filter");
-assert.match(app, /Read full review/, "long source reviews are expandable instead of bloating the detail page");
+assert.match(app, /Read more/, "long source reviews are expandable instead of bloating the detail page");
 assert.match(app, /window\.scrollTo\(0, 0\)/, "route changes reset the document scroll position");
 assert.match(app, /You’re exploring as a guest/, "guest settings explain how to sign in");
 assert.match(html, /href="legal\.html#privacy"/, "app footer links to the privacy section");
@@ -128,6 +128,8 @@ assert.doesNotMatch(sync, /cover_url: cover, cover_image: cover/, "library sync 
 assert.doesNotMatch(sync, /episodes_watched: entry\.episodes_watched/, "library sync no longer writes the duplicate episodes_watched column");
 assert.doesNotMatch(profile, /profile\.preferences\?\./, "public profile rendering does not expose private profile preferences");
 assert.match(app, /detailReviewLimit/, "detail reviews are paginated");
+assert.match(app, /data-action="expand-review"/, "full review text is inserted only after an explicit Read more action");
+assert.doesNotMatch(app, /<details class="review-read-more"/, "full review text is not kept in the initial page DOM");
 assert.match(app, /page=41/, "hidden-gems discovery queries a less-popular catalog page");
 assert.match(app, /const trendingPool = .*filter\(\(item\) => !airingKeys\.has/, "Trending now excludes titles already in Currently airing");
 assert.match(css, /catalog-grid:has\(> \.anime-card:nth-child\(8\):last-child\)/, "seven/eight-item catalog grids use balanced columns");
