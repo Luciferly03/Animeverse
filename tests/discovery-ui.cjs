@@ -52,10 +52,10 @@ assert.match(app, /rankAnimeSearch\(uniqueItems\(\[\.\.\.\(state\.searchResults\
 assert.match(css, /\.global-search input \{ flex: 1 1 0; min-width: 0; width: auto; box-sizing: border-box;/, "global search input shrinks without clipping the first character");
 assert.match(showcase, /icon:"◆",title:"Collector"/, "public Collector achievement uses a visible icon glyph");
 assert.match(showcase, /title:"Collector"[\\s\\S]*?viewBox="0 0 24 24"/, "private Collector achievement uses a vector icon instead of a missing font glyph");
-assert.doesNotMatch(app, /frieren-featured-fallback\\.svg/, "hero has no orphaned title-specific SVG fallback");
+assert.doesNotMatch(app, /frieren-featured-fallback\.svg/, "hero has no orphaned title-specific SVG fallback");
 assert.match(app, /type=tv&order_by=members&sort=desc/, "anime search asks the upstream catalog for popular TV adaptations");
-assert.match(app, /syncSearchFields\\(event\\.target\\.value, "discover-query"\\)/, "header and Discover search fields stay synchronized");
-assert.match(app, /const activeCount = state\\.searchType === "all"/, "search toolbar derives counts from rendered result lists");
+assert.match(app, /syncSearchFields\(event\.target\.value, "discover-query"\)/, "header and Discover search fields stay synchronized");
+assert.match(app, /const activeCount = state\.searchType === "all"/, "search toolbar derives counts from rendered result lists");
 const localRefs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(match => match[1]).filter(value => !value.startsWith("/") && !value.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/i.test(value));
 assert.deepEqual(localRefs, [], "all local index.html assets and legal links are root-relative for deep routes");
 assert.match(showcase, /profile\.favorite_genres[\s\S]*library\.flatMap/, "profile genre explorer uses saved genres plus collection genres");
