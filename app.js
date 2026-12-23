@@ -177,10 +177,35 @@ function titlePath(resource, id, title) {
   return `/${resource}/${encodeURIComponent(id)}/${titleSlug(title)}`;
 }
 
+function updateRouteMetadata(route) {
+  const pages = {
+    home: ["ANIMEVERSE — Discover. Track. Connect.", "Discover anime and manga, explore recommendations, track your watchlist, and build your anime community."],
+    discover: ["Discover Anime & Manga | ANIMEVERSE", "Explore anime and manga, discover trending titles, and find your next favorite."],
+    recommendations: ["Anime Recommendations | ANIMEVERSE", "Find anime and manga recommendations with ANIMEVERSE."],
+    community: ["Anime Community | ANIMEVERSE", "Connect with anime fans and explore the ANIMEVERSE community."],
+    leaderboards: ["Anime & Manga Leaderboards | ANIMEVERSE", "Explore source-catalog anime and manga rankings on ANIMEVERSE."],
+    library: ["My Anime Library | ANIMEVERSE", "Track your anime and manga progress with your personal ANIMEVERSE library."],
+    friends: ["Socials | ANIMEVERSE", "Connect with friends and share your anime interests on ANIMEVERSE."],
+    profile: ["Your Profile | ANIMEVERSE", "Your anime profile and collection on ANIMEVERSE."],
+    settings: ["Settings | ANIMEVERSE", "Customize your ANIMEVERSE experience."],
+  };
+  const [title, description] = pages[route] || pages.home;
+  document.title = title;
+  const setMeta = (selector, attribute, value) => {
+    const element = document.querySelector(selector);
+    if (element) element.setAttribute(attribute, value);
+  };
+  setMeta('meta[name="description"]', "content", description);
+  setMeta('meta[property="og:title"]', "content", title);
+  setMeta('meta[property="og:description"]', "content", description);
+  setMeta('meta[name="twitter:title"]', "content", title);
+  setMeta('meta[name="twitter:description"]', "content", description);
+}
+
 function updatePageMetadata(item, resource, id) {
   const title = `${titleOf(item)} | ANIMEVERSE`;
   const description = String(item.synopsis || item.background || `Discover ${titleOf(item)} on ANIMEVERSE. Track your progress and explore related anime and manga.`)
-    .replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 190);
+    .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 190);
   const canonical = new URL(titlePath(resource, id, titleOf(item)), location.origin).href;
   document.title = title;
   const setMeta = (selector, attribute, value) => {
@@ -1113,6 +1138,7 @@ function setRoute(route) {
     state.activeFilterToken += 1;
   }
   state.route = route;
+  if (PAGE_NAMES[route]) updateRouteMetadata(route);
   window.dispatchEvent(new CustomEvent("animeverse:route", { detail:route }));
   if (route === "discover") state.catalogFilter = "popular";
   if (PAGE_NAMES[route] && location.hash !== `#${route}`) history.replaceState(null, "", `#${route}`);
@@ -2539,13 +2565,14 @@ window.addEventListener("popstate", () => {
   if (current.type === "title") { openTitleId(current.id, current.resource, false); return; }
   if (current.type === "character") { openCharacter(current.id, "", "", false); return; }
   state.route = current.route;
+  updateRouteMetadata(current.route);
   window.scrollTo(0, 0);
   render();
 });
 
 state.selectedGenres = new Set(readStorage("animeverse-genres", []));
 const initialLocation = readLocationRoute();
-if (initialLocation.type === "page") state.route = initialLocation.route;
+if (initialLocation.type === "page") { state.route = initialLocation.route; updateRouteMetadata(initialLocation.route); }
 render();
 showIntro();
 loadCatalog();
