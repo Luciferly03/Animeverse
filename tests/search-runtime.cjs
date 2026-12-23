@@ -68,7 +68,7 @@ const path = require("node:path");
     captureSearchErrors = true;
     await page.locator("#search-form").evaluate(form => form.requestSubmit());
     await page.getByText("Demon Slayer: Kimetsu no Yaiba",{exact:true}).first().waitFor({state:"visible",timeout:15000});
-    if (!(await page.locator('[data-anime-key="38000"]').count())) throw new Error("Demon Slayer TV entry (MAL 38000) did not render through safeCatalog().");
+    await page.locator('[data-anime-key="38000"]').waitFor({state:"visible",timeout:15000});
     const safetyPipeline = await page.evaluate(() => {
       const samples = [
         {mal_id:1,rating:"R - 17+ (violence & profanity)",genres:[{name:"Action"}]},
@@ -85,6 +85,10 @@ const path = require("node:path");
     });
     if (![1,2,3].every(id => safetyPipeline.defaultIds.includes(id)) || safetyPipeline.defaultIds.includes(4) || safetyPipeline.defaultIds.includes(5)) throw new Error("Default mature filter incorrectly handles R-17+, R+, Ecchi, Rx or Hentai: "+JSON.stringify(safetyPipeline));
     if (safetyPipeline.strictIds.includes(3)) throw new Error("Optional Hide ecchi setting did not filter Ecchi titles.");
+    await page.evaluate(() => { localStorage.removeItem("animeverse-hide-ecchi"); setRoute("settings"); });
+    await page.locator('[data-setting="hide-ecchi"]').click();
+    if (await page.evaluate(() => localStorage.getItem("animeverse-hide-ecchi")) !== "true") throw new Error("Settings toggle did not persist the optional ecchi filter.");
+    await page.locator('[data-setting="hide-ecchi"]').click();
     const titles = await page.locator(".anime-card .card-title").allTextContents();
     if (titles.some(title => /commercial/i.test(title))) throw new Error("Commercial entry leaked into anime search results.");
     if (!apiRequests.some(url => url.pathname === "/v1/anime" && url.searchParams.get("type") === "tv" && url.searchParams.get("order_by") === "members" && url.searchParams.get("sort") === "desc")) throw new Error("Search did not request the upstream popularity-sorted TV catalog.");
@@ -112,7 +116,7 @@ const path = require("node:path");
     if (deepLinkStylePaths.length < 2 || !deepLinkStylePaths.includes("/styles.css") || !deepLinkStylePaths.includes("/profile-showcase.css") || deepLinkStylePaths.some(path => path.startsWith("/manga/2/"))) throw new Error("Deep-linked title route did not resolve root-relative stylesheets: "+JSON.stringify(deepLinkStylePaths));
     if (stylesheetResponses.length < 2 || stylesheetResponses.some(item => item.status !== 200 || !item.type.includes("text/css"))) throw new Error("App shell stylesheet responses were not valid CSS: "+JSON.stringify(stylesheetResponses));
     if (failedAssetResponses.length) throw new Error("Deep-linked route returned failed local assets: "+JSON.stringify(failedAssetResponses));
-    console.log("PASS: live search query path, browser ranking, root-relative deep-link assets, and dark styles.");
+    console.log("PASS: mature-rating safety pipeline, Demon Slayer/Attack on Titan browser rendering, optional ecchi setting, session intro, search ranking, and deep-link assets.");
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
