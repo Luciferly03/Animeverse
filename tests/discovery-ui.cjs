@@ -128,6 +128,7 @@ assert.doesNotMatch(sync, /cover_url: cover, cover_image: cover/, "library sync 
 assert.doesNotMatch(sync, /episodes_watched: entry\.episodes_watched/, "library sync no longer writes the duplicate episodes_watched column");
 assert.doesNotMatch(profile, /profile\.preferences\?\./, "public profile rendering does not expose private profile preferences");
 assert.match(app, /detailReviewLimit/, "detail reviews are paginated");
+assert.match(app, /data-action="load-more-leaderboard"/, "anime and manga leaderboards support pagination");
 assert.match(app, /data-action="expand-review"/, "full review text is inserted only after an explicit Read more action");
 assert.doesNotMatch(app, /<details class="review-read-more"/, "full review text is not kept in the initial page DOM");
 assert.match(app, /page=41/, "hidden-gems discovery queries a less-popular catalog page");
