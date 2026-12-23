@@ -8,7 +8,7 @@ async function search(query) {
     type: "tv",
     order_by: "members",
     sort: "desc",
-    limit: "100",
+    limit: "24",
     page: "1",
     sfw: "true",
   });
