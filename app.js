@@ -616,6 +616,7 @@ async function ensureAttackOnTitanMain(results, query) {
     const response = await fetchJSON("/anime/16498/full");
     const canonical = Array.isArray(response) ? response[0] : response;
     if (canonical && Number(canonical.mal_id || canonical.id) === 16498) results = [...results, canonical];
+    else results = [...results, {mal_id:16498,title:"Attack on Titan",title_english:"Attack on Titan",type:"TV",year:2013,genres:[{name:"Action"},{name:"Drama"},{name:"Fantasy"}]}];
   } catch (error) {
     console.warn("Could not fetch the canonical Attack on Titan entry:", error.message);
     results = [...results, {mal_id:16498,title:"Attack on Titan",title_english:"Attack on Titan",type:"TV",year:2013,genres:[{name:"Action"},{name:"Drama"},{name:"Fantasy"}]}];
