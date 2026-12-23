@@ -74,6 +74,8 @@ const state = {
   featuredIndex: Math.floor(Math.random() * 18),
   homePicks: [],
   leaderboardType: "anime",
+  leaderboardPages: { anime: 1, manga: 1 },
+  leaderboardLoadingMore: false,
   activeFilterToken: 0,
   searchType: "anime",
   searchHistory: readStorage("animeverse-search-history", []),
@@ -835,6 +837,30 @@ function communityView() {
     <div class="community-grid"><article class="community-card"><span class="topic-label">YOUR CIRCLE</span><h3>Find anime friends</h3><p>Search by username, send requests, and grow your circle.</p><button class="section-link" data-route="friends">Open Socials →</button></article><article class="community-card"><span class="topic-label">SHARED TASTE</span><h3>Explore collections</h3><p>See what your friends are watching and reading.</p><button class="section-link" data-route="friends">Browse friends →</button></article><article class="community-card"><span class="topic-label">DIRECT MESSAGES</span><h3>Keep the conversation going</h3><p>Chat privately with people who have accepted your friend request.</p><button class="section-link" data-route="friends">Open messages →</button></article></div></section>`;
 }
 
+async function loadMoreLeaderboard() {
+  const type = state.leaderboardType === "manga" ? "manga" : "anime";
+  if (state.leaderboardLoadingMore) return;
+  state.leaderboardLoadingMore = true;
+  render();
+  const nextPage = (state.leaderboardPages[type] || 1) + 1;
+  try {
+    const incoming = await fetchJSON(`/top/${type}?limit=20&page=${nextPage}`);
+    if (!Array.isArray(incoming) || !incoming.length) {
+      toast("No more ranked titles were returned by the catalog.");
+    } else {
+      const key = type === "manga" ? "topMangaRated" : "topRated";
+      state[key] = uniqueItems([...(state[key] || []), ...incoming]);
+      state.leaderboardPages[type] = nextPage;
+      toast(`Loaded ${incoming.length} more ranked ${type} titles.`);
+    }
+  } catch (error) {
+    toast(error.message || "Could not load more rankings.");
+  } finally {
+    state.leaderboardLoadingMore = false;
+    render();
+  }
+}
+
 function leaderboardView() {
   const manga = state.leaderboardType === "manga";
   const source = safeCatalog(manga ? (state.topMangaRated.length ? state.topMangaRated : state.manga) : state.topRated);
@@ -850,7 +876,7 @@ function leaderboardView() {
   return `<div class="page-intro leaderboard-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> SOURCE CATALOG RANKINGS</div><h1>Worlds worth your time.</h1><p>Explore the highest-rated stories supplied by the catalog, then save your next favourite.</p></div></div>
     <div class="leaderboard-switch" role="group" aria-label="Leaderboard category"><button type="button" data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.topRated.length}</span></button><button type="button" data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${state.manga.length}</span></button></div>
     <div class="leaderboard-summary"><div><span>RANKED TITLES</span><strong>${ranked.length}</strong></div><div><span>TOP SCORE</span><strong>${ranked[0] ? Number(ranked[0].score).toFixed(2) : "—"}</strong></div><div><span>CATEGORY</span><strong>${manga?"MANGA":"ANIME"}</strong></div></div>
-    <div class="rank-list">${state.catalogReady ? rows || empty : skeletonCards(8)}</div>`;
+    <div class="rank-list">${state.catalogReady ? rows || empty : skeletonCards(8)}</div>${source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
 }
 
 function profileView() {
@@ -1091,7 +1117,7 @@ async function loadMoreCatalog() {
 async function loadCatalog() {
   const requests = [
     ["/top/anime?filter=bypopularity&limit=18", "anime"],
-    ["/top/anime?limit=18", "topRated"],
+    ["/top/anime?limit=20", "topRated"],
     ["/top/anime?filter=airing&limit=10", "airing"],
     ["/top/anime?filter=bypopularity&limit=25&page=41", "hiddenGems"],
     ["/anime?status=complete&order_by=end_date&sort=desc&limit=18", "completed"],
@@ -2032,6 +2058,10 @@ function handleClick(event) {
   if (target.dataset.leaderboardType) {
     state.leaderboardType = target.dataset.leaderboardType === "manga" ? "manga" : "anime";
     render();
+    return;
+  }
+  if (target.dataset.action === "load-more-leaderboard") {
+    loadMoreLeaderboard();
     return;
   }
   if (target.dataset.heroStep !== undefined) {
