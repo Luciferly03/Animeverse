@@ -1938,8 +1938,8 @@ async function runSearch(query) {
         // the primary adaptation is present before client-side ranking.
         const query = encodeURIComponent(trimmed);
         const [tv, broad] = await Promise.all([
-          fetchJSON(`/anime?q=${query}&type=tv&order_by=members&sort=desc&limit=50&page=1&sfw=true`),
-          fetchJSON(`/anime?q=${query}&order_by=members&sort=desc&limit=50&page=1&sfw=true`),
+          fetchJSON(`/anime?q=${query}&type=tv&order_by=members&sort=desc&limit=24&page=1&sfw=true`),
+          fetchJSON(`/anime?q=${query}&order_by=members&sort=desc&limit=24&page=1&sfw=true`),
         ]);
         return uniqueItems([...(Array.isArray(tv) ? tv : []), ...(Array.isArray(broad) ? broad : [])]);
       }
