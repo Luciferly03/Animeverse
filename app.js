@@ -301,7 +301,7 @@ function card(item, { library = false } = {}) {
   const key = escapeHtml(animeKey(item));
   const image = animeImage(item);
   const rating = ratingOf(item);
-  const cleanFormat = value => String(value || "Anime").replace(/\\b(TV)(?:\\s+TV)+\\b/gi, "TV");
+  const cleanFormat = value => String(value || "Anime").replace(/\b(TV)(?:\s+TV)+\b/gi, "TV");
   const genres = animeGenres(item).slice(0, 2).join(" · ") || cleanFormat(item.type);
   const episodes = Number(item.episodes) > 0 ? Number(item.episodes) + " eps" : "";
   const saved = isSaved(item);
@@ -1669,7 +1669,7 @@ function detailPageView() {
 
 function fact(label, value) {
   if (value === undefined || value === null || value === "") return "";
-  const clean = entry => String(entry ?? "").replace(/\s*\(people\)/gi, "").trim();
+  const clean = entry => String(entry ?? "").replace(/\s*\(people\)/gi, "").replace(/\b(TV)(?:\s+TV)+\b/gi, "TV").trim();
   const display = Array.isArray(value) ? value.map(clean).filter(Boolean).join(", ") : clean(value);
   return display ? `<div class="fact-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(display)}</strong></div>` : "";
 }
