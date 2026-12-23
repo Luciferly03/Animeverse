@@ -86,6 +86,8 @@ const state = {
   detailRelated: [],
   detailCharacters: [],
   detailReviews: [],
+  detailReviewLimit: 5,
+  hiddenGems: [],
   detailProvidersExpanded: false,
   detailProviders: null,
   detailProvidersError: "",
@@ -142,11 +144,13 @@ function openTitleId(key, resource = "anime", pushHistory = true) {
   state.detailRelated = [];
   state.detailCharacters = [];
   state.detailReviews = [];
+  state.detailReviewLimit = 5;
   state.detailProvidersExpanded = false;
   state.detailProviders = null;
   state.detailProvidersError = "";
   state.route = "anime-detail";
   if (pushHistory) history.pushState({ route: "anime-detail", id: key, resource }, "", titlePath(resource, key, "title"));
+  window.scrollTo({ top: 0, behavior: "instant" });
   render();
   loadTitleDetails(item);
 }
@@ -297,11 +301,12 @@ function card(item, { library = false } = {}) {
   const key = escapeHtml(animeKey(item));
   const image = animeImage(item);
   const rating = ratingOf(item);
-  const genres = animeGenres(item).slice(0, 2).join(" · ") || item.type || "Anime";
+  const cleanFormat = value => String(value || "Anime").replace(/\\b(TV)(?:\\s+TV)+\\b/gi, "TV");
+  const genres = animeGenres(item).slice(0, 2).join(" · ") || cleanFormat(item.type);
   const episodes = Number(item.episodes) > 0 ? Number(item.episodes) + " eps" : "";
   const saved = isSaved(item);
   const imageMarkup = image
-    ? `<img loading="lazy" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" onerror="this.onerror=null;this.src=&quot;/icons/animeverse.svg&quot;;this.classList.add(&quot;poster-fallback&quot;)">`
+    ? `<img loading="lazy" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" >`
     : fallbackImage(item);
   return `<article class="anime-card ${library ? "library-card" : ""}" data-anime-key="${key}" tabindex="0" role="button" aria-label="View ${escapeHtml(titleOf(item))}">
     <div class="poster-wrap">
@@ -474,7 +479,7 @@ function homeView() {
   const featuredItems = featuredPool();
   const featured = featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0];
   const freshAnime = safeCatalog(state.homePicks.length ? state.homePicks : newGenAnime(state.anime));
-  const hiddenGems = freshAnime.filter((item) => Number(item.popularity) > 1000 && Number(item.score) >= 7.5).slice(0, 8);
+  const hiddenGems = safeCatalog(state.hiddenGems).filter((item) => Number(item.popularity) > 1000 && Number(item.score) >= 7.5).slice(0, 8);
   const isFinished = item => item.libraryStatus === "completed" || item.libraryEntry?.status === "completed" || (Number(item.episodes) > 0 && Number(item.episodesWatched || 0) >= Number(item.episodes));
   const currentlyWatching = state.library.filter((item) => item.libraryStatus === "watching" && !isFinished(item));
   const continueItems = currentlyWatching.length ? currentlyWatching : state.library.filter(item => Number(item.episodesWatched || 0) > 0 && !isFinished(item) && item.libraryStatus !== "dropped");
@@ -483,7 +488,9 @@ function homeView() {
     : state.library.length
       ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>Your library, at a glance</h2><p>Start an episode and your Continue watching row will appear here.</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards(state.library.slice(0, 6), { library: true })}</div></section>`
       : `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">MAKE IT YOURS</span><h2>Your anime journey starts here</h2><p>Save a title and build a watchlist that feels like you.</p></div></div><div class="tracking-empty"><div><strong>Your library is waiting</strong>Find a story you love and keep it close.</div><button class="button button-secondary button-small" data-route="discover">Explore anime ${icon("arrow")}</button></div></section>`;
-  const trendingItems = safeCatalog(state.anime.length ? state.anime : fallbackCatalog).slice(0, 10);
+  const airingKeys = new Set(safeCatalog(state.airing).map(animeKey));
+  const trendingPool = [...safeCatalog(state.anime), ...safeCatalog(state.topRated)].filter((item) => !airingKeys.has(animeKey(item)));
+  const trendingItems = uniqueItems(trendingPool).slice(0, 10);
   const popularSeasonItems = safeCatalog(state.topRated.length ? state.topRated : fallbackCatalog).slice(0, 8);
   const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${state.catalogReady || trendingItems.length ? cards(trendingItems) : skeletonCards(6)}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">CURRENT FAVORITES</span><h2>Popular picks</h2><p>Highly rated favourites from across the catalog.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${state.catalogReady || popularSeasonItems.length ? cards(popularSeasonItems) : skeletonCards(8)}</div></section>`;
   const weeklyRecap = weeklyRecapBlock();
@@ -1084,6 +1091,7 @@ async function loadCatalog() {
     ["/top/anime?filter=bypopularity&limit=18", "anime"],
     ["/top/anime?limit=18", "topRated"],
     ["/top/anime?filter=airing&limit=10", "airing"],
+    ["/top/anime?filter=bypopularity&limit=25&page=41", "hiddenGems"],
     ["/anime?status=complete&order_by=end_date&sort=desc&limit=18", "completed"],
     ["/seasons/upcoming?limit=24", "upcoming"],
     ["/seasons/" + (new Date().getFullYear() + 1) + "?limit=24", "upcomingNextYear"],
@@ -1515,13 +1523,14 @@ async function loadTitleDetails(item) {
     render();
     const [relation, reviews, characters] = await Promise.allSettled([
       fetchJSON(`/${resource}/${encodeURIComponent(key)}/recommendations`),
-      fetchJSON(`/${resource}/${encodeURIComponent(key)}/reviews?limit=5`),
+      fetchJSON(`/${resource}/${encodeURIComponent(key)}/reviews?limit=25`),
       resource === "anime" ? fetchJSON(`/anime/${encodeURIComponent(key)}/characters`) : Promise.resolve([]),
     ]);
     if (state.route !== "anime-detail" || sourceId(state.detail || {}) !== key) return;
     state.detailRelated = relation.status === "fulfilled" && Array.isArray(relation.value) ? relation.value : [];
     state.detailReviews = reviews.status === "fulfilled" && Array.isArray(reviews.value) ? reviews.value : [];
     state.detailCharacters = characters.status === "fulfilled" && Array.isArray(characters.value) ? characters.value.slice(0, 12) : [];
+    state.detailReviewLimit = 5;
     const failed = [relation, reviews, characters].some((result) => result.status === "rejected");
     if (failed) state.detailError = "One or more optional catalog sections could not be loaded.";
   } catch (error) {
@@ -1588,12 +1597,12 @@ function detailPageView() {
   const favourite = readStorage("animeverse-favourites", []).includes(animeKey(item));
   const trailerUrl = safeExternalUrl(item.trailer?.url);
   const embedUrl = safeTrailerEmbed(item.trailer?.embed_url);
-  const related = state.detailRelated.map((entry) => {
+  const related = safeCatalog(state.detailRelated.map((entry) => {
     const target = entry.entry || entry;
     const resource = isManga(item) ? "manga" : "anime";
     const known = findItem(`${resource}:${target.mal_id}`);
     return known || (target.mal_id ? { mal_id: target.mal_id, title: target.name || target.title, type: item.type, images: target.images } : null);
-  }).filter(Boolean).slice(0, 8);
+  }).filter(Boolean)).slice(0, 8);
   const franchiseEntries = (item.relations || []).flatMap((relation) => (relation.entry || []).map((entry) => ({
     mal_id: entry.mal_id,
     title: entry.name,
@@ -1631,8 +1640,10 @@ function detailPageView() {
   const streams = visibleProviders.join("");
   const providerToggle = "";
   const localReviews = readStorage("animeverse-reviews", {})[key] || [];
-  const reviews = [...localReviews.map((review) => ({ user: { username: readStorage("animeverse-name", "Anime fan") }, review: review.text, score: review.score, local: true })), ...(state.detailReviews || [])]
-    .map((review) => { const body = String(review.review || "Review text is not available."); const long = body.length > 520; const preview = long ? body.slice(0, 520).trimEnd() + "…" : body; return `<article class="review-card"><div class="review-heading"><strong>${escapeHtml(review.user?.username || "MyAnimeList user")}</strong><span>${review.score ? `★ ${escapeHtml(review.score)}` : "Source review"}${review.local ? " · on this device" : ""}</span></div><p>${escapeHtml(preview)}</p>${long ? `<details class="review-read-more"><summary>Read full review</summary><p>${escapeHtml(body)}</p></details>` : ""}</article>`; }).join("");
+  const allReviews = [...localReviews.map((review) => ({ user: { username: readStorage("animeverse-name", "Anime fan") }, review: review.text, score: review.score, local: true })), ...(state.detailReviews || [])];
+  const visibleReviews = allReviews.slice(0, state.detailReviewLimit);
+  const reviews = visibleReviews
+    .map((review) => { const body = String(review.review || "Review text is not available."); const long = body.length > 520; const preview = long ? body.slice(0, 520).trimEnd() + "…" : body; return `<article class="review-card"><div class="review-heading"><strong>${escapeHtml(review.user?.username || "MyAnimeList user")}</strong><span>${review.score ? `★ ${escapeHtml(review.score)}` : "Source review"}${review.local ? " · on this device" : ""}</span></div><p>${escapeHtml(preview)}</p>${long ? `<details class="review-read-more"><summary>Read full review</summary><p>${escapeHtml(body)}</p></details>` : ""}</article>`; }).join("") + (allReviews.length > state.detailReviewLimit ? `<button type="button" class="button button-secondary button-small" data-action="load-more-reviews">Load more reviews (${Math.min(allReviews.length - state.detailReviewLimit, 5)} more)</button>` : "");
   const aliases = [item.title_english, item.title_japanese, ...titles].filter((title, index, list) => title && title !== item.title && list.indexOf(title) === index);
   return `<div class="title-page">
     <button class="back-link" type="button" data-action="back-discover">${icon("arrow")} Back to discovery</button>
@@ -1965,7 +1976,6 @@ function handleClick(event) {
     document.querySelector("#mobile-more-menu").classList.remove("open");
     document.querySelector("#mobile-more-menu").setAttribute("aria-hidden", "true");
     document.querySelector(".mobile-more-toggle")?.setAttribute("aria-expanded", "false");
-    if (target.matches("a")) history.pushState({ route }, "", appRoutePath(route));
     setRoute(route);
     return;
   }
@@ -2046,6 +2056,11 @@ function handleClick(event) {
   }
   if (target.dataset.action === "load-more-catalog") {
     loadMoreCatalog();
+    return;
+  }
+  if (target.dataset.action === "load-more-reviews") {
+    state.detailReviewLimit = Math.min(state.detailReviewLimit + 5, 30);
+    render();
     return;
   }
   if (target.dataset.action === "apply-filters") {
