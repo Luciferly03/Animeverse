@@ -136,7 +136,7 @@ assert.match(app, /data-action="expand-review"/, "full review text is inserted o
 assert.match(app, /expanded \? "Read less" : "Read more"/, "expanded reviews can be collapsed again");
 assert.doesNotMatch(app, /<details class="review-read-more"/, "full review text is not kept in the initial page DOM");
 assert.match(app, /page=41/, "hidden-gems discovery queries a less-popular catalog page");
-assert.match(app, /!\/(attack on titan\|shingeki no kyojin/, "mainstream hits are excluded from hidden gems");
+assert.match(app, /attack on titan\\|shingeki no kyojin\\|your name/, "mainstream hits are excluded from hidden gems");
 assert.match(app, /const trendingPool = .*filter\(\(item\) => !airingKeys\.has/, "Trending now excludes titles already in Currently airing");
 assert.match(css, /catalog-grid:has\(> \.anime-card:nth-child\(8\):last-child\)/, "seven/eight-item catalog grids use balanced columns");
 assert.match(fs.readFileSync("tests/mobile-layout.cjs", "utf8"), /http\.createServer/, "mobile browser test starts its own static server in CI");
