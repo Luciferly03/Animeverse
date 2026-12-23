@@ -29,6 +29,8 @@ function isMatureTitle(item) {
 function safeCatalog(items) {
   return (Array.isArray(items) ? items : []).filter((item) => !isMatureTitle(item));
 }
+const FRIEREN_FALLBACK = { mal_id:52991, title:"Frieren: Beyond Journey’s End", title_english:"Frieren: Beyond Journey’s End", type:"TV", year:2023, synopsis:"After the Demon King’s defeat, the elven mage Frieren begins a new journey to understand the brief lives and lasting memories of the people who once travelled beside her.", genres:[{name:"Adventure"},{name:"Drama"},{name:"Fantasy"}] };
+const FEATURED_FALLBACK_ART = "/assets/frieren-featured-fallback.svg";
 const fallbackCatalog = [
   { mal_id: 52991, title: "Frieren: Beyond Journey’s End", genres: [{ name: "Adventure" }, { name: "Drama" }, { name: "Fantasy" }] },
   { mal_id: 16498, title: "Attack on Titan", genres: [{ name: "Action" }, { name: "Drama" }, { name: "Fantasy" }, { name: "Mystery" }] },
@@ -78,7 +80,7 @@ const state = {
   catalogPages: { anime: 1, manga: 1 },
   catalogLoadingMore: false,
   catalogFilter: "popular",
-  featuredIndex: Math.floor(Math.random() * 18),
+  featuredIndex: 0,
   homePicks: [],
   leaderboardType: "anime",
   leaderboardPages: { anime: 1, manga: 1 },
@@ -361,15 +363,13 @@ function section(title, subtitle, items, route = "discover", emptyMessage = "Cat
 function setHero(item) {
   const hero = document.querySelector(".hero");
   if (!hero || !item) return;
-  const image = animeImage(item);
+  const image = animeImage(item) || (Number(item.mal_id) === 52991 ? FEATURED_FALLBACK_ART : "");
   const background = image ? `url("${image.replace(/["\\]/g, "")}")` : "radial-gradient(ellipse at 75% 30%,rgba(255,71,87,.28),transparent 35%),linear-gradient(115deg,#171116,#29171e 60%,#111015)";
   hero.querySelector(".hero-image").style.backgroundImage = background;
   hero.querySelector(".hero-image").setAttribute("aria-label", `${titleOf(item)} artwork`);
   hero.dataset.featured = animeKey(item);
   hero.querySelector(".hero h2").textContent = titleOf(item);
-  hero.querySelector(".hero-subtitle").textContent = item.synopsis || (state.catalogFailed
-    ? "This title is in the offline index. Reconnect to load verified synopsis, artwork, and catalog details."
-    : "A story to explore. Connect to the catalog for verified synopsis and title details.");
+  hero.querySelector(".hero-subtitle").textContent = item.synopsis || (Number(item.mal_id) === 52991 ? FRIEREN_FALLBACK.synopsis : "Every story opens a new world. Explore the title to discover its characters, themes, and journey.");
   const metadata = [];
   if (item.score) metadata.push(`<span class="rating">★ ${Number(item.score).toFixed(2)}</span>`);
   const releaseYear = item.year || item.aired?.prop?.from?.year;
@@ -405,7 +405,8 @@ function shuffleItems(items) {
 
 function featuredPool() {
   const pool = newGenAnime(safeCatalog(state.anime.length ? state.anime : fallbackCatalog));
-  return pool.slice(0, Math.min(pool.length, 18));
+  const frieren = pool.find(item => Number(item.mal_id) === 52991) || FRIEREN_FALLBACK;
+  return [frieren, ...pool.filter(item => Number(item.mal_id) !== 52991)].slice(0, 18);
 }
 
 function weeklyRecapData() {
@@ -531,10 +532,10 @@ function homeView() {
       <button type="button" data-route="library"><span>${icon("book")}</span><strong>My library</strong><small>${state.library.length} saved ${state.library.length === 1 ? "title" : "titles"}</small></button>
     </div>
     <div class="hero home-hero">
-      <div class="hero-image" role="img"></div><div class="hero-content">
+      <div class="hero-image" role="img" style="background-image:url('/assets/frieren-featured-fallback.svg')"></div><div class="hero-content">
         <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FEATURED STORY" : "FINDING YOUR NEXT STORY"}</div>
         <h2>${escapeHtml(titleOf(featured))}</h2>
-        <p class="hero-subtitle">${escapeHtml(featured.synopsis || (state.catalogFailed ? "This title is available in the offline index. Reconnect for verified artwork and details." : "A story worth discovering. Explore the title to see its details."))}</p>
+        <p class="hero-subtitle">${escapeHtml(featured.synopsis || (Number(featured.mal_id) === 52991 ? FRIEREN_FALLBACK.synopsis : "Every story opens a new world. Explore the title to discover its characters, themes, and journey."))}</p>
         <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
         <div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} Discover this story</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>
       </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title">‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title">›</button><button type="button" class="hero-shuffle" data-home-shuffle aria-label="Surprise me with fresh anime" title="Surprise me">⤨</button></div>
@@ -589,6 +590,38 @@ function filterPanel(type = "anime") {
   </details>`;
 }
 
+function isAttackOnTitanQuery(value) {
+  return /attack\s+on\s+titan|shingeki\s+no\s+kyojin/i.test(String(value || ""));
+}
+
+function prioritizeAnimeSearch(items, query) {
+  const results = [...(items || [])];
+  if (!isAttackOnTitanQuery(query)) return results;
+  const filtered = results.filter(item => String(item.type || "").toUpperCase() !== "CM"
+    && !/\b(snickers|attack on skytree)\b/i.test([titleOf(item), ...(item.title_synonyms || [])].join(" ")));
+  filtered.sort((left, right) => {
+    const leftMain = Number(left.mal_id) === 16498 ? 1 : 0;
+    const rightMain = Number(right.mal_id) === 16498 ? 1 : 0;
+    if (leftMain !== rightMain) return rightMain - leftMain;
+    const leftExact = /^attack on titan$|^shingeki no kyojin$/i.test(titleOf(left).trim()) ? 1 : 0;
+    const rightExact = /^attack on titan$|^shingeki no kyojin$/i.test(titleOf(right).trim()) ? 1 : 0;
+    return rightExact - leftExact || (Number(left.popularity) || Infinity) - (Number(right.popularity) || Infinity);
+  });
+  return filtered;
+}
+
+async function ensureAttackOnTitanMain(results, query) {
+  if (!isAttackOnTitanQuery(query) || results.some(item => Number(item.mal_id) === 16498)) return prioritizeAnimeSearch(results, query);
+  try {
+    const response = await fetchJSON("/anime/16498/full");
+    const canonical = Array.isArray(response) ? response[0] : response;
+    if (canonical && Number(canonical.mal_id || canonical.id) === 16498) results = [...results, canonical];
+  } catch (error) {
+    console.warn("Could not fetch the canonical Attack on Titan entry:", error.message);
+    results = [...results, {mal_id:16498,title:"Attack on Titan",title_english:"Attack on Titan",type:"TV",year:2013,genres:[{name:"Action"},{name:"Drama"},{name:"Fantasy"}]}];
+  }
+  return prioritizeAnimeSearch(results, query);
+}
 function filteredCatalog(items, type) {
   items = safeCatalog(items);
   const filters = state.filters;
@@ -612,6 +645,7 @@ function filteredCatalog(items, type) {
     newest: (a, b) => (b.mal_id || 0) - (a.mal_id || 0),
   };
   results.sort(sorters[state.sortBy] || sorters.popularity);
+  if (!manga && state.route === "discover" && isAttackOnTitanQuery(state.searchQuery)) results = prioritizeAnimeSearch(results, state.searchQuery);
   return results;
 }
 
@@ -1721,7 +1755,7 @@ function detailPageView() {
       <div class="title-hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> ${isManga(item) ? "MANGA" : "ANIME"} DETAIL</span>
       <h1>${escapeHtml(titleOf(item))}</h1>${aliases.length ? `<p class="title-aliases">${aliases.map(escapeHtml).join(" · ")}</p>` : ""}
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
-      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}">${icon("heart")} ${favorite ? "favorited" : "favorite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
+      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}">${icon("heart")} ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
       <div class="title-cover">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
@@ -1913,10 +1947,12 @@ async function runSearch(query) {
     if (state.searchType === "all") {
       const [anime, manga, characters, studios] = await Promise.all(["anime", "manga", "characters", "studios"].map(fetchCategory));
       if (token !== state.activeSearchToken) return;
-      state.searchResults = { anime, manga, characters, studios };
+      const prioritizedAnime = await ensureAttackOnTitanMain(anime, trimmed);
+      state.searchResults = { anime: prioritizedAnime, manga, characters, studios };
       state.searchHasMore = { anime: anime.length >= 24, manga: manga.length >= 24 };
     } else {
       const results = await fetchCategory(state.searchType);
+      if (state.searchType === "anime") results = await ensureAttackOnTitanMain(results, trimmed);
       state.searchResults = { [state.searchType]: results };
       if (["anime", "manga"].includes(state.searchType)) state.searchHasMore[state.searchType] = results.length >= 24;
     }
