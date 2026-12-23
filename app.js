@@ -177,6 +177,30 @@ function titlePath(resource, id, title) {
   return `/${resource}/${encodeURIComponent(id)}/${titleSlug(title)}`;
 }
 
+function updatePageMetadata(item, resource, id) {
+  const title = `${titleOf(item)} | ANIMEVERSE`;
+  const description = String(item.synopsis || item.background || `Discover ${titleOf(item)} on ANIMEVERSE. Track your progress and explore related anime and manga.`)
+    .replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 190);
+  const canonical = new URL(titlePath(resource, id, titleOf(item)), location.origin).href;
+  document.title = title;
+  const setMeta = (selector, attribute, value) => {
+    const element = document.querySelector(selector);
+    if (element) element.setAttribute(attribute, value);
+  };
+  setMeta('meta[name="description"]', "content", description);
+  setMeta('link[rel="canonical"]', "href", canonical);
+  setMeta('meta[property="og:title"]', "content", title);
+  setMeta('meta[property="og:description"]', "content", description);
+  setMeta('meta[property="og:url"]', "content", canonical);
+  setMeta('meta[name="twitter:title"]', "content", title);
+  setMeta('meta[name="twitter:description"]', "content", description);
+  const image = animeImage(item);
+  if (image) {
+    setMeta('meta[property="og:image"]', "content", image);
+    setMeta('meta[name="twitter:image"]', "content", image);
+  }
+}
+
 function titleOf(item) {
   return item.title_english || item.title || "Untitled";
 }
@@ -1450,6 +1474,7 @@ async function loadTitleDetails(item) {
     const full = await fetchJSON(`/${resource}/${encodeURIComponent(key)}/full`);
     if (state.route !== "anime-detail" || sourceId(state.detail || {}) !== key) return;
     state.detail = full;
+    updatePageMetadata(full, resource, key);
     if (/^\/(anime|manga)\/\d+\//.test(location.pathname)) history.replaceState({ route: "anime-detail", id: key, resource }, "", titlePath(resource, key, titleOf(full)));
     render();
     const [relation, reviews, characters] = await Promise.allSettled([
