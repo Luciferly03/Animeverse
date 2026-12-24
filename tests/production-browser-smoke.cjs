@@ -37,8 +37,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
-    assert.match(swText, /animeverse-shell-v73/, "production service worker must be v72");
-    assert.match(swText, /20261224-pr75-v1/, "production shell must use the PR 73 asset version");
+    assert.match(swText, /animeverse-shell-v74/, "production service worker must be v72");
+    assert.match(swText, /20261224-pr76-v1/, "production shell must use the PR 73 asset version");
 
     const search = async query => {
       apiPayloads.length = 0;
@@ -122,6 +122,10 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const frierenS1Bridge = page.locator('[data-manga-bridge="52991"]');
     await frierenS1Bridge.waitFor({ state: "visible", timeout: 45000 });
     assert.ok(await frierenS1Bridge.getByText("Chapter 61", { exact: true }).isVisible(), "Frieren season 1 must link to verified chapter 61");
+    const frierenTimeline = page.locator('[data-franchise-timeline="52991"]');
+    await frierenTimeline.waitFor({ state: "visible", timeout: 45000 });
+    assert.ok(await frierenTimeline.getByText("Start Here", { exact: true }).isVisible(), "Frieren must show its related franchise timeline");
+    assert.ok(await frierenTimeline.locator('[role="progressbar"][aria-label="Franchise completion"]').count() === 1, "franchise timeline must expose an accessible completion meter");
 
     await page.goto(new URL("/anime/59978/sousou-no-frieren-2nd-season", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     const frierenS2Bridge = page.locator('[data-manga-bridge="59978"]');
@@ -129,6 +133,10 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     assert.ok(await frierenS2Bridge.getByText("Chapter 81", { exact: true }).isVisible(), "Frieren season 2 must link to verified chapter 81");
 
     await page.goto(new URL("/anime/16498/attack-on-titan", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    await page.goto(new URL("/anime/51535/shingeki-no-kyojin-the-final-season-kanketsu-hen", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    const aotCompleteBridge = page.locator('[data-manga-bridge="51535"]');
+    await aotCompleteBridge.waitFor({ state: "visible", timeout: 45000 });
+    assert.ok(await aotCompleteBridge.getByText("Complete · no next chapter", { exact: true }).isVisible(), "Attack on Titan must clearly show that its manga story is fully adapted");
     await page.waitForTimeout(150);
     assert.equal(await page.getByText("Loading title…", { exact: false }).count(), 0, "detail route must not flash the old Loading title box");
     assert.deepEqual(pageErrors, [], "production browser must not report uncaught page errors");

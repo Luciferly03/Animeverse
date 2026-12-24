@@ -1905,27 +1905,73 @@ function safeTrailerEmbed(value) {
 function mangaBridgeView(item) {
   if (isManga(item)) return "";
   const bridge = window.AVMangaBridge?.get(sourceId(item));
-  if (!bridge || !Number.isInteger(bridge.adaptedThrough) || bridge.nextChapter !== bridge.adaptedThrough + 1 || !Array.isArray(bridge.sources) || bridge.sources.length < 2) return "";
+  if (!bridge || !Number.isInteger(bridge.adaptedThrough) || !Array.isArray(bridge.sources) || bridge.sources.length < 2 || (!bridge.complete && !Number.isInteger(bridge.nextChapter) && !Array.isArray(bridge.readingOptions))) return "";
+  if (!Number.isInteger(bridge.mangaMalId) || !bridge.mangaTitle) return "";
   const mangaHref = titlePath("manga", bridge.mangaMalId, bridge.mangaTitle);
   const sources = bridge.sources.map(source => {
     const href = safeExternalUrl(source.url);
-    return href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.label)}</a>` : "";
+    return href ? '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(source.label) + '</a>' : "";
   }).filter(Boolean).join(" · ");
   if (bridge.sources.length !== sources.split(" · ").length) return "";
-  return `<section class="detail-section manga-bridge-section" data-manga-bridge="${escapeHtml(sourceId(item))}">
-    <div class="manga-bridge-panel">
-      <div class="manga-bridge-kicker"><span>WHERE THE ANIME ENDS</span><span class="manga-bridge-verified">2 chapter guides checked</span></div>
-      <h2>Continue the story in manga.</h2>
-      <p class="manga-bridge-intro">Finished ${escapeHtml(bridge.animePart)}? Here’s the verified handoff point for ${escapeHtml(bridge.mangaTitle)}.</p>
-      <div class="manga-bridge-chapters">
-        <div><span>ANIME ADAPTS THROUGH</span><strong>Chapter ${bridge.adaptedThrough}</strong></div>
-        <div><span>START READING AT</span><strong>Chapter ${bridge.nextChapter}</strong></div>
-      </div>
-      <p class="manga-bridge-note">${escapeHtml(bridge.note)} · Volume ${bridge.volume}</p>
-      <a class="button button-primary manga-bridge-cta" href="${escapeHtml(mangaHref)}">Open manga details &amp; official reading links ${icon("arrow")}</a>
-      <p class="manga-bridge-sources">Chapter mapping sources: ${sources}</p>
-    </div>
-  </section>`;
+  const chapterPanels = bridge.complete
+    ? '<div><span>ANIME ADAPTS THROUGH</span><strong>Chapter ' + bridge.adaptedThrough + '</strong></div><div><span>CONTINUATION</span><strong>Complete · no next chapter</strong></div>'
+    : Array.isArray(bridge.readingOptions)
+      ? bridge.readingOptions.map(option => '<div><span>' + escapeHtml(option.label) + '</span><strong>Chapter ' + option.chapter + (option.page ? ' · page ' + option.page : '') + '</strong></div>').join("")
+      : '<div><span>ANIME ADAPTS THROUGH</span><strong>Chapter ' + bridge.adaptedThrough + '</strong></div><div><span>START READING AT</span><strong>Chapter ' + bridge.nextChapter + (bridge.nextChapterPage ? ' · Page ' + bridge.nextChapterPage : '') + '</strong></div>';
+  const volumeNote = Number.isInteger(bridge.volume) ? ' · Volume ' + bridge.volume : "";
+  const suggestionBody = "Anime: " + titleOf(item) + " (MAL " + sourceId(item) + ")\nCurrent mapping: " + (bridge.complete ? "complete through chapter " + bridge.adaptedThrough : "chapter " + bridge.adaptedThrough + " → " + (bridge.nextChapter || "see reading options")) + "\nSuggested chapter and page:\nEvidence URL(s):\n";
+  const suggestionHref = "mailto:animeversesupport@gmail.com?subject=" + encodeURIComponent("Manga mapping suggestion: " + titleOf(item)) + "&body=" + encodeURIComponent(suggestionBody);
+  return '<section class="detail-section manga-bridge-section" data-manga-bridge="' + escapeHtml(sourceId(item)) + '">' +
+    '<div class="manga-bridge-panel">' +
+      '<div class="manga-bridge-kicker"><span>WHERE THE ANIME ENDS</span><span class="manga-bridge-verified">' + bridge.sources.length + ' chapter guides checked</span></div>' +
+      '<h2>' + (bridge.complete ? 'The anime adapts the complete manga.' : 'Continue the story in manga.') + '</h2>' +
+      '<p class="manga-bridge-intro">Finished ' + escapeHtml(bridge.animePart) + '? Here’s the verified handoff for ' + escapeHtml(bridge.mangaTitle) + '.</p>' +
+      '<div class="manga-bridge-chapters">' + chapterPanels + '</div>' +
+      '<p class="manga-bridge-note">' + escapeHtml(bridge.note) + volumeNote + '</p>' +
+      '<a class="button button-primary manga-bridge-cta" href="' + escapeHtml(mangaHref) + '">Open manga details &amp; official reading links ' + icon("arrow") + '</a>' +
+      '<p class="manga-bridge-sources">Chapter mapping sources: ' + sources + '</p>' +
+      '<a class="manga-bridge-suggest" data-manga-bridge-suggest href="' + escapeHtml(suggestionHref) + '">Suggest a chapter update</a>' +
+    '</div>' +
+  '</section>';
+}
+
+function franchiseTimelineView(item) {
+  if (isManga(item) || !Array.isArray(item.relations)) return "";
+  const relatedEntries = relationName => item.relations
+    .filter(group => String(group.relation || "").toLowerCase() === relationName.toLowerCase())
+    .flatMap(group => Array.isArray(group.entry) ? group.entry : [])
+    .filter(entry => String(entry.type || "").toLowerCase() === "anime" && Number.isInteger(Number(entry.mal_id)) && Number(entry.mal_id) > 0)
+    .map(entry => ({ id: String(entry.mal_id), title: entry.name || entry.title || "Related anime", relation: relationName }));
+  const current = { id: String(sourceId(item)), title: titleOf(item), relation: "This entry" };
+  const entries = [...relatedEntries("Prequel"), current, ...relatedEntries("Sequel")];
+  const seen = new Set();
+  const ordered = entries.filter(entry => {
+    if (!entry.id || seen.has(entry.id)) return false;
+    seen.add(entry.id);
+    return true;
+  }).slice(0, 8);
+  if (ordered.length < 2) return "";
+  const isCompleted = entry => {
+    const saved = state.library.find(savedEntry => animeKey(savedEntry) === "anime:" + entry.id);
+    return String(saved?.libraryStatus || saved?.status || "").toLowerCase() === "completed";
+  };
+  const completedCount = ordered.filter(isCompleted).length;
+  const percentage = Math.round(completedCount / ordered.length * 100);
+  const timeline = ordered.map((entry, index) => {
+    const completed = isCompleted(entry);
+    const currentEntry = entry.id === current.id;
+    const href = titlePath("anime", entry.id, entry.title);
+    return '<li class="' + (completed ? "is-completed " : "") + (currentEntry ? "is-current" : "") + '">' +
+      '<span class="franchise-step-number">' + String(index + 1).padStart(2, "0") + '</span>' +
+      '<div class="franchise-step-copy"><a href="' + escapeHtml(href) + '">' + escapeHtml(entry.title) + '</a><small>' + escapeHtml(entry.relation) + (completed ? " · Completed" : currentEntry ? " · Current title" : " · Not completed") + '</small></div>' +
+      '<span class="franchise-step-state" aria-label="' + (completed ? "Completed" : currentEntry ? "Current title" : "Not completed") + '">' + (completed ? icon("check") : currentEntry ? icon("play") : icon("arrow")) + '</span>' +
+      '</li>';
+  }).join("");
+  return '<section class="detail-section franchise-timeline-section" id="franchise-timeline" data-franchise-timeline="' + escapeHtml(current.id) + '">' +
+    '<div class="franchise-timeline-heading"><div><span class="eyebrow">FRANCHISE GUIDE</span><h2>Start Here</h2><p>Related entries ordered from catalog prequel and sequel links.</p></div><span class="franchise-entry-count">' + ordered.length + ' entries</span></div>' +
+    '<div class="franchise-completion"><div><strong>You’ve completed ' + completedCount + ' of ' + ordered.length + ' entries (' + percentage + '%)</strong><span>' + percentage + '% complete</span></div><div class="franchise-progress-track" role="progressbar" aria-label="Franchise completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percentage + '"><span style="width:' + percentage + '%"></span></div></div>' +
+    '<ol class="franchise-timeline-list">' + timeline + '</ol>' +
+  '</section>';
 }
 
 function detailPageView() {
@@ -2014,6 +2060,7 @@ function detailPageView() {
     <div class="title-layout"><div class="title-main">
       <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(cleanDisplayText(item.synopsis, titleOf(item)) || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(cleanDisplayText(item.background, titleOf(item)))}</p>` : ""}</section>
       ${mangaBridgeView(item)}
+      ${franchiseTimelineView(item)}
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
       ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Open catalog-listed service links, or check licensed providers in your region. Availability can change.</p>${streams}${providerToggle}<small class="provider-attribution">ANIMEVERSE does not host streams. Check each provider for current title and regional availability.</small></section>`}
       ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Open the trailer on its original video platform.</p><a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Watch official trailer ${icon("arrow")}</a></section>` : ""}
