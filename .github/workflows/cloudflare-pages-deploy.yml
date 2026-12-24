@@ -83,24 +83,36 @@ jobs:
           styles_asset="$(grep -oE '/styles.css\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
           shell_version="$(grep -oE 'animeverse-shell-v[0-9]+' sw.js | head -n 1)"
           test -n "$app_asset" && test -n "$update_asset" && test -n "$styles_asset" && test -n "$shell_version"
-          for origin in "$PAGES_DEPLOYMENT_URL" "https://www.animeverse.aclclouds.online"; do
+          verify_origin() {
+            origin="$1"
             echo "Checking current app shell and cache policy on $origin"
-            page_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/manga/2/berserk")"
-            printf '%s\n' "$page_headers" | grep -Eiq '^content-type:[[:space:]]*text/html' || { echo "Deep title route did not return the app shell on $origin"; exit 1; }
-
-            page_body="$(curl --fail --silent --show-error --max-time 30 "$origin/manga/2/berserk")"
-            printf '%s' "$page_body" | grep -Fq "/$app_asset" || { echo "Deep link HTML does not reference the current app bundle on $origin"; exit 1; }
-            printf '%s' "$page_body" | grep -Fq "/$update_asset" || { echo "Deep link HTML does not version the PWA update controller on $origin"; exit 1; }
+            for attempt in $(seq 1 18); do
+              if page_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/manga/2/berserk" 2>/dev/null)" &&
+                page_body="$(curl --fail --silent --show-error --max-time 30 "$origin/manga/2/berserk" 2>/dev/null)" &&
+                printf '%s\n' "$page_headers" | grep -Eiq '^content-type:[[:space:]]*text/html' &&
+                printf '%s' "$page_body" | grep -Fq "/$app_asset" &&
+                printf '%s' "$page_body" | grep -Fq "/$update_asset"; then
+                break
+              fi
+              if [ "$attempt" -eq 18 ]; then
+                echo "Deep link HTML on $origin did not converge to the just-deployed app bundle ($app_asset)."
+                return 1
+              fi
+              echo "Custom-domain edge is still serving an older shell (attempt $attempt/18); retrying in 10 seconds."
+              sleep 10
+            done
 
             sw_body="$(curl --fail --silent --show-error --max-time 30 "$origin/sw.js")"
-            printf '%s' "$sw_body" | grep -Fq "$shell_version" || { echo "Expected $shell_version was not deployed on $origin"; exit 1; }
+            printf '%s' "$sw_body" | grep -Fq "$shell_version" || { echo "Expected $shell_version was not deployed on $origin"; return 1; }
 
             for asset in "$app_asset" "$styles_asset"; do
               asset_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/$asset")"
-              printf '%s\n' "$asset_headers" | grep -Eiq '^cache-control:[[:space:]]*public,[[:space:]]*max-age=0,[[:space:]]*must-revalidate' || { echo "Unhashed asset is missing revalidation cache policy: $asset on $origin"; printf '%s\n' "$asset_headers"; exit 1; }
+              printf '%s\n' "$asset_headers" | grep -Eiq '^cache-control:[[:space:]]*public,[[:space:]]*max-age=0,[[:space:]]*must-revalidate' || { echo "Unhashed asset is missing revalidation cache policy: $asset on $origin"; printf '%s\n' "$asset_headers"; return 1; }
               if printf '%s\n' "$asset_headers" | grep -Eiq '^cache-control:.*immutable'; then
                 echo "Unhashed asset is still marked immutable: $asset on $origin"
-                exit 1
+                return 1
               fi
             done
-          done
+          }
+          verify_origin "$PAGES_DEPLOYMENT_URL"
+          verify_origin "https://www.animeverse.aclclouds.online"
