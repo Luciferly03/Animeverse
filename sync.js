@@ -518,6 +518,7 @@
           // Never merge one account's private local collection into another account.
           write("animeverse-library", []);
           write("animeverse-ratings", {});
+          write("animeverse-rating-details", {});
           write("animeverse-reviews", {});
           write("animeverse-synced-review-fingerprints", []);
         }
