@@ -172,6 +172,7 @@
   async function refresh() {
     if (!sync()?.state?.user) return;
     state.loading = true; state.error = "";
+    if (!state.center && (window.AVApp?.getRoute?.() === "friends" || location.hash === "#friends")) window.AVApp?.render();
     try { const api = sync(); const loadCenter = api?.getFriendCenter || api?.getFriendsCenter || api?.getFriends; if (typeof loadCenter === "function") state.center = await loadCenter.call(api); else if (typeof api?.client?.rpc === "function") { const {data,error}=await api.client.rpc("animeverse_friend_center",{}); if(error) throw error; state.center=data || {friends:[],incoming:[],outgoing:[]}; } else throw new Error("Friends service is unavailable. Refresh ANIMEVERSE and try again."); }
     catch(error) { state.error = error.message || "Could not load your friends."; }
     finally { state.loading = false; }
