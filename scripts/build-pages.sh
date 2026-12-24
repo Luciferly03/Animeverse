@@ -10,7 +10,7 @@ mkdir -p dist
 # Publish only the files required by the public static website.
 # Keep SQL migrations, tests, internal docs, Wrangler config, and source-only
 # Worker/companion files out of the Pages artifact.
-cp index.html legal.html canonical.js auth.js app.js sync.js profile.js profile-showcase.js friends.js chat.js styles.css profile-showcase.css sw-update.js sw-update.css \
+cp index.html legal.html canonical.js auth.js manga-bridge.js app.js sync.js profile.js profile-showcase.js friends.js chat.js styles.css profile-showcase.css sw-update.js sw-update.css \
   manifest.json manifest.webmanifest robots.txt sitemap.xml sw.js _headers dist/
 
 # Minify the two largest first-paint assets for production without changing source files.
