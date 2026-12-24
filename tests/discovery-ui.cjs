@@ -88,7 +88,7 @@ assert.match(auth, /data-auth-close/, "auth gate has a visible close action");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 assert.match(app, /const compactMeta =/, "card metadata uses a compact, readable line");
 assert.doesNotMatch(app, /author\.type \?/, "author type metadata is not appended to displayed author names");
-for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css"]) {
+for (const asset of ["canonical.js", "auth.js", "manga-bridge.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css"]) {
   const htmlVersion = html.includes(asset + "?v=") ? html.split(asset + "?v=")[1].split('"')[0] : "";
   const shellVersion = serviceWorker.includes("/" + asset + "?v=") ? serviceWorker.split("/" + asset + "?v=")[1].split('"')[0] : "";
   assert.ok(htmlVersion && htmlVersion === shellVersion, asset + " cache-busting version matches the service-worker shell");
