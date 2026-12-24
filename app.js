@@ -237,7 +237,7 @@ function updateRouteMetadata(route) {
 
 function updatePageMetadata(item, resource, id) {
   const title = `${titleOf(item)} | ANIMEVERSE`;
-  const description = String(item.synopsis || item.background || `Discover ${titleOf(item)} on ANIMEVERSE. Track your progress and explore related anime and manga.`)
+  const description = cleanDisplayText(item.synopsis || item.background || `Discover ${titleOf(item)} on ANIMEVERSE. Track your progress and explore related anime and manga.`, titleOf(item))
     .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 190);
   const canonical = new URL(titlePath(resource, id, titleOf(item)), location.origin).href;
   document.title = title;
@@ -1786,7 +1786,7 @@ function detailPageView() {
       const preview = long && !expanded ? body.slice(0, 520).trimEnd() + "…" : body;
       return `<article class="review-card"><div class="review-heading"><strong>${escapeHtml(review.user?.username || "MyAnimeList user")}</strong><span>${review.score ? `★ ${escapeHtml(review.score)}` : "Source review"}${review.local ? " · on this device" : ""}</span></div><p>${escapeHtml(preview)}</p>${long ? `<button type="button" class="review-read-more" data-action="expand-review" data-review-index="${index}">${expanded ? "Read less" : "Read more"}</button>` : ""}</article>`;
     }).join("") + (allReviews.length > state.detailReviewLimit ? `<button type="button" class="button button-secondary button-small" data-action="load-more-reviews">Load more reviews (${Math.min(allReviews.length - state.detailReviewLimit, 5)} more)</button>` : "");
-  const aliases = [item.title_english, item.title_japanese, ...titles].filter((title, index, list) => title && title !== item.title && list.indexOf(title) === index);
+  const aliases = [...new Map([item.title_english, item.title_japanese, ...titles].map(value => cleanDisplayText(value, titleOf(item))).filter(value => value && value.toLowerCase() !== titleOf(item).toLowerCase()).map(value => [value.toLowerCase(), value])).values()];
   return `<div class="title-page">
     <button class="back-link" type="button" data-action="back-discover">${icon("arrow")} Back to discovery</button>
     <header class="title-hero" style="${image ? `--title-cover:url('${escapeHtml(image.replace(/['()]/g, ""))}')` : ""}">
@@ -1798,7 +1798,7 @@ function detailPageView() {
       <div class="title-cover">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
     <div class="title-layout"><div class="title-main">
-      <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(item.synopsis || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(item.background)}</p>` : ""}</section>
+      <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(cleanDisplayText(item.synopsis, titleOf(item)) || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(cleanDisplayText(item.background, titleOf(item)))}</p>` : ""}</section>
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
       ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Open catalog-listed service links, or check licensed providers in your region. Availability can change.</p>${streams}${providerToggle}<small class="provider-attribution">ANIMEVERSE does not host streams. Check each provider for current title and regional availability.</small></section>`}
       ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Open the trailer on its original video platform.</p><a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Watch official trailer ${icon("arrow")}</a></section>` : ""}
