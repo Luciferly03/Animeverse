@@ -85,7 +85,7 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     for (const feature of ["Friends’ Taste Match", "Shared Watchlists", "Direct Chat"]) {
       assert.ok(await page.getByText(feature, { exact: true }).isVisible(), "signed-out Socials must preview " + feature);
     }
-    await page.locator("[data-auth-open]").click();
+    await page.getByRole("button", { name: "Sign in or create account", exact: true }).click();
     await page.locator("[data-auth-close]").waitFor({ state: "visible", timeout: 10000 });
     await page.locator("[data-auth-close]").click();
     await page.locator("#auth-gate").waitFor({ state: "detached", timeout: 10000 });
