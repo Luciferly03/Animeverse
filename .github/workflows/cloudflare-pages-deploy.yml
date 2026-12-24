@@ -78,9 +78,9 @@ jobs:
       - name: Verify deep links, versioned assets, and cache headers
         run: |
           set -euo pipefail
-          app_asset="$(grep -oE '/app.js\\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
-          update_asset="$(grep -oE '/sw-update.js\\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
-          styles_asset="$(grep -oE '/styles.css\\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
+          app_asset="$(grep -oE '/app.js\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
+          update_asset="$(grep -oE '/sw-update.js\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
+          styles_asset="$(grep -oE '/styles.css\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
           shell_version="$(grep -oE 'animeverse-shell-v[0-9]+' sw.js | head -n 1)"
           test -n "$app_asset" && test -n "$update_asset" && test -n "$styles_asset" && test -n "$shell_version"
           for origin in "$PAGES_DEPLOYMENT_URL" "https://www.animeverse.aclclouds.online"; do
@@ -89,7 +89,7 @@ jobs:
             printf '%s\n' "$page_headers" | grep -Eiq '^content-type:[[:space:]]*text/html' || { echo "Deep title route did not return the app shell on $origin"; exit 1; }
 
             page_body="$(curl --fail --silent --show-error --max-time 30 "$origin/manga/2/berserk")"
-            printf '%s' "$page_body" | grep -Fq "/$app_asset" || { echo "Deep link HTML does not reference the v67 app bundle on $origin"; exit 1; }
+            printf '%s' "$page_body" | grep -Fq "/$app_asset" || { echo "Deep link HTML does not reference the current app bundle on $origin"; exit 1; }
             printf '%s' "$page_body" | grep -Fq "/$update_asset" || { echo "Deep link HTML does not version the PWA update controller on $origin"; exit 1; }
 
             sw_body="$(curl --fail --silent --show-error --max-time 30 "$origin/sw.js")"
