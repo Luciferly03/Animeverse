@@ -61,6 +61,8 @@ assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separat
 assert.match(app, /data-setting="hide-ecchi"/, "users can opt into hiding ecchi titles from Settings");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(app, /function mangaBridgeView\(item\)/, "anime details render the manga continuation panel");
+assert.match(app, /function franchiseTimelineView\(item\)/, "anime details render a relation-backed franchise timeline");
+assert.match(app, /data-franchise-timeline=/, "franchise timeline exposes a stable testable section");
 assert.match(app, /data-manga-bridge=/, "manga bridge section is keyed to its anime source");
 assert.ok(html.includes('manga-bridge.js?v=20261224-pr75-v1'), "manga bridge data module is loaded before app runtime");
 assert.ok(pagesBuild.includes("manga-bridge.js"), "Pages artifact includes the manga bridge data module");
@@ -76,6 +78,43 @@ for (const mapping of [frierenS1, frierenS2]) {
   assert.equal(mapping.sources.length, 2, "each manga handoff has two independent chapter-guide sources");
 }
 assert.equal(bridgeApi.get(16498), null, "unverified anime titles never receive an inferred manga chapter");
+assert.equal(bridgeApi.get(55701).nextChapter, 140, "Demon Slayer Hashira Training maps to chapter 140");
+assert.equal(bridgeApi.get(59192).nextChapter, 158, "Demon Slayer Infinity Castle Part 1 maps to chapter 158");
+assert.equal(bridgeApi.get(51009).nextChapter, 138, "Jujutsu Kaisen season 2 maps to chapter 138");
+assert.equal(bridgeApi.get(11061).nextChapter, 340, "Hunter x Hunter 2011 maps to chapter 340");
+assert.equal(bridgeApi.get(49387).nextChapter, 101, "Vinland Saga season 2 restarts chapter 101");
+assert.equal(bridgeApi.get(49387).nextChapterPage, 1, "Vinland Saga page-level handoff preserves the unadapted opening of chapter 101");
+assert.equal(bridgeApi.get(57555).nextChapter, 53, "Chainsaw Man Reze Arc maps to chapter 53");
+assert.equal(bridgeApi.get(51535).complete, true, "Attack on Titan final special is marked as a complete adaptation, not a fake continuation");
+assert.equal(bridgeApi.get(58567).readingOptions.length, 2, "Solo Leveling exposes both evidence-backed catch-up and next-arc reading paths");
+assert.ok(bridgeApi.entries().every(mapping => mapping.sources.length >= 2), "every curated mapping includes at least two chapter-guide sources");
+
+const timelineStart = app.indexOf("function franchiseTimelineView(");
+const timelineEnd = app.indexOf("\nfunction detailPageView()", timelineStart);
+assert.ok(timelineStart >= 0 && timelineEnd > timelineStart, "franchise timeline renderer exists");
+const timelineRenderer = bridgeVm.runInNewContext(app.slice(timelineStart, timelineEnd) + "\nfranchiseTimelineView", {
+  state: { library: [{ mal_id: 1001, type: "TV", libraryStatus: "completed" }] },
+  isManga: () => false,
+  animeKey: item => "anime:" + String(item.mal_id || item.id),
+  titleOf: item => item.title,
+  sourceId: item => item.mal_id,
+  titlePath: (resource, id, title) => "/" + resource + "/" + id + "/" + String(title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+  escapeHtml: value => String(value),
+  icon: name => "<svg>" + name + "</svg>"
+});
+const timelineHtml = timelineRenderer({
+  mal_id: 1002,
+  type: "TV",
+  title: "Current Show",
+  relations: [
+    { relation: "Prequel", entry: [{ mal_id: 1001, type: "anime", name: "Prequel Show" }] },
+    { relation: "Sequel", entry: [{ mal_id: 1003, type: "anime", name: "Sequel Show" }] }
+  ]
+});
+assert.match(timelineHtml, /You've completed 1 of 3 entries \(33%\)/, "franchise completion meter derives its count from completed library entries");
+assert.ok(timelineHtml.indexOf("Prequel Show") < timelineHtml.indexOf("Current Show") && timelineHtml.indexOf("Current Show") < timelineHtml.indexOf("Sequel Show"), "franchise timeline orders prequels, current title and sequels");
+assert.match(app, /data-manga-bridge-suggest/, "manga bridge lets users suggest corrections with source evidence");
+
 assert.ok(serviceWorker.includes("/manga-bridge.js?v=20261224-pr75-v1"), "offline shell caches the manga bridge data module");
 
 assert.match(app, /<a class="rank-row rank-row-premium" href=/, "leaderboard rows are real title links");
