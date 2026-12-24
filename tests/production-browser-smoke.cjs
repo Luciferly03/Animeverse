@@ -31,8 +31,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
-    assert.match(swText, /animeverse-shell-v69/, "production service worker must be v68");
-    assert.match(swText, /20261224-pr68-v1/, "production shell must use the PR 68 asset version");
+    assert.match(swText, /animeverse-shell-v70/, "production service worker must be v70");
+    assert.match(swText, /20261224-pr69-v1/, "production shell must use the PR 68 asset version");
 
     const search = async query => {
       apiPayloads.length = 0;

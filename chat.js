@@ -141,7 +141,7 @@
         .subscribe();
     }
     state.poll=setInterval(()=>{
-      if(!state.open) return;
+      if(document.hidden || !state.open) return;
       if(state.active?.conversation_id) { void loadMessages(); void loadInbox(); }
       else void loadInbox();
     },12000);

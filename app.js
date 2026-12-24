@@ -586,7 +586,7 @@ function homeView() {
         <h2>${escapeHtml(titleOf(featured))}</h2>
         <p class="hero-subtitle">${escapeHtml(cleanDisplayText(featured.synopsis) || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.")}</p>
         <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
-        <div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}" ${state.catalogReady ? "" : "disabled"}>${icon("play")} Discover this story</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}" ${state.catalogReady ? "" : "disabled"}>${icon("plus")} Add to library</button></div>
+        ${state.catalogReady ? `<div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} Discover this story</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>` : ""}
       </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title" ${state.catalogReady ? "" : "disabled"}>‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title" ${state.catalogReady ? "" : "disabled"}>›</button><button type="button" class="hero-shuffle" data-home-shuffle aria-label="Surprise me with fresh anime" ${state.catalogReady ? "" : "disabled"} title="Surprise me">⤨</button></div>
     </div>
     ${discoveryPreview}
@@ -750,7 +750,7 @@ function discoverView() {
     : "";
   const filter = ["anime", "manga"].includes(state.searchType) ? filterPanel(type) : "";
   const searchBar = `<div class="discover-search"><label for="discover-query">Search the catalog</label><form class="discover-search-form" id="discover-search-form"><input id="discover-query" value="${escapeHtml(state.searchQuery)}" placeholder="Find anime, manga, characters, or studios..." autocomplete="off"><button type="submit" class="button button-primary button-small">${icon("search")} Search</button></form></div>`;
-  const toolbar = `<div class="catalog-toolbar"><span>${state.searchLoading ? "Searching catalog…" : state.searchResults ? `${state.searchType === "all" ? `${activeCount} search results` : `${activeCount} results`}` : `${filtered.length} titles in this catalog`}</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div>`;
+  const toolbar = `<div class="catalog-toolbar"><span>${state.searchLoading ? "Searching catalog…" : state.searchResults ? `${state.searchType === "all" ? `${activeCount} search ${activeCount === 1 ? "result" : "results"}` : `${activeCount} ${activeCount === 1 ? "result" : "results"}`}` : `${filtered.length} titles in this catalog`}</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div>`;
   const catalogContent = !state.catalogReady && !state.searchResults ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : results;
   const canLoadMore = ["anime", "manga"].includes(state.searchType) && (!state.searchResults || state.searchHasMore[state.searchType]);
   const loadMore = canLoadMore ? `<div class="catalog-load-more"><button class="button button-secondary" type="button" data-action="load-more-catalog" ${state.catalogLoadingMore ? "disabled" : ""}>${state.catalogLoadingMore ? "Loading more…" : "Load more titles"}</button></div>` : "";
@@ -1179,7 +1179,7 @@ function settingsView() {
         </section>
         <section class="settings-panel" id="settings-data">
           <div class="settings-panel-heading"><div><span class="settings-overline">YOUR COLLECTION</span><h2>Data & privacy</h2><p>Your saved titles stay yours. Keep a backup or move your data.</p></div><span class="settings-panel-icon">${icon("book")}</span></div>
-          <div class="settings-data-summary"><div><strong>${state.library.length}</strong><span>Saved titles</span></div><div><strong>${totalAnime}</strong><span>Anime</span></div><div><strong>${totalManga}</strong><span>Manga</span></div></div>
+          <div class="settings-data-summary"><div><strong>${state.library.length}</strong><span>${state.library.length === 1 ? "Saved title" : "Saved titles"}</span></div><div><strong>${totalAnime}</strong><span>Anime</span></div><div><strong>${totalManga}</strong><span>Manga</span></div></div>
           <div class="settings-data-actions"><button class="settings-data-action" type="button" data-action="export-library"><span>${icon("arrow")}</span><strong>Export backup</strong><small>Download your library and ratings as JSON.</small></button><label class="settings-data-action" for="settings-import-file"><span>${icon("plus")}</span><strong>Import backup</strong><small>Restore an ANIMEVERSE JSON backup.</small><input id="settings-import-file" type="file" accept="application/json,.json" hidden></label></div>
           <div class="settings-inline-note"><span>${icon("check")}</span><p>Backups are created in your browser. Never share a backup file publicly; it may contain personal library data.</p></div>
           <div class="settings-danger-action"><div><strong>Clear this device's library</strong><small>Remove saved anime and manga from this browser.</small></div><button class="button button-danger button-small" type="button" data-action="clear-library">Clear library</button></div>
@@ -1518,7 +1518,7 @@ function libraryRatingMarkup(value) {
   return '<div class="av-rating-picker" data-number-wheel="score" role="group" aria-label="Choose your rating">' +
     '<button type="button" class="av-rating-choice av-rating-unrated ' + (!current?'is-selected':'') + '" data-rating-choice="0" data-wheel-number="0" aria-pressed="' + (!current) + '">Unrated</button>' +
     Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" class="av-rating-choice ' + (n===current?'is-selected':'') + '" data-rating-choice="' + n + '" data-wheel-number="' + n + '" aria-pressed="' + (n===current) + '"><strong>' + n + '</strong><small>' + labels[n] + '</small></button>').join("") +
-    '</div><input type="hidden" name="score" value="' + (current||"") + '"><small class="av-rating-caption" data-rating-caption>' + labels[current] + '</small>';
+    '</div><input type="hidden" name="score" value="' + (current||"") + '">';
 }
 function bindRatingPicker(form) {
   if (!form) return;
