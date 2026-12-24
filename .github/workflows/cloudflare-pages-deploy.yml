@@ -61,8 +61,6 @@ jobs:
           for attempt in $(seq 1 12); do
             if headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/")"; then
               echo "$headers"
-              echo "$headers"
-              echo "$headers"
               exit 0
             fi
             sleep 10
@@ -70,16 +68,27 @@ jobs:
           echo "Pages deployment did not become reachable."
           exit 1
 
-      - name: Verify deep links and root-relative production assets
+      - name: Verify deep links, versioned assets, and cache headers
         run: |
+          set -euo pipefail
           for origin in "https://animeverse-7jz.pages.dev" "https://www.animeverse.aclclouds.online"; do
-            echo "Checking deep-link assets on $origin"
+            echo "Checking v66 release and cache policy on $origin"
             page_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/manga/2/berserk")"
             printf '%s\n' "$page_headers" | grep -Eiq '^content-type:[[:space:]]*text/html' || { echo "Deep title route did not return the app shell on $origin"; exit 1; }
-            css_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/styles.css?v=20261223-round7-catalog-v1")"
-            printf '%s\n' "$css_headers" | grep -Eiq '^content-type:[[:space:]]*text/css' || { echo "Root-relative stylesheet did not load as CSS on $origin"; exit 1; }
-            sw_body="$(curl --fail --silent --show-error --max-time 30 "$origin/sw.js")"
-            printf '%s' "$sw_body" | grep -q 'animeverse-shell-v64' || { echo "Expected service-worker v64 was not deployed on $origin"; exit 1; }
+
             page_body="$(curl --fail --silent --show-error --max-time 30 "$origin/manga/2/berserk")"
-            printf '%s' "$page_body" | grep -q '/app.js?v=20261223-round7-catalog-v1' || { echo "Deep link HTML does not reference the current app bundle on $origin"; exit 1; }
+            printf '%s' "$page_body" | grep -q '/app.js?v=20261224-pr63-v1' || { echo "Deep link HTML does not reference the v66 app bundle on $origin"; exit 1; }
+            printf '%s' "$page_body" | grep -q '/sw-update.js?v=20261224-pr63-v1' || { echo "Deep link HTML does not version the PWA update controller on $origin"; exit 1; }
+
+            sw_body="$(curl --fail --silent --show-error --max-time 30 "$origin/sw.js")"
+            printf '%s' "$sw_body" | grep -q 'animeverse-shell-v66' || { echo "Expected service-worker v66 was not deployed on $origin"; exit 1; }
+
+            for asset in "app.js?v=20261224-pr63-v1" "styles.css?v=20261224-pr63-v1"; do
+              asset_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/$asset")"
+              printf '%s\n' "$asset_headers" | grep -Eiq '^cache-control:[[:space:]]*public,[[:space:]]*max-age=0,[[:space:]]*must-revalidate' || { echo "Unhashed asset is missing revalidation cache policy: $asset on $origin"; printf '%s\n' "$asset_headers"; exit 1; }
+              if printf '%s\n' "$asset_headers" | grep -Eiq '^cache-control:.*immutable'; then
+                echo "Unhashed asset is still marked immutable: $asset on $origin"
+                exit 1
+              fi
+            done
           done
