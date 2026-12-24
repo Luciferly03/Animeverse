@@ -3855,3 +3855,11 @@ input,select,textarea { accent-color: var(--accent); }
 .av-friend-skeleton i:nth-of-type(2){width:38%}
 .av-friend-skeleton b{width:82px;height:28px;margin-top:4px}
 @media(max-width:560px){.av-friends-skeleton-grid{grid-template-columns:1fr}}
+
+.home-hero:not([data-featured]) .hero-image{background:#111015!important;overflow:hidden}
+.home-hero:not([data-featured]) .hero-image::before{content:"";position:absolute;inset:20% 12%;border-radius:18px;background:linear-gradient(110deg,rgba(255,255,255,.015),rgba(255,255,255,.065),rgba(255,255,255,.015));background-size:220% 100%;animation:hero-skeleton 1.4s ease-in-out infinite}
+.home-hero:not([data-featured]) .hero-content h2{max-width:22ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recommendation-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:980px){.recommendation-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.recommendation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.recommendation-grid{grid-template-columns:1fr}}
