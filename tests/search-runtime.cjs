@@ -72,7 +72,7 @@ const path = require("node:path");
     captureSearchErrors = true;
     await page.locator("#search-form").evaluate(form => form.requestSubmit());
     await page.getByText("Demon Slayer: Kimetsu no Yaiba",{exact:true}).first().waitFor({state:"visible",timeout:15000});
-    await page.locator('[data-anime-key="38000"]').waitFor({state:"visible",timeout:15000});
+    await page.locator('[data-anime-key="anime:38000"]').waitFor({state:"visible",timeout:15000});
     const safetyPipeline = await page.evaluate(() => {
       const samples = [
         {mal_id:1,rating:"R - 17+ (violence & profanity)",genres:[{name:"Action"}]},
@@ -110,7 +110,7 @@ const path = require("node:path");
     await page.locator("#discover-query").fill("Attack on Titan");
     if (await page.locator("#search-input").inputValue() !== "Attack on Titan") throw new Error("Discover search did not synchronize the header search field.");
     await page.locator("#search-form").evaluate(form => form.requestSubmit());
-    await page.locator('[data-anime-key="16498"]').waitFor({state:"visible",timeout:15000});
+    await page.locator('[data-anime-key="anime:16498"]').waitFor({state:"visible",timeout:15000});
     if (!(await page.getByText("Attack on Titan",{exact:true}).count())) throw new Error("Attack on Titan TV entry (MAL 16498) did not render through safeCatalog().");
     await page.goto("http://127.0.0.1:4174/manga/2/berserk", {waitUntil:"networkidle"});
     const background = await page.locator("body").evaluate(node => getComputedStyle(node).backgroundColor);
