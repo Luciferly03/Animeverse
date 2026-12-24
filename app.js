@@ -1930,7 +1930,7 @@ function mangaBridgeView(item) {
       '<p class="manga-bridge-note">' + escapeHtml(bridge.note) + volumeNote + '</p>' +
       '<a class="button button-primary manga-bridge-cta" href="' + escapeHtml(mangaHref) + '">Open manga details &amp; official reading links ' + icon("arrow") + '</a>' +
       '<p class="manga-bridge-sources">Chapter mapping sources: ' + sources + '</p>' +
-      '<a class="manga-bridge-suggest" href="' + escapeHtml(suggestionHref) + '">Suggest a chapter update</a>' +
+      '<a class="manga-bridge-suggest" data-manga-bridge-suggest href="' + escapeHtml(suggestionHref) + '">Suggest a chapter update</a>' +
     '</div>' +
   '</section>';
 }
