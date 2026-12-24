@@ -3816,3 +3816,19 @@ input,select,textarea { accent-color: var(--accent); }
 @media(hover:none) {
   .topbar,.global-search,.search-suggestions,.sidebar-note { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 }
+
+/* PR #67 — remove expensive filters from frequently repainted UI. */
+.topbar,.button-secondary,.poster-rating,.card-save {
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+.hero-image::before { filter:brightness(.48); transform:scale(1.04); }
+.title-hero::before { filter:none; }
+.home-shortcuts button:after,.av-social-overview-card:after,.av-banner-orbit { filter:none; }
+@media(hover:none) {
+  .topbar,.global-search,.search-suggestions,.sidebar-note,
+  .button-secondary,.poster-rating,.card-save {
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+  }
+}
