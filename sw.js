@@ -44,7 +44,7 @@ self.addEventListener("fetch", event => {
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request, { cache: "no-store" });
+        const response = await fetch(request);
         if (response.ok) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put("/index.html", response.clone());
@@ -79,7 +79,7 @@ self.addEventListener("fetch", event => {
   event.respondWith((async () => {
     const cached = await caches.match(request);
     if (cached) return cached;
-    const response = await fetch(request, { cache: "no-store" });
+        const response = await fetch(request);
     if (response.ok && response.type === "basic") {
       const cache = await caches.open(CACHE_NAME);
       await cache.put(request, response.clone());
