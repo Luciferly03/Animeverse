@@ -67,11 +67,11 @@ assert.match(fs.readFileSync("profile.js", "utf8"), /genreCount/, "top profile g
 
 const updateClient = fs.readFileSync("sw-update.js", "utf8");
 const updateStyles = fs.readFileSync("sw-update.css", "utf8");
-assert.ok(html.includes('href="/sw-update.css"'), "PWA update notification styles are loaded");
-assert.ok(html.includes('src="/sw-update.js"'), "PWA update notification controller is loaded");
+assert.ok(html.includes('href="/sw-update.css?v=20261224-pr63-v1"'), "PWA update notification styles are loaded with a cache-busting version");
+assert.ok(html.includes('src="/sw-update.js?v=20261224-pr63-v1"'), "PWA update notification controller is loaded with a cache-busting version");
 assert.ok(serviceWorker.includes("self.skipWaiting()"), "new service workers activate without waiting for old tabs to close");
 assert.ok(serviceWorker.includes("self.clients.claim()"), "new service workers take control of existing clients");
-assert.ok(serviceWorker.includes('"/sw-update.js"') && serviceWorker.includes('"/sw-update.css"'), "PWA update assets are included in the offline shell");
+assert.ok(serviceWorker.includes('"/sw-update.js?v=20261224-pr63-v1"') && serviceWorker.includes('"/sw-update.css?v=20261224-pr63-v1"'), "PWA update assets are versioned in the offline shell");
 assert.ok(updateClient.includes("registration.update()"), "the page explicitly checks for a new service-worker version");
 assert.ok(updateClient.includes("controllerchange"), "the page detects when a new service worker takes control");
 assert.ok(updateClient.includes("A new ANIMEVERSE version is ready."), "returning users receive a clear update notification");
