@@ -1571,11 +1571,6 @@ async function openLibraryEditor(sourceItem) {
       const ratings = readStorage("animeverse-ratings", {});
       delete ratings[key];
       saveStorage("animeverse-ratings", ratings);
-  if (form.dataset.reviewMode === "rating") {
-    const details = readStorage("animeverse-rating-details", {});
-    details[key] = { subscores: Object.fromEntries(["story","animation","characters","soundtrack"].map(name => [name, Number(data.get("subscore_" + name)) || null])), moodTags: data.getAll("mood_tag").map(String).slice(0,4), updatedAt: Date.now() };
-    saveStorage("animeverse-rating-details", details);
-  }
     } else {
       const ratings = readStorage("animeverse-ratings", {});
       ratings[key] = entryPayload.score;
@@ -1890,6 +1885,11 @@ function saveLocalReview(form) {
   const ratings = readStorage("animeverse-ratings", {});
   ratings[key] = score;
   saveStorage("animeverse-ratings", ratings);
+  if (form.dataset.reviewMode === "rating") {
+    const details = readStorage("animeverse-rating-details", {});
+    details[key] = { subscores: Object.fromEntries(["story","animation","characters","soundtrack"].map(name => [name, Number(data.get("subscore_" + name)) || null])), moodTags: data.getAll("mood_tag").map(String).slice(0,4), updatedAt: Date.now() };
+    saveStorage("animeverse-rating-details", details);
+  }
   if (form.dataset.reviewMode === "review") {
     const reviews = readStorage("animeverse-reviews", {});
     reviews[key] = [{ score, text: String(data.get("review") || "").trim(), savedAt: Date.now() }, ...(reviews[key] || [])].slice(0, 10);
