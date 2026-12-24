@@ -917,6 +917,115 @@ function exportLibraryBackup() {
   toast("Your library backup is ready.");
 }
 
+function parseMalExport(xmlText) {
+  const doc = new DOMParser().parseFromString(String(xmlText || ""), "application/xml");
+  if (doc.querySelector("parsererror")) throw new Error("That XML file could not be read. Choose the original MyAnimeList export.");
+  const root = doc.documentElement;
+  if (!root || !["myanimelist","myanimelist_export"].includes(root.tagName.toLowerCase())) throw new Error("This does not look like a MyAnimeList XML export.");
+  const parseEntries = (tag, kind) => [...doc.getElementsByTagName(tag)].map(node => {
+    const read = name => node.getElementsByTagName(name)[0]?.textContent?.trim() || "";
+    const id = read(kind === "anime" ? "series_animedb_id" : "series_mangadb_id");
+    const title = read("series_title");
+    if (!/^\d+$/.test(id) || !title) return null;
+    const rawStatus = read("my_status").toLowerCase().replaceAll("_","-");
+    const statusMap = kind === "anime"
+      ? { watching:"watching", completed:"completed", "on-hold":"on hold", dropped:"dropped", "plan-to-watch":"plan to watch" }
+      : { reading:"reading", completed:"completed", "on-hold":"on hold", dropped:"dropped", "plan-to-read":"plan to read" };
+    const status = statusMap[rawStatus] || (kind === "anime" ? "plan to watch" : "plan to read");
+    const score = Math.max(0,Math.min(10,Number(read("my_score"))||0));
+    const progress = Math.max(0,Number(read(kind === "anime" ? "my_watched_episodes" : "my_read_chapters"))||0);
+    const volumes = kind === "manga" ? Math.max(0,Number(read("my_read_volumes"))||0) : 0;
+    const total = Math.max(0,Number(read(kind === "anime" ? "series_episodes" : "series_chapters"))||0);
+    const totalVolumes = kind === "manga" ? Math.max(0,Number(read("series_volumes"))||0) : 0;
+    const start = read("my_start_date"), finish = read("my_finish_date");
+    return {
+      mal_id:Number(id), title, title_english:title, type:kind === "anime" ? "TV" : "Manga",
+      episodes:kind === "anime" ? total || null : undefined,
+      chapters:kind === "manga" ? total || null : undefined,
+      volumes:kind === "manga" ? totalVolumes || null : undefined,
+      libraryStatus:status,
+      episodesWatched:kind === "anime" ? progress : 0,
+      chaptersRead:kind === "manga" ? progress : 0,
+      volumesRead:volumes,
+      startDate:start && start !== "0000-00-00" ? start : "",
+      finishDate:finish && finish !== "0000-00-00" ? finish : "",
+      libraryEntry:{
+        status:status.replaceAll(" ","_"), score:score || null,
+        episodes_watched:kind === "anime" ? progress : null,
+        total_episodes:kind === "anime" ? total || null : null,
+        chapters_read:kind === "manga" ? progress : null,
+        total_chapters:kind === "manga" ? total || null : null,
+        volumes_read:kind === "manga" ? volumes : null,
+        total_volumes:kind === "manga" ? totalVolumes || null : null,
+        start_date:start && start !== "0000-00-00" ? start : null,
+        end_date:finish && finish !== "0000-00-00" ? finish : null
+      },
+      _importScore:score
+    };
+  }).filter(Boolean);
+  const items = [...parseEntries("anime","anime"),...parseEntries("manga","manga")];
+  if (!items.length) throw new Error("No valid anime or manga entries were found in this export.");
+  if (items.length > 5000) throw new Error("This export contains more than 5,000 entries. Split it into smaller files.");
+  const unique = new Map(items.map(item => [animeKey(item),item]));
+  return [...unique.values()];
+}
+
+let pendingMalImport = [];
+function openMalImportDialog() {
+  const root = document.querySelector("#modal-root");
+  pendingMalImport = [];
+  root.innerHTML = '<div class="av-library-backdrop" data-mal-import-backdrop><section class="av-library-editor av-mal-import" role="dialog" aria-modal="true" aria-labelledby="mal-import-title"><button class="modal-close" type="button" data-action="close-modal" aria-label="Close">' + icon("close") + '</button><span class="av-kicker">SWITCH WITHOUT STARTING OVER</span><h2 id="mal-import-title">Import your MAL list.</h2><p>Bring your anime and manga progress into ANIMEVERSE. Your existing entries will be merged, not wiped.</p><ol class="mal-export-guide"><li>On MyAnimeList, open <strong>Anime List</strong> or <strong>Manga List</strong>, then choose <strong>Export</strong>.</li><li>Download the XML export and select it below. You can import both exports one at a time.</li></ol><label class="button button-secondary mal-file-label">Choose MAL XML<input id="mal-import-file" type="file" accept=".xml,text/xml,application/xml"></label><p class="mal-import-status" id="mal-import-status" aria-live="polite">Choose your exported XML file to preview it.</p><div id="mal-import-preview" hidden></div><div class="av-mal-actions"><span></span><div><button type="button" class="button button-secondary" data-action="close-modal">Cancel</button><button type="button" class="button button-primary" data-action="commit-mal-import" disabled>Import titles</button></div></div></section></div>';
+  root.addEventListener("click", closeOnBackdrop);
+  root.querySelector("#mal-import-file").addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const status = root.querySelector("#mal-import-status");
+    const button = root.querySelector('[data-action="commit-mal-import"]');
+    try {
+      if (file.size > 15 * 1024 * 1024) throw new Error("XML files must be smaller than 15 MB.");
+      pendingMalImport = parseMalExport(await file.text());
+      const animeCount = pendingMalImport.filter(item => !isManga(item)).length;
+      const mangaCount = pendingMalImport.length - animeCount;
+      const existing = new Set(state.library.map(animeKey));
+      const newCount = pendingMalImport.filter(item => !existing.has(animeKey(item))).length;
+      root.querySelector("#mal-import-preview").hidden = false;
+      root.querySelector("#mal-import-preview").innerHTML = '<div class="mal-import-counts"><strong>' + pendingMalImport.length + ' titles found</strong><span>' + animeCount + ' anime · ' + mangaCount + ' manga</span><span>' + newCount + ' new · ' + (pendingMalImport.length-newCount) + ' existing to update</span></div><ul class="mal-import-sample">' + pendingMalImport.slice(0,5).map(item => '<li>' + escapeHtml(item.title) + '<span>' + escapeHtml(item.libraryStatus) + (item._importScore ? ' · ★ ' + item._importScore : '') + '</span></li>').join("") + '</ul>';
+      status.textContent = "Preview ready. Nothing has been imported yet.";
+      button.disabled = false;
+    } catch(error) {
+      pendingMalImport = [];
+      root.querySelector("#mal-import-preview").hidden = true;
+      status.textContent = error.message || "Could not read this XML file.";
+      button.disabled = true;
+    }
+  });
+}
+
+function commitMalImport() {
+  if (!pendingMalImport.length) return;
+  const ratings = readStorage("animeverse-ratings", {});
+  const merged = new Map(state.library.map(item => [animeKey(item),item]));
+  let newCount = 0;
+  for (const imported of pendingMalImport) {
+    const item = { ...imported };
+    const score = Number(item._importScore) || 0;
+    delete item._importScore;
+    const key = animeKey(item);
+    if (!merged.has(key)) newCount++;
+    const prior = merged.get(key);
+    merged.set(key, { ...(prior || {}), ...item });
+    if (score > 0) ratings[key] = score;
+  }
+  state.library = [...merged.values()];
+  saveStorage("animeverse-library",state.library);
+  saveStorage("animeverse-ratings",ratings);
+  window.dispatchEvent(new Event("animeverse:local-change"));
+  pendingMalImport = [];
+  closeModal();
+  render();
+  toast("Imported " + newCount + " new titles and updated your MAL progress.");
+}
+
 function libraryView() {
   const filters = ["all", "plan to watch", "watching", "plan to read", "reading", "on hold", "completed", "dropped"];
   const filtered = state.libraryFilter === "all" ? state.library : state.library.filter((entry) => entry.libraryStatus === state.libraryFilter);
@@ -941,7 +1050,7 @@ function libraryView() {
   const tabs = `<div class="library-tabs" role="group" aria-label="Filter library by status">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" aria-pressed="${state.libraryFilter === filter}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : count(filter)})</span></button>`).join("")}</div>`;
   const progressCard = (label, progress, unit) => `<div class="library-progress-card"><div class="library-progress-card-top"><span>${label}</span><strong>${progress.percent}%</strong></div><div class="library-overview-track" role="progressbar" aria-label="${label} tracked progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}"><i style="width:${progress.percent}%"></i></div><small>${progress.current.toLocaleString()} ${unit} tracked${progress.total ? ` of ${progress.total.toLocaleString()}` : ""}</small></div>`;
   const overview = `<section class="library-overview" aria-label="Library overview">
-    <div class="library-overview-heading"><div><span class="home-kicker">YOUR COLLECTION, IN NUMBERS</span><h2>Your journey so far</h2><p>A live snapshot of the stories you’re following.</p></div><div class="library-overview-actions"><span class="library-average"><strong>${average}</strong><small>AVG. SCORE</small></span><button type="button" class="button button-secondary button-small" data-action="export-library">${icon("book")} Backup library</button></div></div>
+    <div class="library-overview-heading"><div><span class="home-kicker">YOUR COLLECTION, IN NUMBERS</span><h2>Your journey so far</h2><p>A live snapshot of the stories you’re following.</p></div><div class="library-overview-actions"><span class="library-average"><strong>${average}</strong><small>AVG. SCORE</small></span><button type="button" class="button button-secondary button-small" data-action="export-library">${icon("book")} Backup library</button><button type="button" class="button button-secondary button-small" data-action="import-mal-xml">Import MAL XML</button></div></div>
     <div class="library-stat-grid">${statusStats.map(([label, value, hint]) => `<div class="library-stat"><span>${label}</span><strong>${value}</strong><small>${hint}</small></div>`).join("")}<div class="library-stat"><span>Total titles</span><strong>${state.library.length}</strong><small>${animeItems.length} anime · ${mangaItems.length} manga</small></div></div>
     <div class="library-progress-overview">${progressCard("Anime progress", animeProgress, "episodes")}${progressCard("Manga progress", mangaProgress, "chapters")}</div>
   </section>`;
@@ -1357,7 +1466,8 @@ window.AVApp = {
   toast,
   openTitle: (id, type = "anime") => openTitleId(id, type),
   getLibraryItems: () => state.library.map(item => ({ id:String(item.mal_id ?? item.id ?? ""), title:titleOf(item), type:isManga(item)?"manga":"anime", image:animeImage(item), progress:Number(isManga(item)?item.chaptersRead:item.episodesWatched)||0, total:Number(isManga(item)?item.chapters:item.episodes)||0 })),
-  getTasteData: () => ({ library: state.library.map(item => ({ ...item })), ratings: readStorage("animeverse-ratings", {}) })
+  getTasteData: () => ({ library: state.library.map(item => ({ ...item })), ratings: readStorage("animeverse-ratings", {}) }),
+  parseMalExport
 };
 
 function findItem(key) {
@@ -1994,6 +2104,7 @@ function saveLocalReview(form) {
     const details = readStorage("animeverse-rating-details", {});
     details[key] = { subscores: Object.fromEntries(["story","animation","characters","soundtrack"].map(name => [name, Number(data.get("subscore_" + name)) || null])), moodTags: data.getAll("mood_tag").map(String).slice(0,4), updatedAt: Date.now() };
     saveStorage("animeverse-rating-details", details);
+    window.dispatchEvent(new Event("animeverse:local-change"));
   }
   if (form.dataset.reviewMode === "review") {
     const reviews = readStorage("animeverse-reviews", {});
@@ -2251,6 +2362,8 @@ function handleClick(event) {
     setRoute(route);
     return;
   }
+  if (target.dataset.action === "import-mal-xml") { openMalImportDialog(); return; }
+  if (target.dataset.action === "commit-mal-import") { commitMalImport(); return; }
   if (target.dataset.action === "mobile-more") {
     const menu = document.querySelector("#mobile-more-menu");
     const open = !menu.classList.contains("open");
