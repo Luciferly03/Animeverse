@@ -37,8 +37,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
-    assert.match(swText, /animeverse-shell-v70/, "production service worker must be v70");
-    assert.match(swText, /20261224-pr69-v1/, "production shell must use the PR 68 asset version");
+    assert.match(swText, /animeverse-shell-v71/, "production service worker must be v70");
+    assert.match(swText, /20261224-pr72-v1/, "production shell must use the PR 72 asset version");
 
     const search = async query => {
       apiPayloads.length = 0;
@@ -63,6 +63,33 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     assert.ok(seasonTwo >= 0, "production Attack on Titan search must include Season 2; got " + JSON.stringify(titan.slice(0, 10)));
     if (skytree >= 0) assert.ok(seasonTwo < skytree, "production Season 2 must rank above Attack on Skytree");
 
+    await page.goto(new URL("/leaderboards", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    await page.locator(".rank-row").first().waitFor({ state: "visible", timeout: 45000 });
+    const leaderboardLinks = page.locator(".rank-row");
+    assert.ok(await leaderboardLinks.count() >= 1, "leaderboard rows must render");
+    const firstRank = leaderboardLinks.first();
+    const firstHref = await firstRank.getAttribute("href");
+    assert.match(firstHref || "", /^\/(anime|manga)\/\d+\//, "every leaderboard row must be a real detail link");
+    assert.ok(await firstRank.locator(".rank-poster img[alt]").getAttribute("alt"), "leaderboard posters must have descriptive alt text");
+    const mangaTab = page.locator('[data-leaderboard-type="manga"]');
+    await mangaTab.click();
+    await page.locator(".rank-row").first().waitFor({ state: "visible", timeout: 45000 });
+    const mangaBadge = Number(await mangaTab.locator("span").textContent());
+    const mangaRows = await page.locator(".rank-row").count();
+    const rankedCount = Number(await page.locator(".leaderboard-summary strong").first().textContent());
+    assert.equal(mangaBadge, rankedCount, "Manga tab badge must match the ranked-title count");
+    assert.equal(mangaRows, rankedCount, "Manga ranked-title summary must match visible rows");
+
+    await page.goto(new URL("/socials", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    await page.locator(".av-guest-social-preview").waitFor({ state: "visible", timeout: 20000 });
+    for (const feature of ["Friends’ Taste Match", "Shared Watchlists", "Direct Chat"]) {
+      assert.ok(await page.getByText(feature, { exact: true }).isVisible(), "signed-out Socials must preview " + feature);
+    }
+    await page.locator("[data-auth-open]").click();
+    await page.locator("[data-auth-close]").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator("[data-auth-close]").click();
+    await page.locator("#auth-gate").waitFor({ state: "detached", timeout: 10000 });
+
     await page.goto(new URL("/profile", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     await page.locator(".av-profile-guest").waitFor({ state: "visible", timeout: 20000 });
     assert.equal(await page.locator(".profile-cover").count(), 0, "signed-out profile must not show the placeholder profile cover");
@@ -72,7 +99,7 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await page.waitForTimeout(150);
     assert.equal(await page.getByText("Loading title…", { exact: false }).count(), 0, "detail route must not flash the old Loading title box");
     assert.deepEqual(pageErrors, [], "production browser must not report uncaught page errors");
-    console.log("PASS: www production browser verified home footer, v69 shell, live ranking, guest profile and detail loading.");
+    console.log("PASS: www production browser verified home footer, v71 shell, leaderboard links/counts, guest socials/auth close, guest profile and detail loading.");
   } finally {
     await browser.close();
   }
