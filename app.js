@@ -1726,7 +1726,7 @@ function detailPageView() {
   const availabilityUrl = "https://www.justwatch.com/" + regionCode + "/search?q=" + encodeURIComponent(titleOf(item));
   const providerList = officialStreams.length
     ? officialStreams.map((platform) => `<a class="provider-row" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${icon("play-circle")}</span><span><strong>${escapeHtml(platform.name)}</strong><small>Catalog-listed streaming link · verify regional availability</small></span>${icon("arrow")}</a>`)
-    : [`<a class="provider-row" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${icon("search")}</span><span><strong>Check legal streaming availability</strong><small>Search this title on JustWatch · ${escapeHtml(regionLabel)}</small></span>${icon("arrow")}</a>`];
+    : [`<a class="provider-row" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>JW</span></span><span><strong>Check legal streaming availability</strong><small>Search this title on JustWatch · ${escapeHtml(regionLabel)}</small></span>${icon("arrow")}</a>`];
   const readPlatforms = [
     { name:"MANGA Plus", href:"https://mangaplus.shueisha.co.jp/titles", note:"Browse official Shueisha releases" },
     { name:"VIZ", href:"https://www.viz.com/search?search=" + encodeURIComponent(titleOf(item)), note:"Search the VIZ catalog" },
@@ -1861,14 +1861,14 @@ function openReviewDialog(mode) {
     <span class="eyebrow"><span class="eyebrow-dot"></span> ${isRating ? "YOUR RATING" : "YOUR REVIEW"}</span>
     <h2 id="review-dialog-title">${isRating ? "How would you rate this title?" : "Share a few thoughts."}</h2>
     <form id="local-review-form" data-review-mode="${mode}">
-      <label class="dialog-label">Your score <select class="select-field" name="score" required><option value="">Choose 1–10</option>${Array.from({ length: 10 }, (_, index) => index + 1).map((score) => `<option value="${score}" ${String(rating) === String(score) ? "selected" : ""}>${score} / 10</option>`).join("")}</select></label>
+      <div class="dialog-label">Your score ${libraryRatingMarkup(rating)}</div>
       ${isRating ? "" : `<label class="dialog-label">Your review<textarea class="review-input" name="review" maxlength="1200" rows="5" required placeholder="What stayed with you?"></textarea></label>`}
       <p class="modal-legal">This is saved only in this browser; it is not published to a community.</p>
       <button class="button button-primary" type="submit">${isRating ? "Save rating" : "Save review"}</button>
     </form>
   </section>`;
   root.addEventListener("click", closeOnBackdrop);
-  root.querySelector("select").focus();
+  root.querySelector("[data-rating-choice]")?.focus();
 }
 
 function saveLocalReview(form) {
