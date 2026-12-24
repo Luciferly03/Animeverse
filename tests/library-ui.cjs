@@ -45,7 +45,31 @@ const fs = require("node:fs/promises");
     if (backup.app !== "ANIMEVERSE" || backup.schemaVersion !== 1 || backup.items.length !== 3 || backup.items[1].title !== "Test Manga") {
       throw new Error("JSON backup does not contain the expected library data.");
     }
-    console.log("PASS: library insights, progress math, manga shelves, and JSON backup export.");
+    const xmlPath = "/tmp/animeverse-mal-export.xml";
+    await fs.writeFile(xmlPath, `<?xml version="1.0" encoding="UTF-8"?>
+<myanimelist>
+  <anime><series_animedb_id>101</series_animedb_id><series_title>Test Anime Updated</series_title><series_episodes>24</series_episodes><my_status>Completed</my_status><my_score>7</my_score><my_watched_episodes>24</my_watched_episodes><my_start_date>2024-01-01</my_start_date><my_finish_date>2024-02-01</my_finish_date></anime>
+  <anime><series_animedb_id>404</series_animedb_id><series_title>Imported Anime</series_title><series_episodes>12</series_episodes><my_status>watching</my_status><my_score>9</my_score><my_watched_episodes>5</my_watched_episodes></anime>
+  <manga><series_mangadb_id>505</series_mangadb_id><series_title>Imported Manga</series_title><series_chapters>80</series_chapters><series_volumes>10</series_volumes><my_status>reading</my_status><my_score>8</my_score><my_read_chapters>42</my_read_chapters><my_read_volumes>4</my_read_volumes></manga>
+</myanimelist>`);
+    await page.locator('[data-action="import-mal-xml"]').click();
+    await page.locator("#mal-import-file").setInputFiles(xmlPath);
+    await page.waitForFunction(() => document.querySelector("#mal-import-preview")?.textContent.includes("3 titles found"));
+    if (await page.locator('[data-action="commit-mal-import"]').isDisabled()) throw new Error("MAL import preview did not enable the import action.");
+    await page.locator('[data-action="commit-mal-import"]').click();
+    const imported = await page.evaluate(() => ({
+      items: JSON.parse(localStorage.getItem("animeverse-library") || "[]"),
+      ratings: JSON.parse(localStorage.getItem("animeverse-ratings") || "{}")
+    }));
+    if (imported.items.length !== 5) throw new Error("MAL import should merge 2 new titles into the existing 3: " + imported.items.length);
+    const updated = imported.items.find(item => item.mal_id === 101);
+    const newAnime = imported.items.find(item => item.mal_id === 404);
+    const newManga = imported.items.find(item => item.mal_id === 505);
+    if (updated?.title !== "Test Anime Updated" || updated.libraryStatus !== "completed") throw new Error("MAL import did not update an existing matching title.");
+    if (newAnime?.episodesWatched !== 5 || newAnime.libraryStatus !== "watching" || imported.ratings["anime:404"] !== 9) throw new Error("MAL anime status, progress, or score was not imported.");
+    if (newManga?.chaptersRead !== 42 || newManga?.volumesRead !== 4 || newManga.libraryStatus !== "reading" || imported.ratings["manga:505"] !== 8) throw new Error("MAL manga status, progress, or score was not imported.");
+    console.log("PASS: library insights, backup export, MAL XML preview, merge, anime/manga progress and ratings.");
+
   } finally {
     await context.close();
     await browser.close();
