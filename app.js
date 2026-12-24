@@ -2550,7 +2550,8 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.editLibrary) {
-    const item = state.library.find(saved => animeKey(saved) === target.dataset.editLibrary);
+    const key = String(target.dataset.editLibrary || target.closest("[data-anime-key]")?.dataset.animeKey || "");
+    const item = state.library.find(saved => animeKey(saved) === key) || findItem(key);
     if (item) openLibraryEditor(item);
     else toast("That library entry could not be found. Refresh and try again.");
     return;
@@ -2644,8 +2645,22 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.save) {
-    const item = findItem(target.dataset.save);
+    const key = String(target.dataset.save);
+    const libraryCard = target.closest(".library-card");
+    if (libraryCard) {
+      const saved = state.library.find(entry => animeKey(entry) === key);
+      if (saved) {
+        state.library = state.library.filter(entry => animeKey(entry) !== key);
+        saveStorage("animeverse-library", state.library);
+        window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason:"library-remove", media_id:String(saved.mal_id ?? saved.id ?? ""), media_type:isManga(saved) ? "manga" : "anime" } }));
+        render();
+        toast("Removed from your library.");
+      } else toast("That library entry could not be found. Refresh and try again.");
+      return;
+    }
+    const item = findItem(key) || state.library.find(entry => animeKey(entry) === key);
     if (item) openLibraryEditor(item);
+    else toast("This title could not be loaded. Please reopen it and try again.");
     return;
   }
   if (target.dataset.action === "recommend") {
@@ -2659,6 +2674,9 @@ function handleClick(event) {
   if (target.dataset.action === "delete-account") {
     const root = document.querySelector("#modal-root");
     if (!root) { toast("Could not open account deletion confirmation."); return; }
+    const user = window.AVSync?.state?.user;
+    const providers = user?.app_metadata?.providers || [user?.app_metadata?.provider].filter(Boolean);
+    const oauthOnly = providers.includes("google") && !providers.includes("email");
     root.innerHTML = `
       <div class="av-delete-backdrop" role="presentation">
         <section class="av-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="av-delete-title">
@@ -2666,12 +2684,11 @@ function handleClick(event) {
           <p class="eyebrow">ACCOUNT SECURITY</p>
           <h2 id="av-delete-title">Are you sure you want to leave?</h2>
           <p class="av-delete-copy">Deleting your ANIMEVERSE account is permanent. Your account and associated cloud profile will be removed. This action cannot be undone.</p>
-          <label class="av-delete-label" for="av-delete-password">1. Enter your account password</label>
-          <input id="av-delete-password" class="text-input" type="password" autocomplete="current-password" placeholder="Your current password">
-          <p class="av-delete-hint">We check your password to make sure it's really you.</p>
-          <label class="av-delete-label" for="av-delete-confirm">2. Type <strong>DELETE MY ACCOUNT</strong></label>
+          ${oauthOnly ? '<p class="av-delete-hint">You signed in with Google. Your active, verified Google session and typed confirmation will be used instead of a password.</p>' : '<label class="av-delete-label" for="av-delete-password">1. Enter your account password</label><input id="av-delete-password" class="text-input" type="password" autocomplete="current-password" placeholder="Your current password"><p class="av-delete-hint">We check your password to make sure it\'s really you.</p>'}
+          <button type="button" class="button button-secondary button-small" data-delete-backup>Download backup first</button>
+          <label class="av-delete-label" for="av-delete-confirm">${oauthOnly ? "1." : "2."} Type <strong>DELETE MY ACCOUNT</strong></label>
           <input id="av-delete-confirm" class="text-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type DELETE MY ACCOUNT">
-          <p class="av-delete-hint">Both fields are required to unlock permanent deletion.</p>
+          <p class="av-delete-hint">This confirmation is required to unlock permanent deletion.</p>
           <div class="av-delete-actions">
             <button type="button" class="button button-secondary" data-delete-cancel>Cancel</button>
             <button type="button" class="button button-danger" data-delete-confirm disabled>Delete my account</button>
@@ -2683,15 +2700,16 @@ function handleClick(event) {
     const confirm = root.querySelector("[data-delete-confirm]");
     const cancel = root.querySelector("[data-delete-cancel]");
     const close = () => { root.innerHTML = ""; };
-    const validateDelete = () => { confirm.disabled = input.value !== "DELETE MY ACCOUNT" || !passwordInput.value; };
+    const validateDelete = () => { confirm.disabled = input.value !== "DELETE MY ACCOUNT" || (!oauthOnly && !passwordInput?.value); };
+    root.querySelector("[data-delete-backup]")?.addEventListener("click", exportLibraryBackup);
     input.addEventListener("input", validateDelete);
-    passwordInput.addEventListener("input", validateDelete);
+    passwordInput?.addEventListener("input", validateDelete);
     cancel.addEventListener("click", close);
     root.querySelector(".av-delete-backdrop").addEventListener("click", (event) => {
       if (event.target.classList.contains("av-delete-backdrop")) close();
     });
     confirm.addEventListener("click", async () => {
-      if (input.value !== "DELETE MY ACCOUNT" || !passwordInput.value) return;
+      if (input.value !== "DELETE MY ACCOUNT" || (!oauthOnly && !passwordInput?.value)) return;
       confirm.disabled = true;
       cancel.disabled = true;
       confirm.textContent = "Deleting…";
@@ -2701,7 +2719,7 @@ function handleClick(event) {
         return;
       }
       try {
-        await window.AVSync.deleteAccount(passwordInput.value);
+        await window.AVSync.deleteAccount(passwordInput?.value || null, { verifiedSession: oauthOnly });
       } catch (error) {
         close();
         toast(error.message || "Could not delete account.");
