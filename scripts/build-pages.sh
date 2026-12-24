@@ -12,6 +12,12 @@ mkdir -p dist
 # Worker/companion files out of the Pages artifact.
 cp index.html legal.html canonical.js auth.js app.js sync.js profile.js profile-showcase.js friends.js chat.js styles.css profile-showcase.css sw-update.js sw-update.css \
   manifest.json manifest.webmanifest robots.txt sitemap.xml sw.js _headers dist/
+
+# Minify the two largest first-paint assets for production without changing source files.
+npx --yes esbuild@0.25.0 app.js --outfile=dist/app.js --minify --target=es2020
+npx --yes esbuild@0.25.0 styles.css --outfile=dist/styles.css --minify
+test "$(wc -c < dist/app.js)" -lt "$(wc -c < app.js)"
+test "$(wc -c < dist/styles.css)" -lt "$(wc -c < styles.css)"
 cp -a assets icons dist/
 
 test -s dist/index.html
