@@ -64,6 +64,7 @@ assert.match(app, /function mangaBridgeView\(item\)/, "anime details render the 
 assert.match(app, /function franchiseTimelineView\(item\)/, "anime details render a relation-backed franchise timeline");
 assert.match(app, /function detailRecommendationBuckets\(item, related = \[\]\)/, "anime details render three evidence-based recommendation buckets");
 assert.match(app, /data-recommendation-bucket=/, "each recommendation lane exposes a stable test hook");
+assert.match(app, /title: "Shorter Commit ≤12 eps"/, "shorter recommendation bucket makes its 12-episode cap explicit");
 assert.match(css, /\.if-liked-grid \{ display:grid; grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/, "three recommendation lanes use a responsive three-column desktop layout");
 
 assert.match(app, /data-franchise-timeline=/, "franchise timeline exposes a stable testable section");
