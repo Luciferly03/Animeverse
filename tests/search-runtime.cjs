@@ -94,6 +94,7 @@ const path = require("node:path");
     if (await page.evaluate(() => localStorage.getItem("animeverse-hide-ecchi")) !== "true") throw new Error("Settings toggle did not persist the optional ecchi filter.");
     await page.locator('[data-setting="hide-ecchi"]').click();
     await page.evaluate(() => setRoute("discover"));
+    await page.locator("#search-form").evaluate(form => form.requestSubmit());
     await page.locator('[data-anime-key="anime:38000"]').waitFor({state:"visible",timeout:15000});
     const titles = await page.locator(".anime-card .card-title").allTextContents();
     if (titles.some(title => /commercial/i.test(title))) throw new Error("Commercial entry leaked into anime search results.");
