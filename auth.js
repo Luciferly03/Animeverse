@@ -162,7 +162,13 @@
       enterGuestMode();
     }
     if (event.target.closest("[data-auth-signout]")) {
-      client?.auth.signOut().then(() => window.dispatchEvent(new Event("animeverse:signed-out")));
+      const clearLocal = window.confirm("Also clear this device's local ANIMEVERSE data? Choose Cancel to keep this device's saved library and preferences.");
+      Promise.resolve(client?.auth.signOut()).then(({error} = {}) => {
+        if (error) throw error;
+        if (clearLocal) ["animeverse-library","animeverse-ratings","animeverse-rating-details","animeverse-reviews","animeverse-cloud-owner","animeverse-synced-review-fingerprints"].forEach(key => localStorage.removeItem(key));
+        window.dispatchEvent(new Event("animeverse:signed-out"));
+        window.AVApp?.toast("Signed out successfully.");
+      }).catch(error => window.AVApp?.toast(error?.message || "Could not sign out. Please try again."));
     }
   });
   render();

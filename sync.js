@@ -333,11 +333,18 @@
     return state.profile;
   }
 
-  async function deleteAccount(password) {
+  async function deleteAccount(password, options = {}) {
     if (!state.user?.email) throw new Error("This account does not have an email address to verify.");
-    if (!password) throw new Error("Enter your account password to continue.");
-    const verification = await client.auth.signInWithPassword({ email: state.user.email, password });
-    if (verification.error) throw new Error("That password is incorrect. Please try again.");
+    if (options.verifiedSession) {
+      const providers = state.user.app_metadata?.providers || [state.user.app_metadata?.provider].filter(Boolean);
+      if (!providers.includes("google")) throw new Error("Google session verification is only available for Google accounts.");
+      const { data, error: sessionError } = await client.auth.getUser();
+      if (sessionError || !data?.user || data.user.id !== state.user.id) throw new Error("Your Google session could not be verified. Sign in again and retry.");
+    } else {
+      if (!password) throw new Error("Enter your account password to continue.");
+      const verification = await client.auth.signInWithPassword({ email: state.user.email, password });
+      if (verification.error) throw new Error("That password is incorrect. Please try again.");
+    }
     const { data, error } = await client.functions.invoke("account-actions", { body: { action: "delete-account" } });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);

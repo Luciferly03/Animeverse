@@ -36,6 +36,14 @@ const fs = require("node:fs/promises");
       throw new Error("Plan to read shelf did not filter manga entries correctly.");
     }
     await page.locator('[data-library-filter="all"]').click();
+
+    const animeCard = page.locator(".library-card").filter({ hasText: "Test Anime" }).first();
+    await animeCard.locator("[data-edit-library]").click();
+    await page.locator("#library-editor-form").waitFor({ state: "visible" });
+    if (!(await page.locator(".av-mal-editor").isVisible())) throw new Error("Edit progress from the library card did not open the editor.");
+    await page.locator(".modal-close[data-action=\"close-modal\"]").click();
+    await page.locator(".av-mal-editor").waitFor({ state: "detached" });
+
     const downloadEvent = page.waitForEvent("download");
     await page.locator('[data-action="export-library"]').click();
     const download = await downloadEvent;
@@ -73,6 +81,11 @@ const fs = require("node:fs/promises");
       catch { return true; }
     });
     if (!rejectsDtd) throw new Error("MAL XML parser must reject DTD/entity declarations.");
+
+    const savedAnimeCard = page.locator(".library-card").filter({ hasText: "Test Anime Updated" }).first();
+    await savedAnimeCard.locator("[data-save]").click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").every(item => item.mal_id !== 101));
+    if (await page.locator(".library-card").filter({ hasText: "Test Anime Updated" }).count()) throw new Error("Library checkmark did not remove the saved anime.");
     const syncSource = await fs.readFile("sync.js", "utf8");
     const ratingMigration = await fs.readFile("supabase/migrations/202612240001_rating_details_sync.sql", "utf8");
     if (!syncSource.includes("animeverse-rating-details") || !syncSource.includes("row.subscores") || !syncSource.includes("row.mood_tags")) {
