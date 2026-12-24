@@ -97,6 +97,7 @@
     if (state.profileError) return '<section class="av-friends-page"><button type="button" class="av-friends-back" data-friend-back>← Back to Socials</button>' + empty("Could not open this collection", state.profileError) + '<button type="button" class="button button-primary" data-profile-retry>Try again</button></section>';
     if (state.profile) return profileView(state.profile);
     const center = state.center || { friends:[], incoming:[], outgoing:[] };
+    if (state.loading && !state.center) return '<section class="av-friends-page av-friends-loading" aria-label="Loading friends"><div class="av-friends-section-head"><div><span class="av-friends-kicker">YOUR PEOPLE</span><h2>Gathering your circle…</h2><p>Getting your friends and invitations ready.</p></div></div><div class="av-friends-skeleton-grid">' + Array.from({length:4},()=>'<article class="av-friend-card av-friend-skeleton"><span></span><i></i><i></i><b></b></article>').join("") + '</div></section>';
     const incoming = center.incoming || [], outgoing = center.outgoing || [], friends = center.friends || [];
     // Referral identity always comes from the currently authenticated account's profile.
     const referralUsername = String(sync()?.profile?.username || sync()?.state?.user?.user_metadata?.username || "").trim().toLowerCase();
