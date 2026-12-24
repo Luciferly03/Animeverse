@@ -34,10 +34,10 @@ assert.ok(!overflowMenu.includes('data-route="friends"'), "Socials is not duplic
 assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bottom navigation");
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
-assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261223-hotfix-profile-icon-v2") && serviceWorker.includes("/profile-showcase.css?v=20261223-hotfix-profile-icon-v2"), "offline shell caches profile showcase assets");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261224-pr63-v1") && serviceWorker.includes("/profile-showcase.css?v=20261224-pr63-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v65"/, "service-worker cache version advances after frontend asset changes");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v66"/, "service-worker cache version advances after frontend asset changes");
 const matureFilter = app.slice(app.indexOf("function isMatureTitle"), app.indexOf("\nfunction isEcchiTitle"));
 assert.doesNotMatch(matureFilter, /r\s*\+|r\s*-\s*17\+/i, "R+ and R-17+ ratings are not treated as adult content");
 assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separate optional preference");
@@ -67,11 +67,11 @@ assert.match(fs.readFileSync("profile.js", "utf8"), /genreCount/, "top profile g
 
 const updateClient = fs.readFileSync("sw-update.js", "utf8");
 const updateStyles = fs.readFileSync("sw-update.css", "utf8");
-assert.ok(html.includes('href="/sw-update.css"'), "PWA update notification styles are loaded");
-assert.ok(html.includes('src="/sw-update.js"'), "PWA update notification controller is loaded");
+assert.ok(html.includes('href="/sw-update.css?v=20261224-pr63-v1"'), "PWA update notification styles are loaded with a cache-busting version");
+assert.ok(html.includes('src="/sw-update.js?v=20261224-pr63-v1"'), "PWA update notification controller is loaded with a cache-busting version");
 assert.ok(serviceWorker.includes("self.skipWaiting()"), "new service workers activate without waiting for old tabs to close");
 assert.ok(serviceWorker.includes("self.clients.claim()"), "new service workers take control of existing clients");
-assert.ok(serviceWorker.includes('"/sw-update.js"') && serviceWorker.includes('"/sw-update.css"'), "PWA update assets are included in the offline shell");
+assert.ok(serviceWorker.includes('"/sw-update.js?v=20261224-pr63-v1"') && serviceWorker.includes('"/sw-update.css?v=20261224-pr63-v1"'), "PWA update assets are versioned in the offline shell");
 assert.ok(updateClient.includes("registration.update()"), "the page explicitly checks for a new service-worker version");
 assert.ok(updateClient.includes("controllerchange"), "the page detects when a new service worker takes control");
 assert.ok(updateClient.includes("A new ANIMEVERSE version is ready."), "returning users receive a clear update notification");
@@ -199,3 +199,17 @@ assert.match(css, /catalog-grid:has\(> \.anime-card:nth-child\(8\):last-child\)/
 assert.match(fs.readFileSync("tests/mobile-layout.cjs", "utf8"), /http\.createServer/, "mobile browser test starts its own static server in CI");
 
 assert.match(sync, /const \{ score: _localScore, \.\.\.metadataEntry \} = entry/, "library metadata no longer duplicates personal scores");
+
+
+const headers = fs.readFileSync("_headers", "utf8");
+assert.ok(headers.includes("/*.js") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed JavaScript assets must revalidate");
+assert.ok(headers.includes("/*.css") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed CSS assets must revalidate");
+assert.ok(!headers.includes("immutable"), "unhashed assets are not marked immutable");
+assert.ok(serviceWorker.includes('fetch(request, { cache: "no-store" })'), "online JS/CSS fetch bypasses browser HTTP cache");
+assert.ok(html.includes('src="/sw-update.js?v=20261224-pr63-v1"') && html.includes('href="/sw-update.css?v=20261224-pr63-v1"'), "PWA update assets have cache-busting versions");
+assert.ok(app.includes('episodeCount === 1 ? " ep" : " eps"'), "episode labels use singular ep");
+assert.ok(app.includes("function cleanDisplayText(value, title = \"\" )") || app.includes("function cleanDisplayText(value, title = \"\")"), "catalog text cleanup helper exists");
+assert.ok(app.includes("function displaySeason(item)"), "season labels are title-cased");
+assert.ok(app.includes("hero-poster"), "featured hero uses a contained poster");
+assert.ok(css.includes("object-fit:contain") && css.includes(".hero-poster"), "featured poster is not stretched");
+assert.ok(css.includes(".modal-root:has(.av-mal-editor)") && css.includes("rgba(4,4,8,.96)"), "rating editor backdrop is opaque");

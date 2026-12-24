@@ -99,9 +99,15 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .site-footer span:first-child { color: #a69fb1; font: 700 9px "Plus Jakarta Sans", "Inter", sans-serif; letter-spacing: .1em; }
 
 .hero { position: relative; min-height: 363px; display: flex; align-items: flex-end; overflow: hidden; isolation: isolate; margin: 1px 0 34px; border: 1px solid rgba(255,255,255,.1); border-radius: 16px; background: #14131a; }
-.hero-image { position: absolute; inset: 0; z-index: -2; background-position: center 34%; background-size: cover; transform: scale(1.015); transition: transform 1.2s ease; }
-.hero:hover .hero-image { transform: scale(1.045); }
-.hero::after { position: absolute; z-index: -1; content: ""; inset: 0; background: linear-gradient(90deg,rgba(9,9,13,.98) 0%,rgba(9,9,13,.86) 26%,rgba(9,9,13,.42) 58%,rgba(9,9,13,.05) 100%),linear-gradient(0deg,rgba(9,9,13,.74),transparent 65%),linear-gradient(180deg,rgba(9,9,13,.18),transparent 42%); }
+.hero-image { position: absolute; inset: 0; z-index: 2; overflow: hidden; background: transparent; pointer-events:none; }
+.hero-image::before { position:absolute; inset:-22px; content:""; background-image:var(--hero-art); background-position:center 34%; background-size:cover; filter:blur(20px) brightness(.48); transform:scale(1.08); opacity:.9; transition:opacity .35s ease; }
+.hero-image.is-loading::after { position:absolute; inset:0; z-index:1; content:""; background:linear-gradient(100deg,rgba(255,255,255,.025) 20%,rgba(255,255,255,.09) 38%,rgba(255,255,255,.025) 58%); background-size:220% 100%; animation:hero-skeleton 1.3s ease-in-out infinite; }
+.hero-poster { position:absolute; z-index:2; top:18px; right:clamp(20px,5vw,64px); bottom:18px; width:auto; max-width:32%; height:calc(100% - 36px); object-fit:contain; object-position:center; filter:drop-shadow(0 18px 28px rgba(0,0,0,.55)); animation:hero-poster-in .35s ease both; }
+@keyframes hero-skeleton { to { background-position-x:-220%; } }
+@keyframes hero-poster-in { from { opacity:0; transform:translateY(6px) scale(.98); } }
+.hero-content { position:relative; z-index:3; }
+.hero-controls { z-index:4; }
+.hero::after { position: absolute; z-index: 1; content: ""; inset: 0; background: linear-gradient(90deg,rgba(9,9,13,.98) 0%,rgba(9,9,13,.86) 26%,rgba(9,9,13,.42) 58%,rgba(9,9,13,.05) 100%),linear-gradient(0deg,rgba(9,9,13,.74),transparent 65%),linear-gradient(180deg,rgba(9,9,13,.18),transparent 42%); }
 .hero-content { max-width: 590px; padding: 34px 40px 37px; }
 .eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 15px; color: #c5aaff; font-size: 9px; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; }
 .eyebrow-dot { width: 5px; height: 5px; border-radius: 50%; background: #ac87ff; box-shadow: 0 0 12px #9a75ff; }
@@ -3732,3 +3738,12 @@ input,select,textarea { accent-color: var(--accent); }
 .av-mood-tags label span{display:block;padding:7px 10px;border:1px solid var(--line);border-radius:20px;color:var(--muted);font-size:9px;cursor:pointer}
 .av-mood-tags input:checked+span{border-color:rgba(255,71,87,.55);color:#ff9aa3;background:rgba(255,71,87,.1)}
 @media(max-width:640px){.av-rating-subscore-grid{grid-template-columns:1fr}}
+
+/* Opaque rating editor and poster-first featured hero */
+.modal-root:has(.av-mal-editor) { background: rgba(4,4,8,.96); backdrop-filter: blur(12px); }
+.av-mal-editor { background: #0d0d12 !important; isolation:isolate; position:relative; z-index:1; }
+.av-mal-editor .av-rating-picker, .av-mal-editor .av-rating-choice { position:relative; z-index:1; }
+@media (max-width:700px) {
+  .hero-poster { right:12px; top:12px; bottom:auto; height:150px; max-width:30%; opacity:.78; }
+  .hero-content { max-width:78%; }
+}

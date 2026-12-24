@@ -237,7 +237,7 @@ function updateRouteMetadata(route) {
 
 function updatePageMetadata(item, resource, id) {
   const title = `${titleOf(item)} | ANIMEVERSE`;
-  const description = String(item.synopsis || item.background || `Discover ${titleOf(item)} on ANIMEVERSE. Track your progress and explore related anime and manga.`)
+  const description = cleanDisplayText(item.synopsis || item.background || `Discover ${titleOf(item)} on ANIMEVERSE. Track your progress and explore related anime and manga.`, titleOf(item))
     .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 190);
   const canonical = new URL(titlePath(resource, id, titleOf(item)), location.origin).href;
   document.title = title;
@@ -259,8 +259,24 @@ function updatePageMetadata(item, resource, id) {
   }
 }
 
+function cleanDisplayText(value, title = "") {
+  let text = String(value || "").replace(/\s*\[Written by MAL Rewrite\]\s*/gi, "").replace(/\s+/g, " ").trim();
+  if (title && text.toLowerCase().startsWith(title.toLowerCase())) {
+    const remainder = text.slice(title.length);
+    if (/^\s*[·|–—-]\s*/.test(remainder)) {
+      text = remainder.replace(/^\s*[·|–—-]\s*/, "").trim();
+    }
+  }
+  return text;
+}
+
 function titleOf(item) {
-  return item.title_english || item.title || "Untitled";
+  return cleanDisplayText(item?.title_english || item?.title || "Untitled");
+}
+
+function displaySeason(item) {
+  const season = cleanDisplayText(item?.season || "");
+  return season ? season.charAt(0).toUpperCase() + season.slice(1).toLowerCase() + (item?.year ? " " + item.year : "") : "";
 }
 
 function animeImage(item) {
@@ -326,7 +342,8 @@ function card(item, { library = false } = {}) {
   const genreList = animeGenres(item).slice(0, 2);
   const hasGenres = genreList.length > 0;
   const genres = genreList.join(" · ") || format;
-  const episodes = Number(item.episodes) > 0 ? Number(item.episodes) + " eps" : "";
+  const episodeCount = Number(item.episodes) || 0;
+  const episodes = episodeCount > 0 ? episodeCount + (episodeCount === 1 ? " ep" : " eps") : "";
   const saved = isSaved(item);
   const imageMarkup = image
     ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" onerror="this.onerror=null;this.parentElement.dataset.imageFailed=true;this.remove()">`
@@ -371,11 +388,28 @@ function setHero(item) {
   if (!hero || !item) return;
   const image = animeImage(item);
   const background = image ? `url("${image.replace(/["\\]/g, "")}")` : "radial-gradient(ellipse at 75% 30%,rgba(255,71,87,.28),transparent 35%),linear-gradient(115deg,#171116,#29171e 60%,#111015)";
-  hero.querySelector(".hero-image").style.backgroundImage = background;
-  hero.querySelector(".hero-image").setAttribute("aria-label", `${titleOf(item)} artwork`);
+  const heroArt = hero.querySelector(".hero-image");
+  heroArt.style.setProperty("--hero-art", background);
+  heroArt.setAttribute("aria-label", `${titleOf(item)} artwork`);
+  heroArt.classList.add("is-loading");
+  heroArt.replaceChildren();
+  if (image) {
+    const poster = document.createElement("img");
+    poster.className = "hero-poster";
+    poster.alt = `${titleOf(item)} poster`;
+    poster.decoding = "async";
+    poster.loading = "eager";
+    poster.addEventListener("load", () => heroArt.classList.remove("is-loading"), { once: true });
+    poster.addEventListener("error", () => { heroArt.classList.remove("is-loading"); poster.remove(); }, { once: true });
+    poster.src = image;
+    heroArt.append(poster);
+    if (poster.complete && poster.naturalWidth) heroArt.classList.remove("is-loading");
+  } else {
+    heroArt.classList.remove("is-loading");
+  }
   hero.dataset.featured = animeKey(item);
   hero.querySelector(".hero h2").textContent = titleOf(item);
-  hero.querySelector(".hero-subtitle").textContent = item.synopsis || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.";
+  hero.querySelector(".hero-subtitle").textContent = cleanDisplayText(item.synopsis) || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.";
   const metadata = [];
   if (item.score) metadata.push(`<span class="rating">★ ${Number(item.score).toFixed(2)}</span>`);
   const releaseYear = item.year || item.aired?.prop?.from?.year;
@@ -538,10 +572,10 @@ function homeView() {
       <button type="button" data-route="library"><span>${icon("book")}</span><strong>My library</strong><small>${state.library.length} saved ${state.library.length === 1 ? "title" : "titles"}</small></button>
     </div>
     <div class="hero home-hero">
-      <div class="hero-image" role="img" aria-label="Featured anime artwork"></div><div class="hero-content">
+      <div class="hero-image is-loading" role="img" aria-label="Featured anime artwork"></div><div class="hero-content">
         <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FEATURED STORY" : "FINDING YOUR NEXT STORY"}</div>
         <h2>${escapeHtml(titleOf(featured))}</h2>
-        <p class="hero-subtitle">${escapeHtml(featured.synopsis || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.")}</p>
+        <p class="hero-subtitle">${escapeHtml(cleanDisplayText(featured.synopsis) || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.")}</p>
         <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
         <div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} Discover this story</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>
       </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title">‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title">›</button><button type="button" class="hero-shuffle" data-home-shuffle aria-label="Surprise me with fresh anime" title="Surprise me">⤨</button></div>
@@ -1692,10 +1726,10 @@ function detailPageView() {
   const item = state.detail;
   if (!item) return `<div class="inline-state">Loading title details…</div>`;
   const image = animeImage(item);
-  const titles = (item.title_synonyms || item.title_synonyms?.data || []).filter(Boolean);
+  const titles = [...new Set((item.title_synonyms || item.title_synonyms?.data || []).map(value => cleanDisplayText(value, titleOf(item))).filter(value => value && value.toLowerCase() !== titleOf(item).toLowerCase()))];
   const score = ratingOf(item);
   const year = item.year || item.aired?.prop?.from?.year || item.published?.prop?.from?.year || "Not listed";
-  const season = item.season ? `${item.season} ${item.year || ""}` : "";
+  const season = displaySeason(item);
   const studios = (item.studios || []).map((entry) => entry.name).filter(Boolean);
   const producers = (item.producers || []).map((entry) => entry.name).filter(Boolean);
   const themes = (item.themes || []).map((entry) => entry.name).filter(Boolean);
@@ -1752,7 +1786,7 @@ function detailPageView() {
       const preview = long && !expanded ? body.slice(0, 520).trimEnd() + "…" : body;
       return `<article class="review-card"><div class="review-heading"><strong>${escapeHtml(review.user?.username || "MyAnimeList user")}</strong><span>${review.score ? `★ ${escapeHtml(review.score)}` : "Source review"}${review.local ? " · on this device" : ""}</span></div><p>${escapeHtml(preview)}</p>${long ? `<button type="button" class="review-read-more" data-action="expand-review" data-review-index="${index}">${expanded ? "Read less" : "Read more"}</button>` : ""}</article>`;
     }).join("") + (allReviews.length > state.detailReviewLimit ? `<button type="button" class="button button-secondary button-small" data-action="load-more-reviews">Load more reviews (${Math.min(allReviews.length - state.detailReviewLimit, 5)} more)</button>` : "");
-  const aliases = [item.title_english, item.title_japanese, ...titles].filter((title, index, list) => title && title !== item.title && list.indexOf(title) === index);
+  const aliases = [...new Map([item.title_english, item.title_japanese, ...titles].map(value => cleanDisplayText(value, titleOf(item))).filter(value => value && value.toLowerCase() !== titleOf(item).toLowerCase()).map(value => [value.toLowerCase(), value])).values()];
   return `<div class="title-page">
     <button class="back-link" type="button" data-action="back-discover">${icon("arrow")} Back to discovery</button>
     <header class="title-hero" style="${image ? `--title-cover:url('${escapeHtml(image.replace(/['()]/g, ""))}')` : ""}">
@@ -1764,7 +1798,7 @@ function detailPageView() {
       <div class="title-cover">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
     <div class="title-layout"><div class="title-main">
-      <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(item.synopsis || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(item.background)}</p>` : ""}</section>
+      <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(cleanDisplayText(item.synopsis, titleOf(item)) || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(cleanDisplayText(item.background, titleOf(item)))}</p>` : ""}</section>
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
       ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Open catalog-listed service links, or check licensed providers in your region. Availability can change.</p>${streams}${providerToggle}<small class="provider-attribution">ANIMEVERSE does not host streams. Check each provider for current title and regional availability.</small></section>`}
       ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Open the trailer on its original video platform.</p><a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Watch official trailer ${icon("arrow")}</a></section>` : ""}
