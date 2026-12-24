@@ -50,10 +50,17 @@ jobs:
           else
             printf '%s\n' "$project_output"
           fi
-          npx --yes wrangler@4.176.0 pages deploy . \
+          deploy_output="$(npx --yes wrangler@4.176.0 pages deploy . \
             --project-name animeverse \
             --branch main \
-            --commit-hash "$GITHUB_SHA"
+            --commit-hash "$GITHUB_SHA" 2>&1)" || { printf '%s\n' "$deploy_output"; exit 1; }
+          printf '%s\n' "$deploy_output"
+          deployment_url="$(printf '%s\n' "$deploy_output" | grep -Eo 'https://[a-z0-9-]+\.animeverse-7jz\.pages\.dev' | tail -n 1)"
+          if [ -z "$deployment_url" ]; then
+            echo "Could not determine the unique Pages deployment URL from Wrangler output."
+            exit 1
+          fi
+          echo "PAGES_DEPLOYMENT_URL=$deployment_url" >> "$GITHUB_ENV"
 
       - name: Verify Pages production deployment
         run: |
@@ -71,7 +78,7 @@ jobs:
       - name: Verify deep links, versioned assets, and cache headers
         run: |
           set -euo pipefail
-          for origin in "https://animeverse-7jz.pages.dev" "https://www.animeverse.aclclouds.online"; do
+          for origin in "$PAGES_DEPLOYMENT_URL" "https://www.animeverse.aclclouds.online"; do
             echo "Checking v67 release and cache policy on $origin"
             page_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/manga/2/berserk")"
             printf '%s\n' "$page_headers" | grep -Eiq '^content-type:[[:space:]]*text/html' || { echo "Deep title route did not return the app shell on $origin"; exit 1; }
