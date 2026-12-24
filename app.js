@@ -1931,6 +1931,7 @@ async function runSearch(query) {
   history.pushState({ route: "discover" }, "", "/discover");
   state.searchQuery = trimmed;
   syncSearchFields(trimmed);
+  if (document.activeElement?.matches("#search-input, #discover-query")) document.activeElement.blur();
   state.searchResults = null;
   state.searchPages = { anime: 1, manga: 1 };
   state.searchHasMore = { anime: true, manga: true };
