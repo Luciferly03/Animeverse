@@ -86,6 +86,15 @@ assert.equal(bridgeApi.get(49387).nextChapter, 101, "Vinland Saga season 2 resta
 assert.equal(bridgeApi.get(49387).nextChapterPage, 1, "Vinland Saga page-level handoff preserves the unadapted opening of chapter 101");
 assert.equal(bridgeApi.get(57555).nextChapter, 53, "Chainsaw Man Reze Arc maps to chapter 53");
 assert.equal(bridgeApi.get(51535).complete, true, "Attack on Titan final special is marked as a complete adaptation, not a fake continuation");
+assert.equal(bridgeApi.get(16498).nextChapter, 35, "Attack on Titan season 1 maps to chapter 35");
+assert.equal(bridgeApi.get(25777).nextChapter, 51, "Attack on Titan season 2 maps to chapter 51");
+assert.equal(bridgeApi.get(35760).nextChapter, 73, "Attack on Titan season 3 part 1 maps to chapter 73");
+assert.equal(bridgeApi.get(38524).nextChapter, 91, "Attack on Titan season 3 part 2 maps to chapter 91");
+assert.equal(bridgeApi.get(40028).nextChapter, 117, "Attack on Titan Final Season part 1 maps to chapter 117");
+assert.equal(bridgeApi.get(48583).nextChapter, 131, "Attack on Titan Final Season part 2 maps to chapter 131");
+assert.equal(bridgeApi.get(44511).readingOptions[0].page, 23, "Chainsaw Man season 1 preserves the remaining pages in chapter 38");
+assert.equal(bridgeApi.get(59192).readingOptions[0].page, 7, "Demon Slayer Infinity Castle preserves the uncovered pages in chapter 157");
+
 assert.equal(bridgeApi.get(58567).readingOptions.length, 2, "Solo Leveling exposes both evidence-backed catch-up and next-arc reading paths");
 assert.ok(bridgeApi.entries().every(mapping => mapping.sources.length >= 2), "every curated mapping includes at least two chapter-guide sources");
 
