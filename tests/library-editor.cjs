@@ -30,7 +30,7 @@ const today = () => {
     await page.goto(appUrl.toString(),{waitUntil:"domcontentloaded"});
     await page.waitForSelector(".library-card",{timeout:15000});
 
-    await page.locator('[data-save="anime:101"]').click();
+    await page.locator('[data-edit-library="anime:101"]').click();
     const dialog=page.locator(".av-mal-editor");
     await dialog.waitFor();
     if(await dialog.locator(".av-mal-badge").innerText()!=="ANIME") throw new Error("Anime media badge is incorrect.");
