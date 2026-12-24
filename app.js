@@ -1668,7 +1668,7 @@ async function openLibraryEditor(sourceItem) {
   }
   form.addEventListener("click", event => {
     const wheelChoice = event.target.closest('[data-number-wheel="episodesWatched"] [data-wheel-number]');
-    if (wheelChoice) { setEpisodeProgress(wheelChoice.dataset.wheelNumber); return; }
+    if (wheelChoice) { setEpisodeProgress(wheelChoice.dataset.wheelNumber); wheelChoice.blur(); return; }
     const stepButton = event.target.closest("[data-step]");
     if (stepButton) {
       const input = form.elements[stepButton.dataset.step];
