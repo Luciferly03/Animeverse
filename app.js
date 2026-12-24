@@ -1729,7 +1729,7 @@ function detailPageView() {
   const regionLabel = regionCodes[regionKey] ? regionName : "India";
   const availabilityUrl = "https://www.justwatch.com/" + regionCode + "/search?q=" + encodeURIComponent(titleOf(item));
   const providerList = officialStreams.length
-    ? officialStreams.map((platform) => `<a class="provider-row" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${icon("play-circle")}</span><span><strong>${escapeHtml(platform.name)}</strong><small>Catalog-listed streaming link · verify regional availability</small></span>${icon("arrow")}</a>`)
+    ? officialStreams.map((platform) => `<a class="provider-row" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>${escapeHtml(platform.name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase())}</span></span><span><strong>${escapeHtml(platform.name)}</strong><small>Catalog-listed streaming link · verify regional availability</small></span>${icon("arrow")}</a>`)
     : [`<a class="provider-row" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>JW</span></span><span><strong>Check legal streaming availability</strong><small>Search this title on JustWatch · ${escapeHtml(regionLabel)}</small></span>${icon("arrow")}</a>`];
   const readPlatforms = [
     { name:"MANGA Plus", href:"https://mangaplus.shueisha.co.jp/titles", note:"Browse official Shueisha releases" },
@@ -1882,6 +1882,7 @@ function saveLocalReview(form) {
   const key = animeKey(state.detail || {});
   const data = new FormData(form);
   const score = Number(data.get("score"));
+  if (!Number.isInteger(score) || score < 1 || score > 10) { toast("Choose a rating from 1 to 10."); return; }
   const ratings = readStorage("animeverse-ratings", {});
   ratings[key] = score;
   saveStorage("animeverse-ratings", ratings);
