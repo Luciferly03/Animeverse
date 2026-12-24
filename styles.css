@@ -106,7 +106,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 15px; color: #c5aaff; font-size: 9px; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; }
 .eyebrow-dot { width: 5px; height: 5px; border-radius: 50%; background: #ac87ff; box-shadow: 0 0 12px #9a75ff; }
 .hero h2 { max-width: 530px; margin: 0 0 9px; font: 600 clamp(32px,4.2vw,55px)/1.02 "Plus Jakarta Sans", "Inter", sans-serif; letter-spacing: -.05em; text-wrap: balance; }
-.hero-subtitle { display: -webkit-box; max-width: 465px; margin: 0 0 20px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; color: #c0bdc9; font-size: 12px; line-height: 1.75; }
+.hero-subtitle { display: -webkit-box; max-width: 465px; margin: 0 0 20px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; color: #c0bdc9; font-size: 12px; line-height: 1.75; }
 .hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 22px; color: #b7b2c1; font-size: 10px; }
 .hero-meta .rating { color: #e9c987; }
 .hero-meta .meta-dot { color: #77727f; }
@@ -3591,7 +3591,7 @@ input,select,textarea { accent-color: var(--accent); }
   .home-hero{min-height:260px;margin-bottom:16px}
   .home-hero .hero-content{padding:20px 15px 20px}
   .home-hero .hero h2{font-size:25px}
-  .home-hero .hero-subtitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:9px}
+  .home-hero .hero-subtitle{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:9px}
   .home-hero .hero-actions{gap:6px}
   .home-hero .hero-actions .button{min-height:31px}
   .home-discovery-preview .section-heading,.home-popular-preview .section-heading{margin-bottom:10px}
