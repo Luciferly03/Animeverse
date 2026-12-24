@@ -94,6 +94,14 @@ assert.equal(bridgeApi.get(40028).nextChapter, 117, "Attack on Titan Final Seaso
 assert.equal(bridgeApi.get(48583).nextChapter, 131, "Attack on Titan Final Season part 2 maps to chapter 131");
 assert.equal(bridgeApi.get(44511).readingOptions[0].page, 23, "Chainsaw Man season 1 preserves the remaining pages in chapter 38");
 assert.equal(bridgeApi.get(59192).readingOptions[0].page, 7, "Demon Slayer Infinity Castle preserves the uncovered pages in chapter 157");
+assert.equal(bridgeApi.entries().length, 23, "curated manga handoff catalog grows to 23 source-backed anime entries");
+assert.equal(bridgeApi.get(32182).nextChapter, 51, "Mob Psycho 100 season 1 maps to chapter 51");
+assert.equal(bridgeApi.get(37510).nextChapter, 92, "Mob Psycho 100 season 2 maps to chapter 92");
+assert.equal(bridgeApi.get(50172).complete, true, "Mob Psycho 100 season 3 is marked as a complete manga adaptation");
+assert.equal(bridgeApi.get(38883).nextChapter, 293, "Haikyu!! TO THE TOP maps to chapter 293");
+assert.equal(bridgeApi.get(52588).nextChapter, 39, "Kaiju No. 8 season 1 maps to chapter 39");
+assert.equal(bridgeApi.get(59177).nextChapter, 83, "Kaiju No. 8 season 2 maps to chapter 83");
+
 
 assert.equal(bridgeApi.get(58567).readingOptions.length, 2, "Solo Leveling exposes both evidence-backed catch-up and next-arc reading paths");
 assert.ok(bridgeApi.entries().every(mapping => mapping.sources.length >= 2), "every curated mapping includes at least two chapter-guide sources");
