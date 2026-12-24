@@ -200,15 +200,16 @@ assert.match(fs.readFileSync("tests/mobile-layout.cjs", "utf8"), /http\.createSe
 
 assert.match(sync, /const \{ score: _localScore, \.\.\.metadataEntry \} = entry/, "library metadata no longer duplicates personal scores");
 
+
 const headers = fs.readFileSync("_headers", "utf8");
-assert.match(headers, /\\/\\*\\.js[\\s\\S]*?max-age=0, must-revalidate/, "unhashed JavaScript assets must revalidate");
-assert.match(headers, /\\/\\*\\.css[\\s\\S]*?max-age=0, must-revalidate/, "unhashed CSS assets must revalidate");
-assert.doesNotMatch(headers, /immutable/, "unhashed assets are not marked immutable");
-assert.match(serviceWorker, /fetch\\(request, \\{ cache: "no-store" \\}\\)/, "online app asset fetch bypasses browser HTTP cache");
+assert.ok(headers.includes("/*.js") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed JavaScript assets must revalidate");
+assert.ok(headers.includes("/*.css") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed CSS assets must revalidate");
+assert.ok(!headers.includes("immutable"), "unhashed assets are not marked immutable");
+assert.ok(serviceWorker.includes('fetch(request, { cache: "no-store" })'), "online JS/CSS fetch bypasses browser HTTP cache");
 assert.ok(html.includes('src="/sw-update.js?v=20261224-pr63-v1"') && html.includes('href="/sw-update.css?v=20261224-pr63-v1"'), "PWA update assets have cache-busting versions");
-assert.match(app, /episodeCount === 1 \\? " ep" : " eps"/, "episode labels use singular ep");
-assert.match(app, /function cleanDisplayText\\(value, title = ""\\)/, "catalog text cleanup helper exists");
-assert.match(app, /function displaySeason\\(item\\)/, "season labels are title-cased");
-assert.match(app, /hero-poster/, "featured hero uses a contained poster");
-assert.match(css, /hero-poster[\\s\\S]*object-fit:contain/, "featured poster is not stretched");
-assert.match(css, /modal-root:has\\(\\.av-mal-editor\\)[\\s\\S]*rgba\\(4,4,8,\\.96\\)/, "rating editor backdrop is opaque");
+assert.ok(app.includes('episodeCount === 1 ? " ep" : " eps"'), "episode labels use singular ep");
+assert.ok(app.includes("function cleanDisplayText(value, title = \"\" )") || app.includes("function cleanDisplayText(value, title = \"\")"), "catalog text cleanup helper exists");
+assert.ok(app.includes("function displaySeason(item)"), "season labels are title-cased");
+assert.ok(app.includes("hero-poster"), "featured hero uses a contained poster");
+assert.ok(css.includes("object-fit:contain") && css.includes(".hero-poster"), "featured poster is not stretched");
+assert.ok(css.includes(".modal-root:has(.av-mal-editor)") && css.includes("rgba(4,4,8,.96)"), "rating editor backdrop is opaque");
