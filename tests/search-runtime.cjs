@@ -93,6 +93,8 @@ const path = require("node:path");
     await page.locator('[data-setting="hide-ecchi"]').click();
     if (await page.evaluate(() => localStorage.getItem("animeverse-hide-ecchi")) !== "true") throw new Error("Settings toggle did not persist the optional ecchi filter.");
     await page.locator('[data-setting="hide-ecchi"]').click();
+    await page.evaluate(() => setRoute("discover"));
+    await page.locator('[data-anime-key="anime:38000"]').waitFor({state:"visible",timeout:15000});
     const titles = await page.locator(".anime-card .card-title").allTextContents();
     if (titles.some(title => /commercial/i.test(title))) throw new Error("Commercial entry leaked into anime search results.");
     if (!apiRequests.some(url => url.pathname === "/v1/anime" && url.searchParams.get("type") === "tv" && url.searchParams.get("order_by") === "members" && url.searchParams.get("sort") === "desc")) throw new Error("Search did not request the upstream popularity-sorted TV catalog.");
