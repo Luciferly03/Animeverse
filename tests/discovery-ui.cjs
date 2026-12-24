@@ -57,7 +57,7 @@ assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separat
 assert.match(app, /data-setting="hide-ecchi"/, "users can opt into hiding ecchi titles from Settings");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(app, /<a class="rank-row rank-row-premium" href=/, "leaderboard rows are real title links");
-assert.match(app, /alt="\\$\{escapeHtml\(title\)\} poster"/, "leaderboard posters have descriptive alt text");
+assert.ok(app.includes('alt="${escapeHtml(title)} poster"'), "leaderboard posters have descriptive alt text");
 assert.match(friends, /Friends’ Taste Match/, "signed-out Socials previews taste matching");
 assert.match(friends, /Shared Watchlists/, "signed-out Socials previews shared watchlists");
 assert.match(friends, /Direct Chat/, "signed-out Socials previews direct chat");
