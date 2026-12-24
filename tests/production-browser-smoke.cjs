@@ -37,8 +37,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
-    assert.match(swText, /animeverse-shell-v71/, "production service worker must be v70");
-    assert.match(swText, /20261224-pr72-v1/, "production shell must use the PR 72 asset version");
+    assert.match(swText, /animeverse-shell-v72/, "production service worker must be v72");
+    assert.match(swText, /20261224-pr73-v1/, "production shell must use the PR 73 asset version");
 
     const search = async query => {
       apiPayloads.length = 0;
@@ -95,11 +95,21 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     assert.equal(await page.locator(".profile-cover").count(), 0, "signed-out profile must not show the placeholder profile cover");
     assert.equal(await page.locator(".profile-stats").count(), 0, "signed-out profile must not show placeholder stats");
 
+    await page.goto(new URL("/anime/52991/sousou-no-frieren", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    const frierenS1Bridge = page.locator('[data-manga-bridge="52991"]');
+    await frierenS1Bridge.waitFor({ state: "visible", timeout: 45000 });
+    assert.ok(await frierenS1Bridge.getByText("Chapter 61", { exact: true }).isVisible(), "Frieren season 1 must link to verified chapter 61");
+
+    await page.goto(new URL("/anime/59978/sousou-no-frieren-2nd-season", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    const frierenS2Bridge = page.locator('[data-manga-bridge="59978"]');
+    await frierenS2Bridge.waitFor({ state: "visible", timeout: 45000 });
+    assert.ok(await frierenS2Bridge.getByText("Chapter 81", { exact: true }).isVisible(), "Frieren season 2 must link to verified chapter 81");
+
     await page.goto(new URL("/anime/16498/attack-on-titan", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(150);
     assert.equal(await page.getByText("Loading title…", { exact: false }).count(), 0, "detail route must not flash the old Loading title box");
     assert.deepEqual(pageErrors, [], "production browser must not report uncaught page errors");
-    console.log("PASS: www production browser verified home footer, v71 shell, leaderboard links/counts, guest socials/auth close, guest profile and detail loading.");
+    console.log("PASS: www production browser verified home footer, v72 shell, verified Frieren manga bridge, leaderboard links/counts, guest socials/auth close, guest profile and detail loading.");
   } finally {
     await browser.close();
   }
