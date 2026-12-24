@@ -3848,3 +3848,12 @@ input,select,textarea { accent-color: var(--accent); }
 @media(max-width:760px){.hero-actions{padding-right:0;padding-bottom:34px}.hero-controls{right:16px;bottom:12px}}
 .recommendation-grid{box-sizing:border-box;width:100%;min-width:0;overflow:hidden}
 .recommendation-grid>*{min-width:0;max-width:100%}
+
+.av-friends-skeleton-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.av-friend-skeleton{display:grid;gap:12px;min-height:160px;padding:18px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
+.av-friend-skeleton span,.av-friend-skeleton i,.av-friend-skeleton b{display:block;border-radius:999px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.11),rgba(255,255,255,.04));background-size:220% 100%;animation:hero-skeleton 1.35s ease-in-out infinite}
+.av-friend-skeleton span{width:48px;height:48px;border-radius:50%}
+.av-friend-skeleton i{width:58%;height:10px}
+.av-friend-skeleton i:nth-of-type(2){width:38%}
+.av-friend-skeleton b{width:82px;height:28px;margin-top:4px}
+@media(max-width:560px){.av-friends-skeleton-grid{grid-template-columns:1fr}}
