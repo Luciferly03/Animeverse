@@ -602,11 +602,19 @@ function normalizeSearchText(value) {
 
 function rankAnimeSearch(items, query) {
   const normalizedQuery = normalizeSearchText(query);
+  const queryTokens = normalizedQuery.split(/\s+/).filter(token => token.length > 1);
   const formatPriority = { TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3, "TV SPECIAL": 3 };
   return (Array.isArray(items) ? items : []).filter(item => String(item?.type || "").toUpperCase() !== "CM").map((item, index) => {
     const titles = [item.title, item.title_english, item.title_japanese, ...(Array.isArray(item.title_synonyms) ? item.title_synonyms : [])].map(normalizeSearchText).filter(Boolean);
-    return { item, index, exact: normalizedQuery && titles.includes(normalizedQuery) ? 1 : 0, format: formatPriority[String(item.type || "").toUpperCase()] ?? 4, popularity: Number(item.popularity) > 0 ? Number(item.popularity) : Infinity, members: Number(item.members) > 0 ? Number(item.members) : 0 };
-  }).sort((left, right) => right.exact - left.exact || left.format - right.format || left.popularity - right.popularity || right.members - left.members || left.index - right.index).map(entry => entry.item);
+    const titleTokens = [...new Set(titles.flatMap(title => title.split(/\s+/)))];
+    const exact = normalizedQuery && titles.includes(normalizedQuery) ? 1 : 0;
+    const phrase = normalizedQuery && titles.some(title => title.includes(normalizedQuery)) ? 1 : 0;
+    const matched = queryTokens.filter(token => titleTokens.some(part => part === token || (token.length >= 5 && part.startsWith(token)))).length;
+    const coverage = queryTokens.length ? matched / queryTokens.length : 0;
+    const relevant = exact || phrase || (queryTokens.length > 1 && coverage >= 0.75) ? 1 : 0;
+    const type = String(item.type || "").toUpperCase();
+    return { item, index, exact, phrase, relevant, coverage, format: formatPriority[type] ?? 4, popularity: Number(item.popularity) > 0 ? Number(item.popularity) : Infinity, members: Number(item.members) > 0 ? Number(item.members) : 0 };
+  }).sort((a, b) => b.exact - a.exact || b.phrase - a.phrase || b.relevant - a.relevant || b.coverage - a.coverage || a.format - b.format || a.popularity - b.popularity || b.members - a.members || a.index - b.index).map(entry => entry.item);
 }
 function filteredCatalog(items, type) {
   items = safeCatalog(items);
