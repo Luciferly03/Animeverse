@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 
-const normalize = value => String(value || "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const normalize = value => String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const aliases = {
   "demon slayer": ["kimetsu no yaiba"],
   "attack on titan": ["shingeki no kyojin"],
@@ -18,10 +18,10 @@ async function search(query, type, orderBy) {
 
 function rank(items, query) {
   const variants = [normalize(query), ...(aliases[normalize(query)] || [])];
-  const tokens = variants.map(value => value.split(/\\s+/).filter(token => token.length > 1));
+  const tokens = variants.map(value => value.split(/\s+/).filter(token => token.length > 1));
   return [...items].filter(item => String(item.type || "").toUpperCase() !== "CM").map((item, index) => {
     const titles = [item.title, item.title_english, item.title_japanese, ...(item.title_synonyms || [])].map(normalize).filter(Boolean);
-    const titleTokens = [...new Set(titles.flatMap(title => title.split(/\\s+/)))];
+    const titleTokens = [...new Set(titles.flatMap(title => title.split(/\s+/)))];
     const exact = variants.some(variant => titles.includes(variant)) ? 1 : 0;
     const phrase = variants.some(variant => titles.some(title => title.includes(variant))) ? 1 : 0;
     const coverage = Math.max(0, ...tokens.map(list => list.length ? list.filter(token => titleTokens.some(part => part === token || (token.length >= 5 && part.startsWith(token)))).length / list.length : 0));
