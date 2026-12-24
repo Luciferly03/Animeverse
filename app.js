@@ -329,7 +329,7 @@ function card(item, { library = false } = {}) {
   const episodes = Number(item.episodes) > 0 ? Number(item.episodes) + " eps" : "";
   const saved = isSaved(item);
   const imageMarkup = image
-    ? `<img loading="lazy" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" >`
+    ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" onerror="this.onerror=null;this.parentElement.dataset.imageFailed=true;this.remove()">`
     : fallbackImage(item);
   return `<article class="anime-card ${library ? "library-card" : ""}" data-anime-key="${key}" tabindex="0" role="button" aria-label="View ${escapeHtml(titleOf(item))}">
     <div class="poster-wrap">
@@ -602,11 +602,19 @@ function normalizeSearchText(value) {
 
 function rankAnimeSearch(items, query) {
   const normalizedQuery = normalizeSearchText(query);
+  const queryTokens = normalizedQuery.split(/\s+/).filter(token => token.length > 1);
   const formatPriority = { TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3, "TV SPECIAL": 3 };
   return (Array.isArray(items) ? items : []).filter(item => String(item?.type || "").toUpperCase() !== "CM").map((item, index) => {
     const titles = [item.title, item.title_english, item.title_japanese, ...(Array.isArray(item.title_synonyms) ? item.title_synonyms : [])].map(normalizeSearchText).filter(Boolean);
-    return { item, index, exact: normalizedQuery && titles.includes(normalizedQuery) ? 1 : 0, format: formatPriority[String(item.type || "").toUpperCase()] ?? 4, popularity: Number(item.popularity) > 0 ? Number(item.popularity) : Infinity, members: Number(item.members) > 0 ? Number(item.members) : 0 };
-  }).sort((left, right) => right.exact - left.exact || left.format - right.format || left.popularity - right.popularity || right.members - left.members || left.index - right.index).map(entry => entry.item);
+    const titleTokens = [...new Set(titles.flatMap(title => title.split(/\s+/)))];
+    const exact = normalizedQuery && titles.includes(normalizedQuery) ? 1 : 0;
+    const phrase = normalizedQuery && titles.some(title => title.includes(normalizedQuery)) ? 1 : 0;
+    const matched = queryTokens.filter(token => titleTokens.some(part => part === token || (token.length >= 5 && part.startsWith(token)))).length;
+    const coverage = queryTokens.length ? matched / queryTokens.length : 0;
+    const relevant = exact || phrase || (queryTokens.length > 1 && coverage >= 0.75) ? 1 : 0;
+    const type = String(item.type || "").toUpperCase();
+    return { item, index, exact, phrase, relevant, coverage, format: formatPriority[type] ?? 4, popularity: Number(item.popularity) > 0 ? Number(item.popularity) : Infinity, members: Number(item.members) > 0 ? Number(item.members) : 0 };
+  }).sort((a, b) => b.exact - a.exact || b.phrase - a.phrase || b.relevant - a.relevant || b.coverage - a.coverage || a.format - b.format || a.popularity - b.popularity || b.members - a.members || a.index - b.index).map(entry => entry.item);
 }
 function filteredCatalog(items, type) {
   items = safeCatalog(items);
@@ -1318,6 +1326,23 @@ function libraryRatingMarkup(value) {
     Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" class="av-rating-choice ' + (n===current?'is-selected':'') + '" data-rating-choice="' + n + '" data-wheel-number="' + n + '" aria-pressed="' + (n===current) + '"><strong>' + n + '</strong><small>' + labels[n] + '</small></button>').join("") +
     '</div><input type="hidden" name="score" value="' + (current||"") + '"><small class="av-rating-caption" data-rating-caption>' + labels[current] + '</small>';
 }
+function bindRatingPicker(form) {
+  if (!form) return;
+  const labels = ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"];
+  form.querySelectorAll("[data-rating-choice]").forEach(button => {
+    button.addEventListener("click", () => {
+      const value = Number(button.dataset.ratingChoice);
+      form.elements.score.value = value ? String(value) : "";
+      form.querySelectorAll("[data-rating-choice]").forEach(choice => {
+        const active = Number(choice.dataset.ratingChoice) === value;
+        choice.classList.toggle("is-selected", active);
+        choice.setAttribute("aria-pressed", String(active));
+      });
+      const caption = form.querySelector("[data-rating-caption]");
+      if (caption) caption.textContent = labels[value];
+    });
+  });
+}
 function libraryProgressPicker(name,value,max,label,suffix) {
   const known = Number.isFinite(Number(max)) && Number(max)>0;
   const limit = known ? Number(max) : 5000;
@@ -1406,20 +1431,7 @@ async function openLibraryEditor(sourceItem) {
   const progressName = manga ? "chaptersRead" : "episodesWatched";
   const progressInput = form.elements[progressName];
   const volumeInput = manga ? form.elements.volumesRead : null;
-  const scoreLabels = ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"];
-  form.querySelectorAll("[data-rating-choice]").forEach(button => {
-    button.addEventListener("click", () => {
-      const value = Number(button.dataset.ratingChoice);
-      form.elements.score.value = value ? String(value) : "";
-      form.querySelectorAll("[data-rating-choice]").forEach(choice => {
-        const active = Number(choice.dataset.ratingChoice) === value;
-        choice.classList.toggle("is-selected",active);
-        choice.setAttribute("aria-pressed",String(active));
-      });
-      const caption = form.querySelector("[data-rating-caption]");
-      if (caption) caption.textContent = scoreLabels[value];
-    });
-  });
+  bindRatingPicker(form);
   const episodeWheel = form.querySelector('[data-number-wheel="episodesWatched"]');
   const setEpisodeProgress = (value, scroll = true) => {
     const next = clamp(value,totalEpisodes);
@@ -1717,8 +1729,8 @@ function detailPageView() {
   const regionLabel = regionCodes[regionKey] ? regionName : "India";
   const availabilityUrl = "https://www.justwatch.com/" + regionCode + "/search?q=" + encodeURIComponent(titleOf(item));
   const providerList = officialStreams.length
-    ? officialStreams.map((platform) => `<a class="provider-row" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${icon("play-circle")}</span><span><strong>${escapeHtml(platform.name)}</strong><small>Catalog-listed streaming link · verify regional availability</small></span>${icon("arrow")}</a>`)
-    : [`<a class="provider-row" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${icon("search")}</span><span><strong>Check legal streaming availability</strong><small>Search this title on JustWatch · ${escapeHtml(regionLabel)}</small></span>${icon("arrow")}</a>`];
+    ? officialStreams.map((platform) => `<a class="provider-row" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>${escapeHtml(platform.name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase())}</span></span><span><strong>${escapeHtml(platform.name)}</strong><small>Catalog-listed streaming link · verify regional availability</small></span>${icon("arrow")}</a>`)
+    : [`<a class="provider-row" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>JW</span></span><span><strong>Check legal streaming availability</strong><small>Search this title on JustWatch · ${escapeHtml(regionLabel)}</small></span>${icon("arrow")}</a>`];
   const readPlatforms = [
     { name:"MANGA Plus", href:"https://mangaplus.shueisha.co.jp/titles", note:"Browse official Shueisha releases" },
     { name:"VIZ", href:"https://www.viz.com/search?search=" + encodeURIComponent(titleOf(item)), note:"Search the VIZ catalog" },
@@ -1853,23 +1865,32 @@ function openReviewDialog(mode) {
     <span class="eyebrow"><span class="eyebrow-dot"></span> ${isRating ? "YOUR RATING" : "YOUR REVIEW"}</span>
     <h2 id="review-dialog-title">${isRating ? "How would you rate this title?" : "Share a few thoughts."}</h2>
     <form id="local-review-form" data-review-mode="${mode}">
-      <label class="dialog-label">Your score <select class="select-field" name="score" required><option value="">Choose 1–10</option>${Array.from({ length: 10 }, (_, index) => index + 1).map((score) => `<option value="${score}" ${String(rating) === String(score) ? "selected" : ""}>${score} / 10</option>`).join("")}</select></label>
+      <div class="dialog-label">Your score ${libraryRatingMarkup(rating)}</div>
+      ${isRating ? `<details class="av-rating-breakdown"><summary>Optional score breakdown</summary><div class="av-rating-subscore-grid">${["Story","Animation","Characters","Soundtrack"].map(label=>`<label>${label}<select name="subscore_${label.toLowerCase()}" class="select-field"><option value="">Skip</option>${Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1} / 10</option>`).join("")}</select></label>`).join("")}</div></details><fieldset class="av-mood-tags"><legend>What was the vibe?</legend>${["Peak animation","Cry warning","Turn your brain off","Slow start"].map(tag=>`<label><input type="checkbox" name="mood_tag" value="${tag}"><span>${tag}</span></label>`).join("")}</fieldset>` : ""}
       ${isRating ? "" : `<label class="dialog-label">Your review<textarea class="review-input" name="review" maxlength="1200" rows="5" required placeholder="What stayed with you?"></textarea></label>`}
       <p class="modal-legal">This is saved only in this browser; it is not published to a community.</p>
       <button class="button button-primary" type="submit">${isRating ? "Save rating" : "Save review"}</button>
     </form>
   </section>`;
   root.addEventListener("click", closeOnBackdrop);
-  root.querySelector("select").focus();
+  const form = root.querySelector("#local-review-form");
+  bindRatingPicker(form);
+  root.querySelector("[data-rating-choice]")?.focus();
 }
 
 function saveLocalReview(form) {
   const key = animeKey(state.detail || {});
   const data = new FormData(form);
   const score = Number(data.get("score"));
+  if (!Number.isInteger(score) || score < 1 || score > 10) { toast("Choose a rating from 1 to 10."); return; }
   const ratings = readStorage("animeverse-ratings", {});
   ratings[key] = score;
   saveStorage("animeverse-ratings", ratings);
+  if (form.dataset.reviewMode === "rating") {
+    const details = readStorage("animeverse-rating-details", {});
+    details[key] = { subscores: Object.fromEntries(["story","animation","characters","soundtrack"].map(name => [name, Number(data.get("subscore_" + name)) || null])), moodTags: data.getAll("mood_tag").map(String).slice(0,4), updatedAt: Date.now() };
+    saveStorage("animeverse-rating-details", details);
+  }
   if (form.dataset.reviewMode === "review") {
     const reviews = readStorage("animeverse-reviews", {});
     reviews[key] = [{ score, text: String(data.get("review") || "").trim(), savedAt: Date.now() }, ...(reviews[key] || [])].slice(0, 10);
