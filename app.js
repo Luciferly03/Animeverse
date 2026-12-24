@@ -329,7 +329,7 @@ function card(item, { library = false } = {}) {
   const episodes = Number(item.episodes) > 0 ? Number(item.episodes) + " eps" : "";
   const saved = isSaved(item);
   const imageMarkup = image
-    ? `<img loading="lazy" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" >`
+    ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" onerror="this.onerror=null;this.parentElement.dataset.imageFailed=true;this.remove()">`
     : fallbackImage(item);
   return `<article class="anime-card ${library ? "library-card" : ""}" data-anime-key="${key}" tabindex="0" role="button" aria-label="View ${escapeHtml(titleOf(item))}">
     <div class="poster-wrap">
@@ -1567,6 +1567,11 @@ async function openLibraryEditor(sourceItem) {
       const ratings = readStorage("animeverse-ratings", {});
       delete ratings[key];
       saveStorage("animeverse-ratings", ratings);
+  if (form.dataset.reviewMode === "rating") {
+    const details = readStorage("animeverse-rating-details", {});
+    details[key] = { subscores: Object.fromEntries(["story","animation","characters","soundtrack"].map(name => [name, Number(data.get("subscore_" + name)) || null])), moodTags: data.getAll("mood_tag").map(String).slice(0,4), updatedAt: Date.now() };
+    saveStorage("animeverse-rating-details", details);
+  }
     } else {
       const ratings = readStorage("animeverse-ratings", {});
       ratings[key] = entryPayload.score;
@@ -1862,6 +1867,7 @@ function openReviewDialog(mode) {
     <h2 id="review-dialog-title">${isRating ? "How would you rate this title?" : "Share a few thoughts."}</h2>
     <form id="local-review-form" data-review-mode="${mode}">
       <div class="dialog-label">Your score ${libraryRatingMarkup(rating)}</div>
+      ${isRating ? `<details class="av-rating-breakdown"><summary>Optional score breakdown</summary><div class="av-rating-subscore-grid">${["Story","Animation","Characters","Soundtrack"].map(label=>`<label>${label}<select name="subscore_${label.toLowerCase()}" class="select-field"><option value="">Skip</option>${Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1} / 10</option>`).join("")}</select></label>`).join("")}</div></details><fieldset class="av-mood-tags"><legend>What was the vibe?</legend>${["Peak animation","Cry warning","Turn your brain off","Slow start"].map(tag=>`<label><input type="checkbox" name="mood_tag" value="${tag}"><span>${tag}</span></label>`).join("")}</fieldset>` : ""}
       ${isRating ? "" : `<label class="dialog-label">Your review<textarea class="review-input" name="review" maxlength="1200" rows="5" required placeholder="What stayed with you?"></textarea></label>`}
       <p class="modal-legal">This is saved only in this browser; it is not published to a community.</p>
       <button class="button button-primary" type="submit">${isRating ? "Save rating" : "Save review"}</button>
