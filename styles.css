@@ -293,7 +293,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 @keyframes toast-in { from { opacity: 0; transform: translateY(7px); } }
 
 .modal-root:empty { display: none; }
-.modal-root { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(4,4,8,.78); backdrop- animation: fade-in .2s ease both; }
+.modal-root { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(4,4,8,.78); animation: fade-in .2s ease both; }
 @keyframes fade-in { from { opacity: 0; } }
 .detail-modal { position: relative; width: min(720px,100%); max-height: min(88vh,720px); overflow-y: auto; border: 1px solid rgba(255,255,255,.12); border-radius: 15px; background: #111016; box-shadow: 0 30px 100px rgba(0,0,0,.55); }
 .detail-cover { position: relative; height: 225px; overflow: hidden; background: linear-gradient(90deg,#18131e,#2a2232); }
@@ -745,7 +745,6 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   width:100%; padding:34px 34px 27px; border:1px solid rgba(255,255,255,.095);
   border-radius:16px; background:rgba(18,17,23,.92);
   box-shadow:0 28px 90px rgba(0,0,0,.42),0 1px 0 rgba(255,255,255,.035) inset;
-  backdrop-
 }
 .auth-clean-heading { text-align:center; margin-bottom:25px; }
 .auth-clean-heading .auth-kicker { font-size:9px; letter-spacing:.2em; color:#ff6674; }
@@ -1497,7 +1496,7 @@ html[data-theme="light"] .page-content .hero h3 {
 @keyframes av-drawer-in { from{opacity:0;transform:translateX(22px)} to{opacity:1;transform:translateX(0)} }
 .av-profile-editor .av-profile-panel-head {
   position:sticky;top:-24px;z-index:2;margin:-24px -24px 20px;padding:20px 24px 16px;
-  background:rgba(19,17,25,.96);backdrop-
+  background:rgba(19,17,25,.96);
   border-bottom:1px solid rgba(255,255,255,.07);
 }
 .av-profile-editor .av-profile-form { padding-bottom:12px; }
