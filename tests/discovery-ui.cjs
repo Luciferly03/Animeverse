@@ -253,5 +253,5 @@ assert.ok(css.includes(".rating-modal-root{background:rgba(4,4,8,.96)!important"
 assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-out profile card fills its parent width");
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
-assert.match(serviceWorker, /animeverse-shell-v69/, "service-worker cache version advances for PR #68");
-assert.ok(html.includes('src="/app.js?v=20261224-pr69-v1"') && serviceWorker.includes('/app.js?v=20261224-pr69-v1'), "HTML and offline shell reference the v68 application bundle");
+assert.match(serviceWorker, /animeverse-shell-v70/, "service-worker cache version advances for PR #69");
+assert.ok(html.includes('src="/app.js?v=20261224-pr69-v1"') && serviceWorker.includes('/app.js?v=20261224-pr69-v1'), "HTML and offline shell reference the v70 application bundle");
