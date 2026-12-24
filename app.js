@@ -1206,7 +1206,7 @@ function render(force = false) {
     recommendations: recommendationsView,
     library: libraryView,
     community: communityView,
-    friends: () => window.AVFriends?.view() || `<div class="av-friends-page"><p>Loading your friends…</p></div>`,
+    friends: () => window.AVFriends?.view() || `<section class="av-friends-page av-friends-loading" aria-label="Loading friends"><div class="av-friends-section-head"><div><span class="av-friends-kicker">YOUR PEOPLE</span><h2>Gathering your circle…</h2><p>Getting your friends and invitations ready.</p></div></div><div class="av-friends-skeleton-grid">${Array.from({length:4},()=>`<article class="av-friend-card av-friend-skeleton"><span></span><i></i><i></i><b></b></article>`).join("")}</div></section>`,
     leaderboards: leaderboardView,
     profile: () => window.profileView?.() || profileView(),
     settings: settingsView,
