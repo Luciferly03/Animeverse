@@ -3814,3 +3814,37 @@ input,select,textarea { accent-color: var(--accent); }
   .detail-cover-skeleton { min-height:190px; }
 }
 
+
+
+/* PR #68 — import flow, provider identity and compact achievement rhythm. */
+.av-achievement-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.av-achievement-grid .av-achievement:last-child:nth-child(odd){grid-column:auto}
+@media(max-width:760px){.av-achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.av-achievement-grid{grid-template-columns:1fr}}
+.provider-brand-crunchyroll{--provider-tint:#f47521;color:#ffb276;background:color-mix(in srgb,#f47521 17%,#14131a);border-color:color-mix(in srgb,#f47521 38%,transparent)}
+.provider-brand-netflix{--provider-tint:#e50914;color:#ff6b73;background:color-mix(in srgb,#e50914 16%,#14131a);border-color:color-mix(in srgb,#e50914 38%,transparent)}
+.provider-brand-hulu{--provider-tint:#1ce783;color:#75f2b0;background:color-mix(in srgb,#1ce783 13%,#14131a);border-color:color-mix(in srgb,#1ce783 35%,transparent)}
+.provider-brand-amazon-prime-video,.provider-brand-prime-video{--provider-tint:#00a8e1;color:#65d7ff;background:color-mix(in srgb,#00a8e1 15%,#14131a);border-color:color-mix(in srgb,#00a8e1 35%,transparent)}
+.provider-brand-disney-plus{--provider-tint:#1476ff;color:#8dbaff;background:color-mix(in srgb,#1476ff 16%,#14131a);border-color:color-mix(in srgb,#1476ff 35%,transparent)}
+.provider-brand-funimation{--provider-tint:#5a2e91;color:#c4a0ff;background:color-mix(in srgb,#8b5cf6 16%,#14131a);border-color:color-mix(in srgb,#8b5cf6 35%,transparent)}
+.provider-brand-anime-times{--provider-tint:#e8b84a;color:#f5d78a;background:color-mix(in srgb,#e8b84a 14%,#14131a);border-color:color-mix(in srgb,#e8b84a 35%,transparent)}
+.provider-brand-google-play{--provider-tint:#34a853;color:#8ee4a5;background:color-mix(in srgb,#34a853 14%,#14131a);border-color:color-mix(in srgb,#34a853 35%,transparent)}
+.provider-brand-u-next{--provider-tint:#5c8df6;color:#a8c1ff;background:color-mix(in srgb,#5c8df6 15%,#14131a);border-color:color-mix(in srgb,#5c8df6 35%,transparent)}
+.provider-brand-wowow{--provider-tint:#9b8cff;color:#c8bdff;background:color-mix(in srgb,#9b8cff 15%,#14131a);border-color:color-mix(in srgb,#9b8cff 35%,transparent)}
+.provider-brand-crunchyroll>span,.provider-brand-netflix>span,.provider-brand-hulu>span,.provider-brand-amazon-prime-video>span,.provider-brand-prime-video>span,.provider-brand-disney-plus>span,.provider-brand-funimation>span,.provider-brand-anime-times>span,.provider-brand-google-play>span,.provider-brand-u-next>span,.provider-brand-wowow>span{color:inherit}
+.mal-export-guide{display:grid;gap:8px;padding-left:20px;color:var(--muted);font-size:11px;line-height:1.6}
+.mal-file-label{position:relative;overflow:hidden;width:max-content}
+.mal-file-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.mal-import-status{margin:12px 0;color:var(--muted);font-size:11px}
+.mal-import-counts{display:grid;gap:5px;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025);font-size:11px}
+.mal-import-counts strong{font-size:15px;color:var(--text)}
+.mal-import-counts span,.mal-import-sample li span{color:var(--muted);font-size:10px}
+.mal-import-sample{display:grid;gap:7px;padding:0;margin:12px 0;list-style:none}
+.mal-import-sample li{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:11px}
+.mal-import-sample li span{white-space:nowrap;text-transform:capitalize}
+.mal-import-preview[hidden]{display:none}
+.hero-controls{right:18px;bottom:16px}
+.hero-actions{padding-right:150px}
+@media(max-width:760px){.hero-actions{padding-right:0;padding-bottom:34px}.hero-controls{right:16px;bottom:12px}}
+.recommendation-grid{box-sizing:border-box;width:100%;min-width:0;overflow:hidden}
+.recommendation-grid>*{min-width:0;max-width:100%}
