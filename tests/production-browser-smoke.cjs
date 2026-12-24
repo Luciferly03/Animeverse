@@ -87,6 +87,13 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     }
     await page.getByRole("button", { name: "Sign in or create account", exact: true }).click();
     await page.locator("[data-auth-close]").waitFor({ state: "visible", timeout: 10000 });
+    const closeInsideCard = await page.locator("[data-auth-close]").evaluate(button => {
+      const card = button.closest(".auth-clean-card");
+      if (!card) return false;
+      const a = button.getBoundingClientRect(), b = card.getBoundingClientRect();
+      return a.left >= b.left && a.top >= b.top && a.right <= b.right && a.bottom <= b.bottom;
+    });
+    assert.ok(closeInsideCard, "auth close button must sit inside the card bounds");
     await page.locator("[data-auth-close]").click();
     await page.locator("#auth-gate").waitFor({ state: "detached", timeout: 10000 });
 
