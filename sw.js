@@ -1,22 +1,22 @@
-const CACHE_NAME = "animeverse-shell-v74";
+const CACHE_NAME = "animeverse-shell-v75";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/canonical.js?v=20261224-pr76-v1",
-  "/auth.js?v=20261224-pr76-v1",
-  "/manga-bridge.js?v=20261224-pr76-v1",
-  "/styles.css?v=20261224-pr76-v1",
-  "/app.js?v=20261224-pr76-v1",
-  "/sync.js?v=20261224-pr76-v1",
-  "/profile.js?v=20261224-pr76-v1",
-  "/profile-showcase.js?v=20261224-pr76-v1",
-  "/profile-showcase.css?v=20261224-pr76-v1",
-  "/friends.js?v=20261224-pr76-v1",
-  "/chat.js?v=20261224-pr76-v1",
+  "/canonical.js?v=20261224-pr77-v1",
+  "/auth.js?v=20261224-pr77-v1",
+  "/manga-bridge.js?v=20261224-pr77-v1",
+  "/styles.css?v=20261224-pr77-v1",
+  "/app.js?v=20261224-pr77-v1",
+  "/sync.js?v=20261224-pr77-v1",
+  "/profile.js?v=20261224-pr77-v1",
+  "/profile-showcase.js?v=20261224-pr77-v1",
+  "/profile-showcase.css?v=20261224-pr77-v1",
+  "/friends.js?v=20261224-pr77-v1",
+  "/chat.js?v=20261224-pr77-v1",
   "/manifest.json",
   "/icons/animeverse.svg",
-  "/sw-update.js?v=20261224-pr76-v1",
-  "/sw-update.css?v=20261224-pr76-v1"
+  "/sw-update.js?v=20261224-pr77-v1",
+  "/sw-update.css?v=20261224-pr77-v1"
 ];
 
 self.addEventListener("install", event => {
