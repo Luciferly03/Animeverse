@@ -37,7 +37,11 @@ assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("pro
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261223-hotfix-profile-icon-v2") && serviceWorker.includes("/profile-showcase.css?v=20261223-hotfix-profile-icon-v2"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v62"/, "service-worker cache version advances after frontend asset changes");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v63"/, "service-worker cache version advances after frontend asset changes");
+const matureFilter = app.slice(app.indexOf("function isMatureTitle"), app.indexOf("\nfunction isEcchiTitle"));
+assert.doesNotMatch(matureFilter, /r\s*\+|r\s*-\s*17\+/i, "R+ and R-17+ ratings are not treated as adult content");
+assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separate optional preference");
+assert.match(app, /data-setting="hide-ecchi"/, "users can opt into hiding ecchi titles from Settings");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 assert.match(app, /const hasGenres = genreList\.length > 0/, "format fallback is emitted only once when a title has no genres");
@@ -173,7 +177,7 @@ assert.match(app, /data-action="expand-review"/, "full review text is inserted o
 assert.match(app, /expanded \? "Read less" : "Read more"/, "expanded reviews can be collapsed again");
 assert.doesNotMatch(app, /<details class="review-read-more"/, "full review text is not kept in the initial page DOM");
 assert.match(app, /page=101/, "hidden-gems discovery queries beyond the mainstream catalog pages");
-assert.match(app, /inaka no hitozuma-tachi/, "the reported adult title is explicitly excluded by default");
+assert.doesNotMatch(app, /inaka no hitozuma-tachi/i, "mature filtering contains no hardcoded title exceptions");
 assert.match(app, /attack on titan\\|shingeki no kyojin\\|your name/, "mainstream hits are excluded from hidden gems");
 assert.match(app, /const trendingPool = .*filter\(\(item\) => !airingKeys\.has/, "Trending now excludes titles already in Currently airing");
 assert.match(css, /catalog-grid:has\(> \.anime-card:nth-child\(8\):last-child\)/, "seven/eight-item catalog grids use balanced columns");
