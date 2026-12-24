@@ -1900,6 +1900,32 @@ function safeTrailerEmbed(value) {
   return parsed.href;
 }
 
+function mangaBridgeView(item) {
+  if (isManga(item)) return "";
+  const bridge = window.AVMangaBridge?.get(sourceId(item));
+  if (!bridge || !Number.isInteger(bridge.adaptedThrough) || bridge.nextChapter !== bridge.adaptedThrough + 1 || !Array.isArray(bridge.sources) || bridge.sources.length < 2) return "";
+  const mangaHref = titlePath("manga", bridge.mangaMalId, bridge.mangaTitle);
+  const sources = bridge.sources.map(source => {
+    const href = safeExternalUrl(source.url);
+    return href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.label)}</a>` : "";
+  }).filter(Boolean).join(" · ");
+  if (bridge.sources.length !== sources.split(" · ").length) return "";
+  return `<section class="detail-section manga-bridge-section" data-manga-bridge="${escapeHtml(sourceId(item))}">
+    <div class="manga-bridge-panel">
+      <div class="manga-bridge-kicker"><span>WHERE THE ANIME ENDS</span><span class="manga-bridge-verified">2 chapter guides checked</span></div>
+      <h2>Continue the story in manga.</h2>
+      <p class="manga-bridge-intro">Finished ${escapeHtml(bridge.animePart)}? Here’s the verified handoff point for ${escapeHtml(bridge.mangaTitle)}.</p>
+      <div class="manga-bridge-chapters">
+        <div><span>ANIME ADAPTS THROUGH</span><strong>Chapter ${bridge.adaptedThrough}</strong></div>
+        <div><span>START READING AT</span><strong>Chapter ${bridge.nextChapter}</strong></div>
+      </div>
+      <p class="manga-bridge-note">${escapeHtml(bridge.note)} · Volume ${bridge.volume}</p>
+      <a class="button button-primary manga-bridge-cta" href="${escapeHtml(mangaHref)}">Open manga details &amp; official reading links ${icon("arrow")}</a>
+      <p class="manga-bridge-sources">Chapter mapping sources: ${sources}</p>
+    </div>
+  </section>`;
+}
+
 function detailPageView() {
   const item = state.detail;
   if (!item) return `<div class="inline-state">Loading title details…</div>`;
@@ -1985,6 +2011,7 @@ function detailPageView() {
     </header>
     <div class="title-layout"><div class="title-main">
       <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(cleanDisplayText(item.synopsis, titleOf(item)) || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(cleanDisplayText(item.background, titleOf(item)))}</p>` : ""}</section>
+      ${mangaBridgeView(item)}
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
       ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Open catalog-listed service links, or check licensed providers in your region. Availability can change.</p>${streams}${providerToggle}<small class="provider-attribution">ANIMEVERSE does not host streams. Check each provider for current title and regional availability.</small></section>`}
       ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Open the trailer on its original video platform.</p><a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Watch official trailer ${icon("arrow")}</a></section>` : ""}
