@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const vm = require("node:vm");
+const bridgeVm = require("node:vm");
 const fs = require("node:fs");
 const app = fs.readFileSync("app.js", "utf8");
 const chat = fs.readFileSync("chat.js", "utf8");
@@ -65,7 +65,7 @@ assert.match(app, /data-manga-bridge=/, "manga bridge section is keyed to its an
 assert.ok(html.includes('manga-bridge.js?v=20261224-pr73-v1'), "manga bridge data module is loaded before app runtime");
 assert.ok(pagesBuild.includes("manga-bridge.js"), "Pages artifact includes the manga bridge data module");
 const bridgeSandbox = { window: {} };
-vm.runInNewContext(mangaBridgeSource, bridgeSandbox);
+bridgeVm.runInNewContext(mangaBridgeSource, bridgeSandbox);
 const bridgeApi = bridgeSandbox.window.AVMangaBridge;
 const frierenS1 = bridgeApi.get(52991);
 const frierenS2 = bridgeApi.get(59978);
