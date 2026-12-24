@@ -37,8 +37,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
-    assert.match(swText, /animeverse-shell-v72/, "production service worker must be v72");
-    assert.match(swText, /20261224-pr73-v1/, "production shell must use the PR 73 asset version");
+    assert.match(swText, /animeverse-shell-v73/, "production service worker must be v72");
+    assert.match(swText, /20261224-pr75-v1/, "production shell must use the PR 73 asset version");
 
     const search = async query => {
       apiPayloads.length = 0;
@@ -89,6 +89,22 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await page.locator("[data-auth-close]").waitFor({ state: "visible", timeout: 10000 });
     await page.locator("[data-auth-close]").click();
     await page.locator("#auth-gate").waitFor({ state: "detached", timeout: 10000 });
+
+    await page.goto(new URL("/library", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    const importButton = page.locator('[data-action="import-mal-xml"]');
+    await importButton.waitFor({ state: "visible", timeout: 20000 });
+    await importButton.click();
+    await page.locator("#mal-import-title").waitFor({ state: "visible", timeout: 10000 });
+    assert.equal(await page.locator("#mal-import-file").count(), 1, "MAL import must expose its XML file picker");
+    await page.locator('[data-action="close-modal"]').first().click();
+
+    await page.goto(new URL("/discover", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    await page.locator("#discover-query").fill("Demon Slayer");
+    await page.locator("#discover-search-form").evaluate(form => form.requestSubmit());
+    const discoverFirstLink = page.locator(".catalog-grid .anime-card .anime-card-poster-link").first();
+    await discoverFirstLink.waitFor({ state: "visible", timeout: 45000 });
+    assert.match(await discoverFirstLink.getAttribute("href") || "", /^\/(anime|manga)\/\d+\//, "discover poster results must be real detail links");
+    assert.ok(await page.locator(".catalog-grid .anime-card .anime-card-copy-link").first().getAttribute("href"), "discover title must be a real detail link");
 
     await page.goto(new URL("/profile", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     await page.locator(".av-profile-guest").waitFor({ state: "visible", timeout: 20000 });
