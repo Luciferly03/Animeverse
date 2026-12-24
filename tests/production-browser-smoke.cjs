@@ -25,8 +25,14 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await page.locator("#search-input").waitFor({ state: "visible", timeout: 20000 });
     const intro = page.locator("#intro");
     if (await intro.isVisible().catch(() => false)) await page.locator("#skip-intro").click({ force: true });
-    await page.locator(".home-site-footer").scrollIntoViewIfNeeded();
-    assert.ok(await page.locator(".home-site-footer").isVisible(), "Home must show the global footer");
+    const footer = page.locator(".home-site-footer");
+    await footer.waitFor({ state: "attached", timeout: 20000 });
+    await page.waitForFunction(() => {
+      const node = document.querySelector(".home-site-footer");
+      return !!node && node.isConnected && node.getBoundingClientRect().height > 0;
+    }, null, { timeout: 20000 });
+    await footer.evaluate(node => node.scrollIntoView({ block: "end", behavior: "instant" }));
+    assert.ok(await footer.isVisible(), "Home must show the global footer");
 
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
