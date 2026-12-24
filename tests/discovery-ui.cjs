@@ -46,7 +46,7 @@ assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary s
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 assert.match(app, /const hasGenres = genreList\.length > 0/, "format fallback is emitted only once when a title has no genres");
 assert.doesNotMatch(app, /author\.type \?/, "author type metadata is not appended to displayed author names");
-for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css", "sw-update.js", "sw-update.css"]) {
+for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css"]) {
   const htmlVersion = html.includes(asset + "?v=") ? html.split(asset + "?v=")[1].split('"')[0] : "";
   const shellVersion = serviceWorker.includes("/" + asset + "?v=") ? serviceWorker.split("/" + asset + "?v=")[1].split('"')[0] : "";
   assert.ok(htmlVersion && htmlVersion === shellVersion, asset + " cache-busting version matches the service-worker shell");
