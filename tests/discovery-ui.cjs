@@ -113,8 +113,6 @@ assert.match(app, /Read more/, "long source reviews are expandable instead of bl
 assert.match(app, /window\.scrollTo\(0, 0\)/, "route changes reset the document scroll position");
 assert.match(app, /You’re exploring as a guest/, "guest settings explain how to sign in");
 assert.match(html, /href="\/legal\.html#privacy"/, "app footer links to the privacy section");
-const auth = fs.readFileSync("auth.js", "utf8");
-const friends = fs.readFileSync("friends.js", "utf8");
 assert.match(friends, /av-taste-match/, "friend collections expose the Taste Match comparison feature");
 assert.match(friends, /shared\.length >= 3/, "Taste Match avoids scoring tiny samples");
 assert.match(css, /\.av-taste-match/, "Taste Match has responsive presentation styles");
