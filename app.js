@@ -1326,6 +1326,23 @@ function libraryRatingMarkup(value) {
     Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" class="av-rating-choice ' + (n===current?'is-selected':'') + '" data-rating-choice="' + n + '" data-wheel-number="' + n + '" aria-pressed="' + (n===current) + '"><strong>' + n + '</strong><small>' + labels[n] + '</small></button>').join("") +
     '</div><input type="hidden" name="score" value="' + (current||"") + '"><small class="av-rating-caption" data-rating-caption>' + labels[current] + '</small>';
 }
+function bindRatingPicker(form) {
+  if (!form) return;
+  const labels = ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"];
+  form.querySelectorAll("[data-rating-choice]").forEach(button => {
+    button.addEventListener("click", () => {
+      const value = Number(button.dataset.ratingChoice);
+      form.elements.score.value = value ? String(value) : "";
+      form.querySelectorAll("[data-rating-choice]").forEach(choice => {
+        const active = Number(choice.dataset.ratingChoice) === value;
+        choice.classList.toggle("is-selected", active);
+        choice.setAttribute("aria-pressed", String(active));
+      });
+      const caption = form.querySelector("[data-rating-caption]");
+      if (caption) caption.textContent = labels[value];
+    });
+  });
+}
 function libraryProgressPicker(name,value,max,label,suffix) {
   const known = Number.isFinite(Number(max)) && Number(max)>0;
   const limit = known ? Number(max) : 5000;
@@ -1414,20 +1431,7 @@ async function openLibraryEditor(sourceItem) {
   const progressName = manga ? "chaptersRead" : "episodesWatched";
   const progressInput = form.elements[progressName];
   const volumeInput = manga ? form.elements.volumesRead : null;
-  const scoreLabels = ["Unrated","Appalling","Horrible","Very Bad","Bad","Average","Fine","Good","Very Good","Great","Masterpiece"];
-  form.querySelectorAll("[data-rating-choice]").forEach(button => {
-    button.addEventListener("click", () => {
-      const value = Number(button.dataset.ratingChoice);
-      form.elements.score.value = value ? String(value) : "";
-      form.querySelectorAll("[data-rating-choice]").forEach(choice => {
-        const active = Number(choice.dataset.ratingChoice) === value;
-        choice.classList.toggle("is-selected",active);
-        choice.setAttribute("aria-pressed",String(active));
-      });
-      const caption = form.querySelector("[data-rating-caption]");
-      if (caption) caption.textContent = scoreLabels[value];
-    });
-  });
+  bindRatingPicker(form);
   const episodeWheel = form.querySelector('[data-number-wheel="episodesWatched"]');
   const setEpisodeProgress = (value, scroll = true) => {
     const next = clamp(value,totalEpisodes);
@@ -1874,6 +1878,8 @@ function openReviewDialog(mode) {
     </form>
   </section>`;
   root.addEventListener("click", closeOnBackdrop);
+  const form = root.querySelector("#local-review-form");
+  bindRatingPicker(form);
   root.querySelector("[data-rating-choice]")?.focus();
 }
 
