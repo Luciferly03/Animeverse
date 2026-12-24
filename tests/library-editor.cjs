@@ -80,7 +80,7 @@ const today = () => {
     await dialog.locator('[data-action="remove-library-entry"]').click();
     if(await page.evaluate(()=>JSON.parse(localStorage.getItem("animeverse-library")).some(x=>x.mal_id===101))) throw new Error("Remove from Library did not delete the entry.");
 
-    await page.locator('[data-save="manga:202"]').click();
+    await page.locator('[data-edit-library="manga:202"]').click();
     await dialog.waitFor();
     if(await dialog.locator(".av-mal-badge").innerText()!=="MANGA") throw new Error("Manga media badge is incorrect.");
     if(await dialog.locator('[name="entryStatus"]').inputValue()!=="plan_to_read") throw new Error("New manga must default to Plan to Read.");
