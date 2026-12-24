@@ -2083,7 +2083,9 @@ function showIntro() {
     catch { return true; }
   })();
   if (!isHomeRoute || document.documentElement.classList.contains("skip-intro-on-load") || alreadyShownThisSession) {
-    fullyHide();
+    intro.hidden = true;
+    intro.classList.add("hidden");
+    intro.setAttribute("aria-hidden", "true");
     window.dispatchEvent(new Event("animeverse:intro-dismissed"));
     return;
   }
