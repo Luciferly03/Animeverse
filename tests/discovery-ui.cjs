@@ -37,7 +37,7 @@ assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("pro
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261223-hotfix-profile-icon-v2") && serviceWorker.includes("/profile-showcase.css?v=20261223-hotfix-profile-icon-v2"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v64"/, "service-worker cache version advances after frontend asset changes");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v65"/, "service-worker cache version advances after frontend asset changes");
 const matureFilter = app.slice(app.indexOf("function isMatureTitle"), app.indexOf("\nfunction isEcchiTitle"));
 assert.doesNotMatch(matureFilter, /r\s*\+|r\s*-\s*17\+/i, "R+ and R-17+ ratings are not treated as adult content");
 assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separate optional preference");
@@ -46,7 +46,7 @@ assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary s
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 assert.match(app, /const hasGenres = genreList\.length > 0/, "format fallback is emitted only once when a title has no genres");
 assert.doesNotMatch(app, /author\.type \?/, "author type metadata is not appended to displayed author names");
-for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css"]) {
+for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css", "sw-update.js", "sw-update.css"]) {
   const htmlVersion = html.includes(asset + "?v=") ? html.split(asset + "?v=")[1].split('"')[0] : "";
   const shellVersion = serviceWorker.includes("/" + asset + "?v=") ? serviceWorker.split("/" + asset + "?v=")[1].split('"')[0] : "";
   assert.ok(htmlVersion && htmlVersion === shellVersion, asset + " cache-busting version matches the service-worker shell");
@@ -64,6 +64,20 @@ const localRefs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(match => mat
 assert.deepEqual(localRefs, [], "all local index.html assets and legal links are root-relative for deep routes");
 assert.match(showcase, /profile\.favorite_genres[\s\S]*library\.flatMap/, "profile genre explorer uses saved genres plus collection genres");
 assert.match(fs.readFileSync("profile.js", "utf8"), /genreCount/, "top profile genre count uses the same combined genre source as Genre Explorer");
+
+const updateClient = fs.readFileSync("sw-update.js", "utf8");
+const updateStyles = fs.readFileSync("sw-update.css", "utf8");
+assert.match(html, /href="\\/sw-update\\.css"/, "PWA update notification styles are loaded");
+assert.match(html, /src="\\/sw-update\\.js"/, "PWA update notification controller is loaded");
+assert.match(serviceWorker, /self\\.skipWaiting\\(\\)/, "new service workers activate without waiting for old tabs to close");
+assert.match(serviceWorker, /self\\.clients\\.claim\\(\\)/, "new service workers take control of existing clients");
+assert.ok(serviceWorker.includes('"/sw-update.js"') && serviceWorker.includes('"/sw-update.css"'), "PWA update assets are included in the offline shell");
+assert.match(updateClient, /registration\\.update\\(\\)/, "the page explicitly checks for a new service-worker version");
+assert.match(updateClient, /controllerchange/, "the page detects when a new service worker takes control");
+assert.match(updateClient, /A new ANIMEVERSE version is ready\\./, "returning users receive a clear update notification");
+assert.match(updateClient, /location\\.reload\\(\\)/, "users can refresh into the newly activated app");
+assert.match(updateStyles, /\\.sw-update-refresh/, "the update refresh action has a dedicated accessible style");
+
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
  
