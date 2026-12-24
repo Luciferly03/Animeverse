@@ -644,11 +644,11 @@ function normalizeSearchText(value) {
 
 function rankAnimeSearch(items, query) {
   const normalizedQuery = normalizeSearchText(query);
-  const queryTokens = normalizedQuery.split(/\\s+/).filter(token => token.length > 1);
+  const queryTokens = normalizedQuery.split(/\s+/).filter(token => token.length > 1);
   const formatPriority = { TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3, "TV SPECIAL": 3 };
   return (Array.isArray(items) ? items : []).filter(item => String(item?.type || "").toUpperCase() !== "CM").map((item, index) => {
     const titles = [item.title, item.title_english, item.title_japanese, ...(Array.isArray(item.title_synonyms) ? item.title_synonyms : [])].map(normalizeSearchText).filter(Boolean);
-    const titleTokens = [...new Set(titles.flatMap(title => title.split(/\\s+/)))];
+    const titleTokens = [...new Set(titles.flatMap(title => title.split(/\s+/)))];
     const exact = normalizedQuery && titles.includes(normalizedQuery) ? 1 : 0;
     const phrase = normalizedQuery && titles.some(title => title.includes(normalizedQuery)) ? 1 : 0;
     const matched = queryTokens.filter(token => titleTokens.some(part => part === token || (token.length >= 5 && part.startsWith(token)))).length;
