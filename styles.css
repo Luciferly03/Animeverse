@@ -3983,3 +3983,27 @@ input,select,textarea { accent-color: var(--accent); }
   .manga-bridge-source-row { align-items:flex-start; gap:5px 10px; }
   .manga-bridge-source-row .manga-bridge-suggest { white-space:normal; }
 }
+
+/* PR #79: three focused recommendation lanes on anime detail pages. */
+.if-liked-section { margin-top:24px; }
+.if-liked-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:start; }
+.if-liked-bucket { min-width:0; padding:14px; border:1px solid var(--line,rgba(255,255,255,.08)); border-radius:14px; background:rgba(255,255,255,.025); }
+.if-liked-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.if-liked-heading h3 { margin:0; font-size:14px; font-weight:800; letter-spacing:-.02em; }
+.if-liked-heading p { margin:4px 0 0; color:var(--muted); font-size:11px; line-height:1.45; }
+.if-liked-heading>span { flex:0 0 auto; min-width:24px; padding:3px 7px; border-radius:999px; color:var(--accent); background:var(--accent-wash); font-size:10px; font-weight:800; text-align:center; }
+.if-liked-bucket .card-row { grid-auto-columns:104px; gap:9px; }
+.if-liked-bucket .card-title { font-size:11px; line-height:1.35; }
+.if-liked-bucket .card-meta { font-size:10px; }
+.if-liked-bucket .card-save { width:25px; height:25px; }
+.if-liked-empty { min-height:70px; display:flex; align-items:center; color:var(--muted); font-size:11px; line-height:1.5; }
+@media(max-width:900px) {
+  .if-liked-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .if-liked-bucket:last-child { grid-column:1 / -1; }
+}
+@media(max-width:600px) {
+  .if-liked-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .if-liked-bucket:last-child { grid-column:auto; }
+  .if-liked-bucket { padding:12px; }
+  .if-liked-bucket .card-row { grid-auto-columns:112px; }
+}

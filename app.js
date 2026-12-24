@@ -1986,6 +1986,51 @@ function franchiseTimelineView(item) {
     '<ol class="franchise-timeline-list">' + timeline + '</ol>' +
   '</section>';
 }
+function detailRecommendationBuckets(item, related = []) {
+  if (isManga(item)) return "";
+  const currentId = sourceId(item);
+  const cachedCatalog = [
+    ...state.anime, ...state.topRated, ...state.airing, ...state.trending,
+    ...state.seasonNow, ...state.completed, ...state.upcoming, ...state.homePicks,
+    ...state.recommendationItems
+  ];
+  const pool = safeCatalog(uniqueItems([...(related || []), ...cachedCatalog].filter(candidate =>
+    candidate && !isManga(candidate) && sourceId(candidate) !== currentId
+  )));
+  const currentGenres = new Set(animeGenres(item).map(name => name.toLowerCase()));
+  const overlap = candidate => animeGenres(candidate).filter(name => currentGenres.has(name.toLowerCase())).length;
+  const score = candidate => Number(candidate.score) || 0;
+  const sortRelevant = (a, b) => overlap(b) - overlap(a) || score(b) - score(a) || (Number(b.members) || 0) - (Number(a.members) || 0);
+  const sameVibe = uniqueItems([
+    ...(related || []),
+    ...pool.filter(candidate => overlap(candidate) > 0).sort(sortRelevant)
+  ]).filter(candidate => !isManga(candidate) && sourceId(candidate) !== currentId).slice(0, 3);
+  const shorterCommit = pool
+    .filter(candidate => Number.isInteger(Number(candidate.episodes)) && Number(candidate.episodes) > 0 && Number(candidate.episodes) <= 12)
+    .sort(sortRelevant).slice(0, 3);
+  const darkerGenres = new Set(["psychological", "mystery", "thriller", "horror", "suspense", "crime", "tragedy"]);
+  const darkerTake = pool
+    .filter(candidate => animeGenres(candidate).some(name => darkerGenres.has(name.toLowerCase())))
+    .sort((a, b) => {
+      const darkScore = candidate => animeGenres(candidate).filter(name => darkerGenres.has(name.toLowerCase())).length;
+      return darkScore(b) - darkScore(a) || sortRelevant(a, b);
+    }).slice(0, 3);
+  const buckets = [
+    { id: "same-vibe", title: "Same Vibe", description: "More stories with a similar feel.", items: sameVibe },
+    { id: "shorter-commit", title: "Shorter Commit ≤12 eps", description: "Great picks with 12 episodes or fewer.", items: shorterCommit },
+    { id: "darker-deeper", title: "Darker / Deeper Take", description: "Psychological, mystery, thriller and darker stories.", items: darkerTake }
+  ];
+  return '<section class="detail-section if-liked-section" data-if-liked-this>' +
+    '<div class="section-heading"><div><h2>If You Liked This</h2><p>Three ways to find your next watch, using available catalog and recommendation data.</p></div></div>' +
+    '<div class="if-liked-grid">' + buckets.map(bucket =>
+      '<section class="if-liked-bucket" data-recommendation-bucket="' + bucket.id + '">' +
+        '<div class="if-liked-heading"><div><h3>' + bucket.title + '</h3><p>' + bucket.description + '</p></div><span>' + bucket.items.length + '</span></div>' +
+        (bucket.items.length ? '<div class="card-row">' + cards(bucket.items) + '</div>' : '<div class="if-liked-empty">' + (state.detailLoading ? "Finding picks…" : "No verified picks available from the loaded catalog yet.") + '</div>') +
+      '</section>'
+    ).join("") + '</div>' +
+  '</section>';
+}
+
 function detailPageView() {
   const item = state.detail;
   if (!item) return `<div class="inline-state">Loading title details…</div>`;
@@ -2077,7 +2122,8 @@ function detailPageView() {
       ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Open catalog-listed service links, or check licensed providers in your region. Availability can change.</p>${streams}${providerToggle}<small class="provider-attribution">ANIMEVERSE does not host streams. Check each provider for current title and regional availability.</small></section>`}
       ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Open the trailer on its original video platform.</p><a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Watch official trailer ${icon("arrow")}</a></section>` : ""}
       ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Tenrai.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
-      <section class="detail-section"><div class="section-heading"><div><h2>${isManga(item) ? "Related manga &amp; anime" : "Similar anime"}</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">${state.detailLoading ? "Loading related titles…" : "No related-title recommendations are available."}</div>` : ""}</section>
+      ${isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Related manga &amp; anime</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">No related-title recommendations are available.</div>` : ""}</section>` : franchiseEntries.length ? `<section class="detail-section"><div class="section-heading"><div><h2>Franchise connections</h2><p>Explore the connected entries in this story universe.</p></div></div><div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div></section>` : ""}
+      ${!isManga(item) ? detailRecommendationBuckets(item, related) : ""}
       <section class="detail-section"><h2>User reviews</h2>${reviews || `<div class="inline-state">${state.detailLoading ? "Loading source reviews…" : "No source reviews are available yet. You can add a local review above."}</div>`}</section>
     </div>        <aside class="title-facts"><h2>At a glance</h2>${fact("Japanese title", item.title_japanese)}${fact("Year", year)}${fact("Season", season)}${fact("Format", item.type)}${fact(isManga(item) ? "Chapters" : "Episodes", isManga(item) ? item.chapters : item.episodes)}${fact(isManga(item) ? "Volumes" : "Duration", isManga(item) ? item.volumes : item.duration)}${fact("Status", item.status)}${fact("Age rating", item.rating)}${fact("Studios", studios.join(", "))}${fact("Producers", producers.join(", "))}${fact("Authors / artists", (item.authors || []).map((author) => author.name).join(", "))}${fact("Publisher", (item.publishers || []).map((entry) => entry.name).join(", "))}${fact("Serialization", (item.serializations || []).map((entry) => entry.name).join(", "))}${fact("Source rating", score ? `${score} / 10` : "")}<div class="community-rating"><strong>${userRating ? `${userRating} / 10` : "Not rated"}</strong><span>Your rating · stored on this device</span></div>${state.detailError ? `<p class="inline-error">Some catalog sections could not load: ${escapeHtml(state.detailError)}</p>` : ""}</aside></div>
   </div>`;

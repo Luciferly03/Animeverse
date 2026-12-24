@@ -37,8 +37,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
-    assert.match(swText, /animeverse-shell-v76/, "production service worker must be v72");
-    assert.match(swText, /20261224-pr78-v1/, "production shell must use the PR 73 asset version");
+    assert.match(swText, /animeverse-shell-v77/, "production service worker must be v72");
+    assert.match(swText, /20261224-pr79-v1/, "production shell must use the PR 73 asset version");
 
     const search = async query => {
       apiPayloads.length = 0;
@@ -140,6 +140,11 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await aotTimeline.waitFor({ state: "visible", timeout: 45000 });
     assert.equal(await aotTimeline.locator(".franchise-timeline-list li").count(), 7, "Attack on Titan production timeline must show all seven main-series entries");
     assert.ok(await aotTimeline.getByText("Attack on Titan: The Final Chapters", { exact: true }).isVisible(), "Attack on Titan timeline must include the final chapters");
+    const ifLiked = page.locator("[data-if-liked-this]");
+    await ifLiked.waitFor({ state: "visible", timeout: 20000 });
+    for (const bucket of ["same-vibe", "shorter-commit", "darker-deeper"]) {
+      assert.equal(await ifLiked.locator('[data-recommendation-bucket="' + bucket + '"]').count(), 1, "anime detail must show the " + bucket + " recommendation lane");
+    }
     assert.equal(await aotTimeline.getByText(/% complete/).count(), 0, "franchise completion percentage must not be duplicated");
     await page.goto(new URL("/anime/59177/kaijuu-8-gou-2nd-season", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     const kaijuS2Bridge = page.locator('[data-manga-bridge="59177"]');
