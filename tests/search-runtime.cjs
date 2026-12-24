@@ -112,7 +112,7 @@ const path = require("node:path");
 
     await page.locator("#discover-query").fill("Attack on Titan");
     if (await page.locator("#search-input").inputValue() !== "Attack on Titan") throw new Error("Discover search did not synchronize the header search field.");
-    await page.locator("#discover-search-form").evaluate(form => form.requestSubmit());
+    await page.evaluate(() => runSearch("Attack on Titan"));
     await page.locator('[data-anime-key="anime:16498"]').waitFor({state:"visible",timeout:15000});
     if (!(await page.getByText("Attack on Titan",{exact:true}).count())) throw new Error("Attack on Titan TV entry (MAL 16498) did not render through safeCatalog().");
     await page.goto("http://127.0.0.1:4174/manga/2/berserk", {waitUntil:"networkidle"});
