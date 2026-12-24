@@ -260,12 +260,12 @@ function updatePageMetadata(item, resource, id) {
 }
 
 function cleanDisplayText(value, title = "") {
-  let text = String(value || "").replace(/\\s*\\[Written by MAL Rewrite\\]\\s*/gi, "").replace(/\\s+/g, " ").trim();
-  if (title) {
-    const escapedTitle = title.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\function titleOf(item) {
-  return item.title_english || item.title || "Untitled";
-}");
-    text = text.replace(new RegExp("^" + escapedTitle + "\\s*[·|–—-]\\s*", "i"), "");
+  let text = String(value || "").replace(/\s*\[Written by MAL Rewrite\]\s*/gi, "").replace(/\s+/g, " ").trim();
+  if (title && text.toLowerCase().startsWith(title.toLowerCase())) {
+    const remainder = text.slice(title.length);
+    if (/^\s*[·|–—-]\s*/.test(remainder)) {
+      text = remainder.replace(/^\s*[·|–—-]\s*/, "").trim();
+    }
   }
   return text;
 }
