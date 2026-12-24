@@ -62,7 +62,7 @@ assert.match(app, /data-setting="hide-ecchi"/, "users can opt into hiding ecchi 
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(app, /function mangaBridgeView\(item\)/, "anime details render the manga continuation panel");
 assert.match(app, /data-manga-bridge=/, "manga bridge section is keyed to its anime source");
-assert.ok(index.includes('manga-bridge.js?v=20261224-pr73-v1'), "manga bridge data module is loaded before app runtime");
+assert.ok(html.includes('manga-bridge.js?v=20261224-pr73-v1'), "manga bridge data module is loaded before app runtime");
 assert.ok(pagesBuild.includes("manga-bridge.js"), "Pages artifact includes the manga bridge data module");
 const bridgeSandbox = { window: {} };
 vm.runInNewContext(mangaBridgeSource, bridgeSandbox);
