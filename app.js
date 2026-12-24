@@ -346,17 +346,19 @@ function card(item, { library = false } = {}) {
   const episodes = unreleased ? "Upcoming" : episodeCount > 0 ? episodeCount + (episodeCount === 1 ? " ep" : " eps") : "";
   const compactMeta = [rating ? "★ " + rating : "", releaseYear ? String(releaseYear) : "", episodes].filter(Boolean).join(" · ") || format;
   const saved = isSaved(item);
+  const detailHref = titlePath(isManga(item) ? "manga" : "anime", sourceId(item), titleOf(item));
   const imageMarkup = image
     ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" onerror="this.onerror=null;this.parentElement.dataset.imageFailed=true;this.remove()">`
     : fallbackImage(item);
+  const linkedImageMarkup = `<a class="anime-card-poster-link" href="${escapeHtml(detailHref)}" aria-label="Open ${escapeHtml(titleOf(item))} details">${imageMarkup}</a>`;
   return `<article class="anime-card ${library ? "library-card" : ""}" data-anime-key="${key}" tabindex="0" role="button" aria-label="View ${escapeHtml(titleOf(item))}">
     <div class="poster-wrap">
-      ${imageMarkup}
+      ${linkedImageMarkup}
       ${rating ? `<span class="poster-rating">${icon("spark")} ${rating}</span>` : ""}
       <button type="button" class="card-save ${saved ? "is-saved" : ""}" data-save="${key}" aria-label="${saved ? "Remove from" : "Add to"} library">${icon(saved ? "check" : "plus")}</button>
       ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
     </div>
-    <h3 class="card-title">${escapeHtml(titleOf(item))}</h3>
+    <h3 class="card-title"><a class="anime-card-copy-link" href="${escapeHtml(detailHref)}">${escapeHtml(titleOf(item))}</a></h3>
     <div class="card-meta" aria-label="Title metadata">${escapeHtml(compactMeta)}</div>
     ${item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
     ${library ? libraryProgressMarkup(item, key) : ""}
@@ -1054,7 +1056,7 @@ function libraryView() {
   const tabs = `<div class="library-tabs" role="group" aria-label="Filter library by status">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" aria-pressed="${state.libraryFilter === filter}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : count(filter)})</span></button>`).join("")}</div>`;
   const progressCard = (label, progress, unit) => `<div class="library-progress-card"><div class="library-progress-card-top"><span>${label}</span><strong>${progress.percent}%</strong></div><div class="library-overview-track" role="progressbar" aria-label="${label} tracked progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}"><i style="width:${progress.percent}%"></i></div><small>${progress.current.toLocaleString()} ${unit} tracked${progress.total ? ` of ${progress.total.toLocaleString()}` : ""}</small></div>`;
   const overview = `<section class="library-overview" aria-label="Library overview">
-    <div class="library-overview-heading"><div><span class="home-kicker">YOUR COLLECTION, IN NUMBERS</span><h2>Your journey so far</h2><p>A live snapshot of the stories you’re following.</p></div><div class="library-overview-actions"><span class="library-average"><strong>${average}</strong><small>AVG. SCORE</small></span><button type="button" class="button button-secondary button-small" data-action="export-library">${icon("book")} Backup library</button><button type="button" class="button button-secondary button-small" data-action="import-mal-xml">Import MAL XML</button></div></div>
+    <div class="library-overview-heading"><div><span class="home-kicker">YOUR COLLECTION, IN NUMBERS</span><h2>Your journey so far</h2><p>A live snapshot of the stories you’re following.</p></div><div class="library-overview-actions"><span class="library-average"><strong>${average}</strong><small>AVG. SCORE</small></span><button type="button" class="button button-secondary button-small" data-action="export-library"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg> Backup library</button><button type="button" class="button button-secondary button-small" data-action="import-mal-xml">Import MAL XML</button></div></div>
     <div class="library-stat-grid">${statusStats.map(([label, value, hint]) => `<div class="library-stat"><span>${label}</span><strong>${value}</strong><small>${hint}</small></div>`).join("")}<div class="library-stat"><span>Total titles</span><strong>${state.library.length}</strong><small>${animeItems.length} anime · ${mangaItems.length} manga</small></div></div>
     <div class="library-progress-overview">${progressCard("Anime progress", animeProgress, "episodes")}${progressCard("Manga progress", mangaProgress, "chapters")}</div>
   </section>`;
@@ -2398,7 +2400,7 @@ function handleClick(event) {
     setRoute(route);
     return;
   }
-  if (target.dataset.action === "import-mal-xml") { openMalImportDialog(); return; }
+  if (target.dataset.action === "import-mal-xml") { event.preventDefault(); openMalImportDialog(); return; }
   if (target.dataset.action === "commit-mal-import") { commitMalImport(); return; }
   if (target.dataset.action === "mobile-more") {
     const menu = document.querySelector("#mobile-more-menu");
