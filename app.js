@@ -2017,7 +2017,7 @@ function detailRecommendationBuckets(item, related = []) {
     }).slice(0, 3);
   const buckets = [
     { id: "same-vibe", title: "Same Vibe", description: "More stories with a similar feel.", items: sameVibe },
-    { id: "shorter-commit", title: "Shorter Commit", description: "Great picks with 12 episodes or fewer.", items: shorterCommit },
+    { id: "shorter-commit", title: "Shorter Commit ≤12 eps", description: "Great picks with 12 episodes or fewer.", items: shorterCommit },
     { id: "darker-deeper", title: "Darker / Deeper Take", description: "Psychological, mystery, thriller and darker stories.", items: darkerTake }
   ];
   return '<section class="detail-section if-liked-section" data-if-liked-this>' +
