@@ -39,7 +39,9 @@ const path = require("node:path");
       {mal_id:38000,title:"Demon Slayer",title_english:"Demon Slayer: Kimetsu no Yaiba",type:"TV",rating:"R - 17+ (violence & profanity)",popularity:30,members:1500000}
     ],
     titan: [
-      {mal_id:16498,title:"Attack on Titan",title_english:"Attack on Titan",type:"TV",rating:"R - 17+ (violence & profanity)",popularity:20,members:2200000},
+      {mal_id:16498,title:"Shingeki no Kyojin",title_english:"Attack on Titan",type:"TV",rating:"R - 17+ (violence & profanity)",popularity:20,members:2200000},
+      {mal_id:35122,title:"Shingeki no Kyotou",title_english:"Attack on Skytree",title_synonyms:["Attack on Titan"],type:"Movie",score:6.39,popularity:2,members:28141},
+      {mal_id:25777,title:"Shingeki no Kyojin Season 2",title_english:"Attack on Titan Season 2",type:"TV",score:8.55,popularity:10,members:3096896},
       {mal_id:99901,title:"Attack on Titan: Chibi Theater",title_english:"Attack on Titan: Chibi Theater",type:"Special",popularity:2,members:200000}
     ]
   };
@@ -115,6 +117,8 @@ const path = require("node:path");
     await page.locator("#discover-search-form button[type=\"submit\"]").click();
     await page.locator('[data-anime-key="anime:16498"]').waitFor({state:"visible",timeout:15000});
     if (!(await page.getByText("Attack on Titan",{exact:true}).count())) throw new Error("Attack on Titan TV entry (MAL 16498) did not render through safeCatalog().");
+    const titanTitles = await page.locator(".anime-card .card-title").allTextContents();
+    if (titanTitles.indexOf("Attack on Titan Season 2") < 0 || titanTitles.indexOf("Attack on Skytree") < 0 || titanTitles.indexOf("Attack on Titan Season 2") > titanTitles.indexOf("Attack on Skytree")) throw new Error("Primary TV title match must rank above a synonym-only movie match: "+JSON.stringify(titanTitles));
     await page.goto("http://127.0.0.1:4174/manga/2/berserk", {waitUntil:"networkidle"});
     const background = await page.locator("body").evaluate(node => getComputedStyle(node).backgroundColor);
     if (background === "rgb(255, 255, 255)" || background === "rgba(0, 0, 0, 0)") throw new Error("Deep-linked title route did not load the dark app stylesheet: "+background);
