@@ -1407,7 +1407,6 @@ function bindRatingPicker(form) {
       if (caption) caption.textContent = labels[value];
     });
   });
-}
   form.querySelectorAll("[data-subscore-choice]").forEach(button => {
     button.addEventListener("click", () => {
       const group = button.closest("[data-subscore-picker]");
@@ -1421,6 +1420,7 @@ function bindRatingPicker(form) {
       });
     });
   });
+}
 function libraryProgressPicker(name,value,max,label,suffix) {
   const known = Number.isFinite(Number(max)) && Number(max)>0;
   const limit = known ? Number(max) : 5000;
