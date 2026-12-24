@@ -103,11 +103,14 @@
     const ratingRows = Object.entries(ratings).map(([key,score]) => {
       const [type,...id] = key.split(":");
       if (!["anime","manga"].includes(type) || !Number(score)) return null;
-      const details = ratingDetails[key] && typeof ratingDetails[key] === "object" ? ratingDetails[key] : {};
-      const subscores = details.subscores && typeof details.subscores === "object" ? details.subscores : {};
-      const allowedSubscores = Object.fromEntries(["story","animation","characters","soundtrack"].map(name => [name, Number(subscores[name]) >= 1 && Number(subscores[name]) <= 10 ? Number(subscores[name]) : null]).filter(([,value]) => value !== null));
-      const moodTags = Array.isArray(details.moodTags) ? details.moodTags.map(String).filter(tag => ["Peak animation","Cry warning","Turn your brain off","Slow start"].includes(tag)).slice(0,4) : [];
-      return { user_id: state.user.id, media_type: type, media_id: id.join(":"), score: Number(score), subscores: allowedSubscores, mood_tags: moodTags };
+      const details = ratingDetails[key] && typeof ratingDetails[key] === "object" ? ratingDetails[key] : null;
+      const row = { user_id: state.user.id, media_type: type, media_id: id.join(":"), score: Number(score) };
+      if (details) {
+        const subscores = details.subscores && typeof details.subscores === "object" ? details.subscores : {};
+        row.subscores = Object.fromEntries(["story","animation","characters","soundtrack"].map(name => [name, Number(subscores[name]) >= 1 && Number(subscores[name]) <= 10 ? Number(subscores[name]) : null]).filter(([,value]) => value !== null));
+        row.mood_tags = Array.isArray(details.moodTags) ? details.moodTags.map(String).filter(tag => ["Peak animation","Cry warning","Turn your brain off","Slow start"].includes(tag)).slice(0,4) : [];
+      }
+      return row;
     }).filter(Boolean);
     const reviewRows = Object.entries(reviews).flatMap(([key,list]) => {
       const [type,...id] = key.split(":");
