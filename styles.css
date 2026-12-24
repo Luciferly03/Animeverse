@@ -3973,3 +3973,13 @@ input,select,textarea { accent-color: var(--accent); }
   .franchise-timeline-list li { grid-template-columns:28px minmax(0,1fr) 24px; gap:9px; padding:10px; }
   .franchise-step-number { width:27px; height:27px; }
 }
+
+/* PR #78: keep mapping sources and correction link on one compact, wrapping row. */
+.manga-bridge-source-row { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; margin-top:10px; }
+.manga-bridge-source-row .manga-bridge-sources { margin:0; }
+.manga-bridge-source-row .manga-bridge-suggest { display:inline; width:auto; margin:0; font-size:11px; line-height:1.5; white-space:nowrap; text-decoration:none; }
+.manga-bridge-source-row .manga-bridge-suggest::before { content:"·"; margin-right:8px; color:var(--muted); }
+@media(max-width:600px) {
+  .manga-bridge-source-row { align-items:flex-start; gap:5px 10px; }
+  .manga-bridge-source-row .manga-bridge-suggest { white-space:normal; }
+}
