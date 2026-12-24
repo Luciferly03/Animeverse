@@ -7,6 +7,8 @@ const css = fs.readFileSync("styles.css", "utf8");
 const pagesBuild = fs.readFileSync("scripts/build-pages.sh", "utf8");
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
 const showcase = fs.readFileSync("profile-showcase.js", "utf8");
+const friends = fs.readFileSync("friends.js", "utf8");
+const auth = fs.readFileSync("auth.js", "utf8");
 
 assert.match(app, /function shuffleItems\(items\)/, "home picks are shuffled per visit");
 assert.match(app, /state\.homePicks = shuffleItems/, "home visit picks are refreshed after catalog load");
