@@ -65,7 +65,7 @@ const path = require("node:path");
     await deepLinkPage.goto("http://127.0.0.1:4174/discover",{waitUntil:"domcontentloaded"});
     await deepLinkPage.locator("#search-input").waitFor({state:"visible"});
     const deepLinkIntro = await deepLinkPage.locator("#intro").evaluate(node => ({hidden:node.hidden, classHidden:node.classList.contains("hidden"), ariaHidden:node.getAttribute("aria-hidden")}));
-    assert.ok(deepLinkIntro.hidden || deepLinkIntro.classHidden || deepLinkIntro.ariaHidden === "true", "direct /discover entry must suppress the splash immediately");
+    if (!(deepLinkIntro.hidden || deepLinkIntro.classHidden || deepLinkIntro.ariaHidden === "true")) throw new Error("Direct /discover entry must suppress the splash immediately: "+JSON.stringify(deepLinkIntro));
     await deepLinkContext.close();
     await page.locator("#search-input").waitFor({state:"visible"});
     await page.locator("#search-input").fill("Demon Slayer");
