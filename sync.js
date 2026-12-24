@@ -64,6 +64,7 @@
   function localRows() {
     const library = read("animeverse-library", []);
     const ratings = read("animeverse-ratings", {});
+    const ratingDetails = read("animeverse-rating-details", {});
     const reviews = read("animeverse-reviews", {});
     const items = library.map(item => {
       const type = typeOf(item), id = idOf(item), key = mediaKey(type,id);
@@ -102,7 +103,14 @@
     const ratingRows = Object.entries(ratings).map(([key,score]) => {
       const [type,...id] = key.split(":");
       if (!["anime","manga"].includes(type) || !Number(score)) return null;
-      return { user_id: state.user.id, media_type: type, media_id: id.join(":"), score: Number(score) };
+      const details = ratingDetails[key] && typeof ratingDetails[key] === "object" ? ratingDetails[key] : null;
+      const row = { user_id: state.user.id, media_type: type, media_id: id.join(":"), score: Number(score) };
+      if (details) {
+        const subscores = details.subscores && typeof details.subscores === "object" ? details.subscores : {};
+        row.subscores = Object.fromEntries(["story","animation","characters","soundtrack"].map(name => [name, Number(subscores[name]) >= 1 && Number(subscores[name]) <= 10 ? Number(subscores[name]) : null]).filter(([,value]) => value !== null));
+        row.mood_tags = Array.isArray(details.moodTags) ? details.moodTags.map(String).filter(tag => ["Peak animation","Cry warning","Turn your brain off","Slow start"].includes(tag)).slice(0,4) : [];
+      }
+      return row;
     }).filter(Boolean);
     const reviewRows = Object.entries(reviews).flatMap(([key,list]) => {
       const [type,...id] = key.split(":");
@@ -179,8 +187,19 @@
     const localLibrary = read("animeverse-library", []);
     const byKey = new Map(localLibrary.map(item => [mediaKey(typeOf(item),idOf(item)), item]));
     const ratings = read("animeverse-ratings", {});
-    for (const row of ratingResult.data || []) ratings[mediaKey(row.media_type,row.media_id)] = Number(row.score);
+    const ratingDetails = read("animeverse-rating-details", {});
+    for (const row of ratingResult.data || []) {
+      const key = mediaKey(row.media_type,row.media_id);
+      ratings[key] = Number(row.score);
+      ratingDetails[key] = {
+        ...(ratingDetails[key] || {}),
+        subscores: row.subscores && typeof row.subscores === "object" ? row.subscores : {},
+        moodTags: Array.isArray(row.mood_tags) ? row.mood_tags : [],
+        updatedAt: row.updated_at ? Date.parse(row.updated_at) || Date.now() : Date.now()
+      };
+    }
     write("animeverse-ratings", ratings);
+    write("animeverse-rating-details", ratingDetails);
     const displayStatus = { watching:"watching", reading:"reading", completed:"completed", on_hold:"on hold", dropped:"dropped", plan_to_watch:"plan to watch", plan_to_read:"plan to read" };
     for (const row of libraryResult.data || []) {
       const item = row.metadata && typeof row.metadata === "object" ? { ...row.metadata } : {};
@@ -502,6 +521,7 @@
           // Never merge one account's private local collection into another account.
           write("animeverse-library", []);
           write("animeverse-ratings", {});
+          write("animeverse-rating-details", {});
           write("animeverse-reviews", {});
           write("animeverse-synced-review-fingerprints", []);
         }

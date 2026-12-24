@@ -31,8 +31,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
-    assert.match(swText, /animeverse-shell-v68/, "production service worker must be v68");
-    assert.match(swText, /20261224-pr67-v1/, "production shell must use the PR 67 asset version");
+    assert.match(swText, /animeverse-shell-v69/, "production service worker must be v68");
+    assert.match(swText, /20261224-pr68-v1/, "production shell must use the PR 68 asset version");
 
     const search = async query => {
       apiPayloads.length = 0;
@@ -66,7 +66,7 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await page.waitForTimeout(150);
     assert.equal(await page.getByText("Loading title…", { exact: false }).count(), 0, "detail route must not flash the old Loading title box");
     assert.deepEqual(pageErrors, [], "production browser must not report uncaught page errors");
-    console.log("PASS: www production browser verified home footer, v68 shell, live ranking, guest profile and detail loading.");
+    console.log("PASS: www production browser verified home footer, v69 shell, live ranking, guest profile and detail loading.");
   } finally {
     await browser.close();
   }

@@ -97,6 +97,7 @@
     if (state.profileError) return '<section class="av-friends-page"><button type="button" class="av-friends-back" data-friend-back>← Back to Socials</button>' + empty("Could not open this collection", state.profileError) + '<button type="button" class="button button-primary" data-profile-retry>Try again</button></section>';
     if (state.profile) return profileView(state.profile);
     const center = state.center || { friends:[], incoming:[], outgoing:[] };
+    if (state.loading && !state.center) return '<section class="av-friends-page av-friends-loading" aria-label="Loading friends"><div class="av-friends-section-head"><div><span class="av-friends-kicker">YOUR PEOPLE</span><h2>Gathering your circle…</h2><p>Getting your friends and invitations ready.</p></div></div><div class="av-friends-skeleton-grid">' + Array.from({length:4},()=>'<article class="av-friend-card av-friend-skeleton"><span></span><i></i><i></i><b></b></article>').join("") + '</div></section>';
     const incoming = center.incoming || [], outgoing = center.outgoing || [], friends = center.friends || [];
     // Referral identity always comes from the currently authenticated account's profile.
     const referralUsername = String(sync()?.profile?.username || sync()?.state?.user?.user_metadata?.username || "").trim().toLowerCase();
@@ -171,6 +172,7 @@
   async function refresh() {
     if (!sync()?.state?.user) return;
     state.loading = true; state.error = "";
+    if (!state.center && (window.AVApp?.getRoute?.() === "friends" || location.hash === "#friends")) window.AVApp?.render();
     try { const api = sync(); const loadCenter = api?.getFriendCenter || api?.getFriendsCenter || api?.getFriends; if (typeof loadCenter === "function") state.center = await loadCenter.call(api); else if (typeof api?.client?.rpc === "function") { const {data,error}=await api.client.rpc("animeverse_friend_center",{}); if(error) throw error; state.center=data || {friends:[],incoming:[],outgoing:[]}; } else throw new Error("Friends service is unavailable. Refresh ANIMEVERSE and try again."); }
     catch(error) { state.error = error.message || "Could not load your friends."; }
     finally { state.loading = false; }

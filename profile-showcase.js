@@ -39,7 +39,8 @@
       { icon:"★", title:"Critic", detail:"Rate 5 titles", earned:rated >= 5, progress:Math.min(rated,5)+"/5" },
       { icon:"✓", title:"Finisher", detail:"Complete 5 titles", earned:completed >= 5, progress:Math.min(completed,5)+"/5" },
       { icon:"⌘", title:"Genre explorer", detail:"Explore 5 genres", earned:genres.size >= 5, progress:Math.min(genres.size,5)+"/5" },
-      { icon:"↗", title:"On a roll", detail:"Build a 7-day activity streak", earned:streak(progress) >= 7, progress:Math.min(streak(progress),7)+"/7" }
+      { icon:"↗", title:"On a roll", detail:"Build a 7-day activity streak", earned:streak(progress) >= 7, progress:Math.min(streak(progress),7)+"/7" },
+      { icon:"✦", title:"Curator", detail:"Save 25 titles to your collection", earned:library.length >= 25, progress:Math.min(library.length,25)+"/25" }
     ];
     const earned = badges.filter(b => b.earned).length;
     const now = new Date(); now.setHours(0,0,0,0);
