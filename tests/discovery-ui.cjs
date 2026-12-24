@@ -33,11 +33,11 @@ const mobileNav = html.slice(navStart);
 assert.ok(!overflowMenu.includes('data-route="friends"'), "Socials is not duplicated in the overflow menu");
 assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bottom navigation");
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
-assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
+assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261223-hotfix-profile-icon-v2") && serviceWorker.includes("/profile-showcase.css?v=20261223-hotfix-profile-icon-v2"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v64"/, "service-worker cache version advances after frontend asset changes");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v65"/, "service-worker cache version advances after frontend asset changes");
 const matureFilter = app.slice(app.indexOf("function isMatureTitle"), app.indexOf("\nfunction isEcchiTitle"));
 assert.doesNotMatch(matureFilter, /r\s*\+|r\s*-\s*17\+/i, "R+ and R-17+ ratings are not treated as adult content");
 assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separate optional preference");
@@ -64,6 +64,20 @@ const localRefs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(match => mat
 assert.deepEqual(localRefs, [], "all local index.html assets and legal links are root-relative for deep routes");
 assert.match(showcase, /profile\.favorite_genres[\s\S]*library\.flatMap/, "profile genre explorer uses saved genres plus collection genres");
 assert.match(fs.readFileSync("profile.js", "utf8"), /genreCount/, "top profile genre count uses the same combined genre source as Genre Explorer");
+
+const updateClient = fs.readFileSync("sw-update.js", "utf8");
+const updateStyles = fs.readFileSync("sw-update.css", "utf8");
+assert.ok(html.includes('href="/sw-update.css"'), "PWA update notification styles are loaded");
+assert.ok(html.includes('src="/sw-update.js"'), "PWA update notification controller is loaded");
+assert.ok(serviceWorker.includes("self.skipWaiting()"), "new service workers activate without waiting for old tabs to close");
+assert.ok(serviceWorker.includes("self.clients.claim()"), "new service workers take control of existing clients");
+assert.ok(serviceWorker.includes('"/sw-update.js"') && serviceWorker.includes('"/sw-update.css"'), "PWA update assets are included in the offline shell");
+assert.ok(updateClient.includes("registration.update()"), "the page explicitly checks for a new service-worker version");
+assert.ok(updateClient.includes("controllerchange"), "the page detects when a new service worker takes control");
+assert.ok(updateClient.includes("A new ANIMEVERSE version is ready."), "returning users receive a clear update notification");
+assert.ok(updateClient.includes("location.reload()"), "users can refresh into the newly activated app");
+assert.ok(updateStyles.includes(".sw-update-refresh"), "the update refresh action has a dedicated accessible style");
+
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
  
