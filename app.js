@@ -341,7 +341,9 @@ function card(item, { library = false } = {}) {
   const format = cleanFormat(item.type);
   const releaseYear = item.year || item.aired?.prop?.from?.year || item.published?.prop?.from?.year || "";
   const episodeCount = Number(item.episodes) || 0;
-  const episodes = episodeCount > 0 ? episodeCount + (episodeCount === 1 ? " ep" : " eps") : "";
+  const releaseDate = item.aired?.from || item.release_date || item.releaseDate || "";
+  const unreleased = /not yet aired|upcoming|to be announced/i.test(String(item.status || "")) || (releaseDate && Number.isFinite(Date.parse(releaseDate)) && Date.parse(releaseDate) > Date.now());
+  const episodes = unreleased ? "Upcoming" : episodeCount > 0 ? episodeCount + (episodeCount === 1 ? " ep" : " eps") : "";
   const compactMeta = [rating ? "★ " + rating : "", releaseYear ? String(releaseYear) : "", episodes].filter(Boolean).join(" · ") || format;
   const saved = isSaved(item);
   const imageMarkup = image
