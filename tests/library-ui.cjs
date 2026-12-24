@@ -61,6 +61,8 @@ const fs = require("node:fs/promises");
   <manga><series_mangadb_id>505</series_mangadb_id><series_title>Imported Manga</series_title><series_chapters>80</series_chapters><series_volumes>10</series_volumes><my_status>reading</my_status><my_score>8</my_score><my_read_chapters>42</my_read_chapters><my_read_volumes>4</my_read_volumes></manga>
 </myanimelist>`);
     await page.locator('[data-action="import-mal-xml"]').click();
+    await page.locator("#mal-import-title").waitFor({ state: "visible", timeout: 5000 });
+    if (!(await page.locator(".av-mal-import").isVisible())) throw new Error("Import MAL XML must open a visible preview dialog before file selection.");
     await page.locator("#mal-import-file").setInputFiles(xmlPath);
     await page.waitForFunction(() => document.querySelector("#mal-import-preview")?.textContent.includes("3 titles found"));
     if (await page.locator('[data-action="commit-mal-import"]').isDisabled()) throw new Error("MAL import preview did not enable the import action.");
