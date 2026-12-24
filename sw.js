@@ -1,4 +1,4 @@
-const CACHE_NAME = "animeverse-shell-v64";
+const CACHE_NAME = "animeverse-shell-v65";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -13,7 +13,9 @@ const APP_SHELL = [
   "/friends.js?v=20261223-pr54-v5",
   "/chat.js?v=20261223-pr54-v6",
   "/manifest.json",
-  "/icons/animeverse.svg"
+  "/icons/animeverse.svg",
+  "/sw-update.js",
+  "/sw-update.css"
 ];
 
 self.addEventListener("install", event => {
