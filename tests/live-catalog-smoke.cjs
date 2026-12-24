@@ -6,6 +6,8 @@ const aliases = {
   "attack on titan": ["shingeki no kyojin"],
 };
 
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 async function search(query, type, orderBy) {
   const params = new URLSearchParams({ q: query, order_by: orderBy, sort: "desc", limit: "24", page: "1", sfw: "true" });
   if (type) params.set("type", type);
@@ -40,17 +42,19 @@ const isSkytreeSpecial = item => titleNames(item).some(title => title.includes("
 
 (async () => {
   const queries = ["Demon Slayer","Attack on Titan"];
-  const datasets = await Promise.all(queries.map(async query => {
-    const [membersTv, scoreTv, broad] = await Promise.all([
-      search(query,"tv","members"),
-      search(query,"tv","score"),
-      search(query,null,"members"),
-    ]);
+  const datasets = [];
+  for (const query of queries) {
+    const membersTv = await search(query,"tv","members");
+    await delay(450);
+    const scoreTv = await search(query,"tv","score");
+    await delay(450);
+    const broad = await search(query,null,"members");
     const merged = [...new Map([...membersTv,...scoreTv,...broad].map(item=>[item.mal_id,item])).values()];
     const ranked = rank(merged,query);
     console.log("LIVE TENRAI",query,JSON.stringify(ranked.slice(0,12).map(item=>({id:item.mal_id,title:item.title,title_english:item.title_english,type:item.type,score:item.score,members:item.members}))));
-    return {query,merged,ranked};
-  }));
+    datasets.push({query,merged,ranked});
+    await delay(450);
+  }
   const demon = datasets[0], titan = datasets[1];
   assert.ok(demon.merged.some(isDemonMain), "Live Tenrai search must include Demon Slayer: Kimetsu no Yaiba in its merged TV results");
   assert.ok(titan.merged.some(isTitanSeasonTwo), "Live Tenrai search must include Attack on Titan Season 2 in its merged TV results");
