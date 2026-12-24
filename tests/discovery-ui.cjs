@@ -136,8 +136,8 @@ assert.doesNotMatch(aotTimelineHtml, /Shingeki no Kyojin|Sousou no Frieren/, "cu
 assert.doesNotMatch(aotTimelineHtml, /% complete/, "franchise completion percentage is not duplicated beside the count");
 
 const bridgeStart = app.indexOf("function mangaBridgeView(item)");
-const bridgeEnd = app.indexOf("\\nfunction franchiseTimelineView", bridgeStart);
-const bridgeRenderer = bridgeVm.runInNewContext(app.slice(bridgeStart, bridgeEnd) + "\\nmangaBridgeView", {
+const bridgeEnd = app.indexOf("\nfunction franchiseTimelineView", bridgeStart);
+const bridgeRenderer = bridgeVm.runInNewContext(app.slice(bridgeStart, bridgeEnd) + "\nmangaBridgeView", {
   window: { AVMangaBridge: { get: () => ({
     animePart: "Season 1",
     adaptedThrough: 34,
@@ -157,9 +157,9 @@ const bridgeRenderer = bridgeVm.runInNewContext(app.slice(bridgeStart, bridgeEnd
   icon: () => "<svg></svg>"
 });
 const bridgeHtml = bridgeRenderer({ title: "Attack on Titan" });
-assert.match(bridgeHtml, /Continue at chapter 35 in volume 9\\./, "manga bridge keeps volume information in the note");
-assert.doesNotMatch(bridgeHtml, /volume 9\\. · Volume 9/i, "manga bridge does not repeat a volume already present in the note");
-assert.match(bridgeHtml, /github\\.com\\/Luciferly03\\/Animeverse\\/issues\\/new/, "mapping suggestions open a browser-based issue form instead of mailto");
+assert.match(bridgeHtml, /Continue at chapter 35 in volume 9\./, "manga bridge keeps volume information in the note");
+assert.doesNotMatch(bridgeHtml, /volume 9\. · Volume 9/i, "manga bridge does not repeat a volume already present in the note");
+assert.match(bridgeHtml, /github\.com\/Luciferly03\/Animeverse\/issues\/new/, "mapping suggestions open a browser-based issue form instead of mailto");
 assert.match(bridgeHtml, /manga-bridge-source-row/, "mapping suggestion is grouped inline with its sources");
 
 assert.match(app, /data-manga-bridge-suggest/, "manga bridge lets users suggest corrections with source evidence");
