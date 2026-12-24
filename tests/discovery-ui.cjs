@@ -77,7 +77,7 @@ for (const mapping of [frierenS1, frierenS2]) {
   assert.equal(mapping.nextChapter, mapping.adaptedThrough + 1, "manga handoff follows the verified adapted-through chapter");
   assert.equal(mapping.sources.length, 2, "each manga handoff has two independent chapter-guide sources");
 }
-assert.equal(bridgeApi.get(16498), null, "unverified anime titles never receive an inferred manga chapter");
+assert.equal(bridgeApi.get(16499), null, "unverified anime titles never receive an inferred manga chapter");
 assert.equal(bridgeApi.get(55701).nextChapter, 140, "Demon Slayer Hashira Training maps to chapter 140");
 assert.equal(bridgeApi.get(59192).nextChapter, 158, "Demon Slayer Infinity Castle Part 1 maps to chapter 158");
 assert.equal(bridgeApi.get(51009).nextChapter, 138, "Jujutsu Kaisen season 2 maps to chapter 138");
