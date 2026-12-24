@@ -25,7 +25,7 @@
 window.profileView = function() {
     const isPublicProfileRoute = location.pathname.split("/").filter(Boolean)[0] === "u";
     if (!isPublicProfileRoute && !window.AVSync?.state?.user) {
-      return '<section class="av-profile-panel av-profile-guest"><span class="av-panel-kicker">YOUR ANIMEVERSE</span><h1>Your profile starts here.</h1><p>Sign in to create your profile, track your anime journey, and share your taste with friends.</p><button class="button button-primary" type="button" data-open-auth="signin">Sign in</button></section>';
+      return '<section class="av-profile-panel av-profile-guest"><span class="av-panel-kicker">YOUR ANIMEVERSE</span><h1>Your profile starts here.</h1><p>Sign in to create your profile, track your anime journey, and share your taste with friends.</p><button class="button button-primary" type="button" data-auth-open>Sign in</button></section>';
     }
     const profile = window.AVSync?.profile || {};
     const name = profile.display_name || localStorage.getItem("animeverse-name") || "Anime fan";
