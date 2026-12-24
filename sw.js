@@ -1,21 +1,21 @@
-const CACHE_NAME = "animeverse-shell-v65";
+const CACHE_NAME = "animeverse-shell-v66";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/canonical.js?v=20261223-pr54-v1",
-  "/auth.js?v=20261223-pr54-v2",
-  "/styles.css?v=20261223-round7-catalog-v1",
-  "/app.js?v=20261223-round7-catalog-v1",
-  "/sync.js?v=20261223-canonical-sync-v3",
-  "/profile.js?v=20261223-hotfix-profile-icon-v2",
-  "/profile-showcase.js?v=20261223-hotfix-profile-icon-v2",
-  "/profile-showcase.css?v=20261223-hotfix-profile-icon-v2",
-  "/friends.js?v=20261223-pr54-v5",
-  "/chat.js?v=20261223-pr54-v6",
+  "/canonical.js?v=20261224-pr63-v1",
+  "/auth.js?v=20261224-pr63-v1",
+  "/styles.css?v=20261224-pr63-v1",
+  "/app.js?v=20261224-pr63-v1",
+  "/sync.js?v=20261224-pr63-v1",
+  "/profile.js?v=20261224-pr63-v1",
+  "/profile-showcase.js?v=20261224-pr63-v1",
+  "/profile-showcase.css?v=20261224-pr63-v1",
+  "/friends.js?v=20261224-pr63-v1",
+  "/chat.js?v=20261224-pr63-v1",
   "/manifest.json",
   "/icons/animeverse.svg",
-  "/sw-update.js",
-  "/sw-update.css"
+  "/sw-update.js?v=20261224-pr63-v1",
+  "/sw-update.css?v=20261224-pr63-v1"
 ];
 
 self.addEventListener("install", event => {
@@ -44,7 +44,7 @@ self.addEventListener("fetch", event => {
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: "no-store" });
         if (response.ok) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put("/index.html", response.clone());
@@ -62,7 +62,7 @@ self.addEventListener("fetch", event => {
   if (request.destination === "script" || request.destination === "style") {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: "no-store" });
         if (response.ok && response.type === "basic") {
           const cache = await caches.open(CACHE_NAME);
           await cache.put(request, response.clone());
@@ -79,7 +79,7 @@ self.addEventListener("fetch", event => {
   event.respondWith((async () => {
     const cached = await caches.match(request);
     if (cached) return cached;
-    const response = await fetch(request);
+    const response = await fetch(request, { cache: "no-store" });
     if (response.ok && response.type === "basic") {
       const cache = await caches.open(CACHE_NAME);
       await cache.put(request, response.clone());
