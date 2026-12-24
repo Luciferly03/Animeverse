@@ -111,7 +111,7 @@ const timelineHtml = timelineRenderer({
     { relation: "Sequel", entry: [{ mal_id: 1003, type: "anime", name: "Sequel Show" }] }
   ]
 });
-assert.match(timelineHtml, /You've completed 1 of 3 entries \(33%\)/, "franchise completion meter derives its count from completed library entries");
+assert.match(timelineHtml, /You.ve completed 1 of 3 entries \\(33%\\)/, "franchise completion meter derives its count from completed library entries");
 assert.ok(timelineHtml.indexOf("Prequel Show") < timelineHtml.indexOf("Current Show") && timelineHtml.indexOf("Current Show") < timelineHtml.indexOf("Sequel Show"), "franchise timeline orders prequels, current title and sequels");
 assert.match(app, /data-manga-bridge-suggest/, "manga bridge lets users suggest corrections with source evidence");
 
