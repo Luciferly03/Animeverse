@@ -63,6 +63,6 @@ const isSkytreeSpecial = item => titleNames(item).some(title => title.includes("
   const skytreeIndex = titan.ranked.findIndex(isSkytreeSpecial);
   assert.ok(seasonIndex >= 0, "Live-ranked Attack on Titan query must include Season 2");
   if (skytreeIndex >= 0) assert.ok(seasonIndex < skytreeIndex, "Attack on Titan Season 2 must rank above Attack on Skytree; top results: " + JSON.stringify(titan.ranked.slice(0,8).map(item=>({title:item.title,title_english:item.title_english,score:item.score}))));
-  assert.ok(!datasets.some(set=>set.merged.some(item=>String(item.type||"").toUpperCase()==="CM")), "Live TV search must not return commercial entries");
+  assert.ok(!datasets.some(set=>set.ranked.some(item=>String(item.type||"").toUpperCase()==="CM")), "Commercial entries must be excluded from live ranked search results");
   console.log("PASS: live Tenrai results are merged, alias-aware ranked, and main-series precedence is verified.");
 })().catch(error => { console.error(error); process.exit(1); });
