@@ -7,7 +7,8 @@ const aliases = {
 };
 
 async function search(query, type, orderBy) {
-  const params = new URLSearchParams({ q: query, type, order_by: orderBy, sort: "desc", limit: "24", page: "1", sfw: "true" });
+  const params = new URLSearchParams({ q: query, order_by: orderBy, sort: "desc", limit: "24", page: "1", sfw: "true" });
+  if (type) params.set("type", type);
   const response = await fetch("https://api.tenrai.org/v1/anime?" + params, { signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw new Error("Tenrai live search failed for " + query + " (" + response.status + ")");
   const payload = await response.json();
@@ -43,7 +44,7 @@ const isSkytreeSpecial = item => titleNames(item).some(title => title.includes("
     const [membersTv, scoreTv, broad] = await Promise.all([
       search(query,"tv","members"),
       search(query,"tv","score"),
-      search(query,"tv","members"),
+      search(query,null,"members"),
     ]);
     const merged = [...new Map([...membersTv,...scoreTv,...broad].map(item=>[item.mal_id,item])).values()];
     const ranked = rank(merged,query);
