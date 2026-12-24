@@ -25,7 +25,7 @@ assert.match(app, /detail-loading-skeleton/, "detail loading uses a layout-match
 assert.match(app, /home-site-footer/, "home includes its own global footer");
 assert.match(app, /if \(!window\.AVSync\?\.state\?\.user\)/, "signed-out profile fallback renders only the guest card");
 assert.match(css, /content-visibility:auto/, "off-screen page sections skip unnecessary rendering");
-assert.doesNotMatch(css, /(?<!backdrop-)filter:\s*blur\\(/, "scrolling UI and decorative layers do not apply CSS blur filters");
+assert.doesNotMatch(css, /(?<!backdrop-)filter:\s*blur\(/, "scrolling UI and decorative layers do not apply CSS blur filters");
 assert.ok((css.match(/backdrop-filter\s*:/g) || []).length <= 15, "frequently repainted UI uses a reduced backdrop-filter budget");
 assert.match(css, /home-discovery-preview \.card-row::-webkit-scrollbar/, "home trending rail hides its horizontal scrollbar");
 assert.match(pagesBuild, /esbuild@0\.25\.0 app\.js[\s\S]*--minify/, "Pages build minifies app.js");
