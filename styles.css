@@ -3718,3 +3718,17 @@ input,select,textarea { accent-color: var(--accent); }
 .av-guest-feature-preview span{padding:13px;border:1px solid var(--line);border-radius:10px;color:var(--text);background:rgba(255,255,255,.025);font-size:10px;line-height:1.5}
 .av-profile-guest>small{color:var(--muted);font-size:9px}
 @media(max-width:640px){.av-guest-feature-preview{grid-template-columns:1fr}.av-achievement-grid{grid-template-columns:1fr}.av-achievement-grid .av-achievement:last-child:nth-child(odd){grid-column:auto}}
+
+
+/* PR #60 — failed artwork and rating dialog details. */
+.poster-wrap[data-image-failed=true]::before{content:'✦';position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.65);font-size:34px;background:radial-gradient(ellipse at 70% 22%,rgba(255,71,87,.25),transparent 40%),linear-gradient(145deg,#282137,#141319)}
+.av-rating-breakdown{margin:12px 0;border:1px solid var(--line);border-radius:9px;padding:11px}
+.av-rating-breakdown summary{cursor:pointer;color:var(--text);font-size:11px;font-weight:700}
+.av-rating-subscore-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.av-rating-subscore-grid label{display:grid;gap:5px;color:var(--muted);font-size:10px}
+.av-mood-tags{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0;padding:0;border:0}
+.av-mood-tags legend{width:100%;margin-bottom:5px;color:var(--text);font-size:11px;font-weight:700}
+.av-mood-tags label input{position:absolute;opacity:0;pointer-events:none}
+.av-mood-tags label span{display:block;padding:7px 10px;border:1px solid var(--line);border-radius:20px;color:var(--muted);font-size:9px;cursor:pointer}
+.av-mood-tags input:checked+span{border-color:rgba(255,71,87,.55);color:#ff9aa3;background:rgba(255,71,87,.1)}
+@media(max-width:640px){.av-rating-subscore-grid{grid-template-columns:1fr}}
