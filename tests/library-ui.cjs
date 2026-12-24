@@ -73,6 +73,14 @@ const fs = require("node:fs/promises");
       catch { return true; }
     });
     if (!rejectsDtd) throw new Error("MAL XML parser must reject DTD/entity declarations.");
+    const syncSource = await fs.readFile("sync.js", "utf8");
+    const ratingMigration = await fs.readFile("supabase/migrations/202612240001_rating_details_sync.sql", "utf8");
+    if (!syncSource.includes("animeverse-rating-details") || !syncSource.includes("row.subscores") || !syncSource.includes("row.mood_tags")) {
+      throw new Error("Cloud sync is missing rating subscore or mood-tag push/pull mapping.");
+    }
+    if (!/add column if not exists subscores jsonb/i.test(ratingMigration) || !/add column if not exists mood_tags text\[\]/i.test(ratingMigration)) {
+      throw new Error("Supabase rating detail migration is missing the required columns.");
+    }
     console.log("PASS: library insights, backup export, MAL XML preview, merge, anime/manga progress and ratings.");
 
   } finally {
