@@ -37,7 +37,7 @@ assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("pro
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261223-hotfix-profile-icon-v2") && serviceWorker.includes("/profile-showcase.css?v=20261223-hotfix-profile-icon-v2"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v63"/, "service-worker cache version advances after frontend asset changes");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v64"/, "service-worker cache version advances after frontend asset changes");
 const matureFilter = app.slice(app.indexOf("function isMatureTitle"), app.indexOf("\nfunction isEcchiTitle"));
 assert.doesNotMatch(matureFilter, /r\s*\+|r\s*-\s*17\+/i, "R+ and R-17+ ratings are not treated as adult content");
 assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separate optional preference");
@@ -102,7 +102,8 @@ assert.match(fs.readFileSync("profile.js", "utf8"), /Choose a username to create
 
 assert.match(app, /Where to read/, "manga detail pages include official reading-service discovery");
 assert.match(app, /justwatch\.com\//, "missing title-specific stream links fall back to a regional JustWatch availability lookup");
-assert.match(app, /icon\("play-circle"\)/, "stream providers use a service icon rather than fake letter monograms");
+assert.match(app, /provider-logo provider-logo-mark[\s\S]*platform\.name\.split\(\/\\s\+\//, "stream providers render provider-name monograms rather than relying on a missing icon font");
+assert.match(app, /provider-logo provider-logo-mark[\s\S]*JW/, "regional availability fallback is clearly labeled with the JustWatch monogram");
 assert.match(app, /Watch official trailer/, "title trailers open on their source platform instead of an empty embedded frame");
 
 const worker = fs.readFileSync("worker.js", "utf8");
