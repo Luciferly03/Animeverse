@@ -37,7 +37,7 @@ const path = require("node:path");
     await page.route("https://api.jikan.moe/**", (route) => route.abort());
     await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
     await page.waitForSelector(".mobile-nav", { state: "visible" });
-    await page.waitForFunction(() => !!window.AVApp, { timeout: 10000 });
+    await page.waitForFunction(() => !!window.AVApp, undefined, { timeout: 10000 });
 
     const navCount = await page.locator(".mobile-nav a").count();
     if (navCount !== 5) throw new Error(`Expected five mobile nav items, received ${navCount}.`);
