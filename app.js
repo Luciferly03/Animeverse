@@ -653,10 +653,15 @@ function rankAnimeSearch(items, query) {
   const queryTokens = queryVariants.map(value => value.split(/\s+/).filter(token => token.length > 1));
   const formatPriority = { TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3, "TV SPECIAL": 3 };
   return (Array.isArray(items) ? items : []).filter(item => String(item?.type || "").toUpperCase() !== "CM").map((item, index) => {
-    const titles = [item.title, item.title_english, item.title_japanese, ...(Array.isArray(item.title_synonyms) ? item.title_synonyms : [])].map(normalizeSearchText).filter(Boolean);
+    const primaryTitles = [item.title, item.title_english, item.title_japanese].map(normalizeSearchText).filter(Boolean);
+    const synonymTitles = (Array.isArray(item.title_synonyms) ? item.title_synonyms : []).map(normalizeSearchText).filter(Boolean);
+    const titles = [...primaryTitles, ...synonymTitles];
     const titleTokens = [...new Set(titles.flatMap(title => title.split(/\s+/)))];
-    const exact = queryVariants.some(variant => titles.includes(variant)) ? 1 : 0;
-    const phrase = queryVariants.some(variant => titles.some(title => title.includes(variant))) ? 1 : 0;
+    // Exact and phrase matches must come from the actual title fields. Synonyms
+    // help recall, but must not let a collaboration or side story masquerade as
+    // the main title (e.g. Attack on Skytree vs. Attack on Titan Season 2).
+    const exact = queryVariants.some(variant => primaryTitles.includes(variant)) ? 1 : 0;
+    const phrase = queryVariants.some(variant => primaryTitles.some(title => title.includes(variant))) ? 1 : 0;
     const coverage = Math.max(0, ...queryTokens.map(tokens => tokens.length ? tokens.filter(token => titleTokens.some(part => part === token || (token.length >= 5 && part.startsWith(token)))).length / tokens.length : 0));
     const relevant = exact || phrase || (coverage >= 0.75 && queryTokens.some(tokens => tokens.length > 1)) ? 1 : 0;
     const type = String(item.type || "").toUpperCase();
@@ -677,9 +682,9 @@ function rankAnimeSearch(items, query) {
     b.exact - a.exact ||
     b.phrase - a.phrase ||
     b.relevant - a.relevant ||
-    b.coverage - a.coverage ||
-    a.promoPenalty - b.promoPenalty ||
     a.format - b.format ||
+    a.promoPenalty - b.promoPenalty ||
+    b.coverage - a.coverage ||
     b.members - a.members ||
     b.score - a.score ||
     a.popularity - b.popularity ||
