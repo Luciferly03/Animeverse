@@ -68,6 +68,11 @@ const fs = require("node:fs/promises");
     if (updated?.title !== "Test Anime Updated" || updated.libraryStatus !== "completed") throw new Error("MAL import did not update an existing matching title.");
     if (newAnime?.episodesWatched !== 5 || newAnime.libraryStatus !== "watching" || imported.ratings["anime:404"] !== 9) throw new Error("MAL anime status, progress, or score was not imported.");
     if (newManga?.chaptersRead !== 42 || newManga?.volumesRead !== 4 || newManga.libraryStatus !== "reading" || imported.ratings["manga:505"] !== 8) throw new Error("MAL manga status, progress, or score was not imported.");
+    const rejectsDtd = await page.evaluate(() => {
+      try { window.AVApp.parseMalExport('<!DOCTYPE myanimelist [<!ENTITY x "x">]><myanimelist/>'); return false; }
+      catch { return true; }
+    });
+    if (!rejectsDtd) throw new Error("MAL XML parser must reject DTD/entity declarations.");
     console.log("PASS: library insights, backup export, MAL XML preview, merge, anime/manga progress and ratings.");
 
   } finally {
