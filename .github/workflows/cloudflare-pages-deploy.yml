@@ -93,7 +93,7 @@ jobs:
             printf '%s' "$page_body" | grep -Fq "/$update_asset" || { echo "Deep link HTML does not version the PWA update controller on $origin"; exit 1; }
 
             sw_body="$(curl --fail --silent --show-error --max-time 30 "$origin/sw.js")"
-            printf '%s' "$sw_body" | grep -Fq "$shell_version" || { echo "Expected service-worker v67 was not deployed on $origin"; exit 1; }
+            printf '%s' "$sw_body" | grep -Fq "$shell_version" || { echo "Expected $shell_version was not deployed on $origin"; exit 1; }
 
             for asset in "$app_asset" "$styles_asset"; do
               asset_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/$asset")"

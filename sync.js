@@ -104,7 +104,8 @@
       const [type,...id] = key.split(":");
       if (!["anime","manga"].includes(type) || !Number(score)) return null;
       const details = ratingDetails[key] && typeof ratingDetails[key] === "object" ? ratingDetails[key] : null;
-      const row = { user_id: state.user.id, media_type: type, media_id: id.join(":"), score: Number(score) };
+      const localUpdatedAt = details?.updatedAt ? (Number(details.updatedAt) || Date.parse(details.updatedAt)) : Date.now();
+      const row = { user_id: state.user.id, media_type: type, media_id: id.join(":"), score: Number(score), updated_at: new Date(localUpdatedAt).toISOString() };
       if (details) {
         const subscores = details.subscores && typeof details.subscores === "object" ? details.subscores : {};
         row.subscores = Object.fromEntries(["story","animation","characters","soundtrack"].map(name => [name, Number(subscores[name]) >= 1 && Number(subscores[name]) <= 10 ? Number(subscores[name]) : null]).filter(([,value]) => value !== null));
@@ -191,11 +192,20 @@
     for (const row of ratingResult.data || []) {
       const key = mediaKey(row.media_type,row.media_id);
       ratings[key] = Number(row.score);
+      const localDetails = ratingDetails[key] && typeof ratingDetails[key] === "object" ? ratingDetails[key] : null;
+      const localUpdatedAt = localDetails?.updatedAt ? (Number(localDetails.updatedAt) || Date.parse(localDetails.updatedAt) || 0) : 0;
+      const cloudUpdatedAt = row.updated_at ? Date.parse(row.updated_at) || 0 : 0;
+      const localHasDetails = !!(Object.keys(localDetails?.subscores || {}).length || (Array.isArray(localDetails?.moodTags) && localDetails.moodTags.length));
+      const cloudSubscores = row.subscores && typeof row.subscores === "object" ? row.subscores : {};
+      const cloudMoodTags = Array.isArray(row.mood_tags) ? row.mood_tags : [];
+      const cloudHasDetails = !!(Object.keys(cloudSubscores).length || cloudMoodTags.length);
+      // Keep newer offline edits and never replace populated local details with cloud defaults.
+      if (localDetails && (localUpdatedAt > cloudUpdatedAt || (localHasDetails && !cloudHasDetails))) continue;
       ratingDetails[key] = {
-        ...(ratingDetails[key] || {}),
-        subscores: row.subscores && typeof row.subscores === "object" ? row.subscores : {},
-        moodTags: Array.isArray(row.mood_tags) ? row.mood_tags : [],
-        updatedAt: row.updated_at ? Date.parse(row.updated_at) || Date.now() : Date.now()
+        ...(localDetails || {}),
+        subscores: cloudSubscores,
+        moodTags: cloudMoodTags,
+        updatedAt: cloudUpdatedAt || Date.now()
       };
     }
     write("animeverse-ratings", ratings);
