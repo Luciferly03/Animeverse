@@ -1,0 +1,73 @@
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+const baseUrl = process.env.BASE_URL || "https://www.animeverse.aclclouds.online";
+const normalize = value => String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, serviceWorkers: "block" });
+  const page = await context.newPage();
+  const apiPayloads = [];
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("response", async response => {
+    if (!response.url().startsWith("https://api.tenrai.org/v1/anime?")) return;
+    try {
+      const payload = await response.json();
+      if (Array.isArray(payload.data)) apiPayloads.push({ url: response.url(), items: payload.data });
+    } catch {}
+  });
+
+  try {
+    const homeResponse = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
+    assert.ok(homeResponse && homeResponse.ok(), "www homepage must load successfully");
+    await page.locator("#search-input").waitFor({ state: "visible", timeout: 20000 });
+    const intro = page.locator("#intro");
+    if (await intro.isVisible().catch(() => false)) await page.locator("#skip-intro").click({ force: true });
+    await page.locator(".home-site-footer").scrollIntoViewIfNeeded();
+    assert.ok(await page.locator(".home-site-footer").isVisible(), "Home must show the global footer");
+
+    const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
+    assert.ok(serviceWorker.ok(), "production service worker must be reachable");
+    const swText = await serviceWorker.text();
+    assert.match(swText, /animeverse-shell-v68/, "production service worker must be v68");
+    assert.match(swText, /20261224-pr67-v1/, "production shell must use the PR 67 asset version");
+
+    const search = async query => {
+      apiPayloads.length = 0;
+      await page.locator("#search-input").fill(query);
+      await page.locator("#search-input").press("Enter");
+      await page.locator(".catalog-grid .anime-card").first().waitFor({ state: "visible", timeout: 45000 });
+      await page.waitForFunction(() => !document.querySelector(".catalog-toolbar span")?.textContent?.includes("Searching"), null, { timeout: 45000 });
+      const titles = await page.locator(".catalog-grid .anime-card .card-title").allTextContents();
+      const payloadItems = apiPayloads.flatMap(entry => entry.items);
+      console.log("PRODUCTION SEARCH", query, JSON.stringify({ titles: titles.slice(0, 10), apiRequests: apiPayloads.map(entry => entry.url), payloadCount: payloadItems.length }));
+      return titles.map(normalize);
+    };
+
+    const demon = await search("Demon Slayer");
+    assert.ok(demon.length, "production Demon Slayer search must render results");
+    assert.ok(/demon slayer|kimetsu no yaiba/.test(demon[0]), "production Demon Slayer search must put the main TV series first; got " + JSON.stringify(demon.slice(0, 6)));
+
+    const titan = await search("Attack on Titan");
+    assert.ok(titan.length, "production Attack on Titan search must render results");
+    const seasonTwo = titan.findIndex(title => /attack on titan season 2|shingeki no kyojin season 2/.test(title));
+    const skytree = titan.findIndex(title => title.includes("attack on skytree"));
+    assert.ok(seasonTwo >= 0, "production Attack on Titan search must include Season 2; got " + JSON.stringify(titan.slice(0, 10)));
+    if (skytree >= 0) assert.ok(seasonTwo < skytree, "production Season 2 must rank above Attack on Skytree");
+
+    await page.goto(new URL("/profile", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    await page.locator(".av-profile-guest").waitFor({ state: "visible", timeout: 20000 });
+    assert.equal(await page.locator(".profile-cover").count(), 0, "signed-out profile must not show the placeholder profile cover");
+    assert.equal(await page.locator(".profile-stats").count(), 0, "signed-out profile must not show placeholder stats");
+
+    await page.goto(new URL("/anime/16498/attack-on-titan", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(150);
+    assert.equal(await page.getByText("Loading title…", { exact: false }).count(), 0, "detail route must not flash the old Loading title box");
+    assert.deepEqual(pageErrors, [], "production browser must not report uncaught page errors");
+    console.log("PASS: www production browser verified home footer, v68 shell, live ranking, guest profile and detail loading.");
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exit(1); });

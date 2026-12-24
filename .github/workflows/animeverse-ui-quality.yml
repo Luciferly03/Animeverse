@@ -75,6 +75,7 @@ jobs:
           node --check tests/mobile-layout.cjs
           node --check tests/search-runtime.cjs
           node --check tests/live-catalog-smoke.cjs
+          node --check tests/production-browser-smoke.cjs
           node --input-type=module --check < worker.js
           node --input-type=module --check < proxy.js
       - name: Check UI regression assertions

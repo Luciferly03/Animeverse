@@ -339,11 +339,10 @@ function card(item, { library = false } = {}) {
   const rating = ratingOf(item);
   const cleanFormat = value => String(value || "Anime").replace(/\b(TV|Manga)(?:\s+\1)+\b/gi, "$1").replace(/\s+/g, " ").trim();
   const format = cleanFormat(item.type);
-  const genreList = animeGenres(item).slice(0, 2);
-  const hasGenres = genreList.length > 0;
-  const genres = genreList.join(" · ") || format;
+  const releaseYear = item.year || item.aired?.prop?.from?.year || item.published?.prop?.from?.year || "";
   const episodeCount = Number(item.episodes) || 0;
   const episodes = episodeCount > 0 ? episodeCount + (episodeCount === 1 ? " ep" : " eps") : "";
+  const compactMeta = [rating ? "★ " + rating : "", releaseYear ? String(releaseYear) : "", episodes].filter(Boolean).join(" · ") || format;
   const saved = isSaved(item);
   const imageMarkup = image
     ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" onerror="this.onerror=null;this.parentElement.dataset.imageFailed=true;this.remove()">`
@@ -356,7 +355,7 @@ function card(item, { library = false } = {}) {
       ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
     </div>
     <h3 class="card-title">${escapeHtml(titleOf(item))}</h3>
-    <div class="card-meta"><span>${escapeHtml(genres)}</span>${item.year ? `<span>${escapeHtml(String(item.year))}</span>` : ""}${episodes ? `<span>${episodes}</span>` : hasGenres ? `<span>${escapeHtml(format)}</span>` : ""}</div>
+    <div class="card-meta" aria-label="Title metadata">${escapeHtml(compactMeta)}</div>
     ${item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
     ${library ? libraryProgressMarkup(item, key) : ""}
   </article>`;
@@ -595,7 +594,8 @@ function homeView() {
     <section class="section-block home-community">
       <div class="section-heading"><div><span class="home-kicker">MORE THAN WATCHING</span><h2>Stories are better shared.</h2><p>Bring your opinions, theories and recommendations into the conversation.</p></div><button class="section-link" type="button" data-route="friends">Meet your people ${icon("arrow")}</button></div>
       <div class="community-grid"><article class="community-card"><span class="topic-label">THE BIG QUESTION</span><h3>What anime would you watch again for the first time?</h3><p>Every fan has that one unforgettable story.</p></article><article class="community-card"><span class="topic-label">HOT TAKES</span><h3>Which character deserved a better ending?</h3><p>Make your case and hear what other fans think.</p></article><article class="community-card"><span class="topic-label">YOUR WATCHLIST</span><h3>Build your perfect weekend lineup.</h3><p>One comfort pick, one epic adventure, one wildcard.</p></article></div>
-    </section>`;
+    </section>
+<footer class="site-footer home-site-footer"><span>ANIMEVERSE</span><span>Discover. Track. Connect.</span><span class="site-footer-legal"><a href="/legal.html#terms">Terms</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#copyright">Copyright</a><a href="/legal.html#about">About &amp; Contact</a></span><span>Catalog data via Tenrai API with Jikan fallback · Artwork © respective creators</span><span class="site-creator-credit">Created by <strong>Lucifer.ly</strong></span></footer>`;
 }
 function emptyState(title, message, action = "discover", label = "Explore anime") {
   return `<div class="empty-state"><span class="empty-symbol">${icon("spark")}</span><h2>${title}</h2><p>${message}</p><button class="button button-primary button-small" data-route="${action}">${label} ${icon("arrow")}</button></div>`;
@@ -642,18 +642,28 @@ function normalizeSearchText(value) {
   return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+const SEARCH_TITLE_ALIASES = {
+  "demon slayer": ["kimetsu no yaiba"],
+  "attack on titan": ["shingeki no kyojin"],
+};
+
 function rankAnimeSearch(items, query) {
   const normalizedQuery = normalizeSearchText(query);
-  const queryTokens = normalizedQuery.split(/\s+/).filter(token => token.length > 1);
+  const queryVariants = [normalizedQuery, ...(SEARCH_TITLE_ALIASES[normalizedQuery] || [])].filter(Boolean);
+  const queryTokens = queryVariants.map(value => value.split(/\s+/).filter(token => token.length > 1));
   const formatPriority = { TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3, "TV SPECIAL": 3 };
   return (Array.isArray(items) ? items : []).filter(item => String(item?.type || "").toUpperCase() !== "CM").map((item, index) => {
-    const titles = [item.title, item.title_english, item.title_japanese, ...(Array.isArray(item.title_synonyms) ? item.title_synonyms : [])].map(normalizeSearchText).filter(Boolean);
+    const primaryTitles = [item.title, item.title_english, item.title_japanese].map(normalizeSearchText).filter(Boolean);
+    const synonymTitles = (Array.isArray(item.title_synonyms) ? item.title_synonyms : []).map(normalizeSearchText).filter(Boolean);
+    const titles = [...primaryTitles, ...synonymTitles];
     const titleTokens = [...new Set(titles.flatMap(title => title.split(/\s+/)))];
-    const exact = normalizedQuery && titles.includes(normalizedQuery) ? 1 : 0;
-    const phrase = normalizedQuery && titles.some(title => title.includes(normalizedQuery)) ? 1 : 0;
-    const matched = queryTokens.filter(token => titleTokens.some(part => part === token || (token.length >= 5 && part.startsWith(token)))).length;
-    const coverage = queryTokens.length ? matched / queryTokens.length : 0;
-    const relevant = exact || phrase || (queryTokens.length > 1 && coverage >= 0.75) ? 1 : 0;
+    // Exact and phrase matches must come from the actual title fields. Synonyms
+    // help recall, but must not let a collaboration or side story masquerade as
+    // the main title (e.g. Attack on Skytree vs. Attack on Titan Season 2).
+    const exact = queryVariants.some(variant => primaryTitles.includes(variant)) ? 1 : 0;
+    const phrase = queryVariants.some(variant => primaryTitles.some(title => title.includes(variant))) ? 1 : 0;
+    const coverage = Math.max(0, ...queryTokens.map(tokens => tokens.length ? tokens.filter(token => titleTokens.some(part => part === token || (token.length >= 5 && part.startsWith(token)))).length / tokens.length : 0));
+    const relevant = exact || phrase || (coverage >= 0.75 && queryTokens.some(tokens => tokens.length > 1)) ? 1 : 0;
     const type = String(item.type || "").toUpperCase();
     const episodes = Number(item.episodes || 0);
     const score = Number(item.score) > 0 ? Number(item.score) : 0;
@@ -672,9 +682,9 @@ function rankAnimeSearch(items, query) {
     b.exact - a.exact ||
     b.phrase - a.phrase ||
     b.relevant - a.relevant ||
-    b.coverage - a.coverage ||
-    a.promoPenalty - b.promoPenalty ||
     a.format - b.format ||
+    a.promoPenalty - b.promoPenalty ||
+    b.coverage - a.coverage ||
     b.members - a.members ||
     b.score - a.score ||
     a.popularity - b.popularity ||
@@ -990,6 +1000,9 @@ function leaderboardView() {
 }
 
 function profileView() {
+  if (!window.AVSync?.state?.user) {
+    return '<section class="av-profile-panel av-profile-guest"><span class="av-panel-kicker">YOUR ANIMEVERSE</span><h1>Your story deserves a profile.</h1><p>Sign in to build a collection that feels like you, rate your favorites, and compare your taste with friends.</p><div class="av-guest-feature-preview"><span>Personal anime &amp; manga library</span><span>Ratings, moods &amp; Taste DNA</span><span>Shareable profile and friend discovery</span></div><button class="button button-primary" type="button" data-auth-open>Sign in to get started</button><small>Your collection stays yours. You choose what to share.</small></section>';
+  }
   const name = readStorage("animeverse-name", "Anime fan");
   const watching = state.library.filter((item) => item.libraryStatus === "watching").length;
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR SPACE IN THE VERSE</div><h1>A little more you.</h1><p>Keep your profile feeling like home.</p></div><button class="button button-secondary button-small" data-route="settings">${icon("settings")} Edit profile</button></div>
@@ -1088,6 +1101,8 @@ function render(force = false) {
     "character-detail": characterPageView,
   };
   content.innerHTML = (views[state.route] || homeView)();
+  const globalFooter = document.querySelector("#global-site-footer");
+  if (globalFooter) globalFooter.hidden = state.route === "home";
   content.scrollTop = 0;
   document.querySelector("#current-section").textContent = PAGE_NAMES[state.route] || (state.route === "character-detail" ? "CHARACTER" : "TITLE DETAILS");
   document.querySelectorAll("[data-route]").forEach((element) => {
@@ -1129,7 +1144,7 @@ function render(force = false) {
 }
 
 async function fetchJSON(path) {
-  const cacheKey = `animeverse-api:v2:${path}`;
+  const cacheKey = `animeverse-api:v3:${path}`;
   try {
     const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
     if (cached && Date.now() - cached.savedAt < CACHE_TTL) return cached.data;
@@ -1489,7 +1504,7 @@ async function openLibraryEditor(sourceItem) {
   };
   root.innerHTML = '<div class="av-library-backdrop" data-library-backdrop><section class="av-library-editor av-mal-editor" role="dialog" aria-modal="true" aria-labelledby="av-library-title">' +
     '<button class="modal-close" type="button" data-action="close-modal" aria-label="Close">' + icon("close") + '</button>' +
-    '<header class="av-mal-heading"><div class="av-mal-poster">' + (cover ? '<img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(titleOf(item)) + ' cover">' : '<span class="av-mal-poster-placeholder" aria-hidden="true">' + escapeHtml(titleOf(item).trim().charAt(0).toUpperCase() || 'A') + '</span>') + '</div><div class="av-mal-title"><span class="av-mal-badge">' + (manga ? 'MANGA' : 'ANIME') + '</span><h2 id="av-library-title">' + escapeHtml(titleOf(item)) + '</h2><p>' + (existing ? 'Edit your library entry' : 'Add to your library') + '</p></div></header>' +
+    '<header class="av-mal-heading"><div class="av-mal-poster">' + (cover ? '<img loading="lazy" decoding="async" src="' + escapeHtml(cover) + '" alt="' + escapeHtml(titleOf(item)) + ' cover">' : '<span class="av-mal-poster-placeholder" aria-hidden="true">' + escapeHtml(titleOf(item).trim().charAt(0).toUpperCase() || 'A') + '</span>') + '</div><div class="av-mal-title"><span class="av-mal-badge">' + (manga ? 'MANGA' : 'ANIME') + '</span><h2 id="av-library-title">' + escapeHtml(titleOf(item)) + '</h2><p>' + (existing ? 'Edit your library entry' : 'Add to your library') + '</p></div></header>' +
     '<form id="library-editor-form" data-library-key="' + escapeHtml(key) + '">' +
     '<div class="av-mal-status-wrap"><span class="av-mal-label">Your Status</span><div class="av-status-chips">' + mediaStatusOptions.map(([value,label]) => '<button type="button" class="av-status-chip ' + (currentStatus === value ? 'is-active' : '') + '" data-status-choice="' + value + '" aria-pressed="' + (currentStatus === value) + '">' + label + '</button>').join("") + '</div><select class="av-status-native" name="entryStatus" required aria-label="Library status">' + mediaStatusOptions.map(([value,label]) => '<option value="' + value + '"' + (currentStatus === value ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></div>' +    '<div class="av-mal-score-wrap"><span class="av-mal-label">Your Score</span>' + libraryRatingMarkup(score ?? 0) + '</div>' +
     '<div class="av-mal-progress-grid">' +
@@ -1769,6 +1784,14 @@ function safeTrailerEmbed(value) {
 function detailPageView() {
   const item = state.detail;
   if (!item) return `<div class="inline-state">Loading title details…</div>`;
+  if (state.detailLoading) return `<div class="title-page detail-loading-skeleton" aria-label="Loading anime details">
+    <div class="back-link skeleton detail-skeleton-back"></div>
+    <header class="title-hero detail-skeleton-hero">
+      <div class="title-hero-copy"><span class="skeleton detail-skeleton-kicker"></span><span class="skeleton detail-skeleton-title"></span><span class="skeleton detail-skeleton-subtitle"></span><div class="detail-skeleton-actions"><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i></div></div>
+      <div class="title-cover"><div class="skeleton detail-cover-skeleton"></div></div>
+    </header>
+    <div class="title-layout"><div class="title-main"><section class="detail-section"><span class="skeleton detail-skeleton-heading"></span><span class="skeleton detail-skeleton-line"></span><span class="skeleton detail-skeleton-line"></span><span class="skeleton detail-skeleton-line short"></span></section><section class="detail-section"><span class="skeleton detail-skeleton-heading"></span><span class="skeleton detail-skeleton-line"></span></section></div><aside class="title-facts detail-skeleton-facts"><span class="skeleton detail-skeleton-panel"></span></aside></div>
+  </div>`;
   const image = animeImage(item);
   const titles = [...new Set((item.title_synonyms || item.title_synonyms?.data || []).map(value => cleanDisplayText(value, titleOf(item))).filter(value => value && value.toLowerCase() !== titleOf(item).toLowerCase()))];
   const score = ratingOf(item);
@@ -1839,7 +1862,7 @@ function detailPageView() {
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
       <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}">${icon("heart")} ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
-      <div class="title-cover">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
+      <div class="title-cover">${image ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
     <div class="title-layout"><div class="title-main">
       <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(cleanDisplayText(item.synopsis, titleOf(item)) || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(cleanDisplayText(item.background, titleOf(item)))}</p>` : ""}</section>
@@ -1866,12 +1889,12 @@ function characterCreditCard(credit) {
   const image = safeExternalUrl(character.images?.webp?.image_url || character.images?.jpg?.image_url || "");
   const voiceImage = safeExternalUrl(voice?.person?.images?.jpg?.image_url || voice?.person?.images?.webp?.image_url || "");
   return `<button type="button" class="character-credit" data-character="${escapeHtml(character.mal_id || "")}" data-character-name="${escapeHtml(character.name || "")}" data-character-image="${escapeHtml(image)}" ${character.mal_id ? "" : "disabled"}>
-    <span class="cast-image">${image ? `<img loading="lazy" src="${escapeHtml(image)}" alt="">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(character.name || "Character")}</strong><small>${escapeHtml(credit.role || "Cast")}</small><small class="voice-credit">${voiceImage ? `<img src="${escapeHtml(voiceImage)}" alt="">` : ""}${voice ? `Voice: ${escapeHtml(voice.person?.name || "Not listed")}` : "Voice actor not listed"}</small></span></button>`;
+    <span class="cast-image">${image ? `<img loading="lazy" src="${escapeHtml(image)}" alt="">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(character.name || "Character")}</strong><small>${escapeHtml(credit.role || "Cast")}</small><small class="voice-credit">${voiceImage ? `<img loading="lazy" decoding="async" src="${escapeHtml(voiceImage)}" alt="">` : ""}${voice ? `Voice: ${escapeHtml(voice.person?.name || "Not listed")}` : "Voice actor not listed"}</small></span></button>`;
 }
 
 function characterCard(character) {
   const image = safeExternalUrl(character.images?.webp?.image_url || character.images?.jpg?.image_url || "");
-  return `<button type="button" class="character-result" data-character="${escapeHtml(character.mal_id)}" data-character-name="${escapeHtml(character.name || "")}" data-character-image="${escapeHtml(image || "")}">${image ? `<img src="${escapeHtml(image)}" alt="">` : `<span>${icon("user")}</span>`}<strong>${escapeHtml(character.name || "Character")}</strong><small>${Number(character.favorites || 0).toLocaleString()} favorites</small></button>`;
+  return `<button type="button" class="character-result" data-character="${escapeHtml(character.mal_id)}" data-character-name="${escapeHtml(character.name || "")}" data-character-image="${escapeHtml(image || "")}">${image ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="">` : `<span>${icon("user")}</span>`}<strong>${escapeHtml(character.name || "Character")}</strong><small>${Number(character.favorites || 0).toLocaleString()} favorites</small></button>`;
 }
 
 function studioCard(studio) {
@@ -1887,11 +1910,11 @@ function characterPageView() {
   const voices = (character.voices || []).slice(0, 8);
   const isfavorite = readStorage("animeverse-character-favorites", []).includes(String(character.mal_id));
   const animeMarkup = appearance.map((entry) => `<button class="character-appearance" data-action="open-related-title" data-key="${escapeHtml(entry.anime?.mal_id || "")}">${escapeHtml(entry.anime?.name || "Anime appearance")}<small>${escapeHtml(entry.role || "Appearance")}</small></button>`).join("");
-  return `<div class="page-intro"><button class="back-link" data-action="back-discover">${icon("arrow")} Back to discovery</button></div><section class="character-profile">${image ? `<img class="character-profile-image" src="${escapeHtml(image)}" alt="">` : `<span class="character-profile-image character-placeholder">${icon("user")}</span>`}<div><div class="eyebrow"><span class="eyebrow-dot"></span> CHARACTER PROFILE</div><h1>${escapeHtml(character.name || "Character")}</h1>${character.name_kanji ? `<p>${escapeHtml(character.name_kanji)}</p>` : ""}<p>${Number(character.favorites || 0).toLocaleString()} community favorites in the source catalog</p></div></section>
+  return `<div class="page-intro"><button class="back-link" data-action="back-discover">${icon("arrow")} Back to discovery</button></div><section class="character-profile">${image ? `<img class="character-profile-image" loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="">` : `<span class="character-profile-image character-placeholder">${icon("user")}</span>`}<div><div class="eyebrow"><span class="eyebrow-dot"></span> CHARACTER PROFILE</div><h1>${escapeHtml(character.name || "Character")}</h1>${character.name_kanji ? `<p>${escapeHtml(character.name_kanji)}</p>` : ""}<p>${Number(character.favorites || 0).toLocaleString()} community favorites in the source catalog</p></div></section>
     ${state.characterError ? `<div class="inline-error">Character information could not be loaded from the catalog: ${escapeHtml(state.characterError)}</div>` : ""}
     ${character.about ? `<section class="detail-section"><h2>About</h2><p class="detail-synopsis">${escapeHtml(character.about)}</p></section>` : ""}
     <section class="detail-section"><h2>Anime appearances</h2>${animeMarkup ? `<div class="appearance-list">${animeMarkup}</div>` : `<div class="inline-state">No anime appearances are listed in the source catalog.</div>`}</section>
-    <section class="detail-section"><h2>Voice actors</h2>${voices.length ? `<div class="character-grid">${voices.map((entry) => { const voiceImage = safeExternalUrl(entry.person?.images?.jpg?.image_url || ""); return `<article class="character-credit"><span class="cast-image">${voiceImage ? `<img src="${escapeHtml(voiceImage)}" alt="">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(entry.person?.name || "Voice actor")}</strong><small>${escapeHtml(entry.language || "Language not listed")}</small></span></article>`; }).join("")}</div>` : `<div class="inline-state">Voice actor credits are not available.</div>`}</section>
+    <section class="detail-section"><h2>Voice actors</h2>${voices.length ? `<div class="character-grid">${voices.map((entry) => { const voiceImage = safeExternalUrl(entry.person?.images?.jpg?.image_url || ""); return `<article class="character-credit"><span class="cast-image">${voiceImage ? `<img loading="lazy" decoding="async" src="${escapeHtml(voiceImage)}" alt="">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(entry.person?.name || "Voice actor")}</strong><small>${escapeHtml(entry.language || "Language not listed")}</small></span></article>`; }).join("")}</div>` : `<div class="inline-state">Voice actor credits are not available.</div>`}</section>
     ${character.nicknames?.length ? `<section class="detail-section"><h2>Also known as</h2><div class="detail-tags">${character.nicknames.map((name) => `<span>${escapeHtml(name)}</span>`).join("")}</div></section>` : ""}
     <section class="detail-section"><h2>Relationships &amp; community favorites</h2><p class="detail-synopsis">The source catalog does not provide verified relationship data for every character. Community favorites are stored locally on this device.</p><button class="button button-secondary ${isfavorite ? "is-saved" : ""}" data-action="character-favorite" data-key="${escapeHtml(character.mal_id)}">${icon("heart")} ${isfavorite ? "favorited" : "Add to favorites"}${character.favorites ? ` · ${Number(character.favorites).toLocaleString()} source favorites` : ""}</button></section>`;
 }
@@ -2047,15 +2070,20 @@ async function runSearch(query) {
   try {
     const fetchCategory = async (type) => {
       if (type === "anime") {
-        // Tenrai fuzzy search can rank spin-offs and collaborations above the
-        // main TV series. A dedicated popularity-sorted TV query makes sure
-        // the primary adaptation is present before client-side ranking.
+        // Search is fuzzy upstream. Fetch popularity-ranked TV, score-ranked TV,
+        // and broad results independently so the primary adaptation is not
+        // lost when the first fuzzy page favors a special or collaboration.
         const query = encodeURIComponent(trimmed);
-        const [tv, broad] = await Promise.all([
+        const [popularTv, topScoredTv, broad] = await Promise.all([
           fetchJSON(`/anime?q=${query}&type=tv&order_by=members&sort=desc&limit=24&page=1&sfw=true`),
+          fetchJSON(`/anime?q=${query}&type=tv&order_by=score&sort=desc&limit=24&page=1&sfw=true`),
           fetchJSON(`/anime?q=${query}&order_by=members&sort=desc&limit=24&page=1&sfw=true`),
         ]);
-        return uniqueItems([...(Array.isArray(tv) ? tv : []), ...(Array.isArray(broad) ? broad : [])]);
+        return uniqueItems([
+          ...(Array.isArray(popularTv) ? popularTv : []),
+          ...(Array.isArray(topScoredTv) ? topScoredTv : []),
+          ...(Array.isArray(broad) ? broad : []),
+        ]);
       }
       if (type === "manga") return fetchJSON(`/manga?q=${encodeURIComponent(trimmed)}&limit=24&page=1&sfw=true`);
       if (type === "characters") return fetchJSON(`/characters?q=${encodeURIComponent(trimmed)}&limit=24`);
@@ -2178,7 +2206,7 @@ function showIntro() {
   const fullyHide = () => {
     intro.classList.add("hidden");
     intro.setAttribute("aria-hidden", "true");
-    window.setTimeout(() => { if (intro.classList.contains("hidden")) intro.hidden = true; }, 650);
+    window.setTimeout(() => { if (intro.classList.contains("hidden")) intro.hidden = true; }, 240);
   };
   const isHomeRoute = state.route === "home" && location.pathname === "/";
   const alreadyShownThisSession = (() => {

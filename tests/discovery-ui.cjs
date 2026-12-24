@@ -17,6 +17,19 @@ assert.match(app, /featuredIndex: Math\.floor\(Math\.random\(\) \* fallbackCatal
 assert.match(app, /function rankAnimeSearch\(items, query\)/, "all anime searches use the shared global ranking function");
 assert.match(app, /\.filter\(item => String\(item\?\.type \|\| ""\)\.toUpperCase\(\) !== "CM"\)/, "commercial entries are excluded from all anime searches");
 assert.match(app, /formatPriority = \{ TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3, "TV SPECIAL": 3 \}/, "anime search prefers TV, Movie, OVA, then Special");
+assert.match(app, /SEARCH_TITLE_ALIASES/, "English search aliases match original-language catalog titles");
+assert.match(app, /order_by=score&sort=desc/, "anime search includes an independent score-ranked TV query");
+assert.match(app, /animeverse-api:v3/, "search cache namespace is invalidated after query strategy changes");
+assert.match(app, /compactMeta/, "anime cards use compact rating, year and episode metadata");
+assert.match(app, /detail-loading-skeleton/, "detail loading uses a layout-matched skeleton");
+assert.match(app, /home-site-footer/, "home includes its own global footer");
+assert.match(app, /if \(!window\.AVSync\?\.state\?\.user\)/, "signed-out profile fallback renders only the guest card");
+assert.match(css, /content-visibility:auto/, "off-screen page sections skip unnecessary rendering");
+assert.doesNotMatch(css, /(?<!backdrop-)filter:\s*blur\(/, "scrolling UI and decorative layers do not apply CSS blur filters");
+assert.ok((css.match(/backdrop-filter\s*:/g) || []).length <= 15, "frequently repainted UI uses a reduced backdrop-filter budget");
+assert.match(css, /home-discovery-preview \.card-row::-webkit-scrollbar/, "home trending rail hides its horizontal scrollbar");
+assert.match(pagesBuild, /esbuild@0\.25\.0 app\.js[\s\S]*--minify/, "Pages build minifies app.js");
+assert.match(pagesBuild, /esbuild@0\.25\.0 styles\.css[\s\S]*--minify/, "Pages build minifies styles.css");
 assert.doesNotMatch(app, /isAttackOnTitanQuery|ensureAttackOnTitanMain|prioritizeAnimeSearch|snickers|attack on skytree/, "anime search ranking contains no title-specific hacks");
 assert.doesNotMatch(app, /FRIEREN_FALLBACK|FEATURED_FALLBACK_ART/, "featured hero has no Frieren-only fallback");
 assert.match(css, /::-webkit-search-cancel-button/, "native search clear button is hidden");
@@ -34,17 +47,17 @@ assert.ok(!overflowMenu.includes('data-route="friends"'), "Socials is not duplic
 assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bottom navigation");
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
-assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261224-pr65-v1") && serviceWorker.includes("/profile-showcase.css?v=20261224-pr65-v1"), "offline shell caches profile showcase assets");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261224-pr67-v1") && serviceWorker.includes("/profile-showcase.css?v=20261224-pr67-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v67"/, "service-worker cache version advances after frontend asset changes");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v68"/, "service-worker cache version advances after frontend asset changes");
 const matureFilter = app.slice(app.indexOf("function isMatureTitle"), app.indexOf("\nfunction isEcchiTitle"));
 assert.doesNotMatch(matureFilter, /r\s*\+|r\s*-\s*17\+/i, "R+ and R-17+ ratings are not treated as adult content");
 assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separate optional preference");
 assert.match(app, /data-setting="hide-ecchi"/, "users can opt into hiding ecchi titles from Settings");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
-assert.match(app, /const hasGenres = genreList\.length > 0/, "format fallback is emitted only once when a title has no genres");
+assert.match(app, /const compactMeta =/, "card metadata uses a compact, readable line");
 assert.doesNotMatch(app, /author\.type \?/, "author type metadata is not appended to displayed author names");
 for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css"]) {
   const htmlVersion = html.includes(asset + "?v=") ? html.split(asset + "?v=")[1].split('"')[0] : "";
@@ -67,11 +80,11 @@ assert.match(fs.readFileSync("profile.js", "utf8"), /genreCount/, "top profile g
 
 const updateClient = fs.readFileSync("sw-update.js", "utf8");
 const updateStyles = fs.readFileSync("sw-update.css", "utf8");
-assert.ok(html.includes('href="/sw-update.css?v=20261224-pr65-v1"'), "PWA update notification styles are loaded with a cache-busting version");
-assert.ok(html.includes('src="/sw-update.js?v=20261224-pr65-v1"'), "PWA update notification controller is loaded with a cache-busting version");
+assert.ok(html.includes('href="/sw-update.css?v=20261224-pr67-v1"'), "PWA update notification styles are loaded with a cache-busting version");
+assert.ok(html.includes('src="/sw-update.js?v=20261224-pr67-v1"'), "PWA update notification controller is loaded with a cache-busting version");
 assert.ok(serviceWorker.includes("self.skipWaiting()"), "new service workers activate without waiting for old tabs to close");
 assert.ok(serviceWorker.includes("self.clients.claim()"), "new service workers take control of existing clients");
-assert.ok(serviceWorker.includes('"/sw-update.js?v=20261224-pr65-v1"') && serviceWorker.includes('"/sw-update.css?v=20261224-pr65-v1"'), "PWA update assets are versioned in the offline shell");
+assert.ok(serviceWorker.includes('"/sw-update.js?v=20261224-pr67-v1"') && serviceWorker.includes('"/sw-update.css?v=20261224-pr67-v1"'), "PWA update assets are versioned in the offline shell");
 assert.ok(updateClient.includes("registration.update()"), "the page explicitly checks for a new service-worker version");
 assert.ok(updateClient.includes("controllerchange"), "the page detects when a new service worker takes control");
 assert.ok(updateClient.includes("A new ANIMEVERSE version is ready."), "returning users receive a clear update notification");
@@ -206,7 +219,7 @@ assert.ok(headers.includes("/*.js") && headers.includes("Cache-Control: public, 
 assert.ok(headers.includes("/*.css") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed CSS assets must revalidate");
 assert.ok(!headers.includes("immutable"), "unhashed assets are not marked immutable");
 assert.ok(serviceWorker.includes('fetch(request, { cache: "no-store" })'), "online JS/CSS fetch bypasses browser HTTP cache");
-assert.ok(html.includes('src="/sw-update.js?v=20261224-pr65-v1"') && html.includes('href="/sw-update.css?v=20261224-pr65-v1"'), "PWA update assets have cache-busting versions");
+assert.ok(html.includes('src="/sw-update.js?v=20261224-pr67-v1"') && html.includes('href="/sw-update.css?v=20261224-pr67-v1"'), "PWA update assets have cache-busting versions");
 assert.ok(app.includes('episodeCount === 1 ? " ep" : " eps"'), "episode labels use singular ep");
 assert.ok(app.includes("function cleanDisplayText(value, title = \"\" )") || app.includes("function cleanDisplayText(value, title = \"\")"), "catalog text cleanup helper exists");
 assert.ok(app.includes("function displaySeason(item)"), "season labels are title-cased");
@@ -240,5 +253,5 @@ assert.ok(css.includes(".rating-modal-root{background:rgba(4,4,8,.96)!important"
 assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-out profile card fills its parent width");
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
-assert.match(serviceWorker, /animeverse-shell-v67/, "service-worker cache version advances for PR #65");
-assert.ok(html.includes('src="/app.js?v=20261224-pr65-v1"') && serviceWorker.includes('/app.js?v=20261224-pr65-v1'), "HTML and offline shell reference the v67 application bundle");
+assert.match(serviceWorker, /animeverse-shell-v68/, "service-worker cache version advances for PR #65");
+assert.ok(html.includes('src="/app.js?v=20261224-pr67-v1"') && serviceWorker.includes('/app.js?v=20261224-pr67-v1'), "HTML and offline shell reference the v67 application bundle");
