@@ -67,16 +67,16 @@ assert.match(fs.readFileSync("profile.js", "utf8"), /genreCount/, "top profile g
 
 const updateClient = fs.readFileSync("sw-update.js", "utf8");
 const updateStyles = fs.readFileSync("sw-update.css", "utf8");
-assert.match(html, /href="\\/sw-update\\.css"/, "PWA update notification styles are loaded");
-assert.match(html, /src="\\/sw-update\\.js"/, "PWA update notification controller is loaded");
-assert.match(serviceWorker, /self\\.skipWaiting\\(\\)/, "new service workers activate without waiting for old tabs to close");
-assert.match(serviceWorker, /self\\.clients\\.claim\\(\\)/, "new service workers take control of existing clients");
+assert.ok(html.includes('href="/sw-update.css"'), "PWA update notification styles are loaded");
+assert.ok(html.includes('src="/sw-update.js"'), "PWA update notification controller is loaded");
+assert.ok(serviceWorker.includes("self.skipWaiting()"), "new service workers activate without waiting for old tabs to close");
+assert.ok(serviceWorker.includes("self.clients.claim()"), "new service workers take control of existing clients");
 assert.ok(serviceWorker.includes('"/sw-update.js"') && serviceWorker.includes('"/sw-update.css"'), "PWA update assets are included in the offline shell");
-assert.match(updateClient, /registration\\.update\\(\\)/, "the page explicitly checks for a new service-worker version");
-assert.match(updateClient, /controllerchange/, "the page detects when a new service worker takes control");
-assert.match(updateClient, /A new ANIMEVERSE version is ready\\./, "returning users receive a clear update notification");
-assert.match(updateClient, /location\\.reload\\(\\)/, "users can refresh into the newly activated app");
-assert.match(updateStyles, /\\.sw-update-refresh/, "the update refresh action has a dedicated accessible style");
+assert.ok(updateClient.includes("registration.update()"), "the page explicitly checks for a new service-worker version");
+assert.ok(updateClient.includes("controllerchange"), "the page detects when a new service worker takes control");
+assert.ok(updateClient.includes("A new ANIMEVERSE version is ready."), "returning users receive a clear update notification");
+assert.ok(updateClient.includes("location.reload()"), "users can refresh into the newly activated app");
+assert.ok(updateStyles.includes(".sw-update-refresh"), "the update refresh action has a dedicated accessible style");
 
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
