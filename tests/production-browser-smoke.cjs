@@ -133,6 +133,9 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     assert.ok(await frierenS2Bridge.getByText("Chapter 81", { exact: true }).isVisible(), "Frieren season 2 must link to verified chapter 81");
 
     await page.goto(new URL("/anime/16498/attack-on-titan", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    const aotSeasonOneBridge = page.locator('[data-manga-bridge="16498"]');
+    await aotSeasonOneBridge.waitFor({ state: "visible", timeout: 45000 });
+    assert.ok(await aotSeasonOneBridge.getByText("Chapter 35", { exact: true }).isVisible(), "Attack on Titan season 1 must show its verified chapter 35 handoff");
     await page.goto(new URL("/anime/51535/shingeki-no-kyojin-the-final-season-kanketsu-hen", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     const aotCompleteBridge = page.locator('[data-manga-bridge="51535"]');
     await aotCompleteBridge.waitFor({ state: "visible", timeout: 45000 });
