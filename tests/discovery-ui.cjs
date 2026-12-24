@@ -37,7 +37,7 @@ assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("pro
 assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261223-hotfix-profile-icon-v2") && serviceWorker.includes("/profile-showcase.css?v=20261223-hotfix-profile-icon-v2"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v65"/, "service-worker cache version advances after frontend asset changes");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v66"/, "service-worker cache version advances after frontend asset changes");
 const matureFilter = app.slice(app.indexOf("function isMatureTitle"), app.indexOf("\nfunction isEcchiTitle"));
 assert.doesNotMatch(matureFilter, /r\s*\+|r\s*-\s*17\+/i, "R+ and R-17+ ratings are not treated as adult content");
 assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separate optional preference");
@@ -199,3 +199,16 @@ assert.match(css, /catalog-grid:has\(> \.anime-card:nth-child\(8\):last-child\)/
 assert.match(fs.readFileSync("tests/mobile-layout.cjs", "utf8"), /http\.createServer/, "mobile browser test starts its own static server in CI");
 
 assert.match(sync, /const \{ score: _localScore, \.\.\.metadataEntry \} = entry/, "library metadata no longer duplicates personal scores");
+
+const headers = fs.readFileSync("_headers", "utf8");
+assert.match(headers, /\\/\\*\\.js[\\s\\S]*?max-age=0, must-revalidate/, "unhashed JavaScript assets must revalidate");
+assert.match(headers, /\\/\\*\\.css[\\s\\S]*?max-age=0, must-revalidate/, "unhashed CSS assets must revalidate");
+assert.doesNotMatch(headers, /immutable/, "unhashed assets are not marked immutable");
+assert.match(serviceWorker, /fetch\\(request, \\{ cache: "no-store" \\}\\)/, "online app asset fetch bypasses browser HTTP cache");
+assert.ok(html.includes('src="/sw-update.js?v=20261224-pr63-v1"') && html.includes('href="/sw-update.css?v=20261224-pr63-v1"'), "PWA update assets have cache-busting versions");
+assert.match(app, /episodeCount === 1 \\? " ep" : " eps"/, "episode labels use singular ep");
+assert.match(app, /function cleanDisplayText\\(value, title = ""\\)/, "catalog text cleanup helper exists");
+assert.match(app, /function displaySeason\\(item\\)/, "season labels are title-cased");
+assert.match(app, /hero-poster/, "featured hero uses a contained poster");
+assert.match(css, /hero-poster[\\s\\S]*object-fit:contain/, "featured poster is not stretched");
+assert.match(css, /modal-root:has\\(\\.av-mal-editor\\)[\\s\\S]*rgba\\(4,4,8,\\.96\\)/, "rating editor backdrop is opaque");
