@@ -22,17 +22,19 @@ function rank(items, query) {
   const variants = [normalize(query), ...(aliases[normalize(query)] || [])];
   const tokens = variants.map(value => value.split(/\s+/).filter(token => token.length > 1));
   return [...items].filter(item => String(item.type || "").toUpperCase() !== "CM").map((item, index) => {
-    const titles = [item.title, item.title_english, item.title_japanese, ...(item.title_synonyms || [])].map(normalize).filter(Boolean);
+    const primaryTitles = [item.title,item.title_english,item.title_japanese].map(normalize).filter(Boolean);
+    const synonymTitles = (item.title_synonyms || []).map(normalize).filter(Boolean);
+    const titles = [...primaryTitles,...synonymTitles];
     const titleTokens = [...new Set(titles.flatMap(title => title.split(/\s+/)))];
-    const exact = variants.some(variant => titles.includes(variant)) ? 1 : 0;
-    const phrase = variants.some(variant => titles.some(title => title.includes(variant))) ? 1 : 0;
+    const exact = variants.some(variant => primaryTitles.includes(variant)) ? 1 : 0;
+    const phrase = variants.some(variant => primaryTitles.some(title => title.includes(variant))) ? 1 : 0;
     const coverage = Math.max(0, ...tokens.map(list => list.length ? list.filter(token => titleTokens.some(part => part === token || (token.length >= 5 && part.startsWith(token)))).length / list.length : 0));
     const relevant = exact || phrase || (coverage >= .75 && tokens.some(list => list.length > 1)) ? 1 : 0;
     const type = String(item.type || "").toUpperCase(), episodes = Number(item.episodes || 0), score = Number(item.score || 0), members = Number(item.members || 0);
     const penalty = (((type === "SPECIAL" || type === "TV SPECIAL" || type === "OVA") && episodes > 0 && episodes <= 2) ? 1 : 0) + (score > 0 && score < 6 ? 1 : 0);
     const format = ({TV:0,MOVIE:1,OVA:2,SPECIAL:3,"TV SPECIAL":3})[type] ?? 4;
     return {item,index,exact,phrase,relevant,coverage,penalty,format,score,members,popularity:Number(item.popularity)>0?Number(item.popularity):Infinity};
-  }).sort((a,b)=>b.exact-a.exact||b.phrase-a.phrase||b.relevant-a.relevant||b.coverage-a.coverage||a.penalty-b.penalty||a.format-b.format||b.members-a.members||b.score-a.score||a.popularity-b.popularity||a.index-b.index).map(row=>row.item);
+  }).sort((a,b)=>b.exact-a.exact||b.phrase-a.phrase||b.relevant-a.relevant||a.format-b.format||a.penalty-b.penalty||b.coverage-a.coverage||b.members-a.members||b.score-a.score||a.popularity-b.popularity||a.index-b.index).map(row=>row.item);
 }
 
 const titleNames = item => [item.title,item.title_english,item.title_japanese,...(item.title_synonyms || [])].map(normalize);
@@ -51,7 +53,7 @@ const isSkytreeSpecial = item => titleNames(item).some(title => title.includes("
     const broad = await search(query,null,"members");
     const merged = [...new Map([...membersTv,...scoreTv,...broad].map(item=>[item.mal_id,item])).values()];
     const ranked = rank(merged,query);
-    console.log("LIVE TENRAI",query,JSON.stringify(ranked.slice(0,12).map(item=>({id:item.mal_id,title:item.title,title_english:item.title_english,type:item.type,score:item.score,members:item.members}))));
+    console.log("LIVE TENRAI",query,JSON.stringify(ranked.slice(0,12).map(item=>({id:item.mal_id,title:item.title,title_english:item.title_english,title_japanese:item.title_japanese,title_synonyms:item.title_synonyms,type:item.type,score:item.score,members:item.members}))));
     datasets.push({query,merged,ranked});
     await delay(450);
   }
