@@ -207,10 +207,10 @@ const bucketHtml = recommendationRenderer(
   { mal_id: 999, title: "Current Show", type: "TV", genres: [{ name: "Action" }] },
   [{ mal_id: 1001, title: "Same Vibe Pick", type: "TV", genres: [{ name: "Action" }] }]
 );
-assert.match(bucketHtml, /data-recommendation-bucket="same-vibe"[\\s\\S]*?Same Vibe Pick/, "Same Vibe uses source recommendations");
-assert.match(bucketHtml, /data-recommendation-bucket="shorter-commit"[\\s\\S]*?Short Commit Pick/, "Shorter Commit selects titles with at most 12 episodes");
-assert.doesNotMatch(bucketHtml.match(/data-recommendation-bucket="shorter-commit"[\\s\\S]*?<\\/section>/)?.[0] || "", /Too Long Pick/, "Shorter Commit excludes titles above 12 episodes");
-assert.match(bucketHtml, /data-recommendation-bucket="darker-deeper"[\\s\\S]*?Darker Pick/, "Darker / Deeper Take selects psychological and thriller titles");
+assert.match(bucketHtml, /data-recommendation-bucket="same-vibe"[\s\S]*?Same Vibe Pick/, "Same Vibe uses source recommendations");
+assert.match(bucketHtml, /data-recommendation-bucket="shorter-commit"[\s\S]*?Short Commit Pick/, "Shorter Commit selects titles with at most 12 episodes");
+assert.doesNotMatch(bucketHtml.match(/data-recommendation-bucket="shorter-commit"[\s\S]*?<\/section>/)?.[0] || "", /Too Long Pick/, "Shorter Commit excludes titles above 12 episodes");
+assert.match(bucketHtml, /data-recommendation-bucket="darker-deeper"[\s\S]*?Darker Pick/, "Darker / Deeper Take selects psychological and thriller titles");
 
 assert.match(app, /data-manga-bridge-suggest/, "manga bridge lets users suggest corrections with source evidence");
 
