@@ -920,7 +920,9 @@ function exportLibraryBackup() {
 }
 
 function parseMalExport(xmlText) {
-  const doc = new DOMParser().parseFromString(String(xmlText || ""), "application/xml");
+  const source = String(xmlText || "");
+  if (/<!DOCTYPE|<!ENTITY/i.test(source)) throw new Error("XML document type and entity declarations are not supported.");
+  const doc = new DOMParser().parseFromString(source, "application/xml");
   if (doc.querySelector("parsererror")) throw new Error("That XML file could not be read. Choose the original MyAnimeList export.");
   const root = doc.documentElement;
   if (!root || !["myanimelist","myanimelist_export"].includes(root.tagName.toLowerCase())) throw new Error("This does not look like a MyAnimeList XML export.");
