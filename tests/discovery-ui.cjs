@@ -17,6 +17,17 @@ assert.match(app, /featuredIndex: Math\.floor\(Math\.random\(\) \* fallbackCatal
 assert.match(app, /function rankAnimeSearch\(items, query\)/, "all anime searches use the shared global ranking function");
 assert.match(app, /\.filter\(item => String\(item\?\.type \|\| ""\)\.toUpperCase\(\) !== "CM"\)/, "commercial entries are excluded from all anime searches");
 assert.match(app, /formatPriority = \{ TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3, "TV SPECIAL": 3 \}/, "anime search prefers TV, Movie, OVA, then Special");
+assert.match(app, /SEARCH_TITLE_ALIASES/, "English search aliases match original-language catalog titles");
+assert.match(app, /order_by=score&sort=desc/, "anime search includes an independent score-ranked TV query");
+assert.match(app, /animeverse-api:v3/, "search cache namespace is invalidated after query strategy changes");
+assert.match(app, /compactMeta/, "anime cards use compact rating, year and episode metadata");
+assert.match(app, /detail-loading-skeleton/, "detail loading uses a layout-matched skeleton");
+assert.match(app, /home-site-footer/, "home includes its own global footer");
+assert.match(app, /if \(!window\.AVSync\?\.state\?\.user\)/, "signed-out profile fallback renders only the guest card");
+assert.match(css, /content-visibility:auto/, "off-screen page sections skip unnecessary rendering");
+assert.match(css, /home-discovery-preview \.card-row::-webkit-scrollbar/, "home trending rail hides its horizontal scrollbar");
+assert.match(pagesBuild, /esbuild@0\.25\.0 app\.js[\s\S]*--minify/, "Pages build minifies app.js");
+assert.match(pagesBuild, /esbuild@0\.25\.0 styles\.css[\s\S]*--minify/, "Pages build minifies styles.css");
 assert.doesNotMatch(app, /isAttackOnTitanQuery|ensureAttackOnTitanMain|prioritizeAnimeSearch|snickers|attack on skytree/, "anime search ranking contains no title-specific hacks");
 assert.doesNotMatch(app, /FRIEREN_FALLBACK|FEATURED_FALLBACK_ART/, "featured hero has no Frieren-only fallback");
 assert.match(css, /::-webkit-search-cancel-button/, "native search clear button is hidden");
@@ -44,7 +55,7 @@ assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separat
 assert.match(app, /data-setting="hide-ecchi"/, "users can opt into hiding ecchi titles from Settings");
 assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary styling");
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
-assert.match(app, /const hasGenres = genreList\.length > 0/, "format fallback is emitted only once when a title has no genres");
+assert.match(app, /const compactMeta =/, "card metadata uses a compact, readable line");
 assert.doesNotMatch(app, /author\.type \?/, "author type metadata is not appended to displayed author names");
 for (const asset of ["canonical.js", "auth.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css"]) {
   const htmlVersion = html.includes(asset + "?v=") ? html.split(asset + "?v=")[1].split('"')[0] : "";
