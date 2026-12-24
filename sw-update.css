@@ -1,0 +1,4 @@
+.sw-update-toast { min-width: min(320px, calc(100vw - 32px)); justify-content: space-between; gap: 14px; }
+.sw-update-refresh { flex: 0 0 auto; padding: 7px 11px; border: 1px solid rgba(255,71,87,.55); border-radius: 7px; color: #fff; background: #d93649; font: inherit; font-weight: 700; cursor: pointer; }
+.sw-update-refresh:hover { background: #f0475b; }
+.sw-update-refresh:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
