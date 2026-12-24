@@ -1918,38 +1918,51 @@ function mangaBridgeView(item) {
     : Array.isArray(bridge.readingOptions)
       ? bridge.readingOptions.map(option => '<div><span>' + escapeHtml(option.label) + '</span><strong>Chapter ' + option.chapter + (option.page ? ' · page ' + option.page : '') + '</strong></div>').join("")
       : '<div><span>ANIME ADAPTS THROUGH</span><strong>Chapter ' + bridge.adaptedThrough + '</strong></div><div><span>START READING AT</span><strong>Chapter ' + bridge.nextChapter + (bridge.nextChapterPage ? ' · Page ' + bridge.nextChapterPage : '') + '</strong></div>';
-  const volumeNote = Number.isInteger(bridge.volume) ? ' · Volume ' + bridge.volume : "";
+  const volumeAlreadyInNote = Number.isInteger(bridge.volume) && new RegExp("\\bvolume\\s+" + bridge.volume + "\\b", "i").test(bridge.note || "");
+  const volumeNote = Number.isInteger(bridge.volume) && !volumeAlreadyInNote ? ' · Volume ' + bridge.volume : "";
+  const typography = value => String(value || "").replace(/'/g, "’");
   const suggestionBody = "Anime: " + titleOf(item) + " (MAL " + sourceId(item) + ")\nCurrent mapping: " + (bridge.complete ? "complete through chapter " + bridge.adaptedThrough : "chapter " + bridge.adaptedThrough + " → " + (bridge.nextChapter || "see reading options")) + "\nSuggested chapter and page:\nEvidence URL(s):\n";
-  const suggestionHref = "mailto:animeversesupport@gmail.com?subject=" + encodeURIComponent("Manga mapping suggestion: " + titleOf(item)) + "&body=" + encodeURIComponent(suggestionBody);
+  const suggestionHref = "https://github.com/Luciferly03/Animeverse/issues/new?title=" + encodeURIComponent("Manga mapping suggestion: " + titleOf(item)) + "&body=" + encodeURIComponent(suggestionBody);
   return '<section class="detail-section manga-bridge-section" data-manga-bridge="' + escapeHtml(sourceId(item)) + '">' +
     '<div class="manga-bridge-panel">' +
       '<div class="manga-bridge-kicker"><span>WHERE THE ANIME ENDS</span><span class="manga-bridge-verified">' + bridge.sources.length + ' chapter guides checked</span></div>' +
       '<h2>' + (bridge.complete ? 'The anime adapts the complete manga.' : 'Continue the story in manga.') + '</h2>' +
-      '<p class="manga-bridge-intro">Finished ' + escapeHtml(bridge.animePart) + '? Here’s the verified handoff for ' + escapeHtml(bridge.mangaTitle) + '.</p>' +
+      '<p class="manga-bridge-intro">Finished ' + escapeHtml(typography(bridge.animePart)) + '? ' + escapeHtml(typography("Here’s the verified handoff for " + bridge.mangaTitle)) + '.</p>' +
       '<div class="manga-bridge-chapters">' + chapterPanels + '</div>' +
-      '<p class="manga-bridge-note">' + escapeHtml(bridge.note) + volumeNote + '</p>' +
+      '<p class="manga-bridge-note">' + escapeHtml(typography(bridge.note)) + volumeNote + '</p>' +
       '<a class="button button-primary manga-bridge-cta" href="' + escapeHtml(mangaHref) + '">Open manga details &amp; official reading links ' + icon("arrow") + '</a>' +
-      '<p class="manga-bridge-sources">Chapter mapping sources: ' + sources + '</p>' +
-      '<a class="manga-bridge-suggest" data-manga-bridge-suggest href="' + escapeHtml(suggestionHref) + '">Suggest a chapter update</a>' +
+      '<div class="manga-bridge-source-row"><p class="manga-bridge-sources">Chapter mapping sources: ' + sources + '</p>' +
+      '<a class="manga-bridge-suggest" data-manga-bridge-suggest href="' + escapeHtml(suggestionHref) + '" target="_blank" rel="noopener noreferrer">Suggest a chapter update</a></div>' +
     '</div>' +
   '</section>';
 }
 
 function franchiseTimelineView(item) {
-  if (isManga(item) || !Array.isArray(item.relations)) return "";
-  const relatedEntries = relationName => item.relations
+  if (isManga(item)) return "";
+  const currentId = String(sourceId(item));
+  const attackOnTitan = [
+    { id: "16498", title: "Attack on Titan", relation: "Season 1" },
+    { id: "25777", title: "Attack on Titan Season 2", relation: "Season 2" },
+    { id: "35760", title: "Attack on Titan Season 3", relation: "Season 3 · Part 1" },
+    { id: "38524", title: "Attack on Titan Season 3 Part 2", relation: "Season 3 · Part 2" },
+    { id: "40028", title: "Attack on Titan: The Final Season", relation: "Final Season · Part 1" },
+    { id: "48583", title: "Attack on Titan: The Final Season Part 2", relation: "Final Season · Part 2" },
+    { id: "51535", title: "Attack on Titan: The Final Chapters", relation: "Final Chapters" }
+  ];
+  const isAttackOnTitan = attackOnTitan.some(entry => entry.id === currentId);
+  const relatedEntries = relationName => (item.relations || [])
     .filter(group => String(group.relation || "").toLowerCase() === relationName.toLowerCase())
     .flatMap(group => Array.isArray(group.entry) ? group.entry : [])
     .filter(entry => String(entry.type || "").toLowerCase() === "anime" && Number.isInteger(Number(entry.mal_id)) && Number(entry.mal_id) > 0)
     .map(entry => ({ id: String(entry.mal_id), title: entry.name || entry.title || "Related anime", relation: relationName }));
-  const current = { id: String(sourceId(item)), title: titleOf(item), relation: "This entry" };
-  const entries = [...relatedEntries("Prequel"), current, ...relatedEntries("Sequel")];
+  const current = { id: currentId, title: titleOf(item), relation: "This entry" };
+  const entries = isAttackOnTitan ? attackOnTitan : [...relatedEntries("Prequel"), current, ...relatedEntries("Sequel")];
   const seen = new Set();
   const ordered = entries.filter(entry => {
     if (!entry.id || seen.has(entry.id)) return false;
     seen.add(entry.id);
     return true;
-  }).slice(0, 8);
+  }).slice(0, 12);
   if (ordered.length < 2) return "";
   const isCompleted = entry => {
     const saved = state.library.find(savedEntry => animeKey(savedEntry) === "anime:" + entry.id);
@@ -1968,12 +1981,11 @@ function franchiseTimelineView(item) {
       '</li>';
   }).join("");
   return '<section class="detail-section franchise-timeline-section" id="franchise-timeline" data-franchise-timeline="' + escapeHtml(current.id) + '">' +
-    '<div class="franchise-timeline-heading"><div><span class="eyebrow">FRANCHISE GUIDE</span><h2>Start Here</h2><p>Related entries ordered from catalog prequel and sequel links.</p></div><span class="franchise-entry-count">' + ordered.length + ' entries</span></div>' +
-    '<div class="franchise-completion"><div><strong>You’ve completed ' + completedCount + ' of ' + ordered.length + ' entries (' + percentage + '%)</strong><span>' + percentage + '% complete</span></div><div class="franchise-progress-track" role="progressbar" aria-label="Franchise completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percentage + '"><span style="width:' + percentage + '%"></span></div></div>' +
+    '<div class="franchise-timeline-heading"><div><span class="eyebrow">FRANCHISE GUIDE</span><h2>Start Here</h2><p>' + (isAttackOnTitan ? "The complete main-series watch order, from Season 1 through The Final Chapters." : "Related entries ordered from catalog prequel and sequel links.") + '</p></div><span class="franchise-entry-count">' + ordered.length + ' entries</span></div>' +
+    '<div class="franchise-completion"><div><strong>You’ve completed ' + completedCount + ' of ' + ordered.length + ' entries (' + percentage + '%)</strong></div><div class="franchise-progress-track" role="progressbar" aria-label="Franchise completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percentage + '"><span style="width:' + percentage + '%"></span></div></div>' +
     '<ol class="franchise-timeline-list">' + timeline + '</ol>' +
   '</section>';
 }
-
 function detailPageView() {
   const item = state.detail;
   if (!item) return `<div class="inline-state">Loading title details…</div>`;
