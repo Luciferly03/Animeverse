@@ -259,8 +259,24 @@ function updatePageMetadata(item, resource, id) {
   }
 }
 
-function titleOf(item) {
+function cleanDisplayText(value, title = "") {
+  let text = String(value || "").replace(/\\s*\\[Written by MAL Rewrite\\]\\s*/gi, "").replace(/\\s+/g, " ").trim();
+  if (title) {
+    const escapedTitle = title.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\function titleOf(item) {
   return item.title_english || item.title || "Untitled";
+}");
+    text = text.replace(new RegExp("^" + escapedTitle + "\\s*[·|–—-]\\s*", "i"), "");
+  }
+  return text;
+}
+
+function titleOf(item) {
+  return cleanDisplayText(item?.title_english || item?.title || "Untitled");
+}
+
+function displaySeason(item) {
+  const season = cleanDisplayText(item?.season || "");
+  return season ? season.charAt(0).toUpperCase() + season.slice(1).toLowerCase() + (item?.year ? " " + item.year : "") : "";
 }
 
 function animeImage(item) {
@@ -326,7 +342,8 @@ function card(item, { library = false } = {}) {
   const genreList = animeGenres(item).slice(0, 2);
   const hasGenres = genreList.length > 0;
   const genres = genreList.join(" · ") || format;
-  const episodes = Number(item.episodes) > 0 ? Number(item.episodes) + " eps" : "";
+  const episodeCount = Number(item.episodes) || 0;
+  const episodes = episodeCount > 0 ? episodeCount + (episodeCount === 1 ? " ep" : " eps") : "";
   const saved = isSaved(item);
   const imageMarkup = image
     ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" onerror="this.onerror=null;this.parentElement.dataset.imageFailed=true;this.remove()">`
@@ -371,11 +388,28 @@ function setHero(item) {
   if (!hero || !item) return;
   const image = animeImage(item);
   const background = image ? `url("${image.replace(/["\\]/g, "")}")` : "radial-gradient(ellipse at 75% 30%,rgba(255,71,87,.28),transparent 35%),linear-gradient(115deg,#171116,#29171e 60%,#111015)";
-  hero.querySelector(".hero-image").style.backgroundImage = background;
-  hero.querySelector(".hero-image").setAttribute("aria-label", `${titleOf(item)} artwork`);
+  const heroArt = hero.querySelector(".hero-image");
+  heroArt.style.setProperty("--hero-art", background);
+  heroArt.setAttribute("aria-label", `${titleOf(item)} artwork`);
+  heroArt.classList.add("is-loading");
+  heroArt.replaceChildren();
+  if (image) {
+    const poster = document.createElement("img");
+    poster.className = "hero-poster";
+    poster.alt = `${titleOf(item)} poster`;
+    poster.decoding = "async";
+    poster.loading = "eager";
+    poster.addEventListener("load", () => heroArt.classList.remove("is-loading"), { once: true });
+    poster.addEventListener("error", () => { heroArt.classList.remove("is-loading"); poster.remove(); }, { once: true });
+    poster.src = image;
+    heroArt.append(poster);
+    if (poster.complete && poster.naturalWidth) heroArt.classList.remove("is-loading");
+  } else {
+    heroArt.classList.remove("is-loading");
+  }
   hero.dataset.featured = animeKey(item);
   hero.querySelector(".hero h2").textContent = titleOf(item);
-  hero.querySelector(".hero-subtitle").textContent = item.synopsis || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.";
+  hero.querySelector(".hero-subtitle").textContent = cleanDisplayText(item.synopsis) || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.";
   const metadata = [];
   if (item.score) metadata.push(`<span class="rating">★ ${Number(item.score).toFixed(2)}</span>`);
   const releaseYear = item.year || item.aired?.prop?.from?.year;
@@ -541,7 +575,7 @@ function homeView() {
       <div class="hero-image" role="img" aria-label="Featured anime artwork"></div><div class="hero-content">
         <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FEATURED STORY" : "FINDING YOUR NEXT STORY"}</div>
         <h2>${escapeHtml(titleOf(featured))}</h2>
-        <p class="hero-subtitle">${escapeHtml(featured.synopsis || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.")}</p>
+        <p class="hero-subtitle">${escapeHtml(cleanDisplayText(featured.synopsis) || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.")}</p>
         <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
         <div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} Discover this story</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>
       </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title">‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title">›</button><button type="button" class="hero-shuffle" data-home-shuffle aria-label="Surprise me with fresh anime" title="Surprise me">⤨</button></div>
@@ -1692,10 +1726,10 @@ function detailPageView() {
   const item = state.detail;
   if (!item) return `<div class="inline-state">Loading title details…</div>`;
   const image = animeImage(item);
-  const titles = (item.title_synonyms || item.title_synonyms?.data || []).filter(Boolean);
+  const titles = [...new Set((item.title_synonyms || item.title_synonyms?.data || []).map(value => cleanDisplayText(value, titleOf(item))).filter(value => value && value.toLowerCase() !== titleOf(item).toLowerCase()))];
   const score = ratingOf(item);
   const year = item.year || item.aired?.prop?.from?.year || item.published?.prop?.from?.year || "Not listed";
-  const season = item.season ? `${item.season} ${item.year || ""}` : "";
+  const season = displaySeason(item);
   const studios = (item.studios || []).map((entry) => entry.name).filter(Boolean);
   const producers = (item.producers || []).map((entry) => entry.name).filter(Boolean);
   const themes = (item.themes || []).map((entry) => entry.name).filter(Boolean);
