@@ -102,8 +102,18 @@ jobs:
               sleep 10
             done
 
-            sw_body="$(curl --fail --silent --show-error --max-time 30 "$origin/sw.js")"
-            printf '%s' "$sw_body" | grep -Fq "$shell_version" || { echo "Expected $shell_version was not deployed on $origin"; return 1; }
+            for attempt in $(seq 1 18); do
+              if sw_body="$(curl --fail --silent --show-error --max-time 30 "$origin/sw.js" 2>/dev/null)" &&
+                printf '%s' "$sw_body" | grep -Fq "$shell_version"; then
+                break
+              fi
+              if [ "$attempt" -eq 18 ]; then
+                echo "Expected $shell_version was not deployed on $origin after retrying custom-domain propagation."
+                return 1
+              fi
+              echo "Service-worker edge is still serving an older shell (attempt $attempt/18); retrying in 10 seconds."
+              sleep 10
+            done
 
             for asset in "$app_asset" "$styles_asset"; do
               asset_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/$asset")"
