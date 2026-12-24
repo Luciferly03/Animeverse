@@ -572,7 +572,7 @@ function homeView() {
       <button type="button" data-route="library"><span>${icon("book")}</span><strong>My library</strong><small>${state.library.length} saved ${state.library.length === 1 ? "title" : "titles"}</small></button>
     </div>
     <div class="hero home-hero">
-      <div class="hero-image" role="img" aria-label="Featured anime artwork"></div><div class="hero-content">
+      <div class="hero-image is-loading" role="img" aria-label="Featured anime artwork"></div><div class="hero-content">
         <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FEATURED STORY" : "FINDING YOUR NEXT STORY"}</div>
         <h2>${escapeHtml(titleOf(featured))}</h2>
         <p class="hero-subtitle">${escapeHtml(cleanDisplayText(featured.synopsis) || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.")}</p>
