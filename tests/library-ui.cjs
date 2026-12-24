@@ -41,7 +41,7 @@ const fs = require("node:fs/promises");
     await animeCard.locator("[data-edit-library]").click();
     await page.locator("#library-editor-form").waitFor({ state: "visible" });
     if (!(await page.locator(".av-mal-editor").isVisible())) throw new Error("Edit progress from the library card did not open the editor.");
-    await page.locator('[data-action="close-modal"]').click();
+    await page.locator(".modal-close[data-action=\"close-modal\"]").click();
     await page.locator(".av-mal-editor").waitFor({ state: "detached" });
 
     const downloadEvent = page.waitForEvent("download");
