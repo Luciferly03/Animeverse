@@ -102,7 +102,8 @@ assert.match(fs.readFileSync("profile.js", "utf8"), /Choose a username to create
 
 assert.match(app, /Where to read/, "manga detail pages include official reading-service discovery");
 assert.match(app, /justwatch\.com\//, "missing title-specific stream links fall back to a regional JustWatch availability lookup");
-assert.match(app, /icon\("play-circle"\)/, "stream providers use a service icon rather than fake letter monograms");
+assert.match(app, /provider-logo provider-logo-mark[\s\S]*platform\.name\.split\(\/\\s\+\//, "stream providers render provider-name monograms rather than relying on a missing icon font");
+assert.match(app, /provider-logo provider-logo-mark[\s\S]*JW/, "regional availability fallback is clearly labeled with the JustWatch monogram");
 assert.match(app, /Watch official trailer/, "title trailers open on their source platform instead of an empty embedded frame");
 
 const worker = fs.readFileSync("worker.js", "utf8");
