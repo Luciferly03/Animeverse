@@ -34,10 +34,10 @@ assert.ok(!overflowMenu.includes('data-route="friends"'), "Socials is not duplic
 assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bottom navigation");
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
-assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261224-pr63-v1") && serviceWorker.includes("/profile-showcase.css?v=20261224-pr63-v1"), "offline shell caches profile showcase assets");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261224-pr65-v1") && serviceWorker.includes("/profile-showcase.css?v=20261224-pr65-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
-assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v66"/, "service-worker cache version advances after frontend asset changes");
+assert.match(serviceWorker, /const CACHE_NAME = "animeverse-shell-v67"/, "service-worker cache version advances after frontend asset changes");
 const matureFilter = app.slice(app.indexOf("function isMatureTitle"), app.indexOf("\nfunction isEcchiTitle"));
 assert.doesNotMatch(matureFilter, /r\s*\+|r\s*-\s*17\+/i, "R+ and R-17+ ratings are not treated as adult content");
 assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separate optional preference");
@@ -67,11 +67,11 @@ assert.match(fs.readFileSync("profile.js", "utf8"), /genreCount/, "top profile g
 
 const updateClient = fs.readFileSync("sw-update.js", "utf8");
 const updateStyles = fs.readFileSync("sw-update.css", "utf8");
-assert.ok(html.includes('href="/sw-update.css?v=20261224-pr63-v1"'), "PWA update notification styles are loaded with a cache-busting version");
-assert.ok(html.includes('src="/sw-update.js?v=20261224-pr63-v1"'), "PWA update notification controller is loaded with a cache-busting version");
+assert.ok(html.includes('href="/sw-update.css?v=20261224-pr65-v1"'), "PWA update notification styles are loaded with a cache-busting version");
+assert.ok(html.includes('src="/sw-update.js?v=20261224-pr65-v1"'), "PWA update notification controller is loaded with a cache-busting version");
 assert.ok(serviceWorker.includes("self.skipWaiting()"), "new service workers activate without waiting for old tabs to close");
 assert.ok(serviceWorker.includes("self.clients.claim()"), "new service workers take control of existing clients");
-assert.ok(serviceWorker.includes('"/sw-update.js?v=20261224-pr63-v1"') && serviceWorker.includes('"/sw-update.css?v=20261224-pr63-v1"'), "PWA update assets are versioned in the offline shell");
+assert.ok(serviceWorker.includes('"/sw-update.js?v=20261224-pr65-v1"') && serviceWorker.includes('"/sw-update.css?v=20261224-pr65-v1"'), "PWA update assets are versioned in the offline shell");
 assert.ok(updateClient.includes("registration.update()"), "the page explicitly checks for a new service-worker version");
 assert.ok(updateClient.includes("controllerchange"), "the page detects when a new service worker takes control");
 assert.ok(updateClient.includes("A new ANIMEVERSE version is ready."), "returning users receive a clear update notification");
@@ -206,10 +206,39 @@ assert.ok(headers.includes("/*.js") && headers.includes("Cache-Control: public, 
 assert.ok(headers.includes("/*.css") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed CSS assets must revalidate");
 assert.ok(!headers.includes("immutable"), "unhashed assets are not marked immutable");
 assert.ok(serviceWorker.includes('fetch(request, { cache: "no-store" })'), "online JS/CSS fetch bypasses browser HTTP cache");
-assert.ok(html.includes('src="/sw-update.js?v=20261224-pr63-v1"') && html.includes('href="/sw-update.css?v=20261224-pr63-v1"'), "PWA update assets have cache-busting versions");
+assert.ok(html.includes('src="/sw-update.js?v=20261224-pr65-v1"') && html.includes('href="/sw-update.css?v=20261224-pr65-v1"'), "PWA update assets have cache-busting versions");
 assert.ok(app.includes('episodeCount === 1 ? " ep" : " eps"'), "episode labels use singular ep");
 assert.ok(app.includes("function cleanDisplayText(value, title = \"\" )") || app.includes("function cleanDisplayText(value, title = \"\")"), "catalog text cleanup helper exists");
 assert.ok(app.includes("function displaySeason(item)"), "season labels are title-cased");
 assert.ok(app.includes("hero-poster"), "featured hero uses a contained poster");
 assert.ok(css.includes("object-fit:contain") && css.includes(".hero-poster"), "featured poster is not stretched");
 assert.ok(css.includes(".modal-root:has(.av-mal-editor)") && css.includes("rgba(4,4,8,.96)"), "rating editor backdrop is opaque");
+
+
+// PR #65 search-ranking fixtures reproduce the live Onigiri and Attack on Skytree failures.
+const vm = require("node:vm");
+const normalizerSource = app.slice(app.indexOf("function normalizeSearchText("), app.indexOf("\nfunction rankAnimeSearch("));
+const rankerSource = app.slice(app.indexOf("function rankAnimeSearch("), app.indexOf("\nfunction filteredCatalog("));
+const rankAnimeSearchFixture = vm.runInNewContext(normalizerSource + "\n" + rankerSource + "\nrankAnimeSearch");
+const demonSlayerFixture = [
+  { mal_id: 99901, title: "Onigiri", type: "TV", score: 5.35, members: 12000, popularity: 9000, episodes: 13 },
+  { mal_id: 38000, title: "Kimetsu no Yaiba", title_english: "Demon Slayer: Kimetsu no Yaiba", type: "TV", score: 8.39, members: 2400000, popularity: 100 },
+  { mal_id: 99902, title: "Demon Slayer: Promo Special", type: "SPECIAL", score: 5.1, members: 100, popularity: 30000, episodes: 1 }
+];
+const rankedDemonSlayer = rankAnimeSearchFixture(demonSlayerFixture, "Demon Slayer");
+assert.equal(rankedDemonSlayer[0].mal_id, 38000, "exact Demon Slayer franchise match outranks unrelated Onigiri and low-score promo entries");
+const attackOnTitanFixture = [
+  { mal_id: 99903, title: "Attack on Skytree", type: "SPECIAL", score: 6.39, members: 800, popularity: 20000, episodes: 1 },
+  { mal_id: 16498, title: "Attack on Titan", type: "TV", score: 8.54, members: 3500000, popularity: 1, episodes: 25 },
+  { mal_id: 25777, title: "Attack on Titan Season 2", type: "TV", score: 8.55, members: 1800000, popularity: 150, episodes: 12 }
+];
+const rankedAttackOnTitan = rankAnimeSearchFixture(attackOnTitanFixture, "Attack on Titan");
+assert.equal(rankedAttackOnTitan[0].mal_id, 16498, "canonical Attack on Titan series ranks first");
+assert.equal(rankedAttackOnTitan[1].mal_id, 25777, "Attack on Titan Season 2 outranks unrelated one-episode Skytree special");
+assert.ok(app.includes("data-subscore-choice"), "optional score breakdown uses compact segmented rating controls");
+assert.ok(css.includes(".rating-modal-root{background:rgba(4,4,8,.96)!important"), "rating modal backdrop is opaque from its first paint");
+assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-out profile card fills its parent width");
+assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
+
+assert.match(serviceWorker, /animeverse-shell-v67/, "service-worker cache version advances for PR #65");
+assert.ok(html.includes('src="/app.js?v=20261224-pr65-v1"') && serviceWorker.includes('/app.js?v=20261224-pr65-v1'), "HTML and offline shell reference the v67 application bundle");

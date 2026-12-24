@@ -13,6 +13,8 @@ const fs = require("node:fs/promises");
     ]));
   });
   const page = await context.newPage();
+  page.on("pageerror", error => console.error("BROWSER PAGE ERROR:", error.stack || error.message));
+  page.on("console", message => { if (message.type() === "error") console.error("BROWSER CONSOLE ERROR:", message.text()); });
   await page.route("**/auth.js*", route => route.abort());
   try {
     await page.goto((process.env.BASE_URL || "http://127.0.0.1:4173") + "/#library", { waitUntil: "domcontentloaded" });

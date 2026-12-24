@@ -394,16 +394,24 @@ function setHero(item) {
   heroArt.classList.add("is-loading");
   heroArt.replaceChildren();
   if (image) {
+    const skeleton = document.createElement("span");
+    skeleton.className = "hero-poster-skeleton";
+    skeleton.setAttribute("aria-hidden", "true");
+    heroArt.append(skeleton);
     const poster = document.createElement("img");
     poster.className = "hero-poster";
     poster.alt = `${titleOf(item)} poster`;
     poster.decoding = "async";
     poster.loading = "eager";
-    poster.addEventListener("load", () => heroArt.classList.remove("is-loading"), { once: true });
-    poster.addEventListener("error", () => { heroArt.classList.remove("is-loading"); poster.remove(); }, { once: true });
+    const finishPosterLoad = () => {
+      heroArt.classList.remove("is-loading");
+      skeleton.remove();
+    };
+    poster.addEventListener("load", finishPosterLoad, { once: true });
+    poster.addEventListener("error", () => { finishPosterLoad(); poster.remove(); }, { once: true });
     poster.src = image;
     heroArt.append(poster);
-    if (poster.complete && poster.naturalWidth) heroArt.classList.remove("is-loading");
+    if (poster.complete && poster.naturalWidth) finishPosterLoad();
   } else {
     heroArt.classList.remove("is-loading");
   }
@@ -647,8 +655,31 @@ function rankAnimeSearch(items, query) {
     const coverage = queryTokens.length ? matched / queryTokens.length : 0;
     const relevant = exact || phrase || (queryTokens.length > 1 && coverage >= 0.75) ? 1 : 0;
     const type = String(item.type || "").toUpperCase();
-    return { item, index, exact, phrase, relevant, coverage, format: formatPriority[type] ?? 4, popularity: Number(item.popularity) > 0 ? Number(item.popularity) : Infinity, members: Number(item.members) > 0 ? Number(item.members) : 0 };
-  }).sort((a, b) => b.exact - a.exact || b.phrase - a.phrase || b.relevant - a.relevant || b.coverage - a.coverage || a.format - b.format || a.popularity - b.popularity || b.members - a.members || a.index - b.index).map(entry => entry.item);
+    const episodes = Number(item.episodes || 0);
+    const score = Number(item.score) > 0 ? Number(item.score) : 0;
+    const members = Number(item.members) > 0 ? Number(item.members) : 0;
+    const promoPenalty = ((type === "SPECIAL" || type === "TV SPECIAL" || type === "OVA") && episodes > 0 && episodes <= 2 ? 1 : 0)
+      + (score > 0 && score < 6 ? 1 : 0);
+    return {
+      item, index, exact, phrase, relevant, coverage,
+      promoPenalty,
+      format: formatPriority[type] ?? 4,
+      score,
+      members,
+      popularity: Number(item.popularity) > 0 ? Number(item.popularity) : Infinity
+    };
+  }).sort((a, b) =>
+    b.exact - a.exact ||
+    b.phrase - a.phrase ||
+    b.relevant - a.relevant ||
+    b.coverage - a.coverage ||
+    a.promoPenalty - b.promoPenalty ||
+    a.format - b.format ||
+    b.members - a.members ||
+    b.score - a.score ||
+    a.popularity - b.popularity ||
+    a.index - b.index
+  ).map(entry => entry.item);
 }
 function filteredCatalog(items, type) {
   items = safeCatalog(items);
@@ -1376,6 +1407,19 @@ function bindRatingPicker(form) {
       if (caption) caption.textContent = labels[value];
     });
   });
+  form.querySelectorAll("[data-subscore-choice]").forEach(button => {
+    button.addEventListener("click", () => {
+      const group = button.closest("[data-subscore-picker]");
+      const value = button.dataset.subscoreChoice;
+      const hidden = group?.querySelector("input[type=hidden]");
+      if (hidden) hidden.value = value;
+      group?.querySelectorAll("[data-subscore-choice]").forEach(choice => {
+        const active = choice.dataset.subscoreChoice === value;
+        choice.classList.toggle("is-selected", active);
+        choice.setAttribute("aria-pressed", String(active));
+      });
+    });
+  });
 }
 function libraryProgressPicker(name,value,max,label,suffix) {
   const known = Number.isFinite(Number(max)) && Number(max)>0;
@@ -1886,21 +1930,24 @@ function closeModal() {
   const root = document.querySelector("#modal-root");
   root.removeEventListener("click", closeOnBackdrop);
   root.innerHTML = "";
+  root.classList.remove("rating-modal-root");
   document.removeEventListener("keydown", handleModalKey);
 }
 
 function openReviewDialog(mode) {
   const key = animeKey(state.detail || {});
   const rating = readStorage("animeverse-ratings", {})[key] || "";
+  const ratingDetails = readStorage("animeverse-rating-details", {})[key] || {};
   const isRating = mode === "rating";
   const root = document.querySelector("#modal-root");
+  root.classList.toggle("rating-modal-root", isRating);
   root.innerHTML = `<section class="form-dialog" role="dialog" aria-modal="true" aria-labelledby="review-dialog-title">
     <button class="modal-close" type="button" data-action="close-modal" aria-label="Close">${icon("close")}</button>
     <span class="eyebrow"><span class="eyebrow-dot"></span> ${isRating ? "YOUR RATING" : "YOUR REVIEW"}</span>
     <h2 id="review-dialog-title">${isRating ? "How would you rate this title?" : "Share a few thoughts."}</h2>
     <form id="local-review-form" data-review-mode="${mode}">
       <div class="dialog-label">Your score ${libraryRatingMarkup(rating)}</div>
-      ${isRating ? `<details class="av-rating-breakdown"><summary>Optional score breakdown</summary><div class="av-rating-subscore-grid">${["Story","Animation","Characters","Soundtrack"].map(label=>`<label>${label}<select name="subscore_${label.toLowerCase()}" class="select-field"><option value="">Skip</option>${Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1} / 10</option>`).join("")}</select></label>`).join("")}</div></details><fieldset class="av-mood-tags"><legend>What was the vibe?</legend>${["Peak animation","Cry warning","Turn your brain off","Slow start"].map(tag=>`<label><input type="checkbox" name="mood_tag" value="${tag}"><span>${tag}</span></label>`).join("")}</fieldset>` : ""}
+      ${isRating ? `<details class="av-rating-breakdown"><summary>Optional score breakdown</summary><div class="av-rating-subscore-grid">${["Story","Animation","Characters","Soundtrack"].map(label=>{const name=label.toLowerCase();const selected=Number(ratingDetails.subscores?.[name])||0;return `<fieldset class="av-subscore-picker" data-subscore-picker><legend>${label}</legend><input type="hidden" name="subscore_${name}" value="${selected||""}"><div class="av-subscore-options">${Array.from({length:10},(_,i)=>i+1).map(value=>`<button type="button" data-subscore-choice="${value}" aria-pressed="${value===selected}" class="${value===selected?"is-selected":""}">${value}</button>`).join("")}</div></fieldset>`;}).join("")}</div></details><fieldset class="av-mood-tags"><legend>What was the vibe?</legend>${["Peak animation","Cry warning","Turn your brain off","Slow start"].map(tag=>`<label><input type="checkbox" name="mood_tag" value="${tag}"><span>${tag}</span></label>`).join("")}</fieldset>` : ""}
       ${isRating ? "" : `<label class="dialog-label">Your review<textarea class="review-input" name="review" maxlength="1200" rows="5" required placeholder="What stayed with you?"></textarea></label>`}
       <p class="modal-legal">This is saved only in this browser; it is not published to a community.</p>
       <button class="button button-primary" type="submit">${isRating ? "Save rating" : "Save review"}</button>

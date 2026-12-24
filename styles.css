@@ -3747,3 +3747,24 @@ input,select,textarea { accent-color: var(--accent); }
   .hero-poster { right:12px; top:12px; bottom:auto; height:150px; max-width:30%; opacity:.78; }
   .hero-content { max-width:78%; }
 }
+
+/* PR #65 — keep featured controls clear of the poster and align loading geometry. */
+.home-hero .hero-controls{right:calc(clamp(20px,5vw,64px) + 32% + 14px);bottom:20px}
+.hero-poster-skeleton{position:absolute;z-index:2;top:18px;right:clamp(20px,5vw,64px);bottom:18px;width:clamp(118px,22%,220px);border:1px solid rgba(255,255,255,.12);border-radius:9px;background:linear-gradient(110deg,rgba(255,255,255,.035) 20%,rgba(255,255,255,.12) 42%,rgba(255,255,255,.035) 64%),linear-gradient(145deg,#30202b,#15131b);background-size:220% 100%,100% 100%;box-shadow:0 18px 32px rgba(0,0,0,.35);animation:hero-skeleton 1.25s ease-in-out infinite}
+.hero-poster{border-radius:9px}
+@media(max-width:700px){
+  .home-hero .hero-controls{right:calc(30% + 25px);top:14px;bottom:auto}
+  .hero-poster-skeleton{top:12px;right:12px;bottom:auto;width:clamp(92px,25%,142px);height:150px}
+  .hero-poster{right:12px;top:12px;bottom:auto;height:150px;max-width:30%;opacity:.92}
+}
+.av-profile-guest{width:100%;max-width:none;box-sizing:border-box}
+.rating-modal-root{background:rgba(4,4,8,.96)!important;backdrop-filter:blur(12px);animation:none!important}
+.rating-modal-root .form-dialog{background:#111016!important;opacity:1}
+.av-rating-subscore-grid{align-items:start}
+.av-subscore-picker{min-width:0;margin:0;padding:8px;border:1px solid rgba(255,255,255,.075);border-radius:10px;background:#17151d}
+.av-subscore-picker legend{padding:0 4px;color:var(--muted);font-size:10px;font-weight:700}
+.av-subscore-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.av-subscore-options button{min-width:0;min-height:29px;padding:0;border:1px solid rgba(255,255,255,.09);border-radius:7px;color:#aaa4b1;background:#211e27;font-size:10px;font-weight:700;cursor:pointer}
+.av-subscore-options button.is-selected{border-color:rgba(255,71,87,.72);color:#fff;background:rgba(255,71,87,.24);box-shadow:inset 0 0 0 1px rgba(255,71,87,.12)}
+.av-subscore-options button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:640px){.av-subscore-picker{padding:7px}.av-subscore-options button{min-height:27px}}
