@@ -207,6 +207,88 @@
         Object.freeze({ label: "Where Does the Anime Leave Off?", url: "https://wheredoestheanimeleaveoff.com/chainsaw-man-manga-after-anime/" })
       ])
     }),
+    "32182": Object.freeze({
+      animePart: "Season 1",
+      adaptedThrough: 50,
+      nextChapter: 51,
+      mangaMalId: 60783,
+      mangaTitle: "Mob Psycho 100",
+      volume: 6,
+      note: "Season 1 adapts chapters 1–50. Continue at chapter 51 in volume 6.",
+      sources: Object.freeze([
+        Object.freeze({ label: "Kitanime", url: "https://kitanime.com/anime-to-manga/mob-psycho-100" }),
+        Object.freeze({ label: "Where Does the Anime Leave Off?", url: "https://wheredoestheanimeleaveoff.com/where-does-the-mob-psycho-100-anime-leave-off-in-the-manga/" })
+      ])
+    }),
+    "37510": Object.freeze({
+      animePart: "Season 2",
+      adaptedThrough: 91,
+      nextChapter: 92,
+      mangaMalId: 60783,
+      mangaTitle: "Mob Psycho 100",
+      volume: 13,
+      note: "Season 2 adapts through chapter 91. Continue at chapter 92 in volume 13.",
+      sources: Object.freeze([
+        Object.freeze({ label: "Kitanime", url: "https://kitanime.com/anime-to-manga/mob-psycho-100" }),
+        Object.freeze({ label: "Where Does the Anime Leave Off?", url: "https://wheredoestheanimeleaveoff.com/where-does-the-mob-psycho-100-anime-leave-off-in-the-manga/" })
+      ])
+    }),
+    "50172": Object.freeze({
+      animePart: "Season 3",
+      adaptedThrough: 101,
+      complete: true,
+      mangaMalId: 60783,
+      mangaTitle: "Mob Psycho 100",
+      volume: 16,
+      note: "Season 3 adapts the manga through its final chapter, 101. The Reigen spin-off is separate from the main story.",
+      sources: Object.freeze([
+        Object.freeze({ label: "Kitanime", url: "https://kitanime.com/anime-to-manga/mob-psycho-100" }),
+        Object.freeze({ label: "Where Does the Anime Leave Off?", url: "https://wheredoestheanimeleaveoff.com/where-does-the-mob-psycho-100-anime-leave-off-in-the-manga/" })
+      ])
+    }),
+    "38883": Object.freeze({
+      animePart: "Haikyu!! TO THE TOP",
+      adaptedThrough: 292,
+      nextChapter: 293,
+      mangaMalId: 35243,
+      mangaTitle: "Haikyu!!",
+      volume: 33,
+      note: "The TV anime reaches chapter 292. Continue at chapter 293 in volume 33; the Dumpster Battle film adapts the next arc.",
+      sources: Object.freeze([
+        Object.freeze({ label: "Anime Filler Guide", url: "https://www.animefillerguide.com/anime/haikyuu/" }),
+        Object.freeze({ label: "AnimeHalo", url: "https://animehalo.com/manga-after-anime" })
+      ])
+    }),
+    "52588": Object.freeze({
+      animePart: "Season 1",
+      adaptedThrough: 38,
+      nextChapter: 39,
+      mangaMalId: 127907,
+      mangaTitle: "Kaiju No. 8",
+      volume: 5,
+      note: "Season 1 adapts through chapter 38. Continue at chapter 39 in volume 5.",
+      sources: Object.freeze([
+        Object.freeze({ label: "Anime Filler Guide", url: "https://www.animefillerguide.com/anime/kaiju-no-8/" }),
+        Object.freeze({ label: "Shonen Corner", url: "https://www.shonencorner.com/kaiju-no-8/where-to-read/" })
+      ])
+    }),
+    "59177": Object.freeze({
+      animePart: "Season 2",
+      adaptedThrough: 82,
+      nextChapter: 83,
+      readingOptions: Object.freeze([
+        Object.freeze({ label: "Catch up on skipped material", chapter: 79 }),
+        Object.freeze({ label: "Start the next full chapter", chapter: 83 })
+      ]),
+      mangaMalId: 127907,
+      mangaTitle: "Kaiju No. 8",
+      volume: 11,
+      note: "Season 2 reaches chapter 82 but skips chapters 79–80 and the opening pages of chapter 81. Read the skipped material first, then continue at chapter 83 in volume 11.",
+      sources: Object.freeze([
+        Object.freeze({ label: "Anime Filler Guide", url: "https://www.animefillerguide.com/anime/kaiju-no-8/" }),
+        Object.freeze({ label: "Shonen Corner", url: "https://www.shonencorner.com/kaiju-no-8/where-to-read/" })
+      ])
+    }),
     "51535": Object.freeze({
       animePart: "The Final Chapters",
       adaptedThrough: 139,
