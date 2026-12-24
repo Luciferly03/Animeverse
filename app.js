@@ -339,11 +339,10 @@ function card(item, { library = false } = {}) {
   const rating = ratingOf(item);
   const cleanFormat = value => String(value || "Anime").replace(/\b(TV|Manga)(?:\s+\1)+\b/gi, "$1").replace(/\s+/g, " ").trim();
   const format = cleanFormat(item.type);
-  const genreList = animeGenres(item).slice(0, 2);
-  const hasGenres = genreList.length > 0;
-  const genres = genreList.join(" · ") || format;
+  const releaseYear = item.year || item.aired?.prop?.from?.year || item.published?.prop?.from?.year || "";
   const episodeCount = Number(item.episodes) || 0;
   const episodes = episodeCount > 0 ? episodeCount + (episodeCount === 1 ? " ep" : " eps") : "";
+  const compactMeta = [rating ? "★ " + rating : "", releaseYear ? String(releaseYear) : "", episodes].filter(Boolean).join(" · ") || format;
   const saved = isSaved(item);
   const imageMarkup = image
     ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" onerror="this.onerror=null;this.parentElement.dataset.imageFailed=true;this.remove()">`
@@ -356,7 +355,7 @@ function card(item, { library = false } = {}) {
       ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
     </div>
     <h3 class="card-title">${escapeHtml(titleOf(item))}</h3>
-    <div class="card-meta"><span>${escapeHtml(genres)}</span>${item.year ? `<span>${escapeHtml(String(item.year))}</span>` : ""}${episodes ? `<span>${episodes}</span>` : hasGenres ? `<span>${escapeHtml(format)}</span>` : ""}</div>
+    <div class="card-meta" aria-label="Title metadata">${escapeHtml(compactMeta)}</div>
     ${item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
     ${library ? libraryProgressMarkup(item, key) : ""}
   </article>`;
@@ -595,7 +594,8 @@ function homeView() {
     <section class="section-block home-community">
       <div class="section-heading"><div><span class="home-kicker">MORE THAN WATCHING</span><h2>Stories are better shared.</h2><p>Bring your opinions, theories and recommendations into the conversation.</p></div><button class="section-link" type="button" data-route="friends">Meet your people ${icon("arrow")}</button></div>
       <div class="community-grid"><article class="community-card"><span class="topic-label">THE BIG QUESTION</span><h3>What anime would you watch again for the first time?</h3><p>Every fan has that one unforgettable story.</p></article><article class="community-card"><span class="topic-label">HOT TAKES</span><h3>Which character deserved a better ending?</h3><p>Make your case and hear what other fans think.</p></article><article class="community-card"><span class="topic-label">YOUR WATCHLIST</span><h3>Build your perfect weekend lineup.</h3><p>One comfort pick, one epic adventure, one wildcard.</p></article></div>
-    </section>`;
+    </section>
+${footerMarkup}`;
 }
 function emptyState(title, message, action = "discover", label = "Explore anime") {
   return `<div class="empty-state"><span class="empty-symbol">${icon("spark")}</span><h2>${title}</h2><p>${message}</p><button class="button button-primary button-small" data-route="${action}">${label} ${icon("arrow")}</button></div>`;
@@ -642,18 +642,23 @@ function normalizeSearchText(value) {
   return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+const SEARCH_TITLE_ALIASES = {
+  "demon slayer": ["kimetsu no yaiba"],
+  "attack on titan": ["shingeki no kyojin"],
+};
+
 function rankAnimeSearch(items, query) {
   const normalizedQuery = normalizeSearchText(query);
-  const queryTokens = normalizedQuery.split(/\s+/).filter(token => token.length > 1);
+  const queryVariants = [normalizedQuery, ...(SEARCH_TITLE_ALIASES[normalizedQuery] || [])].filter(Boolean);
+  const queryTokens = queryVariants.map(value => value.split(/\\s+/).filter(token => token.length > 1));
   const formatPriority = { TV: 0, MOVIE: 1, OVA: 2, SPECIAL: 3, "TV SPECIAL": 3 };
   return (Array.isArray(items) ? items : []).filter(item => String(item?.type || "").toUpperCase() !== "CM").map((item, index) => {
     const titles = [item.title, item.title_english, item.title_japanese, ...(Array.isArray(item.title_synonyms) ? item.title_synonyms : [])].map(normalizeSearchText).filter(Boolean);
-    const titleTokens = [...new Set(titles.flatMap(title => title.split(/\s+/)))];
-    const exact = normalizedQuery && titles.includes(normalizedQuery) ? 1 : 0;
-    const phrase = normalizedQuery && titles.some(title => title.includes(normalizedQuery)) ? 1 : 0;
-    const matched = queryTokens.filter(token => titleTokens.some(part => part === token || (token.length >= 5 && part.startsWith(token)))).length;
-    const coverage = queryTokens.length ? matched / queryTokens.length : 0;
-    const relevant = exact || phrase || (queryTokens.length > 1 && coverage >= 0.75) ? 1 : 0;
+    const titleTokens = [...new Set(titles.flatMap(title => title.split(/\\s+/)))];
+    const exact = queryVariants.some(variant => titles.includes(variant)) ? 1 : 0;
+    const phrase = queryVariants.some(variant => titles.some(title => title.includes(variant))) ? 1 : 0;
+    const coverage = Math.max(0, ...queryTokens.map(tokens => tokens.length ? tokens.filter(token => titleTokens.some(part => part === token || (token.length >= 5 && part.startsWith(token)))).length / tokens.length : 0));
+    const relevant = exact || phrase || (coverage >= 0.75 && queryTokens.some(tokens => tokens.length > 1)) ? 1 : 0;
     const type = String(item.type || "").toUpperCase();
     const episodes = Number(item.episodes || 0);
     const score = Number(item.score) > 0 ? Number(item.score) : 0;
@@ -990,6 +995,9 @@ function leaderboardView() {
 }
 
 function profileView() {
+  if (!window.AVSync?.state?.user) {
+    return '<section class="av-profile-panel av-profile-guest"><span class="av-panel-kicker">YOUR ANIMEVERSE</span><h1>Your story deserves a profile.</h1><p>Sign in to build a collection that feels like you, rate your favorites, and compare your taste with friends.</p><div class="av-guest-feature-preview"><span>Personal anime &amp; manga library</span><span>Ratings, moods &amp; Taste DNA</span><span>Shareable profile and friend discovery</span></div><button class="button button-primary" type="button" data-auth-open>Sign in to get started</button><small>Your collection stays yours. You choose what to share.</small></section>';
+  }
   const name = readStorage("animeverse-name", "Anime fan");
   const watching = state.library.filter((item) => item.libraryStatus === "watching").length;
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR SPACE IN THE VERSE</div><h1>A little more you.</h1><p>Keep your profile feeling like home.</p></div><button class="button button-secondary button-small" data-route="settings">${icon("settings")} Edit profile</button></div>
@@ -1088,6 +1096,8 @@ function render(force = false) {
     "character-detail": characterPageView,
   };
   content.innerHTML = (views[state.route] || homeView)();
+  const globalFooter = document.querySelector("#global-site-footer");
+  if (globalFooter) globalFooter.hidden = state.route === "home";
   content.scrollTop = 0;
   document.querySelector("#current-section").textContent = PAGE_NAMES[state.route] || (state.route === "character-detail" ? "CHARACTER" : "TITLE DETAILS");
   document.querySelectorAll("[data-route]").forEach((element) => {
@@ -1129,7 +1139,7 @@ function render(force = false) {
 }
 
 async function fetchJSON(path) {
-  const cacheKey = `animeverse-api:v2:${path}`;
+  const cacheKey = `animeverse-api:v3:${path}`;
   try {
     const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
     if (cached && Date.now() - cached.savedAt < CACHE_TTL) return cached.data;
@@ -1769,6 +1779,14 @@ function safeTrailerEmbed(value) {
 function detailPageView() {
   const item = state.detail;
   if (!item) return `<div class="inline-state">Loading title details…</div>`;
+  if (state.detailLoading) return `<div class="title-page detail-loading-skeleton" aria-label="Loading anime details">
+    <div class="back-link skeleton detail-skeleton-back"></div>
+    <header class="title-hero detail-skeleton-hero">
+      <div class="title-hero-copy"><span class="skeleton detail-skeleton-kicker"></span><span class="skeleton detail-skeleton-title"></span><span class="skeleton detail-skeleton-subtitle"></span><div class="detail-skeleton-actions"><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i></div></div>
+      <div class="title-cover"><div class="skeleton detail-cover-skeleton"></div></div>
+    </header>
+    <div class="title-layout"><div class="title-main"><section class="detail-section"><span class="skeleton detail-skeleton-heading"></span><span class="skeleton detail-skeleton-line"></span><span class="skeleton detail-skeleton-line"></span><span class="skeleton detail-skeleton-line short"></span></section><section class="detail-section"><span class="skeleton detail-skeleton-heading"></span><span class="skeleton detail-skeleton-line"></span></section></div><aside class="title-sidebar"><span class="skeleton detail-skeleton-panel"></span></aside></div>
+  </div>`;
   const image = animeImage(item);
   const titles = [...new Set((item.title_synonyms || item.title_synonyms?.data || []).map(value => cleanDisplayText(value, titleOf(item))).filter(value => value && value.toLowerCase() !== titleOf(item).toLowerCase()))];
   const score = ratingOf(item);
@@ -1839,7 +1857,7 @@ function detailPageView() {
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
       <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}">${icon("heart")} ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
-      <div class="title-cover">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
+      <div class="title-cover">${image ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
     <div class="title-layout"><div class="title-main">
       <section class="detail-section"><h2>Synopsis</h2><p class="detail-synopsis">${escapeHtml(cleanDisplayText(item.synopsis, titleOf(item)) || "A synopsis has not been supplied by the catalog.")}</p>${item.background ? `<p class="detail-background">${escapeHtml(cleanDisplayText(item.background, titleOf(item)))}</p>` : ""}</section>
@@ -2047,15 +2065,20 @@ async function runSearch(query) {
   try {
     const fetchCategory = async (type) => {
       if (type === "anime") {
-        // Tenrai fuzzy search can rank spin-offs and collaborations above the
-        // main TV series. A dedicated popularity-sorted TV query makes sure
-        // the primary adaptation is present before client-side ranking.
+        // Search is fuzzy upstream. Fetch popularity-ranked TV, score-ranked TV,
+        // and broad results independently so the primary adaptation is not
+        // lost when the first fuzzy page favors a special or collaboration.
         const query = encodeURIComponent(trimmed);
-        const [tv, broad] = await Promise.all([
+        const [popularTv, topScoredTv, broad] = await Promise.all([
           fetchJSON(`/anime?q=${query}&type=tv&order_by=members&sort=desc&limit=24&page=1&sfw=true`),
+          fetchJSON(`/anime?q=${query}&type=tv&order_by=score&sort=desc&limit=24&page=1&sfw=true`),
           fetchJSON(`/anime?q=${query}&order_by=members&sort=desc&limit=24&page=1&sfw=true`),
         ]);
-        return uniqueItems([...(Array.isArray(tv) ? tv : []), ...(Array.isArray(broad) ? broad : [])]);
+        return uniqueItems([
+          ...(Array.isArray(popularTv) ? popularTv : []),
+          ...(Array.isArray(topScoredTv) ? topScoredTv : []),
+          ...(Array.isArray(broad) ? broad : []),
+        ]);
       }
       if (type === "manga") return fetchJSON(`/manga?q=${encodeURIComponent(trimmed)}&limit=24&page=1&sfw=true`);
       if (type === "characters") return fetchJSON(`/characters?q=${encodeURIComponent(trimmed)}&limit=24`);
@@ -2178,7 +2201,7 @@ function showIntro() {
   const fullyHide = () => {
     intro.classList.add("hidden");
     intro.setAttribute("aria-hidden", "true");
-    window.setTimeout(() => { if (intro.classList.contains("hidden")) intro.hidden = true; }, 650);
+    window.setTimeout(() => { if (intro.classList.contains("hidden")) intro.hidden = true; }, 240);
   };
   const isHomeRoute = state.route === "home" && location.pathname === "/";
   const alreadyShownThisSession = (() => {
