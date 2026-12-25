@@ -2086,9 +2086,9 @@ function detailRecommendationBuckets(item, related = []) {
   };
   const isLateFranchiseEntry = candidate => {
     const title = titleOf(candidate);
-    const numberedSeason = /\\b(?:season|series|part|cour)\\s*(?:[2-9]|[1-9]\\d+)\\b/i.test(title)
-      || /\\b(?:2nd|3rd|4th|5th|second|third|fourth|fifth)\\s+season\\b/i.test(title)
-      || /\\b(?:ii|iii|iv|v)\\s+season\\b/i.test(title);
+    const numberedSeason = /\b(?:season|series|part|cour)\s*(?:[2-9]|[1-9]\d+)\b/i.test(title)
+      || /\b(?:2nd|3rd|4th|5th|second|third|fourth|fifth)\s+season\b/i.test(title)
+      || /\b(?:ii|iii|iv|v)\s+season\b/i.test(title);
     const sequelRelation = (candidate.relations || []).some(group => /sequel/i.test(String(group.relation || "")));
     return numberedSeason || sequelRelation;
   };
