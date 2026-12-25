@@ -1,6 +1,7 @@
 name: Deploy ANIMEVERSE PR preview to Cloudflare Pages
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - fix/otp-eight-digit-mobile-auth
