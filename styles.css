@@ -4086,3 +4086,10 @@ input,select,textarea { accent-color: var(--accent); }
 #auth-gate .auth-otp-digit:focus{border-color:#ff6875;background:#21151b;box-shadow:0 0 0 3px rgba(255,71,87,.12);outline:none}
 #auth-gate .auth-otp-help{margin:-4px 0 0;color:#9b93a0;font-size:11px;line-height:1.5}
 @media(max-width:380px){#auth-gate .auth-otp-digits{gap:5px}#auth-gate .auth-otp-digit{height:52px!important;font-size:21px!important}}
+
+/* PR #86 — single-field OTP accepts Supabase 6–10 digit codes without clipping. */
+#auth-gate .auth-otp-token{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;height:60px!important;padding:0 14px!important;text-align:center;font-size:clamp(22px,6vw,28px)!important;font-weight:800;letter-spacing:.22em!important;font-variant-numeric:tabular-nums;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#0e0d14;color:#fff}
+#auth-gate .auth-otp-token:focus{border-color:#ff6875;box-shadow:0 0 0 3px rgba(255,71,87,.12);outline:none}
+#auth-gate .auth-clean-shell,#auth-gate .auth-clean-card,#auth-gate .auth-form-clean,#auth-gate .auth-form-clean label{min-width:0;max-width:100%;box-sizing:border-box}
+#auth-gate .auth-otp-help{margin:0;color:#a39ba8;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+@media(max-width:380px){#auth-gate{padding:8px}#auth-gate .auth-clean-shell,#auth-gate .auth-clean-card{width:100%;max-width:100%}#auth-gate .auth-clean-card{padding:22px 14px 18px}#auth-gate .auth-otp-token{height:54px!important;letter-spacing:.16em!important;font-size:23px!important}}
