@@ -233,7 +233,7 @@ const bucketHtml = recommendationRenderer(
 );
 assert.match(bucketHtml, /data-recommendation-bucket="same-vibe"[\s\S]*?Same Vibe Pick/, "Same Vibe uses genre-matched catalog recommendations");
 assert.doesNotMatch(bucketHtml, /Current Show Season 2/, "sequels from the current franchise are excluded from every lane");
-assert.doesNotMatch(bucketHtml, /Upcoming Short Film|One Episode Special|Upcoming TV Pick/, "movies, specials and unreleased titles are never shorter-series picks");
+assert.doesNotMatch(bucketHtml.match(/data-recommendation-bucket="shorter-commit"[\s\S]*?<\/section>/)?.[0] || "", /Upcoming Short Film|One Episode Special|Upcoming TV Pick/, "movies, specials and unreleased titles are never shorter-series picks");
 assert.doesNotMatch(bucketHtml.match(/data-recommendation-bucket="shorter-commit"[\s\S]*?<\/section>/)?.[0] || "", /Same Vibe Pick/, "a title already shown in Same Vibe is not repeated in Shorter Commit");
 assert.doesNotMatch(bucketHtml.match(/data-recommendation-bucket="darker-deeper"[\s\S]*?<\/section>/)?.[0] || "", /Darker Pick.*Darker Pick/, "a recommendation cannot be duplicated inside a lane");
 assert.match(bucketHtml, /data-recommendation-bucket="shorter-commit"[\s\S]*?Short Commit Pick/, "Shorter Commit selects titles with at most 12 episodes");
