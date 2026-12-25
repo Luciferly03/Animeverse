@@ -4093,3 +4093,6 @@ input,select,textarea { accent-color: var(--accent); }
 #auth-gate .auth-clean-shell,#auth-gate .auth-clean-card,#auth-gate .auth-form-clean,#auth-gate .auth-form-clean label{min-width:0;max-width:100%;box-sizing:border-box}
 #auth-gate .auth-otp-help{margin:0;color:#a39ba8;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
 @media(max-width:380px){#auth-gate{padding:8px}#auth-gate .auth-clean-shell,#auth-gate .auth-clean-card{width:100%;max-width:100%}#auth-gate .auth-clean-card{padding:22px 14px 18px}#auth-gate .auth-otp-token{height:54px!important;letter-spacing:.16em!important;font-size:23px!important}}
+
+/* Keep the compact auth card vertically scrollable on short phones. */
+#auth-gate .auth-clean-card{overflow-x:hidden;overflow-y:auto;}
