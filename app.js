@@ -568,7 +568,7 @@ function homeView() {
   const trendingPool = [...safeCatalog(state.trending), ...safeCatalog(state.anime)].filter((item) => !airingKeys.has(animeKey(item)));
   const trendingItems = uniqueItems(trendingPool).slice(0, 10);
   const popularSeasonItems = safeCatalog(state.seasonNow).slice(0, 8);
-  const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${state.catalogReady || trendingItems.length ? cards(trendingItems) : skeletonCards(6)}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">THIS SEASON</span><h2>Popular this season</h2><p>Current-season stories, not all-time classics.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${state.catalogReady || popularSeasonItems.length ? cards(popularSeasonItems) : skeletonCards(8)}</div></section>`;
+  const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${state.catalogReady || trendingItems.length ? cards(trendingItems) : skeletonCards(6)}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">THIS SEASON</span><h2>Popular this season</h2><p>Current-season stories, not all-time classics.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${!state.catalogReady ? skeletonCards(8) : popularSeasonItems.length ? cards(popularSeasonItems) : `<div class="inline-state catalog-empty-state"><strong>No current-season titles loaded yet.</strong><br>We’ll show this section as soon as the seasonal catalog responds.</div>`}</div></section>`;
   const weeklyRecap = weeklyRecapBlock();
   const collectionSections = state.catalogFailed
     ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Browse the titles available in the offline index.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Rankings, artwork, episode details and recommendations will return when the catalog is available.</div>`
@@ -1245,12 +1245,15 @@ function render(force = false) {
   document.querySelector("#library-count").textContent = String(state.library.length);
   document.querySelector("#mobile-library-dot").textContent = state.library.length ? "" : "";
   document.querySelector(".mobile-more-toggle")?.classList.toggle("active", ["community", "leaderboards", "settings"].includes(state.route));
+  const authResolved = window.AVSync?.state?.authResolved === true;
   const signedInUser = window.AVSync?.state?.user || null;
   const name = window.AVSync?.profile?.display_name || readStorage("animeverse-name", "Anime fan");
   const signInButton = document.querySelector("#top-signin");
   const profileButton = document.querySelector("#top-profile-button");
-  if (signInButton) signInButton.hidden = !!signedInUser;
-  if (profileButton) profileButton.hidden = !signedInUser;
+  const authSkeleton = document.querySelector("#top-auth-skeleton");
+  if (signInButton) signInButton.hidden = !authResolved || !!signedInUser;
+  if (profileButton) profileButton.hidden = !authResolved || !signedInUser;
+  if (authSkeleton) authSkeleton.hidden = authResolved;
   const activeTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
     const nextLabel = activeTheme === "dark" ? "Light mode" : "Dark mode";
@@ -1968,8 +1971,10 @@ function franchiseTimelineView(item) {
     .filter(group => String(group.relation || "").toLowerCase() === relationName.toLowerCase())
     .flatMap(group => Array.isArray(group.entry) ? group.entry : [])
     .filter(entry => String(entry.type || "").toLowerCase() === "anime" && Number.isInteger(Number(entry.mal_id)) && Number(entry.mal_id) > 0)
-    .map(entry => ({ id: String(entry.mal_id), title: entry.name || entry.title || "Related anime", relation: relationName }));
+    .map(entry => ({ id: String(entry.mal_id), title: canonicalTitles[String(entry.mal_id)] || entry.name || entry.title || "Related anime", relation: relationName }));
   const canonicalTitles = {
+    "1575": "Code Geass: Lelouch of the Rebellion",
+    "2904": "Code Geass: Lelouch of the Rebellion R2",
     "52991": "Frieren: Beyond Journey's End",
     "59978": "Frieren: Beyond Journey's End Season 2",
     "52588": "Kaiju No. 8",
@@ -3005,6 +3010,7 @@ function handleClick(event) {
           <label class="av-delete-label" for="av-delete-confirm">${oauthOnly ? "1." : "2."} Type <strong>DELETE MY ACCOUNT</strong></label>
           <input id="av-delete-confirm" class="text-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type DELETE MY ACCOUNT">
           <p class="av-delete-hint">This confirmation is required to unlock permanent deletion.</p>
+          <p class="av-delete-error" data-delete-error role="alert" aria-live="assertive" hidden></p>
           <div class="av-delete-actions">
             <button type="button" class="button button-secondary" data-delete-cancel>Cancel</button>
             <button type="button" class="button button-danger" data-delete-confirm disabled>Delete my account</button>
@@ -3015,8 +3021,17 @@ function handleClick(event) {
     const passwordInput = root.querySelector("#av-delete-password");
     const confirm = root.querySelector("[data-delete-confirm]");
     const cancel = root.querySelector("[data-delete-cancel]");
+    const errorBox = root.querySelector("[data-delete-error]");
     const close = () => { root.innerHTML = ""; };
     const validateDelete = () => { confirm.disabled = input.value !== "DELETE MY ACCOUNT" || (!oauthOnly && !passwordInput?.value); };
+    const showDeleteError = (message) => {
+      errorBox.textContent = message || "Could not delete your account. Please try again.";
+      errorBox.hidden = false;
+      confirm.disabled = false;
+      cancel.disabled = false;
+      confirm.textContent = "Delete my account";
+      validateDelete();
+    };
     root.querySelector("[data-delete-backup]")?.addEventListener("click", exportLibraryBackup);
     input.addEventListener("input", validateDelete);
     passwordInput?.addEventListener("input", validateDelete);
@@ -3030,15 +3045,14 @@ function handleClick(event) {
       cancel.disabled = true;
       confirm.textContent = "Deleting…";
       if (!window.AVSync?.deleteAccount) {
-        close();
-        toast("Account deletion is unavailable. Please refresh and try again.");
+        showDeleteError("Account deletion is unavailable right now. Refresh the page and try again.");
         return;
       }
+      if (errorBox) { errorBox.hidden = true; errorBox.textContent = ""; }
       try {
         await window.AVSync.deleteAccount(passwordInput?.value || null, { verifiedSession: oauthOnly });
       } catch (error) {
-        close();
-        toast(error.message || "Could not delete account.");
+        showDeleteError(error.message || "Could not delete account. Please try again.");
       }
     });
     input.focus();
@@ -3415,6 +3429,7 @@ window.addEventListener("appinstalled", () => {
   if (state.route === "settings") render();
 });
 window.addEventListener("animeverse:guest", () => render(true));
+window.addEventListener("animeverse:auth-resolved", () => render(true));
 window.addEventListener("animeverse:authenticated", () => render(true));
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {

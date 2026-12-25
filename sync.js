@@ -22,7 +22,7 @@
   }
   const GENRES = ["Action","Adventure","Comedy","Drama","Fantasy","Mystery","Romance","Sci-Fi","Slice of Life","Sports","Supernatural","Thriller"];
   const COUNTRIES = ["India","United States","United Kingdom","Canada","Australia","Afghanistan","Albania","Algeria","Argentina","Austria","Bangladesh","Belgium","Bhutan","Brazil","China","Denmark","Egypt","Finland","France","Germany","Greece","Hong Kong","Indonesia","Iran","Iraq","Ireland","Israel","Italy","Japan","Kenya","Malaysia","Maldives","Mexico","Nepal","Netherlands","New Zealand","Nigeria","Norway","Pakistan","Philippines","Poland","Portugal","Qatar","Saudi Arabia","Singapore","South Africa","South Korea","Spain","Sri Lanka","Sweden","Switzerland","Thailand","Turkey","Ukraine","United Arab Emirates","Vietnam","Other"];
-  const state = { user: null, profile: null, ready: false, syncing: false, timer: null, lastError: "", startPromise: null };
+  const state = { user: null, profile: null, ready: false, authResolved: false, syncing: false, timer: null, lastError: "", startPromise: null };
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; } };
   const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
   const typeOf = item => {
@@ -390,7 +390,18 @@
       if (verification.error) throw new Error("That password is incorrect. Please try again.");
     }
     const { data, error } = await client.functions.invoke("account-actions", { body: { action: "delete-account" } });
-    if (error) throw error;
+    if (error) {
+      let message = error.message || "The account deletion request failed.";
+      const response = error.context;
+      if (response && typeof response.clone === "function") {
+        try {
+          const payload = await response.clone().json();
+          if (typeof payload?.error === "string" && payload.error.trim()) message = payload.error.trim();
+          else if (typeof payload?.message === "string" && payload.message.trim()) message = payload.message.trim();
+        } catch {}
+      }
+      throw new Error(message);
+    }
     if (data?.error) throw new Error(data.error);
     await client.auth.signOut();
     localStorage.removeItem("animeverse-library");
@@ -665,6 +676,9 @@
         state.lastError = error.message || "Cloud sync unavailable";
         console.warn("ANIMEVERSE cloud sync is not ready:", state.lastError);
         window.dispatchEvent(new CustomEvent("animeverse:sync", { detail:{ status:"error", message:state.lastError } }));
+      } finally {
+        state.authResolved = true;
+        window.dispatchEvent(new CustomEvent("animeverse:auth-resolved"));
       }
     })();
     return state.startPromise;
@@ -717,14 +731,34 @@
   window.addEventListener("animeverse:authenticated", start);
   window.addEventListener("animeverse:signed-out", () => {
     state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
+    state.authResolved = true;
+    window.dispatchEvent(new CustomEvent("animeverse:auth-resolved"));
     document.querySelector("#av-onboarding")?.remove();
   });
   window.addEventListener("animeverse:local-change", queue);
   client?.auth.onAuthStateChange((event, session) => {
-    if (!session?.user) {
+    if (session?.user) {
+      state.user = session.user;
+      if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") void start();
+    } else if (event === "INITIAL_SESSION" || event === "SIGNED_OUT") {
       state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
+      state.authResolved = true;
+      window.dispatchEvent(new CustomEvent("animeverse:auth-resolved"));
       document.querySelector("#av-onboarding")?.remove();
-    } else if (event === "SIGNED_IN") start();
+    }
   });
-  client?.auth.getSession().then(({data}) => { if (data.session?.user) start(); });
+  client?.auth.getSession().then(({data, error}) => {
+    if (error) throw error;
+    if (data.session?.user) {
+      state.user = data.session.user;
+      void start();
+    } else {
+      state.authResolved = true;
+      window.dispatchEvent(new CustomEvent("animeverse:auth-resolved"));
+    }
+  }).catch(error => {
+    state.authResolved = true;
+    state.lastError = error?.message || "Could not restore your session.";
+    window.dispatchEvent(new CustomEvent("animeverse:auth-resolved"));
+  });
 })();

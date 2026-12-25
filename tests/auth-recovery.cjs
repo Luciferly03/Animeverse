@@ -59,7 +59,7 @@ async function installMock(page, initialSession = null) {
           async signUp({ email, password, options }) { window.__authCalls.signUp = { email, hasTemporaryPassword: !!password, options }; return { data: { user: { id: "signup-user", identities: [{}], user_metadata: options?.data || {} } }, error: null }; },
           async verifyOtp({ email, token, type }) {
             window.__authCalls.verifyOtp = { email, token, type };
-            if (token !== "123456" || type !== "signup") return { data: { session: null }, error: new Error("Invalid code") };
+            if (token !== "61082434" || type !== "signup") return { data: { session: null }, error: new Error("Invalid code") };
             window.__mockSession = { access_token: "otp-access", refresh_token: "otp-refresh", user: { id: "signup-user", user_metadata: { password_setup_required: true } } };
             window.__authCallback?.("SIGNED_IN", window.__mockSession);
             return { data: { session: window.__mockSession, user: window.__mockSession.user }, error: null };
@@ -140,26 +140,37 @@ async function newPage(browser, base, route = "/") {
     assert.equal(await guestPage.locator("#auth-gate").count(), 0, "guest action permanently dismisses recovery gate");
     await guestPage.close();
 
-    // Signup uses a six-digit email OTP, then password creation, without a magic-link redirect.
+    // Signup accepts the real eight-digit Supabase OTP, then password creation, without a magic-link redirect.
     const signupPage = await newPage(browser, base);
+    await signupPage.setViewportSize({ width: 360, height: 800 });
     await installMock(signupPage);
     await signupPage.getByRole("button", { name: "Sign in" }).click();
     await signupPage.getByRole("button", { name: "Create account" }).click();
     await signupPage.locator('input[name="email"]').fill("newfan@example.com");
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
-    await signupPage.locator("[data-otp-digit]").first().waitFor();
-    assert.equal(await signupPage.locator("[data-otp-digit]").count(), 6, "OTP screen renders six individual digit boxes");
+    await signupPage.locator("#auth-otp-token").waitFor();
+    assert.equal(await signupPage.locator("#auth-otp-token").getAttribute("maxlength"), "10");
     assert.match(await signupPage.locator(".auth-otp-help").textContent(), /Spam\/Junk/);
     assert.match(await signupPage.locator("[data-resend-code]").textContent(), /60s/);
     assert.equal(await signupPage.locator("[data-resend-code]").isDisabled(), true, "resend is rate-limited for the first 60 seconds");
+    const mobileCardBox = await signupPage.locator(".auth-clean-card").boundingBox();
+    assert.ok(mobileCardBox.x >= 0 && mobileCardBox.x + mobileCardBox.width <= 360, "auth card stays within a 360px viewport");
+    const otpBox = await signupPage.locator("#auth-otp-token").boundingBox();
+    assert.ok(otpBox.x >= 0 && otpBox.x + otpBox.width <= 360, "OTP field stays within a 360px viewport");
     await signupPage.locator("[data-resend-code]").evaluate(button => { button.disabled = false; button.click(); });
     assert.equal(await signupPage.evaluate(() => window.__authCalls.resend), 1);
-    for (const [index, digit] of "123456".split("").entries()) await signupPage.locator("[data-otp-digit]").nth(index).fill(digit);
+    await signupPage.locator("#auth-otp-token").evaluate(input => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text", "61082434");
+      input.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+    });
+    assert.equal(await signupPage.locator("#auth-otp-token").inputValue(), "61082434", "eight-digit clipboard paste is preserved intact");
+    await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await signupPage.getByRole("heading", { name: "Create your password" }).waitFor();
     const signupCalls = await signupPage.evaluate(() => ({ signUp:window.__authCalls.signUp, verifyOtp:window.__authCalls.verifyOtp }));
     assert.equal(signupCalls.signUp.email, "newfan@example.com");
     assert.equal(signupCalls.signUp.options.emailRedirectTo, undefined, "signup does not send a magic-link redirect");
-    assert.deepEqual(signupCalls.verifyOtp, { email:"newfan@example.com", token:"123456", type:"signup" });
+    assert.deepEqual(signupCalls.verifyOtp, { email:"newfan@example.com", token:"61082434", type:"signup" });
     await signupPage.locator('input[name="password"]').fill("StrongPass9");
     await signupPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
@@ -183,6 +194,7 @@ async function newPage(browser, base, route = "/") {
     const recoveryTemplate = fs.readFileSync(path.join(root, "supabase/templates/recovery.html"), "utf8");
     const confirmationTemplate = fs.readFileSync(path.join(root, "supabase/templates/confirmation.html"), "utf8");
     const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+    const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
     assert.match(css, /\.av-delete-dialog[\s\S]*?max-width:calc\(100vw - 24px\)/);
     assert.match(css, /\.av-onboarding-dialog[\s\S]*?max-height:calc\(100dvh - 24px\)/);
     assert.match(app, /<span>Favorite genres<\/span>/);
@@ -195,8 +207,17 @@ async function newPage(browser, base, route = "/") {
     assert.ok(auth.includes('verifyOtp({ email:pendingSignupEmail, token, type:"signup" })'));
     assert.match(auth, /Back to sign in/);
     assert.ok(auth.includes("signup ? 'Next' : 'Sign in'"));
-    assert.match(auth, /data-otp-digit/);
+    assert.match(auth, /auth-otp-token/);
+    assert.match(auth, /maxlength="10"/);
+    assert.match(auth, /token.length < 6 || token.length > 10/);
+    assert.ok(!auth.includes(".slice(0, 6)"), "OTP is never silently truncated to six digits");
+    assert.ok(auth.includes('src="/assets/animeverse-mark.svg"'), "logo path works on nested routes");
     assert.match(auth, /startOtpResendCountdown/);
+    assert.ok(confirmationTemplate.includes("white-space:nowrap"), "verification code never wraps in email");
+    assert.ok(!confirmationTemplate.includes("six-digit code"), "email copy does not assume OTP length");
+    const cacheName = sw.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1];
+    assert.ok(cacheName && cacheName.startsWith("animeverse-shell-"), "service worker declares the expected shell cache namespace");
+    assert.ok(app.includes('"2904": "Code Geass: Lelouch of the Rebellion R2"'), "Code Geass titles use consistent English display names");
     assert.match(sync, /Date of birth <span class="av-required-tag">REQUIRED<\/span>/);
     assert.match(sync, /Pick your top anime/);
     assert.match(sync, /up to three favorites/);

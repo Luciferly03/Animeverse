@@ -1,11 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
-  "https://www.animeverse.aclclouds.online",
   "https://animeverse.aclclouds.online",
+  "https://www.animeverse.aclclouds.online",
+  "https://pr-86-otp-hotfix.animeverse-7jz.pages.dev",
 ]);
-
-const corsHeaders = (req: Request): Record<string, string> => {
+const corsHeaders = (req: Request) => {
   const origin = req.headers.get("Origin") || "";
   return {
     ...(allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
@@ -25,13 +25,36 @@ Deno.serve(async (req) => {
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!url || !serviceKey) {
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!url || !serviceKey || !anonKey) {
       return json({ error: "Account services are temporarily unavailable." }, 500);
     }
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const body = await req.json();
-    const { action } = body ?? {};
+    const { action, username, password } = body ?? {};
+
+    if (action === "username-login") {
+      const clean = String(username || "").trim().toLowerCase();
+      if (!/^[a-z0-9_]{3,20}$/.test(clean) || typeof password !== "string" || !password) {
+        return json({ error: "Incorrect username or password." }, 401);
+      }
+
+      const { data: profile, error: profileError } = await admin
+        .from("profiles").select("id").eq("username", clean).maybeSingle();
+      if (profileError || !profile) return json({ error: "Incorrect username or password." }, 401);
+
+      const { data: userData, error: userError } = await admin.auth.admin.getUserById(profile.id);
+      const email = userData?.user?.email;
+      if (userError || !email) return json({ error: "Incorrect username or password." }, 401);
+
+      const publicClient = createClient(url, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data, error } = await publicClient.auth.signInWithPassword({ email, password });
+      if (error || !data.session) return json({ error: "Incorrect username or password." }, 401);
+      return json({ session: data.session });
+    }
 
     if (action === "delete-account") {
       const authorization = req.headers.get("Authorization") || "";
