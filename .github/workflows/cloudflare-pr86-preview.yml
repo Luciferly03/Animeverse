@@ -1,0 +1,44 @@
+name: Deploy ANIMEVERSE PR preview to Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - fix/otp-eight-digit-mobile-auth
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-pr86-preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Build and deploy isolated PR 86 preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build static site
+        run: bash scripts/build-pages.sh
+
+      - name: Deploy preview only (never production)
+        working-directory: dist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.176.0 pages deploy . \
+            --project-name animeverse \
+            --branch pr-86-otp-hotfix \
+            --commit-hash "$GITHUB_SHA"
