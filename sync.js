@@ -390,7 +390,18 @@
       if (verification.error) throw new Error("That password is incorrect. Please try again.");
     }
     const { data, error } = await client.functions.invoke("account-actions", { body: { action: "delete-account" } });
-    if (error) throw error;
+    if (error) {
+      let message = error.message || "The account deletion request failed.";
+      const response = error.context;
+      if (response && typeof response.clone === "function") {
+        try {
+          const payload = await response.clone().json();
+          if (typeof payload?.error === "string" && payload.error.trim()) message = payload.error.trim();
+          else if (typeof payload?.message === "string" && payload.message.trim()) message = payload.message.trim();
+        } catch {}
+      }
+      throw new Error(message);
+    }
     if (data?.error) throw new Error(data.error);
     await client.auth.signOut();
     localStorage.removeItem("animeverse-library");
