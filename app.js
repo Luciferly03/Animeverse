@@ -1245,12 +1245,15 @@ function render(force = false) {
   document.querySelector("#library-count").textContent = String(state.library.length);
   document.querySelector("#mobile-library-dot").textContent = state.library.length ? "" : "";
   document.querySelector(".mobile-more-toggle")?.classList.toggle("active", ["community", "leaderboards", "settings"].includes(state.route));
+  const authResolved = window.AVSync?.state?.authResolved === true;
   const signedInUser = window.AVSync?.state?.user || null;
   const name = window.AVSync?.profile?.display_name || readStorage("animeverse-name", "Anime fan");
   const signInButton = document.querySelector("#top-signin");
   const profileButton = document.querySelector("#top-profile-button");
-  if (signInButton) signInButton.hidden = !!signedInUser;
-  if (profileButton) profileButton.hidden = !signedInUser;
+  const authSkeleton = document.querySelector("#top-auth-skeleton");
+  if (signInButton) signInButton.hidden = !authResolved || !!signedInUser;
+  if (profileButton) profileButton.hidden = !authResolved || !signedInUser;
+  if (authSkeleton) authSkeleton.hidden = authResolved;
   const activeTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
     const nextLabel = activeTheme === "dark" ? "Light mode" : "Dark mode";
@@ -3007,6 +3010,7 @@ function handleClick(event) {
           <label class="av-delete-label" for="av-delete-confirm">${oauthOnly ? "1." : "2."} Type <strong>DELETE MY ACCOUNT</strong></label>
           <input id="av-delete-confirm" class="text-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type DELETE MY ACCOUNT">
           <p class="av-delete-hint">This confirmation is required to unlock permanent deletion.</p>
+          <p class="av-delete-error" data-delete-error role="alert" aria-live="assertive" hidden></p>
           <div class="av-delete-actions">
             <button type="button" class="button button-secondary" data-delete-cancel>Cancel</button>
             <button type="button" class="button button-danger" data-delete-confirm disabled>Delete my account</button>
@@ -3017,8 +3021,17 @@ function handleClick(event) {
     const passwordInput = root.querySelector("#av-delete-password");
     const confirm = root.querySelector("[data-delete-confirm]");
     const cancel = root.querySelector("[data-delete-cancel]");
+    const errorBox = root.querySelector("[data-delete-error]");
     const close = () => { root.innerHTML = ""; };
     const validateDelete = () => { confirm.disabled = input.value !== "DELETE MY ACCOUNT" || (!oauthOnly && !passwordInput?.value); };
+    const showDeleteError = (message) => {
+      errorBox.textContent = message || "Could not delete your account. Please try again.";
+      errorBox.hidden = false;
+      confirm.disabled = false;
+      cancel.disabled = false;
+      confirm.textContent = "Delete my account";
+      validateDelete();
+    };
     root.querySelector("[data-delete-backup]")?.addEventListener("click", exportLibraryBackup);
     input.addEventListener("input", validateDelete);
     passwordInput?.addEventListener("input", validateDelete);
@@ -3032,15 +3045,14 @@ function handleClick(event) {
       cancel.disabled = true;
       confirm.textContent = "Deleting…";
       if (!window.AVSync?.deleteAccount) {
-        close();
-        toast("Account deletion is unavailable. Please refresh and try again.");
+        showDeleteError("Account deletion is unavailable right now. Refresh the page and try again.");
         return;
       }
+      if (errorBox) { errorBox.hidden = true; errorBox.textContent = ""; }
       try {
         await window.AVSync.deleteAccount(passwordInput?.value || null, { verifiedSession: oauthOnly });
       } catch (error) {
-        close();
-        toast(error.message || "Could not delete account.");
+        showDeleteError(error.message || "Could not delete account. Please try again.");
       }
     });
     input.focus();
