@@ -11,8 +11,8 @@ assert.match(app,/custom-lists:\s*\(\)\s*=>\s*window\.AVLists\?\.view\(\)/,"app 
 assert.match(app,/[\'"]custom-lists[\'"]:\s*"CUSTOM LISTS"/,"route metadata includes custom lists");
 assert.match(html,/custom-lists\.js/,"custom lists module is loaded");
 assert.match(html,/data-route="custom-lists"/,"desktop navigation exposes custom lists");
-assert.match(build,/custom-lists\\.js/,"Cloudflare Pages artifact includes the module");
-assert.match(build,/custom-lists\\.css/,"Cloudflare Pages artifact includes the styles");
+assert.match(build,/custom-lists\.js/,"Cloudflare Pages artifact includes the module");
+assert.match(build,/custom-lists\.css/,"Cloudflare Pages artifact includes the styles");
 assert.ok(vercel.rewrites.some(route=>route.source==="/lists/:slug"&&route.destination==="/index.html"),"Vercel serves shared-list deep links through the app shell");
 assert.match(moduleSource,/from\(TABLE\)\.select/,"owner lists load from Supabase");
 assert.match(moduleSource,/eq\("visibility","public"\)/,"shared links only fetch public lists");
