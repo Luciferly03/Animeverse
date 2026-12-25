@@ -150,11 +150,12 @@
   window.addEventListener("popstate", () => {
     const match = location.pathname.match(/^\/lists\/([a-z0-9-]+)\/?$/i);
     if (match) void loadShared(decodeURIComponent(match[1]));
-    else if (!basePath()) { shared = null; sharedLoading = false; sharedError = ""; }
+    else if (basePath()) { active = null; void loadMine(); }
+    else { shared = null; sharedLoading = false; sharedError = ""; }
   });
   window.addEventListener("DOMContentLoaded", () => {
     const match = location.pathname.match(/^\/lists\/([a-z0-9-]+)\/?$/i);
-    if (match) void loadShared(decodeURIComponent(match[1]));
+    if (match) { if (!sharedLoading) void loadShared(decodeURIComponent(match[1])); }
     else if (basePath()) { if (window.AVApp?.getRoute?.() !== "custom-lists") openManager(); else void loadMine(); }
   });
   window.AVLists = { view:managerView, open:openManager, refresh:loadMine };
