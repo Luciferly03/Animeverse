@@ -74,9 +74,9 @@
       ((!reset && !update && !setPassword && !otp) ? '<div class="auth-mode-switch" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
       '<form id="auth-form" class="auth-form auth-form-clean">' +
       (!update && !setPassword && !otp ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
-      (otp ? '<label>6-digit verification code<input name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-label="Six-digit verification code" required></label><button type="button" class="auth-resend-code" data-resend-code>Resend code</button>' : '') +
-      ((!signup && !reset && !otp) ? '<label>Password<input name="password" type="password" ' + ((update || setPassword) ? 'minlength="8" ' : '') + 'autocomplete="' + ((update || setPassword) ? 'new-password' : 'current-password') + '" placeholder="' + (update || setPassword ? 'At least 8 characters' : 'Enter your password') + '" required></label>' : '') +
-      ((update || setPassword) ? '<label>Confirm password<input name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required></label>' : '') +
+      (otp ? '<label>6-digit verification code<input name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-label="Six-digit verification code" required></label><button type="button" class="auth-resend-code" data-resend-code>Resend code</button><button type="button" class="auth-change-email" data-mode="signup">Use a different email</button>' : '') +
+      ((!signup && !reset && !otp) ? '<label>Password<div class="auth-password-wrap"><input id="auth-password" name="password" type="password" ' + ((update || setPassword) ? 'minlength="8" ' : '') + 'autocomplete="' + ((update || setPassword) ? 'new-password' : 'current-password') + '" placeholder="' + (update || setPassword ? 'At least 8 characters' : 'Enter your password') + '" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password" aria-label="Show password" aria-pressed="false">◉</button></div></label>' : '') +
+      ((update || setPassword) ? '<label>Confirm password<div class="auth-password-wrap"><input id="auth-password-confirm" name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password-confirm" aria-label="Show password" aria-pressed="false">◉</button></div></label><small class="auth-password-hint">At least 8 characters, with uppercase, lowercase, and a number.</small>' : '') +
       (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : '') +
       '<button class="auth-submit auth-submit-clean" type="submit">' + (otp ? 'Verify code' : reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Send verification code' : 'Sign in') + '<span>→</span></button></form>' +
       ((!reset && !update && !setPassword && !otp) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><button class="oauth-button" type="button" data-provider="google">' + googleIcon + '<span>Continue with Google</span></button><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
@@ -183,6 +183,12 @@
     }
   }
   gate.addEventListener("click", async (event) => {
+    const passwordToggle = event.target.closest("[data-auth-password-toggle]");
+    if (passwordToggle) {
+      const input = gate.querySelector("#" + passwordToggle.dataset.authPasswordToggle);
+      if (input) { const reveal = input.type === "password"; input.type = reveal ? "text" : "password"; passwordToggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password"); passwordToggle.setAttribute("aria-pressed", String(reveal)); }
+      return;
+    }
     const modeButton = event.target.closest("[data-mode]");
     if (modeButton) { mode = modeButton.dataset.mode; render(); return; }
     const providerButton = event.target.closest("[data-provider]");
@@ -214,7 +220,8 @@
     }
   });
   gate.addEventListener("input", event => {
-    if (event.target.name === "otp" && event.target.value.replace(/\D/g, "").length === 6) {
+    if (event.target.name === "otp") event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
+    if (event.target.name === "otp" && event.target.value.length === 6) {
       const form = event.target.form;
       if (form && !busy) submit(form);
     }
