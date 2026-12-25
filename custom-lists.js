@@ -9,7 +9,7 @@
   let sharedLoading = false;
   let sharedError = "";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const slugify = value => String(value || "my-list").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,72) || "my-list";
+  const slugify = value => { const slug = String(value || "my-list").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,72) || "my-list"; return slug.length < 3 ? "my-" + slug : slug; };
   const client = () => window.AVSync?.client;
   const user = () => window.AVSync?.state?.user;
   const app = () => window.AVApp;
@@ -155,7 +155,7 @@
   window.addEventListener("DOMContentLoaded", () => {
     const match = location.pathname.match(/^\/lists\/([a-z0-9-]+)\/?$/i);
     if (match) void loadShared(decodeURIComponent(match[1]));
-    else if (basePath()) { if (window.AVApp?.getRoute?.() !== "custom-lists") openManager(); }
+    else if (basePath()) { if (window.AVApp?.getRoute?.() !== "custom-lists") openManager(); else void loadMine(); }
   });
   window.AVLists = { view:managerView, open:openManager, refresh:loadMine };
   if (document.readyState !== "loading") {
