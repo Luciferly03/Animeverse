@@ -149,6 +149,8 @@ async function newPage(browser, base, route = "/") {
     assert.match(css, /\.av-delete-dialog[\s\S]*?max-width:calc\(100vw - 24px\)/);
     assert.match(css, /\.av-onboarding-dialog[\s\S]*?max-height:calc\(100dvh - 24px\)/);
     assert.match(app, /<span>Favorite genres<\/span>/);
+    assert.match(recoveryTemplate, /href="{{ \.ConfirmationURL }}"/, "recovery email uses Supabase ConfirmationURL");
+    assert.doesNotMatch(recoveryTemplate, /href="{{ \.SiteURL }}/, "recovery email does not hardcode the SiteURL destination");
     console.log("PASS: hash recovery, PKCE recovery, expired-link recovery, escape guards, mobile auth bounds, and single-fire in-app sign-out.");
   } finally {
     await browser.close();
