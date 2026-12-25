@@ -4071,3 +4071,11 @@ input,select,textarea { accent-color: var(--accent); }
  .av-onboarding-actions-split{grid-template-columns:1fr 1fr}
  .av-onboarding-actions-split #av-back-favorites{grid-column:1/-1;min-height:38px}
 }
+
+.auth-password-wrap{position:relative;display:flex;align-items:center}
+#auth-gate .auth-password-wrap input{width:100%;padding-right:48px}
+.auth-password-toggle{position:absolute;right:7px;top:50%;width:34px;height:34px;transform:translateY(-50%);border:0;border-radius:8px;color:#938b99;background:transparent;cursor:pointer}
+.auth-password-toggle:hover{color:#ff8792;background:rgba(255,255,255,.06)}
+.auth-password-hint{margin-top:-6px;color:#817987;font-size:9px;font-weight:450}
+.auth-change-email{display:block;justify-self:end;margin-top:-10px;padding:5px 0;border:0;color:#aaa2af;background:transparent;font-size:9px;cursor:pointer}
+@media(max-width:480px){#auth-gate input[name="otp"]{font-size:24px;letter-spacing:.36em}}
