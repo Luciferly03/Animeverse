@@ -73,7 +73,7 @@
   }
   function openManager() {
     history.pushState({route:"custom-lists"},"","/lists");
-    window.dispatchEvent(new CustomEvent("animeverse:route",{detail:"custom-lists"}));
+
     // setRoute owns the app's route state and rendering.
     const nav = document.querySelector('[data-route="custom-lists"]');
     if (nav) nav.click();
