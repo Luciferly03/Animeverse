@@ -9,7 +9,8 @@ on:
 permissions:
   contents: read
 
-# Rebuild the isolated preview for every PR 86 correction.
+# Rebuild the isolated preview and run PR checks for every PR 86 correction.
+# Keep the deployment isolated to the preview branch.
 concurrency:
   group: cloudflare-pages-pr86-preview
   cancel-in-progress: true
