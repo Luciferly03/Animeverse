@@ -2141,8 +2141,22 @@ function detailPageView() {
     const known = findItem(`${resource}:${target.mal_id}`);
     return known || (target.mal_id ? { mal_id: target.mal_id, title: target.name || target.title, type: item.type, images: target.images } : null);
   }).filter(Boolean)).slice(0, 8);
+  const franchiseEnglishTitles = {
+    "16498": "Attack on Titan",
+    "25777": "Attack on Titan Season 2",
+    "35760": "Attack on Titan Season 3",
+    "38524": "Attack on Titan Season 3 Part 2",
+    "40028": "Attack on Titan: The Final Season",
+    "48583": "Attack on Titan: The Final Season Part 2",
+    "51535": "Attack on Titan: The Final Chapters",
+    "52991": "Frieren: Beyond Journey's End",
+    "59978": "Frieren: Beyond Journey's End Season 2",
+    "52588": "Kaiju No. 8",
+    "59177": "Kaiju No. 8 Season 2",
+    "59489": "Kaiju No. 8: Mission Recon"
+  };
   const franchiseEntries = (item.relations || []).flatMap((relation) => (relation.entry || []).map((entry) => {
-    const title = String(entry.name || entry.title || "Related entry");
+    const title = franchiseEnglishTitles[String(entry.mal_id)] || String(entry.name || entry.title || "Related entry");
     const knownEntry = findItem("anime:" + String(entry.mal_id || ""));
     const format = knownEntry?.type || (/\b(movie|film)\b/i.test(title) ? "Movie"
       : /\bova\b/i.test(title) ? "OVA"
