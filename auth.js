@@ -79,7 +79,7 @@
       ((update || setPassword) ? '<label>Confirm password<input name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required></label>' : '') +
       (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : '') +
       '<button class="auth-submit auth-submit-clean" type="submit">' + (otp ? 'Verify code' : reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Send verification code' : 'Sign in') + '<span>→</span></button></form>' +
-      ((!reset && !update && !setPassword) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><button class="oauth-button" type="button" data-provider="google">' + googleIcon + '<span>Continue with Google</span></button><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
+      ((!reset && !update && !setPassword && !otp) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><button class="oauth-button" type="button" data-provider="google">' + googleIcon + '<span>Continue with Google</span></button><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
       '<p id="auth-message" class="auth-message" role="status" aria-live="polite" hidden></p>' +
       '<p class="auth-terms auth-terms-clean">By continuing, you agree to ANIMEVERSE’s <a href="/legal.html#terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge its <a href="/legal.html#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p><button class="auth-guest-link" type="button" data-auth-guest>Continue exploring as guest</button></section>' +
       '<footer class="auth-clean-footer"><span>© ANIMEVERSE</span><span>DISCOVER. TRACK. CONNECT.</span></footer></div></main>';
@@ -114,7 +114,7 @@
       if (mode === "signup") {
         if (!email) throw new Error("Enter your email address.");
         const temporaryPassword = "Av9K" + Array.from(crypto.getRandomValues(new Uint8Array(28)), b => b.toString(16).padStart(2, "0")).join("");
-        result = await client.auth.signUp({ email, password: temporaryPassword, options: { data: { password_setup_required: true }, emailRedirectTo: redirect() } });
+        result = await client.auth.signUp({ email, password: temporaryPassword, options: { data: { password_setup_required: true } } });
         if (result.error) throw result.error;
         if (Array.isArray(result.data.user?.identities) && result.data.user.identities.length === 0) {
           showMessage("We couldn’t start a new signup with that address. If you already have an ANIMEVERSE account, choose Sign in or Forgot password.");
