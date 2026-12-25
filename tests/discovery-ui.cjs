@@ -458,7 +458,8 @@ assert.ok(html.includes('src="/app.js?v=20261225-pr82-v1"') && serviceWorker.inc
 const profileShowcase = fs.readFileSync("profile-showcase.js", "utf8");
 const profileShowcaseCss = fs.readFileSync("profile-showcase.css", "utf8");
 const firstImpressionMigration = fs.readFileSync("supabase/migrations/20261225020508_first_impression_tracking.sql", "utf8");
-assert.match(app, /data-action="first-impression"/, "anime detail pages expose a first-impression action");
+assert.match(app, /data-action="first-impression"/, "episodic anime detail pages expose a first-impression action");
+assert.match(app, /function supportsFirstImpression\(/, "first-impression capture excludes movies, music and one-episode titles");
 assert.match(app, /function openFirstImpressionDialog\(/, "first-impression action opens a dedicated capture dialog");
 assert.match(app, /function saveFirstImpression\(/, "first-impression score is validated and saved independently of the final rating");
 assert.match(app, /firstImpressions: readStorage\("animeverse-first-impressions"/, "account backup export preserves first-impression history");
