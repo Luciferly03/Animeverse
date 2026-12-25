@@ -51,6 +51,14 @@
     {
       "source": "/anime-manga",
       "destination": "/index.html"
+    },
+    {
+      "source": "/lists",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lists/:slug",
+      "destination": "/index.html"
     }
   ],
   "proxy": {
