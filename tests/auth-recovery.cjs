@@ -153,8 +153,8 @@ async function newPage(browser, base, route = "/") {
     assert.match(await signupPage.locator(".auth-otp-help").textContent(), /Spam\/Junk/);
     assert.match(await signupPage.locator("[data-resend-code]").textContent(), /60s/);
     assert.equal(await signupPage.locator("[data-resend-code]").isDisabled(), true, "resend is rate-limited for the first 60 seconds");
-    const cardBox = await signupPage.locator(".auth-clean-card").boundingBox();
-    assert.ok(cardBox.x >= 0 && cardBox.x + cardBox.width <= 360, "auth card stays within a 360px viewport");
+    const mobileCardBox = await signupPage.locator(".auth-clean-card").boundingBox();
+    assert.ok(mobileCardBox.x >= 0 && mobileCardBox.x + mobileCardBox.width <= 360, "auth card stays within a 360px viewport");
     const otpBox = await signupPage.locator("#auth-otp-token").boundingBox();
     assert.ok(otpBox.x >= 0 && otpBox.x + otpBox.width <= 360, "OTP field stays within a 360px viewport");
     await signupPage.locator("[data-resend-code]").evaluate(button => { button.disabled = false; button.click(); });
