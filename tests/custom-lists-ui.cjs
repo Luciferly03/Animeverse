@@ -7,7 +7,7 @@ const css = fs.readFileSync("custom-lists.css","utf8");
 const migration = fs.readFileSync("supabase/migrations/20261225030000_shareable_custom_lists.sql","utf8");
 const build = fs.readFileSync("scripts/build-pages.sh","utf8");
 const vercel = JSON.parse(fs.readFileSync("vercel.json","utf8"));
-assert.match(app,/custom-lists:\s*\(\)\s*=>\s*window\.AVLists\?\.view\(\)/,"app router exposes custom lists");
+assert.match(app,/"custom-lists":\s*\(\)\s*=>\s*window\.AVLists\?\.view\(\)/,"app router exposes custom lists");
 assert.match(app,/[\'"]custom-lists[\'"]:\s*"CUSTOM LISTS"/,"route metadata includes custom lists");
 assert.match(html,/custom-lists\.js/,"custom lists module is loaded");
 assert.match(html,/data-route="custom-lists"/,"desktop navigation exposes custom lists");
