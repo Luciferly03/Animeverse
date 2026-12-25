@@ -2023,6 +2023,18 @@ function detailRecommendationBuckets(item, related = []) {
   const sortRelevant = (a, b) => overlap(b) - overlap(a) || score(b) - score(a) || (Number(b.members) || 0) - (Number(a.members) || 0);
 
   const franchiseIds = new Set([currentId]);
+  const knownFranchiseIds = {
+    "16498": ["16498", "25777", "35760", "38524", "40028", "48583", "51535"],
+    "25777": ["16498", "25777", "35760", "38524", "40028", "48583", "51535"],
+    "35760": ["16498", "25777", "35760", "38524", "40028", "48583", "51535"],
+    "38524": ["16498", "25777", "35760", "38524", "40028", "48583", "51535"],
+    "40028": ["16498", "25777", "35760", "38524", "40028", "48583", "51535"],
+    "48583": ["16498", "25777", "35760", "38524", "40028", "48583", "51535"],
+    "51535": ["16498", "25777", "35760", "38524", "40028", "48583", "51535"],
+    "52991": ["52991", "59978"], "59978": ["52991", "59978"],
+    "52588": ["52588", "59177", "59489"], "59177": ["52588", "59177", "59489"]
+  };
+  (knownFranchiseIds[currentId] || []).forEach(id => franchiseIds.add(id));
   const franchiseNames = new Set();
   (item.relations || []).forEach(group => (group.entry || []).forEach(entry => {
     if (String(entry.type || "").toLowerCase() !== "anime") return;
