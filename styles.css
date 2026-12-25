@@ -4096,3 +4096,40 @@ input,select,textarea { accent-color: var(--accent); }
 
 /* Keep the compact auth card vertically scrollable on short phones. */
 #auth-gate .auth-clean-card{overflow-x:hidden;overflow-y:auto;}
+
+
+/* PR #86 follow-up: contain destructive dialogs and long profile names on narrow phones. */
+.av-delete-backdrop{box-sizing:border-box;width:100%;padding:12px;overflow-y:auto;overscroll-behavior:contain}
+.av-delete-dialog{width:100%;max-width:460px;min-width:0;box-sizing:border-box;margin:auto;overflow-wrap:anywhere}
+.av-delete-dialog *{min-width:0;box-sizing:border-box}
+.av-delete-dialog h2,.av-delete-copy,.av-delete-label,.av-delete-hint{overflow-wrap:anywhere}
+.av-delete-actions{width:100%;min-width:0}
+.av-delete-actions button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.av-delete-error{margin:14px 0 0;padding:11px 12px;border:1px solid rgba(255,71,87,.4);border-radius:9px;color:#ff9aa3;background:rgba(255,71,87,.1);font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.av-delete-error[hidden]{display:none}
+@media(max-width:480px){
+ .av-delete-backdrop{padding:8px}
+ .av-delete-dialog{width:100%;max-width:100%;padding:22px 16px;border-radius:17px}
+ .av-delete-actions{display:grid;grid-template-columns:1fr}
+ .av-delete-actions button{width:100%;padding-inline:10px;font-size:12px}
+}
+@media(max-width:380px){
+ .av-delete-dialog{padding:19px 13px}
+ .av-delete-dialog h2{font-size:19px}
+ .av-delete-copy{font-size:12px}
+ .av-profile-identity{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:start;column-gap:10px;row-gap:10px;width:100%;max-width:100%;padding:0 12px 14px;box-sizing:border-box}
+ .av-profile-avatar-large{width:68px;height:68px;min-width:68px;flex:0 0 68px;margin-top:-30px}
+ .av-profile-identity-copy{width:100%;min-width:0;max-width:100%;padding-top:3px;overflow-wrap:anywhere}
+ .av-profile-name-row{min-width:0;max-width:100%;gap:7px}
+ .av-profile-name-row h1{max-width:100%;min-width:0;font-size:clamp(16px,5vw,20px);overflow-wrap:anywhere;word-break:break-word}
+ .av-profile-handle{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+ .av-edit-jump{grid-column:2;justify-self:start;margin:0;max-width:100%;white-space:normal}
+}
+
+.top-auth-skeleton{display:inline-flex;align-items:center;gap:8px;width:86px;height:34px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-raised)}
+.top-auth-skeleton i{width:15px;height:15px;border-radius:6px;background:var(--surface-hover);animation:auth-pulse 1.1s ease-in-out infinite alternate}
+.top-auth-skeleton b{width:38px;height:7px;border-radius:5px;background:var(--surface-hover);animation:auth-pulse 1.1s ease-in-out infinite alternate}
+.top-auth-skeleton[hidden]{display:none}
+@keyframes auth-pulse{to{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.top-auth-skeleton i,.top-auth-skeleton b{animation:none}}
+@media(max-width:700px){.top-auth-skeleton{width:38px;justify-content:center;padding:0}.top-auth-skeleton b{display:none}}
