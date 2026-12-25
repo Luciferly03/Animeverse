@@ -194,7 +194,7 @@ async function newPage(browser, base, route = "/") {
     const sync = fs.readFileSync(path.join(root, "sync.js"), "utf8");
     assert.ok(auth.includes('verifyOtp({ email:pendingSignupEmail, token, type:"signup" })'));
     assert.match(auth, /Back to sign in/);
-    assert.match(auth, /Next →/);
+    assert.ok(auth.includes("signup ? 'Next' : 'Sign in'"));
     assert.match(auth, /data-otp-digit/);
     assert.match(auth, /startOtpResendCountdown/);
     assert.match(sync, /Date of birth <span class="av-required-tag">REQUIRED<\/span>/);
