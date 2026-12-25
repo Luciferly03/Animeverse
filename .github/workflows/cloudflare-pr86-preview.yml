@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
 
+# Rebuild the isolated preview for every PR 86 correction.
 concurrency:
   group: cloudflare-pages-pr86-preview
   cancel-in-progress: true
