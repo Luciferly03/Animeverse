@@ -235,7 +235,7 @@
         startOtpResendCountdown();
         showMessage("A fresh verification code has been sent.");
       } catch (error) { showMessage(error.message || "Could not resend the code. Try again.", true); }
-      finally { button.disabled = false; }
+      finally { button.disabled = otpResendSeconds > 0 || busy; }
     }
   });
   gate.addEventListener("input", event => {
