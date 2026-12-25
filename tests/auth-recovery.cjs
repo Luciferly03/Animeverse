@@ -1,0 +1,156 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.join(__dirname, "..");
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+  res.end("<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body><button data-auth-signout>Sign out</button></body></html>");
+});
+
+async function installMock(page, initialSession = null) {
+  await page.evaluate(session => {
+    window.__mockSession = session;
+    window.__authCalls = { setSession: 0, exchangeCodeForSession: 0, updateUser: 0, signOut: 0, reset: null };
+    window.__authCallback = null;
+    window.confirm = () => { throw new Error("Native confirm must not be used"); };
+    window.supabase = {
+      createClient: () => ({
+        auth: {
+          onAuthStateChange(callback) {
+            window.__authCallback = callback;
+            return { data: { subscription: { unsubscribe() {} } } };
+          },
+          async getSession() { return { data: { session: window.__mockSession }, error: null }; },
+          async setSession(tokens) {
+            window.__authCalls.setSession++;
+            if (!tokens.access_token || !tokens.refresh_token) return { data: { session: null }, error: new Error("Missing recovery tokens") };
+            window.__mockSession = { access_token: tokens.access_token, refresh_token: tokens.refresh_token, user: { id: "recovery-user", user_metadata: {} } };
+            return { data: { session: window.__mockSession }, error: null };
+          },
+          async exchangeCodeForSession(code) {
+            window.__authCalls.exchangeCodeForSession++;
+            if (code !== "valid-code") return { data: { session: null }, error: new Error("Invalid code") };
+            window.__mockSession = { access_token: "code-access", refresh_token: "code-refresh", user: { id: "recovery-user", user_metadata: {} } };
+            return { data: { session: window.__mockSession }, error: null };
+          },
+          async updateUser(payload) {
+            window.__authCalls.updateUser++;
+            if (!window.__mockSession) return { data: null, error: new Error("Auth session missing!") };
+            window.__mockSession.user.passwordUpdated = payload.password;
+            return { data: { user: window.__mockSession.user }, error: null };
+          },
+          async getUser() { return { data: { user: window.__mockSession?.user || null }, error: null }; },
+          async resetPasswordForEmail(email, options) {
+            window.__authCalls.reset = { email, redirectTo: options.redirectTo };
+            return { data: {}, error: null };
+          },
+          async signOut() {
+            window.__authCalls.signOut++;
+            window.__mockSession = null;
+            window.__authCallback?.("SIGNED_OUT", null);
+            return { error: null };
+          },
+          async signInWithPassword() { return { data: {}, error: null }; },
+          async signInWithOAuth() { return { data: {}, error: null }; },
+          async signUp() { return { data: { user: { identities: [{}] } }, error: null }; }
+        }
+      })
+    };
+    window.AVApp = { toast() {} };
+  }, initialSession);
+  await page.addStyleTag({ content: fs.readFileSync(path.join(root, "styles.css"), "utf8") });
+  await page.addScriptTag({ path: path.join(root, "auth.js") });
+}
+
+async function newPage(browser, base, route = "/") {
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
+  await page.goto(base + route);
+  return page;
+}
+
+(async () => {
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const base = "http://127.0.0.1:" + server.address().port;
+  const browser = await chromium.launch({ headless: true });
+
+  try {
+    // Hash-token recovery must establish a session before Save password is enabled.
+    const hashPage = await newPage(browser, base, "/#access_token=access&refresh_token=refresh&type=recovery");
+    await installMock(hashPage);
+    await hashPage.getByRole("heading", { name: "Create your password" }).waitFor();
+    assert.equal(await hashPage.locator(".auth-submit").isEnabled(), true);
+    const cardBox = await hashPage.locator(".auth-clean-card").boundingBox();
+    assert.ok(cardBox.x >= 0 && cardBox.x + cardBox.width <= 320, "auth modal stays within a 320px viewport");
+    await hashPage.locator('input[name="password"]').fill("StrongPass9");
+    await hashPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
+    await hashPage.locator("#auth-form").evaluate(form => form.requestSubmit());
+    await hashPage.getByRole("heading", { name: "Welcome to ANIMEVERSE" }).waitFor();
+    assert.equal(await hashPage.evaluate(() => window.__authCalls.setSession), 1);
+    assert.equal(await hashPage.evaluate(() => window.__authCalls.updateUser), 1);
+    assert.equal(await hashPage.evaluate(() => window.__authCalls.signOut), 1);
+    assert.match(await hashPage.locator("#auth-message").textContent(), /Password updated/);
+    assert.doesNotMatch(await hashPage.locator("#auth-gate").textContent(), /Auth session missing!/);
+    await hashPage.close();
+
+    // PKCE recovery must explicitly exchange its code and retain the recovery mode.
+    const codePage = await newPage(browser, base, "/?av_auth=recovery&code=valid-code");
+    await installMock(codePage);
+    await codePage.getByRole("heading", { name: "Create your password" }).waitFor();
+    assert.equal(await codePage.evaluate(() => window.__authCalls.exchangeCodeForSession), 1);
+    await codePage.locator('input[name="password"]').fill("StrongPass9");
+    await codePage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
+    await codePage.locator("#auth-form").evaluate(form => form.requestSubmit());
+    await codePage.getByText("Password updated. Sign in with your new password.").waitFor();
+    await codePage.close();
+
+    // An incomplete/expired link offers a new reset and never traps the user in modal jail.
+    const expiredPage = await newPage(browser, base, "/#type=recovery");
+    await installMock(expiredPage);
+    await expiredPage.getByRole("heading", { name: "Reset your password" }).waitFor();
+    assert.match(await expiredPage.locator("#auth-message").textContent(), /Reset link expired/);
+    await expiredPage.locator('input[name="email"]').fill("fan@example.com");
+    await expiredPage.locator("#auth-form").evaluate(form => form.requestSubmit());
+    await expiredPage.waitForFunction(() => !!window.__authCalls.reset);
+    const reset = await expiredPage.evaluate(() => window.__authCalls.reset);
+    assert.equal(reset.redirectTo, "https://www.animeverse.aclclouds.online/?av_auth=recovery");
+    await expiredPage.locator("[data-auth-close]").click();
+    await expiredPage.waitForSelector("#auth-gate", { state: "detached" });
+    await expiredPage.evaluate(() => window.__authCallback?.("PASSWORD_RECOVERY", { user: { id: "late" } }));
+    assert.equal(await expiredPage.locator("#auth-gate").count(), 0, "close permanently dismisses recovery gate");
+    await expiredPage.close();
+
+    const guestPage = await newPage(browser, base, "/#type=recovery");
+    await installMock(guestPage);
+    await guestPage.getByRole("heading", { name: "Reset your password" }).waitFor();
+    await guestPage.locator("[data-auth-guest]").click();
+    await guestPage.waitForSelector("#auth-gate", { state: "detached" });
+    await guestPage.evaluate(() => window.__authCallback?.("PASSWORD_RECOVERY", { user: { id: "late" } }));
+    assert.equal(await guestPage.locator("#auth-gate").count(), 0, "guest action permanently dismisses recovery gate");
+    await guestPage.close();
+
+    // Sign-out is an in-app, single-fire confirmation and never invokes window.confirm.
+    const signOutPage = await newPage(browser, base);
+    await installMock(signOutPage, { access_token: "existing", refresh_token: "refresh", user: { id: "signed-in", user_metadata: {} } });
+    await signOutPage.locator("[data-auth-signout]").click();
+    await signOutPage.getByRole("dialog", { name: "Sign out of ANIMEVERSE?" }).waitFor();
+    await signOutPage.locator("[data-signout-keep]").click();
+    await signOutPage.waitForSelector("#auth-signout-confirm", { state: "detached" });
+    assert.equal(await signOutPage.evaluate(() => window.__authCalls.signOut), 1);
+    assert.equal(await signOutPage.locator("#auth-signout-confirm").count(), 0);
+    await signOutPage.close();
+
+    // Static guards for the two remaining mobile dialog surfaces and profile copy.
+    const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+    const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+    assert.match(css, /\.av-delete-dialog[\s\S]*?max-width:calc\(100vw - 24px\)/);
+    assert.match(css, /\.av-onboarding-dialog[\s\S]*?max-height:calc\(100dvh - 24px\)/);
+    assert.match(app, /<span>Favorite genres<\/span>/);
+    console.log("PASS: hash recovery, PKCE recovery, expired-link recovery, escape guards, mobile auth bounds, and single-fire in-app sign-out.");
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+})().catch(error => { console.error(error); process.exit(1); });
