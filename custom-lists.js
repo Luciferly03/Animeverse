@@ -129,8 +129,9 @@
     catch { window.prompt("Copy your list link:",url); }
   }
   document.addEventListener("click", event => {
-    const button = event.target.closest("[data-list-new],[data-list-edit],[data-list-back],[data-list-add],[data-list-remove],[data-list-up],[data-list-down],[data-list-delete],[data-list-share]");
+    const button = event.target.closest("[data-auth-open],[data-list-new],[data-list-edit],[data-list-back],[data-list-add],[data-list-remove],[data-list-up],[data-list-down],[data-list-delete],[data-list-share]");
     if (!button) return;
+    if (button.hasAttribute("data-auth-open")) { document.querySelector("#top-signin")?.click(); return; }
     if (button.hasAttribute("data-list-new")) { showEditor(null); return; }
     if (button.dataset.listEdit) { showEditor(lists.find(list=>list.id===button.dataset.listEdit)); return; }
     if (button.hasAttribute("data-list-back")) { showManager(); return; }
