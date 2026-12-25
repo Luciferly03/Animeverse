@@ -453,4 +453,23 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.match(serviceWorker, /animeverse-shell-v79/, "service-worker cache version advances for PR #82");
-assert.ok(html.includes('src="/app.js?v=20261225-pr80-v1"') && serviceWorker.includes('/app.js?v=20261225-pr80-v1'), "HTML and offline shell reference the v70 application bundle");
+assert.ok(html.includes('src="/app.js?v=20261225-pr82-v1"') && serviceWorker.includes('/app.js?v=20261225-pr82-v1'), "HTML and offline shell reference the PR82 application bundle");
+
+const profileShowcase = fs.readFileSync("profile-showcase.js", "utf8");
+const profileShowcaseCss = fs.readFileSync("profile-showcase.css", "utf8");
+const firstImpressionMigration = fs.readFileSync("supabase/migrations/20261225020508_first_impression_tracking.sql", "utf8");
+assert.match(app, /data-action="first-impression"/, "anime detail pages expose a first-impression action");
+assert.match(app, /function openFirstImpressionDialog\(/, "first-impression action opens a dedicated capture dialog");
+assert.match(app, /function saveFirstImpression\(/, "first-impression score is validated and saved independently of the final rating");
+assert.match(app, /episodeNumber,/, "first-impression record preserves which early episode was scored");
+assert.match(sync, /client\.from\("first_impressions"\)\.upsert/, "first impressions sync to the signed-in user's Supabase rows");
+assert.match(sync, /client\.from\("first_impressions"\)\.select/, "first impressions pull back from Supabase on another device");
+assert.match(sync, /write\("animeverse-first-impressions", firstImpressions\)/, "cloud first impressions merge into local state");
+assert.match(sync, /write\("animeverse-first-impressions", \{\}\)/, "first impressions are cleared when switching accounts");
+assert.match(profile, /window\.renderScoreEvolution/, "profile rendering exposes the score-evolution component");
+assert.match(profile, /publicData\.first_impressions/, "public profile reads only the visibility-gated score-evolution payload");
+assert.match(profileShowcase, /scoreEvolution/, "own profile includes first-impression versus final-score highlights");
+assert.match(profileShowcaseCss, /\.av-evolution-card\.is-up/, "score evolution cards have distinct positive and negative states");
+assert.match(firstImpressionMigration, /enable row level security/i, "first impressions table enables RLS");
+assert.match(firstImpressionMigration, /auth\.uid\(\).*user_id/s, "first-impression rows are restricted to their owner");
+assert.match(firstImpressionMigration, /'first_impressions'/, "public profile RPC includes the first-impression summary");
