@@ -187,7 +187,7 @@ async function newPage(browser, base, route = "/") {
     assert.ok(!confirmationTemplate.includes("{{ .ConfirmationURL }}"), "signup confirmation template does not rely on a magic link");
     const auth = fs.readFileSync(path.join(root, "auth.js"), "utf8");
     const sync = fs.readFileSync(path.join(root, "sync.js"), "utf8");
-    assert.match(auth, /verifyOtp\(\{ email:pendingSignupEmail, token, type:"signup" \}\)/);
+    assert.ok(auth.includes('verifyOtp({ email:pendingSignupEmail, token, type:"signup" })'));
     assert.match(sync, /Date of birth <span class="av-required-tag">REQUIRED<\/span>/);
     assert.match(sync, /Pick your top anime/);
     assert.match(sync, /up to three favorites/);
