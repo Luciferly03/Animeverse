@@ -66,6 +66,7 @@
     const ratings = read("animeverse-ratings", {});
     const ratingDetails = read("animeverse-rating-details", {});
     const reviews = read("animeverse-reviews", {});
+    const firstImpressions = read("animeverse-first-impressions", {});
     const items = library.map(item => {
       const type = typeOf(item), id = idOf(item), key = mediaKey(type,id);
       const saved = item.libraryEntry && typeof item.libraryEntry === "object" ? item.libraryEntry : {};
@@ -120,7 +121,22 @@
         user_id: state.user.id, media_type: type, media_id: id.join(":"), score: Number(item.score), body: String(item.text).slice(0,1200)
       }));
     });
-    return { items, ratingRows, reviewRows };
+    const firstImpressionRows = Object.entries(firstImpressions).map(([key, impression]) => {
+      const [type,...id] = key.split(":");
+      if (type !== "anime" || !impression || typeof impression !== "object") return null;
+      const score = Number(impression.score), episodeNumber = Number(impression.episodeNumber);
+      const title = String(impression.title || "Untitled").trim().slice(0,200);
+      if (!id.length || !Number.isInteger(score) || score < 1 || score > 10 || ![1,2,3].includes(episodeNumber) || !title) return null;
+      const createdAt = Number(impression.createdAt) || Date.parse(impression.createdAt) || Date.now();
+      const updatedAt = Number(impression.updatedAt) || Date.parse(impression.updatedAt) || createdAt;
+      return {
+        user_id: state.user.id, media_type: "anime", media_id: id.join(":"),
+        title, cover_url: String(impression.coverUrl || "").slice(0,2048) || null,
+        score, episode_number: episodeNumber,
+        created_at: new Date(createdAt).toISOString(), updated_at: new Date(updatedAt).toISOString()
+      };
+    }).filter(Boolean);
+    return { items, ratingRows, reviewRows, firstImpressionRows };
   }
 
   async function pushLocal() {
@@ -152,6 +168,18 @@
         const { error } = await client.from("ratings").delete().eq("user_id",state.user.id).eq("media_type",row.media_type).eq("media_id",row.media_id);
         if (error) throw error;
       }
+      if (rows.firstImpressionRows.length) {
+        const { error } = await client.from("first_impressions").upsert(rows.firstImpressionRows, { onConflict: "user_id,media_type,media_id" });
+        if (error) throw error;
+      }
+      const { data: cloudFirstImpressions, error: firstImpressionsError } = await client.from("first_impressions").select("media_type,media_id").eq("user_id", state.user.id);
+      if (firstImpressionsError) throw firstImpressionsError;
+      const localFirstImpressionKeys = new Set(rows.firstImpressionRows.map(row => mediaKey(row.media_type,row.media_id)));
+      for (const row of cloudFirstImpressions || []) {
+        if (localFirstImpressionKeys.has(mediaKey(row.media_type,row.media_id))) continue;
+        const { error } = await client.from("first_impressions").delete().eq("user_id",state.user.id).eq("media_type",row.media_type).eq("media_id",row.media_id);
+        if (error) throw error;
+      }
       if (rows.reviewRows.length) {
         // Reviews are append-only; avoid duplicate upload by retaining a local sync fingerprint.
         const known = new Set(read("animeverse-synced-review-fingerprints", []));
@@ -179,12 +207,13 @@
 
   async function pullCloud() {
     if (!state.user) return;
-    const [libraryResult, ratingResult, reviewResult] = await Promise.all([
+    const [libraryResult, ratingResult, reviewResult, firstImpressionResult] = await Promise.all([
       client.from("library_items").select("*").eq("user_id", state.user.id),
       client.from("ratings").select("*").eq("user_id", state.user.id),
-      client.from("reviews").select("*").eq("user_id", state.user.id).order("created_at", { ascending: false }).limit(500)
+      client.from("reviews").select("*").eq("user_id", state.user.id).order("created_at", { ascending: false }).limit(500),
+      client.from("first_impressions").select("*").eq("user_id", state.user.id)
     ]);
-    for (const result of [libraryResult,ratingResult,reviewResult]) if (result.error) throw result.error;
+    for (const result of [libraryResult,ratingResult,reviewResult,firstImpressionResult]) if (result.error) throw result.error;
     const localLibrary = read("animeverse-library", []);
     const byKey = new Map(localLibrary.map(item => [mediaKey(typeOf(item),idOf(item)), item]));
     const ratings = read("animeverse-ratings", {});
@@ -210,6 +239,21 @@
     }
     write("animeverse-ratings", ratings);
     write("animeverse-rating-details", ratingDetails);
+    const firstImpressions = read("animeverse-first-impressions", {});
+    for (const row of firstImpressionResult.data || []) {
+      const key = mediaKey("anime",row.media_id);
+      const local = firstImpressions[key] && typeof firstImpressions[key] === "object" ? firstImpressions[key] : null;
+      const localUpdatedAt = local ? (Number(local.updatedAt) || Date.parse(local.updatedAt) || 0) : 0;
+      const cloudUpdatedAt = row.updated_at ? Date.parse(row.updated_at) || 0 : 0;
+      if (local && localUpdatedAt > cloudUpdatedAt) continue;
+      firstImpressions[key] = {
+        score: Number(row.score), episodeNumber: Number(row.episode_number),
+        title: String(row.title || "Untitled"), coverUrl: String(row.cover_url || ""),
+        createdAt: Date.parse(row.created_at) || Date.now(),
+        updatedAt: cloudUpdatedAt || Date.now()
+      };
+    }
+    write("animeverse-first-impressions", firstImpressions);
     const displayStatus = { watching:"watching", reading:"reading", completed:"completed", on_hold:"on hold", dropped:"dropped", plan_to_watch:"plan to watch", plan_to_read:"plan to read" };
     for (const row of libraryResult.data || []) {
       const item = row.metadata && typeof row.metadata === "object" ? { ...row.metadata } : {};
@@ -539,6 +583,7 @@
           write("animeverse-library", []);
           write("animeverse-ratings", {});
           write("animeverse-rating-details", {});
+          write("animeverse-first-impressions", {});
           write("animeverse-reviews", {});
           write("animeverse-synced-review-fingerprints", []);
         }

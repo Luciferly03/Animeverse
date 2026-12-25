@@ -27,6 +27,8 @@
     const profile = window.AVSync?.profile || {};
     const library = read("animeverse-library", []);
     const ratings = read("animeverse-ratings", {});
+    const firstImpressions = read("animeverse-first-impressions", {});
+    const scoreEvolution = window.renderScoreEvolution?.(firstImpressions, ratings, true) || "";
     const completed = library.filter(item => String(item.libraryStatus || "").toLowerCase() === "completed").length;
     const rated = library.filter(item => { const score = Number(ratings[window.animeKey?.(item) || ""] || 0); return score >= 1 && score <= 10; }).length;
     const genres = new Set([...(Array.isArray(profile.favorite_genres) ? profile.favorite_genres : []), ...library.flatMap(item => (Array.isArray(item.genres) ? item.genres : []).map(g => typeof g === "string" ? g : g?.name).filter(Boolean))]);
@@ -63,7 +65,7 @@
       '<div class="av-activity-wrap"><div class="av-activity-grid" role="img" aria-label="Activity calendar for the last 12 weeks">'+activity+'</div><div class="av-activity-legend"><span>Less</span><i></i><i></i><i></i><i></i><span>More</span></div></div>' +
       '</section>';
     const heroEnd = html.indexOf("</section>");
-    return heroEnd < 0 ? html : html.slice(0, heroEnd + 10) + section + html.slice(heroEnd + 10);
+    return heroEnd < 0 ? html : html.slice(0, heroEnd + 10) + section + scoreEvolution + html.slice(heroEnd + 10);
   }
   function localDayKey(date) { return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-"); }
   function streak(days) {

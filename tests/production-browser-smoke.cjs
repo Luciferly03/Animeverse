@@ -37,8 +37,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
-    assert.match(swText, /animeverse-shell-v78/, "production service worker must be v78");
-    assert.match(swText, /20261225-pr80-v1/, "production shell must use the PR 80 asset version");
+    assert.match(swText, /animeverse-shell-v79/, "production service worker must be v79");
+    assert.match(swText, /20261225-pr82-v1/, "production shell must use the PR 82 asset version");
 
     const search = async query => {
       apiPayloads.length = 0;
@@ -155,6 +155,29 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const shorterTitles = await ifLiked.locator('[data-recommendation-bucket="shorter-commit"] .card-title').allTextContents();
     assert.doesNotMatch(shorterTitles.join(" "), /attack on titan/, "Shorter TV lane must exclude the current title's franchise");
     assert.equal(await aotTimeline.getByText(/% complete/).count(), 0, "franchise completion percentage must not be duplicated");
+    const firstLookButton = page.locator('[data-action="first-impression"]');
+    await firstLookButton.waitFor({ state: "visible", timeout: 20000 });
+    await firstLookButton.click();
+    const firstLookForm = page.locator("#first-impression-form");
+    await firstLookForm.waitFor({ state: "visible" });
+    await firstLookForm.locator('[data-rating-choice="8"]').click();
+    await firstLookForm.locator('select[name="episode_number"]').selectOption("2");
+    await firstLookForm.locator('button[type="submit"]').click();
+    await page.locator('[data-action="first-impression"]').getByText("Edit first look").waitFor({ state: "visible" });
+    const savedFirstLook = await page.evaluate(() => JSON.parse(localStorage.getItem("animeverse-first-impressions") || "{}")["anime:16498"]);
+    assert.equal(savedFirstLook.score, 8, "first impression score must persist locally");
+    assert.equal(savedFirstLook.episodeNumber, 2, "first impression must retain the selected episode number");
+    await page.locator('[data-action="rate"]').click();
+    const finalRatingForm = page.locator("#local-review-form");
+    await finalRatingForm.waitFor({ state: "visible" });
+    await finalRatingForm.locator('[data-rating-choice="9"]').click();
+    await finalRatingForm.locator('button[type="submit"]').click();
+    await page.goto(new URL("/profile", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    const scoreEvolution = page.locator(".av-score-evolution");
+    await scoreEvolution.waitFor({ state: "visible", timeout: 20000 });
+    assert.ok(await scoreEvolution.getByText("BIGGEST GLOW-UP", { exact: true }).isVisible(), "profile must surface the biggest positive score change");
+    assert.ok(await scoreEvolution.getByText("Attack on Titan", { exact: true }).isVisible(), "profile score evolution must name the matching title");
+    assert.ok(await scoreEvolution.getByText("+1.0", { exact: true }).isVisible(), "profile score evolution must calculate final minus first score");
     await page.goto(new URL("/anime/59177/kaijuu-8-gou-2nd-season", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     const kaijuS2Bridge = page.locator('[data-manga-bridge="59177"]');
     await kaijuS2Bridge.waitFor({ state: "visible", timeout: 45000 });
@@ -170,7 +193,7 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await page.waitForTimeout(150);
     assert.equal(await page.getByText("Loading title…", { exact: false }).count(), 0, "detail route must not flash the old Loading title box");
     assert.deepEqual(pageErrors, [], "production browser must not report uncaught page errors");
-    console.log("PASS: www production browser verified home footer, v78 shell, verified Frieren manga bridge, leaderboard links/counts, guest socials/auth close, guest profile and detail loading.");
+    console.log("PASS: www production browser verified home footer, v79 shell, verified Frieren manga bridge, leaderboard links/counts, guest socials/auth close, guest profile and detail loading.");
   } finally {
     await browser.close();
   }

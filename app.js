@@ -899,6 +899,7 @@ function exportLibraryBackup() {
     exportedAt: new Date().toISOString(),
     items: state.library,
     ratings: readStorage("animeverse-ratings", {}),
+    firstImpressions: readStorage("animeverse-first-impressions", {}),
     reviews: readStorage("animeverse-reviews", {}),
     favorites: readStorage("animeverse-favorites", []),
     characterfavorites: readStorage("animeverse-character-favorites", []),
@@ -1834,6 +1835,11 @@ function openDetails(key) {
   loadTitleDetails(item);
 }
 
+function supportsFirstImpression(item) {
+  const format = String(item?.type || "").trim().toUpperCase();
+  return !!item && !isManga(item) && !["MOVIE","MUSIC"].includes(format) && Number(item.episodes || 0) !== 1;
+}
+
 function isManga(item) {
   const mediaType = String(item?.media_type || item?.mediaType || item?.type || "").trim().toLowerCase();
   return ["manga", "manhwa", "manhua", "light novel", "novel", "one-shot", "oneshot"].includes(mediaType);
@@ -2129,6 +2135,7 @@ function detailPageView() {
   const themes = (item.themes || []).map((entry) => entry.name).filter(Boolean);
   const userRating = readStorage("animeverse-ratings", {})[animeKey(item)] || 0;
   const key = animeKey(item);
+  const firstImpression = readStorage("animeverse-first-impressions", {})[key] || null;
   const saved = isSaved(item);
   const savedEntry = state.library.find((entry) => animeKey(entry) === key);
   const statusPicker = "";
@@ -2205,7 +2212,7 @@ function detailPageView() {
       <div class="title-hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> ${isManga(item) ? "MANGA" : "ANIME"} DETAIL</span>
       <h1>${escapeHtml(titleOf(item))}</h1>${aliases.length ? `<p class="title-aliases">${aliases.map(escapeHtml).join(" · ")}</p>` : ""}
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
-      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}">${icon("heart")} ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button><button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
+      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}">${icon("heart")} ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button>${supportsFirstImpression(item) ? `<button class="button button-secondary" data-action="first-impression">${icon("spark")} ${firstImpression ? "Edit first look" : "First impression"}</button>` : ""}<button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
       <div class="title-cover">${image ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
@@ -2328,6 +2335,65 @@ function openReviewDialog(mode) {
   const form = root.querySelector("#local-review-form");
   bindRatingPicker(form);
   root.querySelector("[data-rating-choice]")?.focus();
+}
+
+function openFirstImpressionDialog() {
+  const item = state.detail;
+  if (!supportsFirstImpression(item)) return;
+  const key = animeKey(item);
+  const existing = readStorage("animeverse-first-impressions", {})[key] || {};
+  const syncCopy = window.AVSync?.state?.user
+    ? "This first look syncs with your ANIMEVERSE account across devices."
+    : "Saved on this device for now. Sign in to sync it across devices.";
+  const root = document.querySelector("#modal-root");
+  root.classList.add("rating-modal-root");
+  root.innerHTML = `<section class="form-dialog av-first-impression-dialog" role="dialog" aria-modal="true" aria-labelledby="first-impression-title">
+    <button class="modal-close" type="button" data-action="close-modal" aria-label="Close">${icon("close")}</button>
+    <span class="eyebrow"><span class="eyebrow-dot"></span> FIRST WATCH REACTION</span>
+    <h2 id="first-impression-title">What did you think at the start?</h2>
+    <p class="section-caption">Capture your gut feeling after episode 1, 2, or 3. Your final rating stays separate.</p>
+    <form id="first-impression-form">
+      <label class="dialog-label">Your first impression score ${libraryRatingMarkup(existing.score || "")}</label>
+      <label class="dialog-label">After which episode?
+        <select name="episode_number" required>
+          ${[1,2,3].map(value => `<option value="${value}" ${Number(existing.episodeNumber || 1) === value ? "selected" : ""}>Episode ${value}</option>`).join("")}
+        </select>
+      </label>
+      <p class="modal-legal">${syncCopy} Rate the show later to reveal your score evolution.</p>
+      <button class="button button-primary" type="submit">Save first impression</button>
+    </form>
+  </section>`;
+  root.addEventListener("click", closeOnBackdrop);
+  const form = root.querySelector("#first-impression-form");
+  bindRatingPicker(form);
+  root.querySelector("[data-rating-choice]")?.focus();
+}
+
+function saveFirstImpression(form) {
+  const item = state.detail;
+  if (!supportsFirstImpression(item)) return;
+  const data = new FormData(form);
+  const score = Number(data.get("score"));
+  const episodeNumber = Number(data.get("episode_number"));
+  if (!Number.isInteger(score) || score < 1 || score > 10) { toast("Choose a first impression score from 1 to 10."); return; }
+  if (![1,2,3].includes(episodeNumber)) { toast("Choose episode 1, 2, or 3."); return; }
+  const key = animeKey(item);
+  const impressions = readStorage("animeverse-first-impressions", {});
+  const existing = impressions[key] || {};
+  const now = Date.now();
+  impressions[key] = {
+    score,
+    episodeNumber,
+    title: String(titleOf(item) || "Untitled").trim().slice(0,200),
+    coverUrl: String(animeImage(item) || "").slice(0,2048),
+    createdAt: existing.createdAt || now,
+    updatedAt: now
+  };
+  saveStorage("animeverse-first-impressions", impressions);
+  window.dispatchEvent(new Event("animeverse:local-change"));
+  closeModal();
+  render();
+  toast("First impression saved. Your final score can complete the story.");
 }
 
 function saveLocalReview(form) {
@@ -2742,6 +2808,10 @@ function handleClick(event) {
     else openReviewDialog("rating");
     return;
   }
+  if (target.dataset.action === "first-impression") {
+    openFirstImpressionDialog();
+    return;
+  }
   if (target.dataset.action === "review") {
     openReviewDialog("review");
     return;
@@ -3116,6 +3186,10 @@ document.querySelector("#modal-root").addEventListener("submit", (event) => {
   if (event.target.id === "local-review-form") {
     event.preventDefault();
     saveLocalReview(event.target);
+  }
+  if (event.target.id === "first-impression-form") {
+    event.preventDefault();
+    saveFirstImpression(event.target);
   }
 });
 document.querySelector("#search-input").addEventListener("focus", showSearchSuggestions);

@@ -47,3 +47,27 @@ html[data-theme="light"] .av-activity-day{background:rgba(30,25,40,.09)}
 
 /* Keep the fifth achievement balanced in a two-column profile grid. */
 .av-achievement-grid>.av-achievement:last-child:nth-child(odd){grid-column:1/-1}
+
+
+/* First Impression vs. Final Score */
+.av-score-evolution{margin-top:16px}
+.av-evolution-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.av-evolution-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025);display:grid;gap:9px}
+.av-evolution-card.is-up{border-color:rgba(131,214,174,.25);background:linear-gradient(145deg,rgba(131,214,174,.075),rgba(255,255,255,.018))}
+.av-evolution-card.is-down{border-color:rgba(255,71,87,.22);background:linear-gradient(145deg,rgba(255,71,87,.065),rgba(255,255,255,.018))}
+.av-evolution-label{font-size:9px;letter-spacing:.12em;font-weight:850;color:var(--muted)}
+.av-evolution-card.is-up .av-evolution-label{color:#83d6ae}
+.av-evolution-card.is-down .av-evolution-label{color:#ff7a86}
+.av-evolution-card>strong{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.av-evolution-scores{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:10px;color:var(--muted)}
+.av-evolution-scores span{display:flex;align-items:center;gap:4px}
+.av-evolution-scores b{font-size:15px;color:var(--text);font-variant-numeric:tabular-nums}
+.av-evolution-scores i{font-style:normal;color:var(--subtle)}
+.av-evolution-scores em{margin-left:auto;font-size:15px;font-style:normal;font-weight:900;color:#83d6ae;font-variant-numeric:tabular-nums}
+.av-evolution-card.is-down .av-evolution-scores em{color:#ff7a86}
+.av-evolution-card>small{font-size:10px;color:var(--muted)}
+.av-evolution-empty{grid-column:1/-1;margin:0;padding:14px;border:1px dashed var(--line-strong);border-radius:12px;color:var(--muted);font-size:12px;line-height:1.55}
+@media(max-width:680px){.av-evolution-grid{grid-template-columns:1fr}.av-evolution-card{padding:13px}}
+html[data-theme="light"] .av-evolution-card{background:#fff}
+html[data-theme="light"] .av-evolution-card.is-up{background:rgba(34,150,100,.055)}
+html[data-theme="light"] .av-evolution-card.is-down{background:rgba(220,55,75,.045)}

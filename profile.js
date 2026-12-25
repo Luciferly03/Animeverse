@@ -11,11 +11,37 @@
     return "You enjoy " + length.toLowerCase() + " " + format + " with " + audio + " audio, especially " + genresText + (vibes.length ? " and " + vibes.join(" / ") + " vibes." : ".");
   };
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  window.renderScoreEvolution = (firstImpressions, ratings, showEmpty = false) => {
+    const scoreByKey = new Map();
+    if (Array.isArray(ratings)) {
+      ratings.forEach(row => scoreByKey.set(String(row.media_type || "anime") + ":" + String(row.media_id), Number(row.score)));
+    } else if (ratings && typeof ratings === "object") {
+      Object.entries(ratings).forEach(([key, value]) => scoreByKey.set(key, Number(value)));
+    }
+    const entries = Array.isArray(firstImpressions) ? firstImpressions : Object.entries(firstImpressions || {}).map(([key,value]) => ({
+      media_type:"anime", media_id:key.replace(/^anime:/,""), ...value
+    }));
+    const comparisons = entries.map(item => {
+      const key = String(item.media_type || "anime") + ":" + String(item.media_id || "");
+      const initial = Number(item.score), final = scoreByKey.get(key);
+      return { title:String(item.title || "Untitled"), initial, final, delta:final-initial, episode:Number(item.episode_number || item.episodeNumber || 1) };
+    }).filter(item => Number.isFinite(item.initial) && item.initial >= 1 && item.initial <= 10 && Number.isFinite(item.final) && item.final >= 1 && item.final <= 10);
+    const up = comparisons.filter(item => item.delta > 0).sort((a,b) => b.delta-a.delta)[0];
+    const down = comparisons.filter(item => item.delta < 0).sort((a,b) => a.delta-b.delta)[0];
+    const card = (item, kind, label) => item
+      ? '<article class="av-evolution-card is-'+kind+'"><span class="av-evolution-label">'+label+'</span><strong>'+esc(item.title)+'</strong><div class="av-evolution-scores"><span>First look <b>'+item.initial.toFixed(1)+'</b></span><i>→</i><span>Final <b>'+item.final.toFixed(1)+'</b></span><em>'+(item.delta>0?'+':'')+item.delta.toFixed(1)+'</em></div><small>First scored after episode '+item.episode+'</small></article>'
+      : "";
+    if (!up && !down && !showEmpty) return "";
+    const content = up || down
+      ? card(up,"up","BIGGEST GLOW-UP") + card(down,"down","BIGGEST LETDOWN")
+      : '<p class="av-evolution-empty">Your first impressions are saved. Add a final rating later to reveal your biggest glow-up or letdown.</p>';
+    return '<section class="av-profile-panel av-score-evolution" aria-label="First impression versus final score"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">FIRST LOOK VS. FINAL TAKE</span><h2>Score evolution</h2></div></div><div class="av-evolution-grid">'+content+'</div></section>';
+  };
   const originalSave = window.saveStorage;
   if (typeof originalSave === "function") {
     window.saveStorage = function(key, value) {
       const result = originalSave.apply(this, arguments);
-      if (["animeverse-library","animeverse-ratings","animeverse-reviews"].includes(key)) {
+      if (["animeverse-library","animeverse-ratings","animeverse-reviews","animeverse-first-impressions"].includes(key)) {
         window.dispatchEvent(new Event("animeverse:local-change"));
       }
       return result;
@@ -420,6 +446,7 @@ window.profileView = function() {
       const profile = publicData.profile;
       const library = Array.isArray(publicData.library) ? publicData.library : [];
       const ratings = Array.isArray(publicData.ratings) ? publicData.ratings : [];
+      const scoreEvolution = window.renderScoreEvolution?.(publicData.first_impressions || [], ratings, false) || "";
       const pins = [];
       const byKey = new Map(library.map(item => [item.media_type + ':' + item.media_id, item]));
       const pinned = pins.map(key => byKey.get(key)).filter(Boolean);
@@ -435,7 +462,7 @@ window.profileView = function() {
       };
       const avatar = profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="' + esc(profile.display_name) + ' avatar">' : esc((profile.display_name || 'A').charAt(0).toUpperCase());
       const genres = Array.isArray(profile.favorite_genres) ? profile.favorite_genres : [];
-      return '<div class="av-public-profile"><section class="av-profile-hero"><div class="av-profile-banner" data-banner-preset="' + esc('crimson') + '"><span class="av-banner-label">ANIMEVERSE COMMUNITY</span></div><div class="av-profile-identity"><div class="av-profile-avatar av-profile-avatar-large">' + avatar + '</div><div class="av-profile-identity-copy"><div class="av-profile-name-row"><div><h1>' + esc(profile.display_name || profile.username) + '</h1><p class="av-profile-handle">@' + esc(profile.username) + '</p></div><span class="av-rank-badge">✦ ' + rank + '</span></div><p class="av-profile-bio">' + esc(profile.bio || 'An ANIMEVERSE member.') + '</p></div><button type="button" class="av-share-profile" data-action="share-public-profile">Share profile</button></div><div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + episodes + '</strong><span>EPISODES</span></div><div><strong>' + average + '</strong><span>AVG RATING</span></div><div><strong>' + genres.length + '</strong><span>GENRES</span></div></div></section><section class="av-profile-panel av-top4-panel"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">SIGNATURE PICKS</span><h2>Top 4</h2></div></div><div class="av-top4-grid">' + (pinned.length ? pinned.map(cardFor).join('') : '<p class="av-top4-empty">No pinned titles yet.</p>') + '</div></section><section class="av-profile-panel"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">COLLECTION</span><h2>Anime & manga</h2></div></div><div class="av-public-library-grid">' + library.slice(0,24).map(cardFor).join('') + '</div></section><section class="av-profile-panel"><span class="av-panel-kicker">FAVORITE GENRES</span><div class="av-about-genres">' + genres.map(genre => '<span>' + esc(genre) + '</span>').join('') + '</div></section></div>';
+      return '<div class="av-public-profile"><section class="av-profile-hero"><div class="av-profile-banner" data-banner-preset="' + esc('crimson') + '"><span class="av-banner-label">ANIMEVERSE COMMUNITY</span></div><div class="av-profile-identity"><div class="av-profile-avatar av-profile-avatar-large">' + avatar + '</div><div class="av-profile-identity-copy"><div class="av-profile-name-row"><div><h1>' + esc(profile.display_name || profile.username) + '</h1><p class="av-profile-handle">@' + esc(profile.username) + '</p></div><span class="av-rank-badge">✦ ' + rank + '</span></div><p class="av-profile-bio">' + esc(profile.bio || 'An ANIMEVERSE member.') + '</p></div><button type="button" class="av-share-profile" data-action="share-public-profile">Share profile</button></div><div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + episodes + '</strong><span>EPISODES</span></div><div><strong>' + average + '</strong><span>AVG RATING</span></div><div><strong>' + genres.length + '</strong><span>GENRES</span></div></div></section><section class="av-profile-panel av-top4-panel"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">SIGNATURE PICKS</span><h2>Top 4</h2></div></div><div class="av-top4-grid">' + (pinned.length ? pinned.map(cardFor).join('') : '<p class="av-top4-empty">No pinned titles yet.</p>') + '</div></section><section class="av-profile-panel"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">COLLECTION</span><h2>Anime & manga</h2></div></div><div class="av-public-library-grid">' + library.slice(0,24).map(cardFor).join('') + '</div></section>' + scoreEvolution + '<section class="av-profile-panel"><span class="av-panel-kicker">FAVORITE GENRES</span><div class="av-about-genres">' + genres.map(genre => '<span>' + esc(genre) + '</span>').join('') + '</div></section></div>';
     };
     window.profileView = publicProfileView;
     if (typeof state !== "undefined") state.route = "profile";
