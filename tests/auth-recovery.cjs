@@ -144,6 +144,7 @@ async function newPage(browser, base, route = "/") {
 
     // Static guards for the two remaining mobile dialog surfaces and profile copy.
     const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+    const recoveryTemplate = fs.readFileSync(path.join(root, "supabase/templates/recovery.html"), "utf8");
     const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
     assert.match(css, /\.av-delete-dialog[\s\S]*?max-width:calc\(100vw - 24px\)/);
     assert.match(css, /\.av-onboarding-dialog[\s\S]*?max-height:calc\(100dvh - 24px\)/);
