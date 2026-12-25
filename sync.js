@@ -22,7 +22,7 @@
   }
   const GENRES = ["Action","Adventure","Comedy","Drama","Fantasy","Mystery","Romance","Sci-Fi","Slice of Life","Sports","Supernatural","Thriller"];
   const COUNTRIES = ["India","United States","United Kingdom","Canada","Australia","Afghanistan","Albania","Algeria","Argentina","Austria","Bangladesh","Belgium","Bhutan","Brazil","China","Denmark","Egypt","Finland","France","Germany","Greece","Hong Kong","Indonesia","Iran","Iraq","Ireland","Israel","Italy","Japan","Kenya","Malaysia","Maldives","Mexico","Nepal","Netherlands","New Zealand","Nigeria","Norway","Pakistan","Philippines","Poland","Portugal","Qatar","Saudi Arabia","Singapore","South Africa","South Korea","Spain","Sri Lanka","Sweden","Switzerland","Thailand","Turkey","Ukraine","United Arab Emirates","Vietnam","Other"];
-  const state = { user: null, profile: null, ready: false, syncing: false, timer: null, lastError: "", startPromise: null };
+  const state = { user: null, profile: null, ready: false, authResolved: false, syncing: false, timer: null, lastError: "", startPromise: null };
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; } };
   const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
   const typeOf = item => {
@@ -653,10 +653,21 @@
   });
   window.addEventListener("animeverse:local-change", queue);
   client?.auth.onAuthStateChange((event, session) => {
+    state.authResolved = true;
+    window.dispatchEvent(new Event("animeverse:auth-ready"));
     if (!session?.user) {
       state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
       document.querySelector("#av-onboarding")?.remove();
     } else if (event === "SIGNED_IN") start();
   });
-  client?.auth.getSession().then(({data}) => { if (data.session?.user) start(); });
+  client?.auth.getSession().then(({data, error}) => {
+    state.authResolved = true;
+    if (error) state.lastError = error.message || "Could not resolve the current session";
+    if (data.session?.user) start();
+    window.dispatchEvent(new Event("animeverse:auth-ready"));
+  }).catch(error => {
+    state.authResolved = true;
+    state.lastError = error?.message || "Could not resolve the current session";
+    window.dispatchEvent(new Event("animeverse:auth-ready"));
+  });
 })();
