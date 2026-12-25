@@ -3325,7 +3325,7 @@ function readLocationRoute() {
   if (pathCharacter) return { type: "character", id: pathCharacter[1] };
   const character = hash.match(/^character\/(.+)$/);
   if (character) return { type: "character", id: decodeURIComponent(character[1]) };
-  const sharedList = location.pathname.match(/^\\/lists\\/([a-z0-9-]+)\\/?$/i);
+  const sharedList = location.pathname.match(/^\/lists\/([a-z0-9-]+)\/?$/i);
   if (sharedList) return { type: "list", slug: decodeURIComponent(sharedList[1]) };
   const pathRoute = location.pathname.replace(/^\//, "").replace(/\/$/, "");
   if (pathRoute === "lists") return { type: "page", route: "custom-lists" };
