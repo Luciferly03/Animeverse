@@ -83,17 +83,22 @@ jobs:
           bridge_asset="$(grep -oE '/manga-bridge.js\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
           styles_asset="$(grep -oE '/styles.css\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
           shell_version="$(grep -oE 'animeverse-shell-v[0-9]+' sw.js | head -n 1)"
-          test -n "$app_asset" && test -n "$update_asset" && test -n "$bridge_asset" && test -n "$styles_asset" && test -n "$shell_version"
+          test -n "$app_asset" && test -n "$update_asset" && test -n "$bridge_asset" && test -n "$styles_asset" && test -n "$custom_lists_js_asset" && test -n "$custom_lists_css_asset" && test -n "$shell_version"
           verify_origin() {
             origin="$1"
             echo "Checking current app shell and cache policy on $origin"
             for attempt in $(seq 1 18); do
               if page_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/manga/2/berserk" 2>/dev/null)" &&
                 page_body="$(curl --fail --silent --show-error --max-time 30 "$origin/manga/2/berserk" 2>/dev/null)" &&
+                list_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/lists/quality-check" 2>/dev/null)" &&
+                list_body="$(curl --fail --silent --show-error --max-time 30 "$origin/lists/quality-check" 2>/dev/null)" &&
                 printf '%s\n' "$page_headers" | grep -Eiq '^content-type:[[:space:]]*text/html' &&
                 printf '%s' "$page_body" | grep -Fq "/$app_asset" &&
                 printf '%s' "$page_body" | grep -Fq "/$update_asset" &&
-                printf '%s' "$page_body" | grep -Fq "/$bridge_asset"; then
+                printf '%s' "$page_body" | grep -Fq "/$bridge_asset" &&
+                printf '%s\\n' "$list_headers" | grep -Eiq '^content-type:[[:space:]]*text/html' &&
+                printf '%s' "$list_body" | grep -Fq "/$custom_lists_js_asset" &&
+                printf '%s' "$list_body" | grep -Fq "/$custom_lists_css_asset"; then
                 break
               fi
               if [ "$attempt" -eq 18 ]; then
@@ -117,7 +122,7 @@ jobs:
               sleep 10
             done
 
-            for asset in "$app_asset" "$bridge_asset" "$styles_asset"; do
+            for asset in "$app_asset" "$bridge_asset" "$styles_asset" "$custom_lists_js_asset" "$custom_lists_css_asset"; do
               asset_headers="$(curl --fail --silent --show-error --dump-header - --output /dev/null --max-time 30 "$origin/$asset")"
               printf '%s\n' "$asset_headers" | grep -Eiq '^cache-control:[[:space:]]*public,[[:space:]]*max-age=0,[[:space:]]*must-revalidate' || { echo "Unhashed asset is missing revalidation cache policy: $asset on $origin"; printf '%s\n' "$asset_headers"; return 1; }
               if printf '%s\n' "$asset_headers" | grep -Eiq '^cache-control:.*immutable'; then
