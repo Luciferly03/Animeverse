@@ -1916,7 +1916,7 @@ function mangaBridgeView(item) {
   const chapterPanels = bridge.complete
     ? '<div><span>ANIME ADAPTS THROUGH</span><strong>Chapter ' + bridge.adaptedThrough + '</strong></div><div><span>CONTINUATION</span><strong>Complete · no next chapter</strong></div>'
     : Array.isArray(bridge.readingOptions)
-      ? bridge.readingOptions.map(option => '<div><span>' + escapeHtml(option.label) + '</span><strong>Chapter ' + option.chapter + (option.page ? ' · page ' + option.page : '') + '</strong></div>').join("")
+      ? bridge.readingOptions.map(option => '<div><span>' + escapeHtml(option.label.toUpperCase()) + '</span><strong>Chapter ' + option.chapter + (option.page ? ' · page ' + option.page : '') + '</strong></div>').join("")
       : '<div><span>ANIME ADAPTS THROUGH</span><strong>Chapter ' + bridge.adaptedThrough + '</strong></div><div><span>START READING AT</span><strong>Chapter ' + bridge.nextChapter + (bridge.nextChapterPage ? ' · Page ' + bridge.nextChapterPage : '') + '</strong></div>';
   const volumeAlreadyInNote = Number.isInteger(bridge.volume) && new RegExp("\\bvolume\\s+" + bridge.volume + "\\b", "i").test(bridge.note || "");
   const volumeNote = Number.isInteger(bridge.volume) && !volumeAlreadyInNote ? ' · Volume ' + bridge.volume : "";
@@ -2092,7 +2092,6 @@ function detailPageView() {
       <div class="title-cover"><div class="skeleton detail-cover-skeleton"></div></div>
     </header>
     <div class="title-layout"><div class="title-main"><section class="detail-section"><span class="skeleton detail-skeleton-heading"></span><span class="skeleton detail-skeleton-line"></span><span class="skeleton detail-skeleton-line"></span><span class="skeleton detail-skeleton-line short"></span></section><section class="detail-section"><span class="skeleton detail-skeleton-heading"></span><span class="skeleton detail-skeleton-line"></span></section></div><aside class="title-facts detail-skeleton-facts"><span class="skeleton detail-skeleton-panel"></span></aside></div>
-    ${!isManga(item) ? detailRecommendationBuckets(item, related) : ""}
   </div>`;
   const image = animeImage(item);
   const titles = [...new Set((item.title_synonyms || item.title_synonyms?.data || []).map(value => cleanDisplayText(value, titleOf(item))).filter(value => value && value.toLowerCase() !== titleOf(item).toLowerCase()))];
@@ -2116,12 +2115,15 @@ function detailPageView() {
     const known = findItem(`${resource}:${target.mal_id}`);
     return known || (target.mal_id ? { mal_id: target.mal_id, title: target.name || target.title, type: item.type, images: target.images } : null);
   }).filter(Boolean)).slice(0, 8);
-  const franchiseEntries = (item.relations || []).flatMap((relation) => (relation.entry || []).map((entry) => ({
-    mal_id: entry.mal_id,
-    title: entry.name,
-    type: String(entry.type || "Anime").toUpperCase() === "MANGA" ? "Manga" : String(entry.type || "Anime").toUpperCase(),
-    url: entry.url,
-  }))).slice(0, 8);
+  const franchiseEntries = (item.relations || []).flatMap((relation) => (relation.entry || []).map((entry) => {
+    const title = String(entry.name || entry.title || "Related entry");
+    const format = /\b(movie|film)\b/i.test(title) ? "Movie"
+      : /\bova\b/i.test(title) ? "OVA"
+      : /\bspecial\b/i.test(title) ? "Special"
+      : /\bona\b/i.test(title) ? "ONA"
+      : String(entry.type || "").toLowerCase() === "manga" ? "Manga" : "TV";
+    return { mal_id: entry.mal_id, title, type: format, url: entry.url };
+  })).slice(0, 8);
   const officialStreams = Array.isArray(item.streaming)
     ? item.streaming.map((entry) => ({ name: String(entry.name || "Streaming service"), href: safeExternalUrl(entry.url) })).filter((entry) => entry.href)
     : [];
@@ -2177,6 +2179,7 @@ function detailPageView() {
       ${isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Related manga &amp; anime</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">No related-title recommendations are available.</div>` : ""}</section>` : franchiseEntries.length ? `<section class="detail-section"><div class="section-heading"><div><h2>Franchise connections</h2><p>Explore the connected entries in this story universe.</p></div></div><div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div></section>` : ""}
       <section class="detail-section"><h2>User reviews</h2>${reviews || `<div class="inline-state">${state.detailLoading ? "Loading source reviews…" : "No source reviews are available yet. You can add a local review above."}</div>`}</section>
     </div>        <aside class="title-facts"><h2>At a glance</h2>${fact("Japanese title", item.title_japanese)}${fact("Year", year)}${fact("Season", season)}${fact("Format", item.type)}${fact(isManga(item) ? "Chapters" : "Episodes", isManga(item) ? item.chapters : item.episodes)}${fact(isManga(item) ? "Volumes" : "Duration", isManga(item) ? item.volumes : item.duration)}${fact("Status", item.status)}${fact("Age rating", item.rating)}${fact("Studios", studios.join(", "))}${fact("Producers", producers.join(", "))}${fact("Authors / artists", (item.authors || []).map((author) => author.name).join(", "))}${fact("Publisher", (item.publishers || []).map((entry) => entry.name).join(", "))}${fact("Serialization", (item.serializations || []).map((entry) => entry.name).join(", "))}${fact("Source rating", score ? `${score} / 10` : "")}<div class="community-rating"><strong>${userRating ? `${userRating} / 10` : "Not rated"}</strong><span>Your rating · stored on this device</span></div>${state.detailError ? `<p class="inline-error">Some catalog sections could not load: ${escapeHtml(state.detailError)}</p>` : ""}</aside></div>
+    ${!isManga(item) ? detailRecommendationBuckets(item, related) : ""}
   </div>`;
 }
 
