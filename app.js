@@ -3429,6 +3429,7 @@ window.addEventListener("appinstalled", () => {
   if (state.route === "settings") render();
 });
 window.addEventListener("animeverse:guest", () => render(true));
+window.addEventListener("animeverse:auth-resolved", () => render(true));
 window.addEventListener("animeverse:authenticated", () => render(true));
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
