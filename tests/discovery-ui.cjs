@@ -74,6 +74,7 @@ const detailViewEnd = app.indexOf("\nfunction fact(", detailViewStart);
 const detailView = app.slice(detailViewStart, detailViewEnd);
 assert.ok(detailView.indexOf("</aside></div>") < detailView.indexOf("detailRecommendationBuckets(item, related)"), "full-width recommendations render after the two-column detail layout");
 assert.match(app, /knownEntry\?\.type \|\|/, "franchise connections prefer catalog media types before inferring Movie, OVA and Special labels");
+assert.match(app, /const franchiseEnglishTitles =/, "franchise connection labels use canonical English names for audited franchises");
 assert.match(app, /function detailRecommendationBuckets\(item, related = \[\]\)/, "anime details render three evidence-based recommendation buckets");
 assert.match(app, /data-recommendation-bucket=/, "each recommendation lane exposes a stable test hook");
 assert.match(app, /title: "Shorter TV Series · 2–12 eps"/, "shorter bucket is explicitly limited to TV series with 2–12 episodes");
