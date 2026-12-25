@@ -97,6 +97,7 @@
       '<p class="auth-terms auth-terms-clean">By continuing, you agree to ANIMEVERSE’s <a href="/legal.html#terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge its <a href="/legal.html#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p><button class="auth-guest-link" type="button" data-auth-guest>Continue exploring as guest</button></section>' +
       '<footer class="auth-clean-footer"><span>© ANIMEVERSE</span><span>DISCOVER. TRACK. CONNECT.</span></footer></div></main>';
     if (message) showMessage(message);
+    if (otp) setTimeout(() => gate.querySelector("[data-otp-digit=\"0\"]")?.focus(), 0);
   }
   function setAccessMode(eventName) {
     document.querySelector("#intro")?.classList.add("hidden");
@@ -190,10 +191,12 @@
     } catch (error) { showMessage(error.message || "We couldn’t complete that request. Try again.", true); }
     finally {
       busy = false;
+      const resendButton = gate.querySelector("[data-resend-code]");
+      if (resendButton) resendButton.disabled = otpResendSeconds > 0 || busy;
       const submitButton = gate.querySelector(".auth-submit");
       if (submitButton) {
         submitButton.disabled = false;
-        submitButton.innerHTML = (mode === "otp" ? "Verify code" : mode === "reset" || mode === "recovery-expired" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Send verification code" : "Sign in") + "<span>→</span>";
+        submitButton.innerHTML = (mode === "otp" ? "Verify code" : mode === "reset" || mode === "recovery-expired" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Next →" : "Sign in") + "<span>→</span>";
       }
     }
   }
