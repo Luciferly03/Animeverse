@@ -5,6 +5,8 @@
   window.animeverseSupabase = client;
   let mode = "login";
   let pendingSignupEmail = "";
+  let otpResendSeconds = 0;
+  let otpResendInterval = null;
   let busy = false;
   let signOutPending = false;
   let authInitializing = true;
@@ -52,6 +54,17 @@
   document.body.append(gate);
   gate.style.visibility = "hidden";
 
+  function startOtpResendCountdown() {
+    if (otpResendInterval) clearInterval(otpResendInterval);
+    otpResendSeconds = 60;
+    const update = () => {
+      const button = gate.querySelector("[data-resend-code]");
+      if (button) { button.disabled = otpResendSeconds > 0 || busy; button.textContent = otpResendSeconds > 0 ? "Resend code in " + otpResendSeconds + "s" : "Resend code"; }
+      if (otpResendSeconds <= 0 && otpResendInterval) { clearInterval(otpResendInterval); otpResendInterval = null; }
+    };
+    update();
+    otpResendInterval = setInterval(() => { otpResendSeconds = Math.max(0, otpResendSeconds - 1); update(); }, 1000);
+  }
   function showMessage(value, isError = false) {
     const el = gate.querySelector("#auth-message");
     if (!el) return;
@@ -74,11 +87,11 @@
       ((!reset && !update && !setPassword && !otp) ? '<div class="auth-mode-switch" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
       '<form id="auth-form" class="auth-form auth-form-clean">' +
       (!update && !setPassword && !otp ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
-      (otp ? '<label>6-digit verification code<input name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-label="Six-digit verification code" required></label><button type="button" class="auth-resend-code" data-resend-code>Resend code</button><button type="button" class="auth-change-email" data-mode="signup">Use a different email</button>' : '') +
+      (otp ? '<label>6-digit verification code<div class="auth-otp-digits" role="group" aria-label="Six-digit verification code">' + Array.from({length:6},(_,i)=>'<input class="auth-otp-digit" type="text" inputmode="numeric" autocomplete="' + (i===0?'one-time-code':'off') + '" maxlength="1" pattern="[0-9]" aria-label="Digit ' + (i+1) + '" data-otp-digit="' + i + '" required>').join("") + '</div></label><p class="auth-otp-help">Didn’t get the code? Check your Spam/Junk folder.</p><button type="button" class="auth-resend-code" data-resend-code disabled>Resend code in 60s</button><button type="button" class="auth-change-email" data-mode="signup">Use a different email</button>' : '') +
       ((!signup && !reset && !otp) ? '<label>Password<div class="auth-password-wrap"><input id="auth-password" name="password" type="password" ' + ((update || setPassword) ? 'minlength="8" ' : '') + 'autocomplete="' + ((update || setPassword) ? 'new-password' : 'current-password') + '" placeholder="' + (update || setPassword ? 'At least 8 characters' : 'Enter your password') + '" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password" aria-label="Show password" aria-pressed="false">◉</button></div></label>' : '') +
       ((update || setPassword) ? '<label>Confirm password<div class="auth-password-wrap"><input id="auth-password-confirm" name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password-confirm" aria-label="Show password" aria-pressed="false">◉</button></div></label><small class="auth-password-hint">At least 8 characters, with uppercase, lowercase, and a number.</small>' : '') +
-      (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : '') +
-      '<button class="auth-submit auth-submit-clean" type="submit">' + (otp ? 'Verify code' : reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Send verification code' : 'Sign in') + '<span>→</span></button></form>' +
+      (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : reset ? '<div class="auth-forgot-row"><button type="button" data-mode="login">← Back to sign in</button></div>' : '') +
+      '<button class="auth-submit auth-submit-clean" type="submit">' + (otp ? 'Verify code' : reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Next →' : 'Sign in') + '<span>→</span></button></form>' +
       ((!reset && !update && !setPassword && !otp) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><button class="oauth-button" type="button" data-provider="google">' + googleIcon + '<span>Continue with Google</span></button><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
       '<p id="auth-message" class="auth-message" role="status" aria-live="polite" hidden></p>' +
       '<p class="auth-terms auth-terms-clean">By continuing, you agree to ANIMEVERSE’s <a href="/legal.html#terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge its <a href="/legal.html#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p><button class="auth-guest-link" type="button" data-auth-guest>Continue exploring as guest</button></section>' +
@@ -123,11 +136,12 @@
         }
         pendingSignupEmail = email;
         mode = "otp";
+        startOtpResendCountdown();
         render();
         showMessage("Your six-digit verification code is on its way. Enter it here to continue.");
         return;
       } else if (mode === "otp") {
-        const token = String(data.get("otp") || "").replace(/\D/g, "").slice(0, 6);
+        const token = Array.from(form.querySelectorAll("[data-otp-digit]")).map(input => input.value).join("").replace(/\D/g, "").slice(0, 6);
         if (!pendingSignupEmail || token.length !== 6) throw new Error("Enter the six-digit code from your email.");
         result = await client.auth.verifyOtp({ email:pendingSignupEmail, token, type:"signup" });
         if (result.error) throw result.error;
@@ -215,17 +229,30 @@
       try {
         const { error } = await client.auth.resend({ type:"signup", email:pendingSignupEmail });
         if (error) throw error;
+        startOtpResendCountdown();
         showMessage("A fresh verification code has been sent.");
       } catch (error) { showMessage(error.message || "Could not resend the code. Try again.", true); }
       finally { button.disabled = false; }
     }
   });
   gate.addEventListener("input", event => {
-    if (event.target.name === "otp") event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
-    if (event.target.name === "otp" && event.target.value.length === 6) {
-      const form = event.target.form;
-      if (form && !busy) submit(form);
-    }
+    const input = event.target.closest("[data-otp-digit]");
+    if (!input) return;
+    input.value = input.value.replace(/\D/g, "").slice(-1);
+    if (input.value) { const next = gate.querySelector("[data-otp-digit=\"" + (Number(input.dataset.otpDigit)+1) + "\"]"); if (next) next.focus(); }
+    const digits = Array.from(gate.querySelectorAll("[data-otp-digit]"));
+    if (digits.length === 6 && digits.every(digit => digit.value) && !busy) submit(input.form);
+  });
+  gate.addEventListener("paste", event => {
+    const input = event.target.closest("[data-otp-digit]");
+    if (!input) return;
+    const pasted = (event.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0,6);
+    if (!pasted) return;
+    event.preventDefault();
+    const digits = Array.from(gate.querySelectorAll("[data-otp-digit]"));
+    pasted.split("").forEach((digit,index) => { if (digits[index]) digits[index].value = digit; });
+    digits[Math.min(pasted.length,5)]?.focus();
+    if (pasted.length === 6 && !busy) submit(input.form);
   });
   gate.addEventListener("submit", (event) => {
     if (event.target.id === "auth-form") { event.preventDefault(); submit(event.target); }
