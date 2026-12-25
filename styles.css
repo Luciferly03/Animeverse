@@ -4079,3 +4079,10 @@ input,select,textarea { accent-color: var(--accent); }
 .auth-password-hint{margin-top:-6px;color:#817987;font-size:9px;font-weight:450}
 .auth-change-email{display:block;justify-self:end;margin-top:-10px;padding:5px 0;border:0;color:#aaa2af;background:transparent;font-size:9px;cursor:pointer}
 @media(max-width:480px){#auth-gate input[name="otp"]{font-size:24px;letter-spacing:.36em}}
+
+/* Six-cell OTP entry: touch-friendly, focused and responsive. */
+#auth-gate .auth-otp-digits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:9px}
+#auth-gate .auth-otp-digit{width:100%;min-width:0;height:58px!important;padding:0!important;text-align:center;font-size:24px!important;font-weight:800;letter-spacing:0!important;font-variant-numeric:tabular-nums;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:#0e0d14;color:#fff;transition:border-color .16s,box-shadow .16s,background .16s}
+#auth-gate .auth-otp-digit:focus{border-color:#ff6875;background:#21151b;box-shadow:0 0 0 3px rgba(255,71,87,.12);outline:none}
+#auth-gate .auth-otp-help{margin:-4px 0 0;color:#9b93a0;font-size:11px;line-height:1.5}
+@media(max-width:380px){#auth-gate .auth-otp-digits{gap:5px}#auth-gate .auth-otp-digit{height:52px!important;font-size:21px!important}}
