@@ -37,7 +37,7 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
-    assert.match(swText, /animeverse-shell-v78/, "production service worker must be v78");
+    assert.match(swText, /animeverse-shell-v79/, "production service worker must be v78");
     assert.match(swText, /20261225-pr80-v1/, "production shell must use the PR 80 asset version");
 
     const search = async query => {
@@ -170,7 +170,7 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await page.waitForTimeout(150);
     assert.equal(await page.getByText("Loading title…", { exact: false }).count(), 0, "detail route must not flash the old Loading title box");
     assert.deepEqual(pageErrors, [], "production browser must not report uncaught page errors");
-    console.log("PASS: www production browser verified home footer, v78 shell, verified Frieren manga bridge, leaderboard links/counts, guest socials/auth close, guest profile and detail loading.");
+    console.log("PASS: www production browser verified home footer, v79 shell, verified Frieren manga bridge, leaderboard links/counts, guest socials/auth close, guest profile and detail loading.");
   } finally {
     await browser.close();
   }
