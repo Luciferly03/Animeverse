@@ -1835,6 +1835,11 @@ function openDetails(key) {
   loadTitleDetails(item);
 }
 
+function supportsFirstImpression(item) {
+  const format = String(item?.type || "").trim().toUpperCase();
+  return !!item && !isManga(item) && !["MOVIE","MUSIC"].includes(format) && Number(item.episodes || 0) !== 1;
+}
+
 function isManga(item) {
   const mediaType = String(item?.media_type || item?.mediaType || item?.type || "").trim().toLowerCase();
   return ["manga", "manhwa", "manhua", "light novel", "novel", "one-shot", "oneshot"].includes(mediaType);
@@ -2207,7 +2212,7 @@ function detailPageView() {
       <div class="title-hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> ${isManga(item) ? "MANGA" : "ANIME"} DETAIL</span>
       <h1>${escapeHtml(titleOf(item))}</h1>${aliases.length ? `<p class="title-aliases">${aliases.map(escapeHtml).join(" · ")}</p>` : ""}
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
-      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}">${icon("heart")} ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button>${!isManga(item) ? `<button class="button button-secondary" data-action="first-impression">${icon("spark")} ${firstImpression ? "Edit first look" : "First impression"}</button>` : ""}<button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
+      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}">${icon("heart")} ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button>${supportsFirstImpression(item) ? `<button class="button button-secondary" data-action="first-impression">${icon("spark")} ${firstImpression ? "Edit first look" : "First impression"}</button>` : ""}<button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
       <div class="title-cover">${image ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
@@ -2334,7 +2339,7 @@ function openReviewDialog(mode) {
 
 function openFirstImpressionDialog() {
   const item = state.detail;
-  if (!item || isManga(item)) return;
+  if (!supportsFirstImpression(item)) return;
   const key = animeKey(item);
   const existing = readStorage("animeverse-first-impressions", {})[key] || {};
   const root = document.querySelector("#modal-root");
@@ -2363,7 +2368,7 @@ function openFirstImpressionDialog() {
 
 function saveFirstImpression(form) {
   const item = state.detail;
-  if (!item || isManga(item)) return;
+  if (!supportsFirstImpression(item)) return;
   const data = new FormData(form);
   const score = Number(data.get("score"));
   const episodeNumber = Number(data.get("episode_number"));
