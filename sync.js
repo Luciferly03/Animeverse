@@ -442,25 +442,25 @@
           <p class="av-form-error" id="av-step-error" aria-live="polite"></p>
           <button type="button" class="av-primary" id="av-next-step">Continue <span>→</span></button>
         </div>
-        <form id="av-onboarding-form" class="av-onboarding-step av-account-details-step" data-step="\${profileStep}" hidden>
+        <form id="av-onboarding-form" class="av-onboarding-step av-account-details-step" data-step="${profileStep}" hidden>
           <div class="av-onboarding-icon">⌖</div><h2>Make it yours.</h2>
           <p>Choose your region and birthdate so we can keep your experience appropriate. Your birthdate stays private.</p>
-          <label>Country / Region<select name="country_region" required>\${COUNTRIES.map(country => '<option value="' + esc(country) + '"' + ((profile.country_region || "India") === country ? " selected" : "") + '>' + esc(country) + '</option>').join("")}</select></label>
+          <label>Country / Region<select name="country_region" required>${COUNTRIES.map(country => '<option value="' + esc(country) + '"' + ((profile.country_region || "India") === country ? " selected" : "") + '>' + esc(country) + '</option>').join("")}</select></label>
           <div class="av-birthdate-field"><label>Date of birth <span class="av-required-tag">REQUIRED</span></label>
-            <div class="av-birthdate-grid"><select name="dob_day" aria-label="Day" required><option value="">Day</option>\${Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'"'+(existingDob[2] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+(i+1)+'</option>').join("")}</select><select name="dob_month" aria-label="Month" required><option value="">Month</option>\${["January","February","March","April","May","June","July","August","September","October","November","December"].map((m,i)=>'<option value="'+(i+1)+'"'+(existingDob[1] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+m+'</option>').join("")}</select><select name="dob_year" aria-label="Year" required><option value="">Year</option>\${Array.from({length:new Date().getFullYear()-1900+1},(_,i)=>new Date().getFullYear()-i).map(y=>'<option value="'+y+'"'+(existingDob[0] === String(y) ? " selected" : "")+'>'+y+'</option>').join("")}</select></div>
+            <div class="av-birthdate-grid"><select name="dob_day" aria-label="Day" required><option value="">Day</option>${Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'"'+(existingDob[2] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+(i+1)+'</option>').join("")}</select><select name="dob_month" aria-label="Month" required><option value="">Month</option>${["January","February","March","April","May","June","July","August","September","October","November","December"].map((m,i)=>'<option value="'+(i+1)+'"'+(existingDob[1] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+m+'</option>').join("")}</select><select name="dob_year" aria-label="Year" required><option value="">Year</option>${Array.from({length:new Date().getFullYear()-1900+1},(_,i)=>new Date().getFullYear()-i).map(y=>'<option value="'+y+'"'+(existingDob[0] === String(y) ? " selected" : "")+'>'+y+'</option>').join("")}</select></div>
             <small>Your exact birthdate is stored privately and never appears on your public profile.</small>
           </div>
-          <label class="av-consent-row"><input name="product_updates_opt_in" type="checkbox" \${profile.product_updates_opt_in ? "checked" : ""}><span><strong>Send me occasional ANIMEVERSE news and tips.</strong><small>Optional. You can change this later.</small></span></label>
+          <label class="av-consent-row"><input name="product_updates_opt_in" type="checkbox" ${profile.product_updates_opt_in ? "checked" : ""}><span><strong>Send me occasional ANIMEVERSE news and tips.</strong><small>Optional. You can change this later.</small></span></label>
           <div class="av-account-privacy-note">By continuing, you agree to our <a href="legal.html#terms" target="_blank" rel="noopener">Terms</a> and acknowledge our <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</div>
           <p class="av-form-error" id="av-details-error" aria-live="polite"></p>
           <div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-step">Back</button><button type="button" class="av-primary" id="av-continue-favorites">Continue <span>→</span></button></div>
         </form>
-        <div class="av-onboarding-step" data-step="\${favoritesStep}" hidden>
+        <div class="av-onboarding-step" data-step="${favoritesStep}" hidden>
           <div class="av-onboarding-icon">✦</div><h2>Pick your top anime.</h2>
           <p>Choose up to three favorites. This helps us shape your ANIMEVERSE experience. You can skip this for now.</p>
           <div class="av-picks-count"><span>YOUR FAVORITES</span><strong><b id="av-top-anime-count">0</b> / 3 selected</strong></div>
           <div class="av-anime-picks">
-            \${[
+            ${[
               ["20","Naruto"],["21","One Piece"],["16498","Attack on Titan"],["1535","Death Note"],
               ["40748","Jujutsu Kaisen"],["38000","Demon Slayer"],["5114","Fullmetal Alchemist: Brotherhood"],
               ["11061","Hunter x Hunter"],["9253","Steins;Gate"],["269","Bleach"],
@@ -470,10 +470,10 @@
           <p class="av-form-error" id="av-favorites-error" aria-live="polite"></p>
           <div class="av-onboarding-actions av-onboarding-actions-split"><button type="button" class="av-secondary" id="av-back-favorites">Back</button><button type="button" class="av-secondary av-skip-inline" id="av-skip-favorites">Skip for now</button><button type="button" class="av-primary" id="av-continue-avatar">Continue <span>→</span></button></div>
         </div>
-        <div class="av-onboarding-step" data-step="\${avatarStep}" hidden>
+        <div class="av-onboarding-step" data-step="${avatarStep}" hidden>
           <div class="av-onboarding-icon">◎</div><h2>Add your profile picture.</h2>
           <p>Give your profile a face. You can upload one now or keep the default avatar and change it anytime.</p>
-          <div class="av-avatar-picker"><div class="av-avatar-preview" id="av-onboarding-avatar-preview">\${profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="Profile picture">' : "A"}</div><div><strong>Profile picture <span class="av-optional">OPTIONAL</span></strong><p>JPG, PNG or WebP · max 2 MB.</p><label class="av-upload-label">Choose picture<input name="avatar" id="av-onboarding-avatar" type="file" accept="image/png,image/jpeg,image/webp"></label></div></div>
+          <div class="av-avatar-picker"><div class="av-avatar-preview" id="av-onboarding-avatar-preview">${profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="Profile picture">' : "A"}</div><div><strong>Profile picture <span class="av-optional">OPTIONAL</span></strong><p>JPG, PNG or WebP · max 2 MB.</p><label class="av-upload-label">Choose picture<input name="avatar" id="av-onboarding-avatar" type="file" accept="image/png,image/jpeg,image/webp"></label></div></div>
           <p class="av-form-error" id="av-finish-error" aria-live="polite"></p>
           <div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-avatar">Back</button><button type="button" class="av-primary" id="av-finish-step">Finish setup <span>→</span></button></div>
           <button type="button" class="av-skip-step" id="av-skip-avatar">Skip picture and finish</button>
@@ -610,7 +610,7 @@
       root.querySelector("#av-top-anime-count").textContent = String(root.querySelectorAll('input[name="top_anime"]:checked').length);
     }));
     const existingTopAnime = Array.isArray(profile.preferences?.top4) ? profile.preferences.top4 : [];
-    root.querySelectorAll('input[name="top_anime"]').forEach(input => { input.checked = existingTopAnime.includes(input.value); });
+    root.querySelectorAll('input[name="top_anime"]').forEach(input => { input.checked = existingTopAnime.slice(0,3).includes(input.value); });
     if (existingTopAnime.length) root.querySelector("#av-top-anime-count").textContent = String(Math.min(existingTopAnime.length,3));
 
     
