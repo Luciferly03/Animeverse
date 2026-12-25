@@ -92,7 +92,7 @@
   const enterApp = () => setAccessMode("animeverse:authenticated");
   const enterGuestMode = () => setAccessMode("animeverse:guest");
   function showAuthGate() {
-    if (mode !== "update" && mode !== "set-password") mode = "login";
+    if (mode !== "update" && mode !== "set-password" && mode !== "recovery-expired") mode = "login";
     document.body.classList.add("auth-required");
     if (!document.body.contains(gate)) document.body.append(gate);
     render();
