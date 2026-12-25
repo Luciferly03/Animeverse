@@ -13,7 +13,7 @@ const server = http.createServer((req, res) => {
 async function installMock(page, initialSession = null) {
   await page.evaluate(session => {
     window.__mockSession = session;
-    window.__authCalls = { setSession: 0, exchangeCodeForSession: 0, updateUser: 0, signOut: 0, reset: null };
+    window.__authCalls = { setSession: 0, exchangeCodeForSession: 0, updateUser: 0, signOut: 0, reset: null, signUp: null, verifyOtp: null, resend: 0 };
     window.__authCallback = null;
     window.confirm = () => { throw new Error("Native confirm must not be used"); };
     window.supabase = {
@@ -40,6 +40,7 @@ async function installMock(page, initialSession = null) {
             window.__authCalls.updateUser++;
             if (!window.__mockSession) return { data: null, error: new Error("Auth session missing!") };
             window.__mockSession.user.passwordUpdated = payload.password;
+            if (payload.data) window.__mockSession.user.user_metadata = { ...(window.__mockSession.user.user_metadata || {}), ...payload.data };
             return { data: { user: window.__mockSession.user }, error: null };
           },
           async getUser() { return { data: { user: window.__mockSession?.user || null }, error: null }; },
@@ -55,7 +56,15 @@ async function installMock(page, initialSession = null) {
           },
           async signInWithPassword() { return { data: {}, error: null }; },
           async signInWithOAuth() { return { data: {}, error: null }; },
-          async signUp() { return { data: { user: { identities: [{}] } }, error: null }; }
+          async signUp({ email, password, options }) { window.__authCalls.signUp = { email, hasTemporaryPassword: !!password, options }; return { data: { user: { id: "signup-user", identities: [{}], user_metadata: options?.data || {} } }, error: null }; },
+          async verifyOtp({ email, token, type }) {
+            window.__authCalls.verifyOtp = { email, token, type };
+            if (token !== "123456" || type !== "signup") return { data: { session: null }, error: new Error("Invalid code") };
+            window.__mockSession = { access_token: "otp-access", refresh_token: "otp-refresh", user: { id: "signup-user", user_metadata: { password_setup_required: true } } };
+            window.__authCallback?.("SIGNED_IN", window.__mockSession);
+            return { data: { session: window.__mockSession, user: window.__mockSession.user }, error: null };
+          },
+          async resend({ type, email }) { window.__authCalls.resend++; return { data: { messageId: "resend-test", type, email }, error: null }; }
         }
       })
     };
@@ -131,6 +140,28 @@ async function newPage(browser, base, route = "/") {
     assert.equal(await guestPage.locator("#auth-gate").count(), 0, "guest action permanently dismisses recovery gate");
     await guestPage.close();
 
+    // Signup uses a six-digit email OTP, then password creation, without a magic-link redirect.
+    const signupPage = await newPage(browser, base);
+    await installMock(signupPage);
+    await signupPage.getByRole("button", { name: "Create account" }).click();
+    await signupPage.locator('input[name="email"]').fill("newfan@example.com");
+    await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
+    await signupPage.locator('input[name="otp"]').waitFor();
+    await signupPage.locator("[data-resend-code]").click();
+    assert.equal(await signupPage.evaluate(() => window.__authCalls.resend), 1);
+    await signupPage.locator('input[name="otp"]').fill("123456");
+    await signupPage.getByRole("heading", { name: "Create your password" }).waitFor();
+    const signupCalls = await signupPage.evaluate(() => ({ signUp:window.__authCalls.signUp, verifyOtp:window.__authCalls.verifyOtp }));
+    assert.equal(signupCalls.signUp.email, "newfan@example.com");
+    assert.equal(signupCalls.signUp.options.emailRedirectTo, undefined, "signup does not send a magic-link redirect");
+    assert.deepEqual(signupCalls.verifyOtp, { email:"newfan@example.com", token:"123456", type:"signup" });
+    await signupPage.locator('input[name="password"]').fill("StrongPass9");
+    await signupPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
+    await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
+    await signupPage.waitForSelector("#auth-gate", { state: "detached" });
+    assert.equal(await signupPage.evaluate(() => window.__mockSession.user.user_metadata.password_setup_required), false);
+    await signupPage.close();
+
     // Sign-out is an in-app, single-fire confirmation and never invokes window.confirm.
     const signOutPage = await newPage(browser, base);
     await installMock(signOutPage, { access_token: "existing", refresh_token: "refresh", user: { id: "signed-in", user_metadata: {} } });
@@ -145,13 +176,23 @@ async function newPage(browser, base, route = "/") {
     // Static guards for the two remaining mobile dialog surfaces and profile copy.
     const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
     const recoveryTemplate = fs.readFileSync(path.join(root, "supabase/templates/recovery.html"), "utf8");
+    const confirmationTemplate = fs.readFileSync(path.join(root, "supabase/templates/confirmation.html"), "utf8");
     const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
     assert.match(css, /\.av-delete-dialog[\s\S]*?max-width:calc\(100vw - 24px\)/);
     assert.match(css, /\.av-onboarding-dialog[\s\S]*?max-height:calc\(100dvh - 24px\)/);
     assert.match(app, /<span>Favorite genres<\/span>/);
     assert.ok(recoveryTemplate.includes('href="{{ .ConfirmationURL }}"'), "recovery email uses Supabase ConfirmationURL");
     assert.ok(!recoveryTemplate.includes('href="{{ .SiteURL }}"'), "recovery email does not hardcode the SiteURL destination");
-    console.log("PASS: hash recovery, PKCE recovery, expired-link recovery, escape guards, mobile auth bounds, and single-fire in-app sign-out.");
+    assert.ok(confirmationTemplate.includes("{{ .Token }}"), "signup confirmation template displays the numeric OTP");
+    assert.ok(!confirmationTemplate.includes("{{ .ConfirmationURL }}"), "signup confirmation template does not rely on a magic link");
+    const auth = fs.readFileSync(path.join(root, "auth.js"), "utf8");
+    const sync = fs.readFileSync(path.join(root, "sync.js"), "utf8");
+    assert.match(auth, /verifyOtp\(\{ email:pendingSignupEmail, token, type:"signup" \}\)/);
+    assert.match(sync, /Date of birth <span class="av-required-tag">REQUIRED<\/span>/);
+    assert.match(sync, /Pick your top anime/);
+    assert.match(sync, /up to three favorites/);
+    assert.match(sync, /Skip picture and finish/);
+    console.log("PASS: signup email OTP, password setup, recovery flows, onboarding guards, mobile auth bounds, and single-fire in-app sign-out.");
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
