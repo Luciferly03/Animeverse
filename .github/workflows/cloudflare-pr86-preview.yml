@@ -10,6 +10,7 @@ permissions:
   contents: read
 
 # Rebuild the isolated preview and run PR checks for every PR 86 correction.
+# Keep the test cache-version assertions aligned with the v83 shell.
 # Keep the deployment isolated to the preview branch.
 concurrency:
   group: cloudflare-pages-pr86-preview
