@@ -1,12 +1,50 @@
 (() => {
   const SUPABASE_URL = "https://nytgvprcjydzargtyxau.supabase.co";
   const SUPABASE_KEY = "sb_publishable_t-ddZ7p3PXS2yFEfvrKBxw_7eBFGHNp";
-  const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: "pkce" } });
   window.animeverseSupabase = client;
-  let mode = location.hash.includes("type=recovery") ? "update" : "login";
+  let mode = "login";
   let busy = false;
+  let signOutPending = false;
+  let authInitializing = true;
+  let recoveryLinkDetected = false;
+  let recoveryReady = false;
+  let recoverySessionOwned = false;
+  let recoveryDismissed = false;
   const CANONICAL_ORIGIN = "https://www.animeverse.aclclouds.online";
-  const redirect = () => CANONICAL_ORIGIN + location.pathname;
+  const initialUrl = new URL(location.href);
+  const initialHash = new URLSearchParams(initialUrl.hash.replace(/^#/, ""));
+  recoveryLinkDetected = initialHash.get("type") === "recovery" || initialUrl.searchParams.get("av_auth") === "recovery";
+  const redirect = (flow = "") => {
+    const url = new URL(location.pathname || "/", CANONICAL_ORIGIN);
+    if (flow) url.searchParams.set("av_auth", flow);
+    return url.toString();
+  };
+  function clearRecoveryUrl() {
+    const url = new URL(location.href);
+    ["code", "av_auth", "error", "error_code", "error_description"].forEach(key => url.searchParams.delete(key));
+    url.hash = "";
+    history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+  }
+  function showRecoveryExpired(message = "Reset link expired — request a new one.") {
+    recoveryReady = false;
+    mode = "recovery-expired";
+    clearRecoveryUrl();
+    showAuthGate();
+    showMessage(message, true);
+  }
+  function dismissRecovery() {
+    recoveryDismissed = true;
+    recoveryLinkDetected = false;
+    recoveryReady = false;
+    mode = "login";
+    clearRecoveryUrl();
+    if (recoverySessionOwned) {
+      recoverySessionOwned = false;
+      Promise.resolve(client?.auth.signOut({ scope: "local" })).catch(() => {});
+    }
+    enterGuestMode();
+  }
   document.body.classList.add("auth-required");
   const gate = document.createElement("div");
   gate.id = "auth-gate";
@@ -22,10 +60,10 @@
   }
 
   function render(message = "") {
-    const signup = mode === "signup", reset = mode === "reset", update = mode === "update";
+    const signup = mode === "signup", reset = mode === "reset" || mode === "recovery-expired", update = mode === "update";
     const setPassword = mode === "set-password";
     const title = signup ? "Create your account" : reset ? "Reset your password" : update || setPassword ? "Create your password" : "Welcome to ANIMEVERSE";
-    const subtitle = signup ? "Start with your email. We’ll verify it before you create a password." : reset ? "We’ll send you a secure password reset link." : setPassword ? "Your email is verified. Now secure your ANIMEVERSE account." : update ? "Choose a strong new password." : "Your next favorite story is waiting.";
+    const subtitle = signup ? "Start with your email. We’ll verify it before you create a password." : mode === "recovery-expired" ? "This link is expired or incomplete. Enter your email below to request a fresh reset link." : reset ? "We’ll send you a secure password reset link." : setPassword ? "Your email is verified. Now secure your ANIMEVERSE account." : update ? "Choose a strong new password." : "Your next favorite story is waiting.";
     const googleIcon = '<svg class="oauth-icon google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 18Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2Z"/></svg>';
     const discordIcon = '<svg class="oauth-icon discord-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.7 5.2a18.2 18.2 0 0 0-4.5-1.4.1.1 0 0 0-.1.1c-.2.4-.5.9-.6 1.3a16.5 16.5 0 0 0-5 0c-.2-.4-.4-.9-.6-1.3a.1.1 0 0 0-.1-.1 18.2 18.2 0 0 0-4.5 1.4.1.1 0 0 0 0 0C1.4 9 0.7 13.1 1.1 17.2a.1.1 0 0 0 0 .1 18.4 18.4 0 0 0 5.5 2.8.1.1 0 0 0 .1 0c.4-.6.8-1.2 1.1-1.9a.1.1 0 0 0 0-.1 12 12 0 0 1-1.7-.8.1.1 0 0 1 0-.2l.3-.3a.1.1 0 0 1 .1 0c3.6 1.7 7.5 1.7 11.1 0a.1.1 0 0 1 .1 0l.3.3a.1.1 0 0 1 0 .2 12 12 0 0 1-1.7.8.1.1 0 0 0 0 .1c.3.7.7 1.3 1.1 1.9a.1.1 0 0 0 .1 0 18.3 18.3 0 0 0 5.5-2.8.1.1 0 0 0 0-.1c.5-4.7-.8-8.8-3.4-12.5a.1.1 0 0 0-.1 0ZM8 14.9c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm8 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z"/></svg>';
     gate.innerHTML = '<main class="auth-screen auth-screen-clean"><div class="auth-clean-shell">' +
@@ -54,7 +92,7 @@
   const enterApp = () => setAccessMode("animeverse:authenticated");
   const enterGuestMode = () => setAccessMode("animeverse:guest");
   function showAuthGate() {
-    if (mode !== "update" && mode !== "set-password") mode = "login";
+    if (mode !== "update" && mode !== "set-password" && mode !== "recovery-expired") mode = "login";
     document.body.classList.add("auth-required");
     if (!document.body.contains(gate)) document.body.append(gate);
     render();
@@ -83,14 +121,19 @@
         showMessage("Verification email sent. Open the link in your inbox; then you’ll create your password.");
         return;
       } else if (mode === "login") result = await client.auth.signInWithPassword({ email, password });
-      else if (mode === "reset") {
-        result = await client.auth.resetPasswordForEmail(email, { redirectTo: redirect() });
+      else if (mode === "reset" || mode === "recovery-expired") {
+        result = await client.auth.resetPasswordForEmail(email, { redirectTo: redirect("recovery") });
         if (result.error) throw result.error;
         showMessage("If an account exists for that email, a password reset link is on its way.");
         return;
       } else if (mode === "update" || mode === "set-password") {
         if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) throw new Error("Use at least 8 characters with uppercase, lowercase, and a number.");
         if (password !== passwordConfirm) throw new Error("The passwords do not match. Please re-enter them.");
+        if (mode === "update") {
+          const { data: sessionData, error: sessionError } = await client.auth.getSession();
+          if (sessionError) throw sessionError;
+          if (!recoveryReady || !sessionData.session) throw new Error("Reset link expired — request a new one.");
+        }
         if (mode === "set-password") {
           const { data: currentUser, error: userError } = await client.auth.getUser();
           if (userError) throw userError;
@@ -101,6 +144,17 @@
         }
         if (result.error) throw result.error;
         if (mode === "set-password") { enterApp(); return; }
+        if (mode === "update") {
+          recoveryReady = false;
+          recoveryLinkDetected = false;
+          recoverySessionOwned = false;
+          clearRecoveryUrl();
+          await client.auth.signOut({ scope: "local" });
+          mode = "login";
+          showAuthGate();
+          showMessage("Password updated. Sign in with your new password.");
+          return;
+        }
         mode = "login"; render("Password updated. Sign in with your new password."); return;
       }
       if (result?.error) throw result.error;
@@ -110,7 +164,7 @@
       const submitButton = gate.querySelector(".auth-submit");
       if (submitButton) {
         submitButton.disabled = false;
-        submitButton.innerHTML = (mode === "reset" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Verify email" : "Sign in") + "<span>→</span>";
+        submitButton.innerHTML = (mode === "reset" || mode === "recovery-expired" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Verify email" : "Sign in") + "<span>→</span>";
       }
     }
   }
@@ -157,22 +211,14 @@
       event.preventDefault();
       showAuthGate();
     }
-    if (event.target.closest("[data-auth-close]")) {
+    if (event.target.closest("[data-auth-close]") || event.target.closest("[data-auth-guest]")) {
       event.preventDefault();
-      enterGuestMode();
-    }
-    if (event.target.closest("[data-auth-guest]")) {
-      event.preventDefault();
-      enterGuestMode();
+      if (recoveryLinkDetected || mode === "update" || mode === "recovery-expired") dismissRecovery();
+      else enterGuestMode();
     }
     if (event.target.closest("[data-auth-signout]")) {
-      const clearLocal = window.confirm("Also clear this device's local ANIMEVERSE data? Choose Cancel to keep this device's saved library and preferences.");
-      Promise.resolve(client?.auth.signOut()).then(({error} = {}) => {
-        if (error) throw error;
-        if (clearLocal) ["animeverse-library","animeverse-ratings","animeverse-rating-details","animeverse-reviews","animeverse-cloud-owner","animeverse-synced-review-fingerprints"].forEach(key => localStorage.removeItem(key));
-        window.dispatchEvent(new Event("animeverse:signed-out"));
-        window.AVApp?.toast("Signed out successfully.");
-      }).catch(error => window.AVApp?.toast(error?.message || "Could not sign out. Please try again."));
+      event.preventDefault();
+      showSignOutConfirm();
     }
   });
   render();
@@ -182,16 +228,127 @@
     return;
   }
   client.auth.onAuthStateChange((event, session) => {
-    if (event === "PASSWORD_RECOVERY") { mode = "update"; render(); revealGateAfterIntro(); return; }
+    if (authInitializing || recoveryDismissed) return;
+    if (event === "PASSWORD_RECOVERY") {
+      if (!session) { showRecoveryExpired(); return; }
+      recoveryLinkDetected = true;
+      recoveryReady = true;
+      recoverySessionOwned = true;
+      mode = "update";
+      showAuthGate();
+      revealGateAfterIntro();
+      return;
+    }
+    if (mode === "recovery-expired") return;
     if (session?.user) {
+      if (mode === "update" && recoveryReady) return;
       if (session.user.user_metadata?.password_setup_required) { mode = "set-password"; render(); gate.style.visibility = "visible"; }
       else enterApp();
-    }
-    else if (mode === "update") {
-      showAuthGate();
+    } else if (mode === "update" || recoveryLinkDetected) {
+      showRecoveryExpired();
     } else {
       enterGuestMode();
     }
   });
+
+  async function initializeAuth() {
+    try {
+      const url = new URL(location.href);
+      const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
+      const recoveryCode = url.searchParams.get("av_auth") === "recovery" ? url.searchParams.get("code") : null;
+      const authCode = url.searchParams.get("code");
+      const accessToken = hash.get("access_token");
+      const refreshToken = hash.get("refresh_token");
+      let exchangedSession = null;
+      if (url.searchParams.get("av_auth") === "recovery") recoveryLinkDetected = true;
+      if (url.searchParams.has("error") && recoveryLinkDetected) {
+        throw new Error(url.searchParams.get("error_description") || "Reset link expired — request a new one.");
+      }
+      if (authCode) {
+        const { data, error } = await client.auth.exchangeCodeForSession(authCode);
+        if (error) throw error;
+        if (!data.session) throw new Error(recoveryLinkDetected ? "Reset link expired — request a new one." : "This sign-in link is invalid or expired. Please try again.");
+        exchangedSession = data.session;
+        if (recoveryCode) {
+          recoverySessionOwned = true;
+          recoveryReady = true;
+        }
+      } else if (hash.get("type") === "recovery" && accessToken && refreshToken) {
+        recoveryLinkDetected = true;
+        const { data, error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+        if (error) throw error;
+        if (!data.session) throw new Error("Reset link expired — request a new one.");
+        exchangedSession = data.session;
+        recoverySessionOwned = true;
+        recoveryReady = true;
+      } else if (recoveryLinkDetected) {
+        throw new Error("Reset link expired — request a new one.");
+      }
+
+      if (recoveryLinkDetected) {
+        if (!recoveryReady) throw new Error("Reset link expired — request a new one.");
+        mode = "update";
+        clearRecoveryUrl();
+        showAuthGate();
+        revealGateAfterIntro();
+        return;
+      }
+
+      const sessionResult = exchangedSession
+        ? { data: { session: exchangedSession }, error: null }
+        : await client.auth.getSession();
+      if (sessionResult.error) throw sessionResult.error;
+      if (sessionResult.data.session?.user) {
+        if (sessionResult.data.session.user.user_metadata?.password_setup_required) {
+          mode = "set-password";
+          render();
+          gate.style.visibility = "visible";
+        } else enterApp();
+      } else enterGuestMode();
+    } catch (error) {
+      if (recoveryLinkDetected) showRecoveryExpired("Reset link expired — request a new one. " + (error?.message && !/expired/i.test(error.message) ? error.message : ""));
+      else {
+        showAuthGate();
+        showMessage(error?.message || "Could not restore your session. Refresh and try again.", true);
+      }
+    } finally {
+      authInitializing = false;
+    }
+  }
+
+  function showSignOutConfirm() {
+    if (signOutPending || document.querySelector("#auth-signout-confirm")) return;
+    const dialog = document.createElement("div");
+    dialog.id = "auth-signout-confirm";
+    dialog.className = "auth-signout-backdrop";
+    dialog.innerHTML = '<section class="auth-signout-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-signout-title"><button type="button" class="auth-signout-close" data-signout-cancel aria-label="Cancel">×</button><p class="auth-signout-kicker">ACCOUNT</p><h2 id="auth-signout-title">Sign out of ANIMEVERSE?</h2><p>Your account stays safe. Choose whether to keep this device’s saved library and preferences.</p><div class="auth-signout-actions"><button type="button" class="button button-secondary" data-signout-cancel>Cancel</button><button type="button" class="button button-secondary" data-signout-keep>Sign out &amp; keep data</button><button type="button" class="button button-danger" data-signout-clear>Sign out &amp; clear data</button></div></section>';
+    document.body.append(dialog);
+    dialog.addEventListener("click", async event => {
+      if (event.target === dialog || event.target.closest("[data-signout-cancel]")) { if (!signOutPending) dialog.remove(); return; }
+      const action = event.target.closest("[data-signout-keep],[data-signout-clear]");
+      if (!action || signOutPending) return;
+      signOutPending = true;
+      dialog.querySelectorAll("button").forEach(button => { button.disabled = true; });
+      action.textContent = "Signing out…";
+      try {
+        const { error } = await client.auth.signOut({ scope: "local" });
+        if (error) throw error;
+        if (action.hasAttribute("data-signout-clear")) ["animeverse-library","animeverse-ratings","animeverse-rating-details","animeverse-reviews","animeverse-cloud-owner","animeverse-synced-review-fingerprints"].forEach(key => localStorage.removeItem(key));
+        dialog.remove();
+        window.dispatchEvent(new Event("animeverse:signed-out"));
+        window.AVApp?.toast("Signed out successfully.");
+      } catch (error) {
+        const message = dialog.querySelector(".auth-signout-error") || document.createElement("p");
+        message.className = "auth-signout-error";
+        message.textContent = error?.message || "Could not sign out. Please try again.";
+        dialog.querySelector(".auth-signout-dialog")?.append(message);
+      } finally {
+        signOutPending = false;
+        dialog.querySelectorAll("button").forEach(button => { button.disabled = false; });
+      }
+    });
+  }
+
+  void initializeAuth();
 
 })();
