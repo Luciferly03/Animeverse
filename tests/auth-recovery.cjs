@@ -143,6 +143,7 @@ async function newPage(browser, base, route = "/") {
     // Signup uses a six-digit email OTP, then password creation, without a magic-link redirect.
     const signupPage = await newPage(browser, base);
     await installMock(signupPage);
+    await signupPage.getByRole("button", { name: "Sign in" }).click();
     await signupPage.getByRole("button", { name: "Create account" }).click();
     await signupPage.locator('input[name="email"]').fill("newfan@example.com");
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
