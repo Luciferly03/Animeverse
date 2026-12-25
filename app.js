@@ -2342,6 +2342,9 @@ function openFirstImpressionDialog() {
   if (!supportsFirstImpression(item)) return;
   const key = animeKey(item);
   const existing = readStorage("animeverse-first-impressions", {})[key] || {};
+  const syncCopy = window.AVSync?.state?.user
+    ? "This first look syncs with your ANIMEVERSE account across devices."
+    : "Saved on this device for now. Sign in to sync it across devices.";
   const root = document.querySelector("#modal-root");
   root.classList.add("rating-modal-root");
   root.innerHTML = `<section class="form-dialog av-first-impression-dialog" role="dialog" aria-modal="true" aria-labelledby="first-impression-title">
@@ -2356,7 +2359,7 @@ function openFirstImpressionDialog() {
           ${[1,2,3].map(value => `<option value="${value}" ${Number(existing.episodeNumber || 1) === value ? "selected" : ""}>Episode ${value}</option>`).join("")}
         </select>
       </label>
-      <p class="modal-legal">Only your first score is stored here. Rate the completed show later to reveal your score evolution.</p>
+      <p class="modal-legal">${syncCopy} Rate the show later to reveal your score evolution.</p>
       <button class="button button-primary" type="submit">Save first impression</button>
     </form>
   </section>`;
