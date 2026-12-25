@@ -2084,7 +2084,15 @@ function detailRecommendationBuckets(item, related = []) {
     const futureRelease = releaseDate && Number.isFinite(Date.parse(releaseDate)) && Date.parse(releaseDate) > Date.now();
     return /upcoming|not yet aired|to be announced|tba/.test(status) || !!futureRelease;
   };
-  const eligiblePool = pool.filter(candidate => !belongsToCurrentFranchise(candidate) && !isUnreleased(candidate));
+  const isLateFranchiseEntry = candidate => {
+    const title = titleOf(candidate);
+    const numberedSeason = /\\b(?:season|series|part|cour)\\s*(?:[2-9]|[1-9]\\d+)\\b/i.test(title)
+      || /\\b(?:2nd|3rd|4th|5th|second|third|fourth|fifth)\\s+season\\b/i.test(title)
+      || /\\b(?:ii|iii|iv|v)\\s+season\\b/i.test(title);
+    const sequelRelation = (candidate.relations || []).some(group => /sequel/i.test(String(group.relation || "")));
+    return numberedSeason || sequelRelation;
+  };
+  const eligiblePool = pool.filter(candidate => !belongsToCurrentFranchise(candidate) && !isUnreleased(candidate) && !isLateFranchiseEntry(candidate));
 
   const sameVibe = eligiblePool.filter(candidate => overlap(candidate) > 0)
     .sort(sortRelevant).slice(0, 3);
