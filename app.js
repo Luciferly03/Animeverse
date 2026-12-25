@@ -333,7 +333,7 @@ function libraryProgressMarkup(item, key) {
   return `<div class="library-progress"><div class="library-progress-track" role="progressbar" aria-label="${escapeHtml(titleOf(item))} ${unit} progress" aria-valuemin="0" aria-valuemax="${total || 100}" aria-valuenow="${total ? Math.min(watched,total) : percent}"><i style="width:${percent}%"></i></div><span>${watched}${total ? " / " + total : ""} ${unit}</span><button type="button" class="av-progress-edit" data-edit-library="${escapeHtml(key)}">Edit progress</button></div>`;
 }
 
-function card(item, { library = false } = {}) {
+function card(item, { library = false, recommendation = false } = {}) {
   const key = escapeHtml(animeKey(item));
   const image = animeImage(item);
   const rating = ratingOf(item);
@@ -344,7 +344,11 @@ function card(item, { library = false } = {}) {
   const releaseDate = item.aired?.from || item.release_date || item.releaseDate || "";
   const unreleased = /not yet aired|upcoming|to be announced/i.test(String(item.status || "")) || (releaseDate && Number.isFinite(Date.parse(releaseDate)) && Date.parse(releaseDate) > Date.now());
   const episodes = unreleased ? "Upcoming" : episodeCount > 0 ? episodeCount + (episodeCount === 1 ? " ep" : " eps") : "";
-  const compactMeta = [rating ? "★ " + rating : "", releaseYear ? String(releaseYear) : "", episodes].filter(Boolean).join(" · ") || format;
+  const compactMeta = [
+    rating ? "★ " + rating : recommendation ? "Unrated" : "",
+    releaseYear ? String(releaseYear) : recommendation ? "Year unknown" : "",
+    episodes || (recommendation ? "Episodes unknown" : "")
+  ].filter(Boolean).join(" · ") || format;
   const saved = isSaved(item);
   const detailHref = titlePath(isManga(item) ? "manga" : "anime", sourceId(item), titleOf(item));
   const imageMarkup = image
@@ -2013,9 +2017,19 @@ function detailRecommendationBuckets(item, related = []) {
     ...state.recommendationItems
   ];
   const catalogById = new Map(cachedCatalog.map(candidate => [sourceId(candidate), candidate]));
+  const englishTitleOverrides = {
+    "22319": "Tokyo Ghoul",
+    "31043": "ERASED",
+    "37779": "The Promised Neverland"
+  };
   const pool = safeCatalog(uniqueItems([...(related || []), ...cachedCatalog].filter(candidate =>
     candidate && !isManga(candidate) && sourceId(candidate) !== currentId
-  ).map(candidate => ({ ...(catalogById.get(sourceId(candidate)) || {}), ...candidate }))));
+  ).map(candidate => {
+    const enriched = { ...(catalogById.get(sourceId(candidate)) || {}), ...candidate };
+    return englishTitleOverrides[sourceId(candidate)]
+      ? { ...enriched, title_english: englishTitleOverrides[sourceId(candidate)] }
+      : enriched;
+  })));
 
   const currentGenres = new Set(animeGenres(item).map(name => name.toLowerCase()));
   const overlap = candidate => animeGenres(candidate).filter(name => currentGenres.has(name.toLowerCase())).length;
@@ -2089,7 +2103,7 @@ function detailRecommendationBuckets(item, related = []) {
     '<div class="if-liked-grid">' + buckets.map(bucket =>
       '<section class="if-liked-bucket" data-recommendation-bucket="' + bucket.id + '">' +
         '<div class="if-liked-heading"><div><h3>' + bucket.title + '</h3><p>' + bucket.description + '</p></div><span>' + bucket.items.length + '</span></div>' +
-        (bucket.items.length ? '<div class="card-row">' + cards(bucket.items) + '</div>' : '<div class="if-liked-empty">' + (state.detailLoading ? "Finding picks…" : "No strong matches in the loaded catalog yet.") + '</div>') +
+        (bucket.items.length ? '<div class="card-row">' + cards(bucket.items, { recommendation: true }) + '</div>' : '<div class="if-liked-empty">' + (state.detailLoading ? "Finding picks…" : "No strong matches in the loaded catalog yet.") + '</div>') +
       '</section>'
     ).join("") + '</div>' +
   '</section>';
@@ -2129,11 +2143,12 @@ function detailPageView() {
   }).filter(Boolean)).slice(0, 8);
   const franchiseEntries = (item.relations || []).flatMap((relation) => (relation.entry || []).map((entry) => {
     const title = String(entry.name || entry.title || "Related entry");
-    const format = /\b(movie|film)\b/i.test(title) ? "Movie"
+    const knownEntry = findItem("anime:" + String(entry.mal_id || ""));
+    const format = knownEntry?.type || (/\b(movie|film)\b/i.test(title) ? "Movie"
       : /\bova\b/i.test(title) ? "OVA"
       : /\bspecial\b/i.test(title) ? "Special"
       : /\bona\b/i.test(title) ? "ONA"
-      : String(entry.type || "").toLowerCase() === "manga" ? "Manga" : "TV";
+      : String(entry.type || "").toLowerCase() === "manga" ? "Manga" : "TV");
     return { mal_id: entry.mal_id, title, type: format, url: entry.url };
   })).slice(0, 8);
   const officialStreams = Array.isArray(item.streaming)
