@@ -1955,8 +1955,26 @@ function franchiseTimelineView(item) {
     .flatMap(group => Array.isArray(group.entry) ? group.entry : [])
     .filter(entry => String(entry.type || "").toLowerCase() === "anime" && Number.isInteger(Number(entry.mal_id)) && Number(entry.mal_id) > 0)
     .map(entry => ({ id: String(entry.mal_id), title: entry.name || entry.title || "Related anime", relation: relationName }));
-  const current = { id: currentId, title: titleOf(item), relation: "This entry" };
-  const entries = isAttackOnTitan ? attackOnTitan : [...relatedEntries("Prequel"), current, ...relatedEntries("Sequel")];
+  const canonicalTitles = {
+    "52991": "Frieren: Beyond Journey's End",
+    "59978": "Frieren: Beyond Journey's End Season 2",
+    "52588": "Kaiju No. 8",
+    "59177": "Kaiju No. 8 Season 2",
+    "59489": "Kaiju No. 8: Mission Recon"
+  };
+  const current = { id: currentId, title: canonicalTitles[currentId] || titleOf(item), relation: "This entry" };
+  const frierenChain = [
+    { id: "52991", title: canonicalTitles["52991"], relation: "Season 1" },
+    { id: "59978", title: canonicalTitles["59978"], relation: "Season 2" }
+  ];
+  const kaijuChain = [
+    { id: "52588", title: canonicalTitles["52588"], relation: "Season 1" },
+    { id: "59177", title: canonicalTitles["59177"], relation: "Season 2" },
+    { id: "59489", title: canonicalTitles["59489"], relation: "Compilation movie" }
+  ];
+  const isFrieren = frierenChain.some(entry => entry.id === currentId);
+  const isKaiju = kaijuChain.some(entry => entry.id === currentId);
+  const entries = isAttackOnTitan ? attackOnTitan : isFrieren ? frierenChain : isKaiju ? kaijuChain : [...relatedEntries("Prequel"), current, ...relatedEntries("Sequel")];
   const seen = new Set();
   const ordered = entries.filter(entry => {
     if (!entry.id || seen.has(entry.id)) return false;
@@ -1994,43 +2012,76 @@ function detailRecommendationBuckets(item, related = []) {
     ...state.seasonNow, ...state.completed, ...state.upcoming, ...state.homePicks,
     ...state.recommendationItems
   ];
+  const catalogById = new Map(cachedCatalog.map(candidate => [sourceId(candidate), candidate]));
   const pool = safeCatalog(uniqueItems([...(related || []), ...cachedCatalog].filter(candidate =>
     candidate && !isManga(candidate) && sourceId(candidate) !== currentId
-  )));
+  ).map(candidate => ({ ...(catalogById.get(sourceId(candidate)) || {}), ...candidate })));
+
   const currentGenres = new Set(animeGenres(item).map(name => name.toLowerCase()));
   const overlap = candidate => animeGenres(candidate).filter(name => currentGenres.has(name.toLowerCase())).length;
   const score = candidate => Number(candidate.score) || 0;
   const sortRelevant = (a, b) => overlap(b) - overlap(a) || score(b) - score(a) || (Number(b.members) || 0) - (Number(a.members) || 0);
-  const sameVibe = uniqueItems([
-    ...(related || []),
-    ...pool.filter(candidate => overlap(candidate) > 0).sort(sortRelevant)
-  ]).filter(candidate => !isManga(candidate) && sourceId(candidate) !== currentId).slice(0, 3);
-  const shorterCommit = pool
-    .filter(candidate => Number.isInteger(Number(candidate.episodes)) && Number(candidate.episodes) > 0 && Number(candidate.episodes) <= 12)
+
+  const franchiseIds = new Set([currentId]);
+  const franchiseNames = new Set();
+  (item.relations || []).forEach(group => (group.entry || []).forEach(entry => {
+    if (String(entry.type || "").toLowerCase() !== "anime") return;
+    if (entry.mal_id) franchiseIds.add(String(entry.mal_id));
+    if (entry.name) franchiseNames.add(String(entry.name).toLowerCase().trim());
+  }));
+  const franchiseStem = value => {
+    const normalized = String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9: ]/g, " ").replace(/\s+/g, " ").trim();
+    return normalized.split(":")[0].replace(/\b(?:season|series|part|cour|final season|final chapters|movie|film|special|recap)\b.*$/i, "").trim();
+  };
+  const currentStem = franchiseStem(titleOf(item));
+  const belongsToCurrentFranchise = candidate => {
+    const id = sourceId(candidate);
+    const title = titleOf(candidate).toLowerCase().trim();
+    const stem = franchiseStem(title);
+    return franchiseIds.has(id) || franchiseNames.has(title) ||
+      (currentStem.length >= 6 && (stem === currentStem || title.startsWith(currentStem + " ")));
+  };
+  const eligiblePool = pool.filter(candidate => !belongsToCurrentFranchise(candidate));
+
+  const sameVibe = eligiblePool.filter(candidate => overlap(candidate) > 0)
     .sort(sortRelevant).slice(0, 3);
+  const usedIds = new Set(sameVibe.map(sourceId));
+  const isUnreleased = candidate => {
+    const status = String(candidate.status || "").toLowerCase();
+    const releaseDate = candidate.aired?.from || candidate.release_date || candidate.releaseDate || "";
+    const futureRelease = releaseDate && Number.isFinite(Date.parse(releaseDate)) && Date.parse(releaseDate) > Date.now();
+    return /upcoming|not yet aired|to be announced|tba/.test(status) || !!futureRelease;
+  };
+  const shorterCommit = eligiblePool.filter(candidate => {
+    const episodes = Number(candidate.episodes);
+    return String(candidate.type || "").toUpperCase() === "TV" &&
+      Number.isInteger(episodes) && episodes >= 2 && episodes <= 12 && !isUnreleased(candidate);
+  }).filter(candidate => !usedIds.has(sourceId(candidate)))
+    .sort(sortRelevant).slice(0, 3);
+  shorterCommit.forEach(candidate => usedIds.add(sourceId(candidate)));
+
   const darkerGenres = new Set(["psychological", "mystery", "thriller", "horror", "suspense", "crime", "tragedy"]);
-  const darkerTake = pool
-    .filter(candidate => animeGenres(candidate).some(name => darkerGenres.has(name.toLowerCase())))
-    .sort((a, b) => {
-      const darkScore = candidate => animeGenres(candidate).filter(name => darkerGenres.has(name.toLowerCase())).length;
-      return darkScore(b) - darkScore(a) || sortRelevant(a, b);
-    }).slice(0, 3);
+  const darkScore = candidate => animeGenres(candidate).filter(name => darkerGenres.has(name.toLowerCase())).length;
+  const darkerTake = eligiblePool.filter(candidate => darkScore(candidate) > 0 && !usedIds.has(sourceId(candidate)))
+    .sort((a, b) => darkScore(b) - darkScore(a) || overlap(b) - overlap(a) || score(b) - score(a) || (Number(b.members) || 0) - (Number(a.members) || 0))
+    .slice(0, 3);
+
   const buckets = [
     { id: "same-vibe", title: "Same Vibe", description: "More stories with a similar feel.", items: sameVibe },
-    { id: "shorter-commit", title: "Shorter Commit ≤12 eps", description: "Great picks with 12 episodes or fewer.", items: shorterCommit },
+    { id: "shorter-commit", title: "Shorter TV Series · 2–12 eps", description: "Short, completed or currently available TV runs.", items: shorterCommit },
     { id: "darker-deeper", title: "Darker / Deeper Take", description: "Psychological, mystery, thriller and darker stories.", items: darkerTake }
   ];
   return '<section class="detail-section if-liked-section" data-if-liked-this>' +
-    '<div class="section-heading"><div><h2>If You Liked This</h2><p>Three ways to find your next watch, using available catalog and recommendation data.</p></div></div>' +
+    '<div class="section-heading"><div><h2>If You Liked This</h2><p>Three distinct directions, matched to this title and filtered to avoid franchise repeats.</p></div></div>' +
     '<div class="if-liked-grid">' + buckets.map(bucket =>
       '<section class="if-liked-bucket" data-recommendation-bucket="' + bucket.id + '">' +
         '<div class="if-liked-heading"><div><h3>' + bucket.title + '</h3><p>' + bucket.description + '</p></div><span>' + bucket.items.length + '</span></div>' +
-        (bucket.items.length ? '<div class="card-row">' + cards(bucket.items) + '</div>' : '<div class="if-liked-empty">' + (state.detailLoading ? "Finding picks…" : "No verified picks available from the loaded catalog yet.") + '</div>') +
+        (bucket.items.length ? '<div class="card-row">' + cards(bucket.items) + '</div>' : '<div class="if-liked-empty">' + (state.detailLoading ? "Finding picks…" : "No strong matches in the loaded catalog yet.") + '</div>') +
       '</section>'
     ).join("") + '</div>' +
   '</section>';
 }
-
 function detailPageView() {
   const item = state.detail;
   if (!item) return `<div class="inline-state">Loading title details…</div>`;
@@ -2041,6 +2092,7 @@ function detailPageView() {
       <div class="title-cover"><div class="skeleton detail-cover-skeleton"></div></div>
     </header>
     <div class="title-layout"><div class="title-main"><section class="detail-section"><span class="skeleton detail-skeleton-heading"></span><span class="skeleton detail-skeleton-line"></span><span class="skeleton detail-skeleton-line"></span><span class="skeleton detail-skeleton-line short"></span></section><section class="detail-section"><span class="skeleton detail-skeleton-heading"></span><span class="skeleton detail-skeleton-line"></span></section></div><aside class="title-facts detail-skeleton-facts"><span class="skeleton detail-skeleton-panel"></span></aside></div>
+    ${!isManga(item) ? detailRecommendationBuckets(item, related) : ""}
   </div>`;
   const image = animeImage(item);
   const titles = [...new Set((item.title_synonyms || item.title_synonyms?.data || []).map(value => cleanDisplayText(value, titleOf(item))).filter(value => value && value.toLowerCase() !== titleOf(item).toLowerCase()))];
@@ -2067,7 +2119,7 @@ function detailPageView() {
   const franchiseEntries = (item.relations || []).flatMap((relation) => (relation.entry || []).map((entry) => ({
     mal_id: entry.mal_id,
     title: entry.name,
-    type: entry.type === "manga" ? "Manga" : "TV",
+    type: String(entry.type || "Anime").toUpperCase() === "MANGA" ? "Manga" : String(entry.type || "Anime").toUpperCase(),
     url: entry.url,
   }))).slice(0, 8);
   const officialStreams = Array.isArray(item.streaming)
@@ -2123,7 +2175,6 @@ function detailPageView() {
       ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Open the trailer on its original video platform.</p><a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Watch official trailer ${icon("arrow")}</a></section>` : ""}
       ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Tenrai.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
       ${isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Related manga &amp; anime</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">No related-title recommendations are available.</div>` : ""}</section>` : franchiseEntries.length ? `<section class="detail-section"><div class="section-heading"><div><h2>Franchise connections</h2><p>Explore the connected entries in this story universe.</p></div></div><div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div></section>` : ""}
-      ${!isManga(item) ? detailRecommendationBuckets(item, related) : ""}
       <section class="detail-section"><h2>User reviews</h2>${reviews || `<div class="inline-state">${state.detailLoading ? "Loading source reviews…" : "No source reviews are available yet. You can add a local review above."}</div>`}</section>
     </div>        <aside class="title-facts"><h2>At a glance</h2>${fact("Japanese title", item.title_japanese)}${fact("Year", year)}${fact("Season", season)}${fact("Format", item.type)}${fact(isManga(item) ? "Chapters" : "Episodes", isManga(item) ? item.chapters : item.episodes)}${fact(isManga(item) ? "Volumes" : "Duration", isManga(item) ? item.volumes : item.duration)}${fact("Status", item.status)}${fact("Age rating", item.rating)}${fact("Studios", studios.join(", "))}${fact("Producers", producers.join(", "))}${fact("Authors / artists", (item.authors || []).map((author) => author.name).join(", "))}${fact("Publisher", (item.publishers || []).map((entry) => entry.name).join(", "))}${fact("Serialization", (item.serializations || []).map((entry) => entry.name).join(", "))}${fact("Source rating", score ? `${score} / 10` : "")}<div class="community-rating"><strong>${userRating ? `${userRating} / 10` : "Not rated"}</strong><span>Your rating · stored on this device</span></div>${state.detailError ? `<p class="inline-error">Some catalog sections could not load: ${escapeHtml(state.detailError)}</p>` : ""}</aside></div>
   </div>`;
