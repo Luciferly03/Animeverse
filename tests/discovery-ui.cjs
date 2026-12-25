@@ -164,6 +164,9 @@ assert.ok(frierenTimeline.includes("Frieren: Beyond Journey's End") && frierenTi
 const kaijuTimeline = timelineRenderer({ mal_id: 52588, type: "TV", title: "Kaijuu 8-gou", relations: [] });
 assert.ok(kaijuTimeline.includes("Kaiju No. 8 Season 2") && kaijuTimeline.includes("Kaiju No. 8: Mission Recon"), "both Kaiju seasons use the same curated three-entry English franchise chain");
 assert.equal((kaijuTimeline.match(/<li class=/g) || []).length, 3, "Kaiju franchise chain has two seasons and its released compilation movie");
+const kaijuS2Timeline = timelineRenderer({ mal_id: 59177, type: "TV", title: "Kaijuu 8-gou Season 2", relations: [] });
+assert.equal((kaijuS2Timeline.match(/<li class=/g) || []).length, 3, "Kaiju season 2 renders the same three-entry franchise chain as season 1");
+assert.ok(kaijuS2Timeline.includes("Kaiju No. 8: Mission Recon"), "Kaiju season 2 uses the canonical released movie title too");
 assert.doesNotMatch(aotTimelineHtml, /% complete/, "franchise completion percentage is not duplicated beside the count");
 
 const bridgeStart = app.indexOf("function mangaBridgeView(item)");
