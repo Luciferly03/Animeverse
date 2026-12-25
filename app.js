@@ -899,6 +899,7 @@ function exportLibraryBackup() {
     exportedAt: new Date().toISOString(),
     items: state.library,
     ratings: readStorage("animeverse-ratings", {}),
+    firstImpressions: readStorage("animeverse-first-impressions", {}),
     reviews: readStorage("animeverse-reviews", {}),
     favorites: readStorage("animeverse-favorites", []),
     characterfavorites: readStorage("animeverse-character-favorites", []),
