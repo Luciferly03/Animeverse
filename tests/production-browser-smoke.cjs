@@ -37,8 +37,21 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
-    assert.match(swText, /animeverse-shell-v79/, "production service worker must be v79");
-    assert.match(swText, /20261225-pr82-v1/, "production shell must use the PR 82 asset version");
+    const servedHtml = await page.content();
+    const appAssetVersion = servedHtml.match(/\\/app\\.js\\?v=([^"]+)/)?.[1];
+    const shellVersion = swText.match(/animeverse-shell-v\\d+/)?.[0];
+    assert.ok(appAssetVersion, "production HTML must expose a versioned app bundle");
+    assert.ok(shellVersion, "production service worker must expose its shell version");
+    assert.ok(swText.includes(appAssetVersion), "production service worker and HTML must use the same asset version");
+    const customListsVersion = servedHtml.match(/\\/custom-lists\\.js\\?v=([^"]+)/)?.[1];
+    if (customListsVersion) {
+      assert.ok(swText.includes(customListsVersion), "production service worker must cache the custom lists module");
+      assert.ok(servedHtml.includes("/custom-lists.css?v="), "production HTML must load custom lists styles");
+      const sharedListResponse = await page.request.get(new URL("/lists/quality-check", baseUrl).toString());
+      assert.ok(sharedListResponse.ok(), "shared-list deep links must resolve to the app shell");
+      const sharedListHtml = await sharedListResponse.text();
+      assert.ok(sharedListHtml.includes("/custom-lists.js?v="), "shared-list deep links must include the custom lists module");
+    }
 
     const search = async query => {
       apiPayloads.length = 0;
