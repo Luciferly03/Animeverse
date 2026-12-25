@@ -87,7 +87,7 @@
       ((!reset && !update && !setPassword && !otp) ? '<div class="auth-mode-switch" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
       '<form id="auth-form" class="auth-form auth-form-clean">' +
       (!update && !setPassword && !otp ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
-      (otp ? '<label>6-digit verification code<div class="auth-otp-digits" role="group" aria-label="Six-digit verification code">' + Array.from({length:6},(_,i)=>'<input class="auth-otp-digit" type="text" inputmode="numeric" autocomplete="' + (i===0?'one-time-code':'off') + '" maxlength="1" pattern="[0-9]" aria-label="Digit ' + (i+1) + '" data-otp-digit="' + i + '" required>').join("") + '</div></label><p class="auth-otp-help">Didn’t get the code? Check your Spam/Junk folder.</p><button type="button" class="auth-resend-code" data-resend-code disabled>Resend code in 60s</button><button type="button" class="auth-change-email" data-mode="signup">Use a different email</button>' : '') +
+      (otp ? '<label>6-digit verification code<div class="auth-otp-digits" role="group" aria-label="Six-digit verification code">' + Array.from({length:6},(_,i)=>'<input class="auth-otp-digit" type="text" inputmode="numeric" autocomplete="' + (i===0?'one-time-code':'off') + '" maxlength="' + (i===0?6:1) + '" pattern="[0-9]*" aria-label="Digit ' + (i+1) + '" data-otp-digit="' + i + '" required>').join("") + '</div></label><p class="auth-otp-help">Didn’t get the code? Check your Spam/Junk folder.</p><button type="button" class="auth-resend-code" data-resend-code disabled>Resend code in 60s</button><button type="button" class="auth-change-email" data-mode="signup">Use a different email</button>' : '') +
       ((!signup && !reset && !otp) ? '<label>Password<div class="auth-password-wrap"><input id="auth-password" name="password" type="password" ' + ((update || setPassword) ? 'minlength="8" ' : '') + 'autocomplete="' + ((update || setPassword) ? 'new-password' : 'current-password') + '" placeholder="' + (update || setPassword ? 'At least 8 characters' : 'Enter your password') + '" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password" aria-label="Show password" aria-pressed="false">◉</button></div></label>' : '') +
       ((update || setPassword) ? '<label>Confirm password<div class="auth-password-wrap"><input id="auth-password-confirm" name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password-confirm" aria-label="Show password" aria-pressed="false">◉</button></div></label><small class="auth-password-hint">At least 8 characters, with uppercase, lowercase, and a number.</small>' : '') +
       (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : reset ? '<div class="auth-forgot-row"><button type="button" data-mode="login">← Back to sign in</button></div>' : '') +
@@ -241,9 +241,15 @@
   gate.addEventListener("input", event => {
     const input = event.target.closest("[data-otp-digit]");
     if (!input) return;
-    input.value = input.value.replace(/\D/g, "").slice(-1);
-    if (input.value) { const next = gate.querySelector("[data-otp-digit=\"" + (Number(input.dataset.otpDigit)+1) + "\"]"); if (next) next.focus(); }
     const digits = Array.from(gate.querySelectorAll("[data-otp-digit]"));
+    const cleaned = input.value.replace(/\D/g, "").slice(0, 6);
+    if (cleaned.length > 1) {
+      cleaned.split("").forEach((digit, index) => { if (digits[index]) digits[index].value = digit; });
+      digits[Math.min(cleaned.length, 5)]?.focus();
+    } else {
+      input.value = cleaned;
+      if (input.value) { const next = digits[Number(input.dataset.otpDigit)+1]; if (next) next.focus(); }
+    }
     if (digits.length === 6 && digits.every(digit => digit.value) && !busy) submit(input.form);
   });
   gate.addEventListener("paste", event => {
