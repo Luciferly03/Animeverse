@@ -195,8 +195,16 @@ async function newPage(browser, base, route = "/") {
     assert.ok(auth.includes('verifyOtp({ email:pendingSignupEmail, token, type:"signup" })'));
     assert.match(auth, /Back to sign in/);
     assert.ok(auth.includes("signup ? 'Next' : 'Sign in'"));
-    assert.match(auth, /data-otp-digit/);
+    assert.match(auth, /auth-otp-token/);
+    assert.match(auth, /maxlength="10"/);
+    assert.match(auth, /token.length < 6 || token.length > 10/);
+    assert.ok(!auth.includes(".slice(0, 6)"), "OTP is never silently truncated to six digits");
+    assert.match(auth, /src="\\/assets\\/animeverse-mark\\.svg"/);
     assert.match(auth, /startOtpResendCountdown/);
+    assert.ok(confirmationTemplate.includes("white-space:nowrap"), "verification code never wraps in email");
+    assert.ok(!confirmationTemplate.includes("six-digit code"), "email copy does not assume OTP length");
+    assert.ok(sw.includes("animeverse-shell-v82"), "service worker cache is bumped");
+    assert.ok(app.includes('"2904": "Code Geass: Lelouch of the Rebellion R2"'), "Code Geass titles use consistent English display names");
     assert.match(sync, /Date of birth <span class="av-required-tag">REQUIRED<\/span>/);
     assert.match(sync, /Pick your top anime/);
     assert.match(sync, /up to three favorites/);
