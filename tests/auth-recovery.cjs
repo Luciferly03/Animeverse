@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 const root = path.join(__dirname, "..");
 const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-  res.end("<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body><button data-auth-signout>Sign out</button></body></html>");
+  res.end("<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body><button data-auth-open>Sign in</button><button data-auth-signout>Sign out</button></body></html>");
 });
 
 async function installMock(page, initialSession = null) {
