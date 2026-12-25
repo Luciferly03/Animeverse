@@ -38,12 +38,12 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
     const servedHtml = await page.content();
-    const appAssetVersion = servedHtml.match(/\\/app\\.js\\?v=([^"]+)/)?.[1];
-    const shellVersion = swText.match(/animeverse-shell-v\\d+/)?.[0];
+    const appAssetVersion = servedHtml.match(/\/app\.js\?v=([^"]+)/)?.[1];
+    const shellVersion = swText.match(/animeverse-shell-v\d+/)?.[0];
     assert.ok(appAssetVersion, "production HTML must expose a versioned app bundle");
     assert.ok(shellVersion, "production service worker must expose its shell version");
     assert.ok(swText.includes(appAssetVersion), "production service worker and HTML must use the same asset version");
-    const customListsVersion = servedHtml.match(/\\/custom-lists\\.js\\?v=([^"]+)/)?.[1];
+    const customListsVersion = servedHtml.match(/\/custom-lists\.js\?v=([^"]+)/)?.[1];
     if (customListsVersion) {
       assert.ok(swText.includes(customListsVersion), "production service worker must cache the custom lists module");
       assert.ok(servedHtml.includes("/custom-lists.css?v="), "production HTML must load custom lists styles");
