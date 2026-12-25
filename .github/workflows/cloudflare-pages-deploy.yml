@@ -82,6 +82,8 @@ jobs:
           update_asset="$(grep -oE '/sw-update.js\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
           bridge_asset="$(grep -oE '/manga-bridge.js\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
           styles_asset="$(grep -oE '/styles.css\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
+          custom_lists_js_asset="$(grep -oE '/custom-lists.js\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
+          custom_lists_css_asset="$(grep -oE '/custom-lists.css\?v=[^"]+' index.html | head -n 1 | sed 's#^/##')"
           shell_version="$(grep -oE 'animeverse-shell-v[0-9]+' sw.js | head -n 1)"
           test -n "$app_asset" && test -n "$update_asset" && test -n "$bridge_asset" && test -n "$styles_asset" && test -n "$custom_lists_js_asset" && test -n "$custom_lists_css_asset" && test -n "$shell_version"
           verify_origin() {
@@ -96,7 +98,7 @@ jobs:
                 printf '%s' "$page_body" | grep -Fq "/$app_asset" &&
                 printf '%s' "$page_body" | grep -Fq "/$update_asset" &&
                 printf '%s' "$page_body" | grep -Fq "/$bridge_asset" &&
-                printf '%s\\n' "$list_headers" | grep -Eiq '^content-type:[[:space:]]*text/html' &&
+                printf '%s\n' "$list_headers" | grep -Eiq '^content-type:[[:space:]]*text/html' &&
                 printf '%s' "$list_body" | grep -Fq "/$custom_lists_js_asset" &&
                 printf '%s' "$list_body" | grep -Fq "/$custom_lists_css_asset"; then
                 break
