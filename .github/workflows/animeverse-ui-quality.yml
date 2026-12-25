@@ -24,6 +24,7 @@ on:
       - "tests/mobile-layout.cjs"
       - "tests/search-runtime.cjs"
       - "tests/live-catalog-smoke.cjs"
+      - "tests/production-browser-smoke.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
       - ".github/workflows/cloudflare-pages-deploy.yml"
   push:
@@ -48,6 +49,7 @@ on:
       - "tests/discovery-ui.cjs"
       - "tests/search-runtime.cjs"
       - "tests/live-catalog-smoke.cjs"
+      - "tests/production-browser-smoke.cjs"
       - ".github/workflows/animeverse-ui-quality.yml"
 
 permissions:

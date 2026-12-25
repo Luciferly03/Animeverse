@@ -37,8 +37,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const serviceWorker = await page.request.get(new URL("/sw.js", baseUrl).toString());
     assert.ok(serviceWorker.ok(), "production service worker must be reachable");
     const swText = await serviceWorker.text();
-    assert.match(swText, /animeverse-shell-v77/, "production service worker must be v72");
-    assert.match(swText, /20261224-pr79-v1/, "production shell must use the PR 73 asset version");
+    assert.match(swText, /animeverse-shell-v78/, "production service worker must be v78");
+    assert.match(swText, /20261225-pr80-v1/, "production shell must use the PR 80 asset version");
 
     const search = async query => {
       apiPayloads.length = 0;
@@ -125,12 +125,16 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     const frierenTimeline = page.locator('[data-franchise-timeline="52991"]');
     await frierenTimeline.waitFor({ state: "visible", timeout: 45000 });
     assert.ok(await frierenTimeline.getByText("Start Here", { exact: true }).isVisible(), "Frieren must show its related franchise timeline");
+    assert.ok(await frierenTimeline.getByText("Frieren: Beyond Journey's End Season 2", { exact: true }).isVisible(), "Frieren season 1 timeline must use the canonical English season 2 title");
     assert.ok(await frierenTimeline.locator('[role="progressbar"][aria-label="Franchise completion"]').count() === 1, "franchise timeline must expose an accessible completion meter");
 
     await page.goto(new URL("/anime/59978/sousou-no-frieren-2nd-season", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     const frierenS2Bridge = page.locator('[data-manga-bridge="59978"]');
     await frierenS2Bridge.waitFor({ state: "visible", timeout: 45000 });
     assert.ok(await frierenS2Bridge.getByText("Chapter 81", { exact: true }).isVisible(), "Frieren season 2 must link to verified chapter 81");
+    const frierenS2Timeline = page.locator('[data-franchise-timeline="59978"]');
+    await frierenS2Timeline.waitFor({ state: "visible", timeout: 45000 });
+    assert.equal(await frierenS2Timeline.locator(".franchise-timeline-list li").count(), 2, "Frieren season 2 must show the same two-entry English timeline as season 1");
 
     await page.goto(new URL("/anime/16498/attack-on-titan", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     const aotSeasonOneBridge = page.locator('[data-manga-bridge="16498"]');
@@ -145,11 +149,20 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     for (const bucket of ["same-vibe", "shorter-commit", "darker-deeper"]) {
       assert.equal(await ifLiked.locator('[data-recommendation-bucket="' + bucket + '"]').count(), 1, "anime detail must show the " + bucket + " recommendation lane");
     }
+    const recommendationTitles = (await ifLiked.locator(".card-title").allTextContents()).map(normalize);
+    assert.equal(new Set(recommendationTitles).size, recommendationTitles.length, "recommendation titles must not repeat across lanes");
+    assert.doesNotMatch(recommendationTitles.join(" "), /attack on titan season/, "Attack on Titan detail must not recommend its own franchise sequels");
+    const shorterTitles = await ifLiked.locator('[data-recommendation-bucket="shorter-commit"] .card-title').allTextContents();
+    assert.doesNotMatch(shorterTitles.join(" "), /attack on titan/, "Shorter TV lane must exclude the current title's franchise");
     assert.equal(await aotTimeline.getByText(/% complete/).count(), 0, "franchise completion percentage must not be duplicated");
     await page.goto(new URL("/anime/59177/kaijuu-8-gou-2nd-season", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     const kaijuS2Bridge = page.locator('[data-manga-bridge="59177"]');
     await kaijuS2Bridge.waitFor({ state: "visible", timeout: 45000 });
     assert.ok(await kaijuS2Bridge.getByText("Chapter 83", { exact: true }).isVisible(), "Kaiju No. 8 season 2 must show its sourced chapter 83 handoff");
+    const kaijuS2Timeline = page.locator('[data-franchise-timeline="59177"]');
+    await kaijuS2Timeline.waitFor({ state: "visible", timeout: 45000 });
+    assert.equal(await kaijuS2Timeline.locator(".franchise-timeline-list li").count(), 3, "Kaiju season 2 must show the same three-entry franchise chain as season 1");
+    assert.ok(await kaijuS2Timeline.getByText("Kaiju No. 8: Mission Recon", { exact: true }).isVisible(), "Kaiju timeline must show the canonical English released movie title");
     await page.goto(new URL("/anime/51535/shingeki-no-kyojin-the-final-season-kanketsu-hen", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     const aotCompleteBridge = page.locator('[data-manga-bridge="51535"]');
     await aotCompleteBridge.waitFor({ state: "visible", timeout: 45000 });
@@ -157,7 +170,7 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await page.waitForTimeout(150);
     assert.equal(await page.getByText("Loading title…", { exact: false }).count(), 0, "detail route must not flash the old Loading title box");
     assert.deepEqual(pageErrors, [], "production browser must not report uncaught page errors");
-    console.log("PASS: www production browser verified home footer, v72 shell, verified Frieren manga bridge, leaderboard links/counts, guest socials/auth close, guest profile and detail loading.");
+    console.log("PASS: www production browser verified home footer, v78 shell, verified Frieren manga bridge, leaderboard links/counts, guest socials/auth close, guest profile and detail loading.");
   } finally {
     await browser.close();
   }
