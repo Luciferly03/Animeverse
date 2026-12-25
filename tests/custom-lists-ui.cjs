@@ -6,6 +6,7 @@ const moduleSource = fs.readFileSync("custom-lists.js","utf8");
 const css = fs.readFileSync("custom-lists.css","utf8");
 const migration = fs.readFileSync("supabase/migrations/20261225023040_shareable_custom_lists.sql","utf8");
 const build = fs.readFileSync("scripts/build-pages.sh","utf8");
+const productionSmoke = fs.readFileSync("tests/production-browser-smoke.cjs","utf8");
 const vercel = JSON.parse(fs.readFileSync("vercel.json","utf8"));
 assert.match(app,/"custom-lists":\s*\(\)\s*=>\s*window\.AVLists\?\.view\(\)/,"app router exposes custom lists");
 assert.match(app,/[\'"]custom-lists[\'"]:\s*"CUSTOM LISTS"/,"route metadata includes custom lists");
@@ -14,6 +15,8 @@ assert.match(html,/data-route="custom-lists"/,"desktop navigation exposes custom
 assert.match(build,/custom-lists\.js/,"Cloudflare Pages artifact includes the module");
 assert.match(build,/custom-lists\.css/,"Cloudflare Pages artifact includes the styles");
 assert.ok(vercel.rewrites.some(route=>route.source==="/lists/:slug"&&route.destination==="/index.html"),"Vercel serves shared-list deep links through the app shell");
+assert.match(productionSmoke,/customListsVersion/,"production smoke checks the custom lists bundle when deployed");
+assert.match(productionSmoke,/sharedListResponse/,"production smoke verifies shared-list deep links after deployment");
 assert.match(moduleSource,/from\(TABLE\)\.select/,"owner lists load from Supabase");
 assert.match(moduleSource,/data-auth-open[\s\S]*top-signin/,"signed-out list creation opens the app sign-in flow");
 assert.match(moduleSource,/eq\("visibility","public"\)/,"shared links only fetch public lists");
