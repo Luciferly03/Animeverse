@@ -53,6 +53,13 @@ window.profileView = function() {
     if (!isPublicProfileRoute && !window.AVSync?.state?.user) {
       return '<section class="av-profile-panel av-profile-guest"><span class="av-panel-kicker">YOUR ANIMEVERSE</span><h1>Your story deserves a profile.</h1><p>Sign in to build a collection that feels like you, rate your favorites, and compare your taste with friends.</p><div class="av-guest-feature-preview"><span>Personal anime &amp; manga library</span><span>Ratings, moods &amp; Taste DNA</span><span>Shareable profile and friend discovery</span></div><button class="button button-primary" type="button" data-auth-open>Sign in to get started</button><small>Your collection stays yours. You choose what to share.</small></section>';
     }
+    const syncState = window.AVSync?.state;
+    if (!isPublicProfileRoute && (!syncState?.authResolved || (syncState?.user && !syncState?.ready && !syncState?.lastError))) {
+      return '<section class="av-profile-loading" aria-label="Loading your profile"><div class="av-profile-loading-banner"><span></span><i></i></div><div class="av-profile-loading-identity"><span class="av-profile-loading-avatar"></span><div><i></i><i></i></div></div><div class="av-profile-loading-stats"><i></i><i></i><i></i><i></i></div><p>Loading your profile and collection…</p></section>';
+    }
+    if (!isPublicProfileRoute && syncState?.user && !syncState?.profile && syncState?.lastError) {
+      return '<section class="av-profile-panel av-profile-loading-error"><h2>Your profile could not load</h2><p>Your account is still signed in, but profile data could not be synced. Check your connection and refresh.</p></section>';
+    }
     const profile = window.AVSync?.profile || {};
     const name = profile.display_name || localStorage.getItem("animeverse-name") || "Anime fan";
     const username = profile.username || "";
@@ -421,7 +428,13 @@ window.profileView = function() {
     }
   });
 
+  window.addEventListener("animeverse:auth-ready", () => {
+    if (document.querySelector("#current-section")?.textContent === "PROFILE") window.render?.();
+  });
   window.addEventListener("animeverse:cloud-ready", () => {
+    if (document.querySelector("#current-section")?.textContent === "PROFILE") window.render?.();
+  });
+  window.addEventListener("animeverse:sync", () => {
     if (document.querySelector("#current-section")?.textContent === "PROFILE") window.render?.();
   });
   window.addEventListener("animeverse:profile", () => {
