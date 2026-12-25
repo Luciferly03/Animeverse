@@ -48,6 +48,7 @@
     <link rel="icon" type="image/svg+xml" href="/icons/animeverse.svg" />
     <link rel="apple-touch-icon" href="/icons/animeverse.svg" />
     <link rel="stylesheet" href="/styles.css?v=20261225-pr82-v1" />
+    <link rel="stylesheet" href="/custom-lists.css?v=20261225-pr83-v1" />
     <link rel="stylesheet" href="/profile-showcase.css?v=20261225-pr82-v1" />
     <link rel="stylesheet" href="/sw-update.css?v=20261225-pr82-v1" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" defer></script>
@@ -60,6 +61,7 @@
     <script src="/friends.js?v=20261225-pr82-v1" defer></script>
     <script src="/chat.js?v=20261225-pr82-v1" defer></script>
     <script src="/sw-update.js?v=20261225-pr82-v1" defer></script>
+    <script src="/custom-lists.js?v=20261225-pr83-v1" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#page-content">Skip to main content</a>
@@ -113,6 +115,7 @@
           <a href="#discover" data-route="discover"><svg><use href="#i-compass" /></svg><span>Discover</span></a>
           <a href="#recommendations" data-route="recommendations"><svg><use href="#i-spark" /></svg><span>Recommendations</span><span class="nav-new">NEW</span></a>
           <a href="#library" data-route="library"><svg><use href="#i-book" /></svg><span>My library</span><span class="library-count" id="library-count">0</span></a>
+          <a href="#custom-lists" data-route="custom-lists"><svg><use href="#i-grid" /></svg><span>Custom lists</span></a>
         </nav>
         <div class="side-label community-label">YOUR SPACE</div>
         <nav class="side-nav" aria-label="Your space">
@@ -167,6 +170,7 @@
     <div class="mobile-more-menu" id="mobile-more-menu" aria-label="More navigation" aria-hidden="true">
       <button type="button" data-route="recommendations"><svg><use href="#i-spark" /></svg>Recommendations</button>
       <button type="button" data-route="leaderboards"><svg><use href="#i-trophy" /></svg>Leaderboards</button>
+      <button type="button" data-route="custom-lists"><svg><use href="#i-grid" /></svg>Custom lists</button>
       <button type="button" data-route="settings"><svg><use href="#i-settings" /></svg>Settings</button>
     </div>
     <nav class="mobile-nav" aria-label="Mobile navigation">
