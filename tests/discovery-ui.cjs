@@ -63,6 +63,16 @@ assert.match(css, /\.leaderboard-summary/, "leaderboard has responsive summary s
 assert.match(app, /function mangaBridgeView\(item\)/, "anime details render the manga continuation panel");
 assert.match(app, /function franchiseTimelineView\(item\)/, "anime details render a relation-backed franchise timeline");
 assert.match(app, /Kaiju No\. 8: Mission Recon/, "Kaiju franchise timeline uses the canonical English compilation-film title");
+assert.match(app, /knownFranchiseIds\[currentId\]/, "known multi-season franchises are excluded as a complete group, not only by direct sequel links");
+assert.match(app, /option\.label\.toUpperCase\(\)/, "manga bridge option labels use the same uppercase treatment across franchises");
+assert.match(css, /\.review-read-more\{[^}]*background:transparent/, "review expansion is styled as a clean text action, not a gray button");
+assert.match(css, /\.toast-region:has\(\.sw-update-toast\)/, "PWA update notice is moved away from the right-side detail facts panel");
+assert.match(css, /\.manga-bridge-source-row \.manga-bridge-suggest \{[^}]*text-decoration:underline/, "manga correction link is visibly underlined");
+assert.match(css, /\.if-liked-bucket \.card-title \{[^}]*overflow-wrap:anywhere/, "recommendation titles wrap instead of being harshly clipped");
+const detailViewStart = app.indexOf("function detailPageView()");
+const detailViewEnd = app.indexOf("\nfunction fact(", detailViewStart);
+const detailView = app.slice(detailViewStart, detailViewEnd);
+assert.ok(detailView.indexOf("</aside></div>") < detailView.indexOf("detailRecommendationBuckets(item, related)"), "full-width recommendations render after the two-column detail layout");
 assert.match(app, /String\(entry\.type \|\| "Anime"\)\.toUpperCase\(\)/, "franchise connections preserve source media types instead of labeling all anime as TV");
 assert.match(app, /function detailRecommendationBuckets\(item, related = \[\]\)/, "anime details render three evidence-based recommendation buckets");
 assert.match(app, /data-recommendation-bucket=/, "each recommendation lane exposes a stable test hook");
@@ -436,5 +446,5 @@ assert.ok(css.includes(".rating-modal-root{background:rgba(4,4,8,.96)!important"
 assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-out profile card fills its parent width");
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
-assert.match(serviceWorker, /animeverse-shell-v77/, "service-worker cache version advances for PR #69");
+assert.match(serviceWorker, /animeverse-shell-v78/, "service-worker cache version advances for PR #69");
 assert.ok(html.includes('src="/app.js?v=20261225-pr80-v1"') && serviceWorker.includes('/app.js?v=20261225-pr80-v1'), "HTML and offline shell reference the v70 application bundle");
