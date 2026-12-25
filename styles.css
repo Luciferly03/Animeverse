@@ -4005,3 +4005,27 @@ input,select,textarea { accent-color: var(--accent); }
   .if-liked-heading h3 { font-size:14px; }
   .toast-region:has(.sw-update-toast) { left:16px; right:16px; }
 }
+
+
+/* PR #84 — keep authentication and account dialogs inside narrow Android viewports. */
+#auth-gate { overflow-x:hidden; overflow-y:auto; padding:12px; box-sizing:border-box; }
+#auth-gate .auth-screen { min-height:calc(100dvh - 24px); min-width:0; }
+#auth-gate .auth-clean-shell { width:min(100%,430px,calc(100vw - 24px)); min-width:0; max-width:calc(100vw - 24px); }
+#auth-gate .auth-clean-card { width:100%; max-width:calc(100vw - 24px); max-height:calc(100dvh - 24px); overflow-y:auto; overflow-x:hidden; box-sizing:border-box; }
+.modal-root { padding:12px; box-sizing:border-box; overflow-y:auto; }
+.av-delete-dialog,.av-onboarding-dialog { width:min(100%,460px,calc(100vw - 24px)); max-width:calc(100vw - 24px); max-height:calc(100dvh - 24px); min-width:0; overflow-x:hidden; overflow-y:auto; box-sizing:border-box; }
+.auth-signout-backdrop { position:fixed; z-index:13000; inset:0; display:grid; place-items:center; padding:12px; background:rgba(3,3,7,.82); backdrop-filter:blur(10px); box-sizing:border-box; }
+.auth-signout-dialog { position:relative; width:min(100%,440px,calc(100vw - 24px)); max-width:calc(100vw - 24px); max-height:calc(100dvh - 24px); overflow:auto; padding:26px 22px 20px; border:1px solid rgba(255,255,255,.12); border-radius:18px; background:#15141b; box-shadow:0 28px 90px rgba(0,0,0,.6); box-sizing:border-box; }
+.auth-signout-dialog h2 { margin:8px 30px 8px 0; font-size:21px; line-height:1.25; }
+.auth-signout-dialog p { color:#aaa5b1; font-size:12px; line-height:1.6; }
+.auth-signout-kicker { color:#ff6875!important; font-size:9px!important; font-weight:800; letter-spacing:.18em; }
+.auth-signout-close { position:absolute; top:12px; right:12px; width:34px; height:34px; border:1px solid rgba(255,255,255,.12); border-radius:9px; background:#211f28; color:#fff; font-size:22px; }
+.auth-signout-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+.auth-signout-actions button { flex:1 1 100%; min-width:0; min-height:42px; white-space:normal; }
+.auth-signout-actions button:disabled,.auth-signout-close:disabled { opacity:.55; cursor:wait; }
+.auth-signout-error { color:#ff8791!important; }
+@media(max-width:480px) {
+  #auth-gate { padding:12px; }
+  #auth-gate .auth-clean-card { padding:24px 17px 20px; }
+  .auth-signout-dialog { padding:24px 17px 17px; }
+}
