@@ -121,7 +121,7 @@
         showMessage("Verification email sent. Open the link in your inbox; then you’ll create your password.");
         return;
       } else if (mode === "login") result = await client.auth.signInWithPassword({ email, password });
-      else if (mode === "reset") {
+      else if (mode === "reset" || mode === "recovery-expired") {
         result = await client.auth.resetPasswordForEmail(email, { redirectTo: redirect("recovery") });
         if (result.error) throw result.error;
         showMessage("If an account exists for that email, a password reset link is on its way.");
@@ -164,7 +164,7 @@
       const submitButton = gate.querySelector(".auth-submit");
       if (submitButton) {
         submitButton.disabled = false;
-        submitButton.innerHTML = (mode === "reset" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Verify email" : "Sign in") + "<span>→</span>";
+        submitButton.innerHTML = (mode === "reset" || mode === "recovery-expired" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Verify email" : "Sign in") + "<span>→</span>";
       }
     }
   }
