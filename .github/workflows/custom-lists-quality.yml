@@ -1,0 +1,41 @@
+name: Custom Lists Quality
+
+on:
+  pull_request:
+    paths:
+      - "app.js"
+      - "index.html"
+      - "custom-lists.js"
+      - "custom-lists.css"
+      - "supabase/migrations/*shareable_custom_lists.sql"
+      - "tests/custom-lists-ui.cjs"
+      - "tests/discovery-ui.cjs"
+      - "tests/production-browser-smoke.cjs"
+      - "scripts/build-pages.sh"
+      - "vercel.json"
+      - ".github/workflows/custom-lists-quality.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check custom-lists.js
+          node --check sw.js
+          node --check tests/production-browser-smoke.cjs
+      - name: Run custom lists regression checks
+        run: node tests/custom-lists-ui.cjs
+      - name: Run discovery regression checks
+        run: node tests/discovery-ui.cjs
+      - name: Validate Pages artifact build
+        run: bash scripts/build-pages.sh
