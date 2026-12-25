@@ -21,7 +21,9 @@ on:
       - "vercel.json"
       - "tests/discovery-ui.cjs"
       - "tests/chat-ui.cjs"
+      - "tests/auth-recovery.cjs"
       - "tests/mobile-layout.cjs"
+      - "tests/auth-recovery.cjs"
       - "tests/search-runtime.cjs"
       - "tests/live-catalog-smoke.cjs"
       - "tests/production-browser-smoke.cjs"
@@ -75,6 +77,7 @@ jobs:
           node --check profile-showcase.js
           node --check sw.js
           node --check tests/mobile-layout.cjs
+          node --check tests/auth-recovery.cjs
           node --check tests/search-runtime.cjs
           node --check tests/live-catalog-smoke.cjs
           node --check tests/production-browser-smoke.cjs
@@ -93,6 +96,8 @@ jobs:
         run: npm install --no-save playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Test password recovery and auth escape paths
+        run: node tests/auth-recovery.cjs
       - name: Test friend chat interactions
         run: node tests/chat-ui.cjs
       - name: Test mobile navigation and layout
