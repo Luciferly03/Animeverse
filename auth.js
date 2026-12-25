@@ -4,6 +4,9 @@
   const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: "pkce" } });
   window.animeverseSupabase = client;
   let mode = "login";
+  let pendingSignupEmail = "";
+  let otpResendSeconds = 0;
+  let otpResendInterval = null;
   let busy = false;
   let signOutPending = false;
   let authInitializing = true;
@@ -51,6 +54,17 @@
   document.body.append(gate);
   gate.style.visibility = "hidden";
 
+  function startOtpResendCountdown() {
+    if (otpResendInterval) clearInterval(otpResendInterval);
+    otpResendSeconds = 60;
+    const update = () => {
+      const button = gate.querySelector("[data-resend-code]");
+      if (button) { button.disabled = otpResendSeconds > 0 || busy; button.textContent = otpResendSeconds > 0 ? "Resend code in " + otpResendSeconds + "s" : "Resend code"; }
+      if (otpResendSeconds <= 0 && otpResendInterval) { clearInterval(otpResendInterval); otpResendInterval = null; }
+    };
+    update();
+    otpResendInterval = setInterval(() => { otpResendSeconds = Math.max(0, otpResendSeconds - 1); update(); }, 1000);
+  }
   function showMessage(value, isError = false) {
     const el = gate.querySelector("#auth-message");
     if (!el) return;
@@ -60,28 +74,30 @@
   }
 
   function render(message = "") {
-    const signup = mode === "signup", reset = mode === "reset" || mode === "recovery-expired", update = mode === "update";
+    const signup = mode === "signup", otp = mode === "otp", reset = mode === "reset" || mode === "recovery-expired", update = mode === "update";
     const setPassword = mode === "set-password";
-    const title = signup ? "Create your account" : reset ? "Reset your password" : update || setPassword ? "Create your password" : "Welcome to ANIMEVERSE";
-    const subtitle = signup ? "Start with your email. We’ll verify it before you create a password." : mode === "recovery-expired" ? "This link is expired or incomplete. Enter your email below to request a fresh reset link." : reset ? "We’ll send you a secure password reset link." : setPassword ? "Your email is verified. Now secure your ANIMEVERSE account." : update ? "Choose a strong new password." : "Your next favorite story is waiting.";
+    const title = otp ? "Check your inbox" : signup ? "Create your account" : reset ? "Reset your password" : update || setPassword ? "Create your password" : "Welcome to ANIMEVERSE";
+    const subtitle = otp ? "Enter the six-digit verification code we sent to your email address." : signup ? "Start with your email. We’ll verify it before you create a password." : mode === "recovery-expired" ? "This link is expired or incomplete. Enter your email below to request a fresh reset link." : reset ? "We’ll send you a secure password reset link." : setPassword ? "Your email is verified. Now secure your ANIMEVERSE account." : update ? "Choose a strong new password." : "Your next favorite story is waiting.";
     const googleIcon = '<svg class="oauth-icon google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 18Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2Z"/></svg>';
     const discordIcon = '<svg class="oauth-icon discord-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.7 5.2a18.2 18.2 0 0 0-4.5-1.4.1.1 0 0 0-.1.1c-.2.4-.5.9-.6 1.3a16.5 16.5 0 0 0-5 0c-.2-.4-.4-.9-.6-1.3a.1.1 0 0 0-.1-.1 18.2 18.2 0 0 0-4.5 1.4.1.1 0 0 0 0 0C1.4 9 0.7 13.1 1.1 17.2a.1.1 0 0 0 0 .1 18.4 18.4 0 0 0 5.5 2.8.1.1 0 0 0 .1 0c.4-.6.8-1.2 1.1-1.9a.1.1 0 0 0 0-.1 12 12 0 0 1-1.7-.8.1.1 0 0 1 0-.2l.3-.3a.1.1 0 0 1 .1 0c3.6 1.7 7.5 1.7 11.1 0a.1.1 0 0 1 .1 0l.3.3a.1.1 0 0 1 0 .2 12 12 0 0 1-1.7.8.1.1 0 0 0 0 .1c.3.7.7 1.3 1.1 1.9a.1.1 0 0 0 .1 0 18.3 18.3 0 0 0 5.5-2.8.1.1 0 0 0 0-.1c.5-4.7-.8-8.8-3.4-12.5a.1.1 0 0 0-.1 0ZM8 14.9c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm8 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z"/></svg>';
     gate.innerHTML = '<main class="auth-screen auth-screen-clean"><div class="auth-clean-shell">' +
       '<a class="auth-clean-brand" href="#" aria-label="ANIMEVERSE home"><span class="brand-mark"><img src="assets/animeverse-mark.svg" alt="" /></span><span class="auth-clean-wordmark">ANIME<span>VERSE</span></span></a>' +
       '<section class="auth-clean-card" aria-labelledby="auth-title"><button class="auth-close-button" type="button" data-auth-close aria-label="Close sign in and continue as guest">×</button>' +
       '<div class="auth-clean-heading"><div class="auth-kicker">YOUR UNIVERSE STARTS HERE</div><h1 id="auth-title">' + title + '</h1><p>' + subtitle + '</p></div>' +
-      ((!reset && !update && !setPassword) ? '<div class="auth-mode-switch" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
+      ((!reset && !update && !setPassword && !otp) ? '<div class="auth-mode-switch" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
       '<form id="auth-form" class="auth-form auth-form-clean">' +
-      (!update && !setPassword ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
-      ((!signup && !reset) ? '<label>Password<input name="password" type="password" ' + ((update || setPassword) ? 'minlength="8" ' : '') + 'autocomplete="' + ((update || setPassword) ? 'new-password' : 'current-password') + '" placeholder="' + (update || setPassword ? 'At least 8 characters' : 'Enter your password') + '" required></label>' : '') +
-      ((update || setPassword) ? '<label>Confirm password<input name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required></label>' : '') +
-      (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : '') +
-      '<button class="auth-submit auth-submit-clean" type="submit">' + (reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Verify email' : 'Sign in') + '<span>→</span></button></form>' +
-      ((!reset && !update && !setPassword) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><button class="oauth-button" type="button" data-provider="google">' + googleIcon + '<span>Continue with Google</span></button><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
+      (!update && !setPassword && !otp ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
+      (otp ? '<label>6-digit verification code<div class="auth-otp-digits" role="group" aria-label="Six-digit verification code">' + Array.from({length:6},(_,i)=>'<input class="auth-otp-digit" type="text" inputmode="numeric" autocomplete="' + (i===0?'one-time-code':'off') + '" maxlength="' + (i===0?6:1) + '" pattern="[0-9]*" aria-label="Digit ' + (i+1) + '" data-otp-digit="' + i + '" required>').join("") + '</div></label><p class="auth-otp-help">Didn’t get the code? Check your Spam/Junk folder.</p><button type="button" class="auth-resend-code" data-resend-code disabled>Resend code in 60s</button><button type="button" class="auth-change-email" data-mode="signup">Use a different email</button>' : '') +
+      ((!signup && !reset && !otp) ? '<label>Password<div class="auth-password-wrap"><input id="auth-password" name="password" type="password" ' + ((update || setPassword) ? 'minlength="8" ' : '') + 'autocomplete="' + ((update || setPassword) ? 'new-password' : 'current-password') + '" placeholder="' + (update || setPassword ? 'At least 8 characters' : 'Enter your password') + '" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password" aria-label="Show password" aria-pressed="false">◉</button></div></label>' : '') +
+      ((update || setPassword) ? '<label>Confirm password<div class="auth-password-wrap"><input id="auth-password-confirm" name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password-confirm" aria-label="Show password" aria-pressed="false">◉</button></div></label><small class="auth-password-hint">At least 8 characters, with uppercase, lowercase, and a number.</small>' : '') +
+      (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : reset ? '<div class="auth-forgot-row"><button type="button" data-mode="login">← Back to sign in</button></div>' : '') +
+      '<button class="auth-submit auth-submit-clean" type="submit">' + (otp ? 'Verify code' : reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Next' : 'Sign in') + '<span>→</span></button></form>' +
+      ((!reset && !update && !setPassword && !otp) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><button class="oauth-button" type="button" data-provider="google">' + googleIcon + '<span>Continue with Google</span></button><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
       '<p id="auth-message" class="auth-message" role="status" aria-live="polite" hidden></p>' +
       '<p class="auth-terms auth-terms-clean">By continuing, you agree to ANIMEVERSE’s <a href="/legal.html#terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge its <a href="/legal.html#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p><button class="auth-guest-link" type="button" data-auth-guest>Continue exploring as guest</button></section>' +
       '<footer class="auth-clean-footer"><span>© ANIMEVERSE</span><span>DISCOVER. TRACK. CONNECT.</span></footer></div></main>';
     if (message) showMessage(message);
+    if (otp) setTimeout(() => gate.querySelector("[data-otp-digit=\"0\"]")?.focus(), 0);
   }
   function setAccessMode(eventName) {
     document.querySelector("#intro")?.classList.add("hidden");
@@ -112,13 +128,27 @@
       if (mode === "signup") {
         if (!email) throw new Error("Enter your email address.");
         const temporaryPassword = "Av9K" + Array.from(crypto.getRandomValues(new Uint8Array(28)), b => b.toString(16).padStart(2, "0")).join("");
-        result = await client.auth.signUp({ email, password: temporaryPassword, options: { data: { password_setup_required: true }, emailRedirectTo: redirect() } });
+        result = await client.auth.signUp({ email, password: temporaryPassword, options: { data: { password_setup_required: true } } });
         if (result.error) throw result.error;
+        if (result.data.session) { await client.auth.signOut({ scope:"local" }); throw new Error("Email confirmation is disabled in Supabase. Enable email confirmations to use OTP signup."); }
         if (Array.isArray(result.data.user?.identities) && result.data.user.identities.length === 0) {
           showMessage("We couldn’t start a new signup with that address. If you already have an ANIMEVERSE account, choose Sign in or Forgot password.");
           return;
         }
-        showMessage("Verification email sent. Open the link in your inbox; then you’ll create your password.");
+        pendingSignupEmail = email;
+        mode = "otp";
+        startOtpResendCountdown();
+        render();
+        showMessage("Your six-digit verification code is on its way. Enter it here to continue.");
+        return;
+      } else if (mode === "otp") {
+        const token = Array.from(form.querySelectorAll("[data-otp-digit]")).map(input => input.value).join("").replace(/\D/g, "").slice(0, 6);
+        if (!pendingSignupEmail || token.length !== 6) throw new Error("Enter the six-digit code from your email.");
+        result = await client.auth.verifyOtp({ email:pendingSignupEmail, token, type:"signup" });
+        if (result.error) throw result.error;
+        mode = "set-password";
+        render();
+        showMessage("Email verified. Now create your ANIMEVERSE password.");
         return;
       } else if (mode === "login") result = await client.auth.signInWithPassword({ email, password });
       else if (mode === "reset" || mode === "recovery-expired") {
@@ -161,14 +191,22 @@
     } catch (error) { showMessage(error.message || "We couldn’t complete that request. Try again.", true); }
     finally {
       busy = false;
+      const resendButton = gate.querySelector("[data-resend-code]");
+      if (resendButton) resendButton.disabled = otpResendSeconds > 0 || busy;
       const submitButton = gate.querySelector(".auth-submit");
       if (submitButton) {
         submitButton.disabled = false;
-        submitButton.innerHTML = (mode === "reset" || mode === "recovery-expired" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Verify email" : "Sign in") + "<span>→</span>";
+        submitButton.innerHTML = (mode === "otp" ? "Verify code" : mode === "reset" || mode === "recovery-expired" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Next →" : "Sign in") + "<span>→</span>";
       }
     }
   }
   gate.addEventListener("click", async (event) => {
+    const passwordToggle = event.target.closest("[data-auth-password-toggle]");
+    if (passwordToggle) {
+      const input = gate.querySelector("#" + passwordToggle.dataset.authPasswordToggle);
+      if (input) { const reveal = input.type === "password"; input.type = reveal ? "text" : "password"; passwordToggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password"); passwordToggle.setAttribute("aria-pressed", String(reveal)); }
+      return;
+    }
     const modeButton = event.target.closest("[data-mode]");
     if (modeButton) { mode = modeButton.dataset.mode; render(); return; }
     const providerButton = event.target.closest("[data-provider]");
@@ -185,6 +223,45 @@
         showMessage(error.message || "Could not connect to this provider. Please try again.", true);
       }
     }
+  });
+  gate.addEventListener("click", async event => {
+    if (event.target.closest("[data-resend-code]")) {
+      if (!pendingSignupEmail || busy) return;
+      const button = event.target.closest("[data-resend-code]");
+      button.disabled = true;
+      try {
+        const { error } = await client.auth.resend({ type:"signup", email:pendingSignupEmail });
+        if (error) throw error;
+        startOtpResendCountdown();
+        showMessage("A fresh verification code has been sent.");
+      } catch (error) { showMessage(error.message || "Could not resend the code. Try again.", true); }
+      finally { button.disabled = otpResendSeconds > 0 || busy; }
+    }
+  });
+  gate.addEventListener("input", event => {
+    const input = event.target.closest("[data-otp-digit]");
+    if (!input) return;
+    const digits = Array.from(gate.querySelectorAll("[data-otp-digit]"));
+    const cleaned = input.value.replace(/\D/g, "").slice(0, 6);
+    if (cleaned.length > 1) {
+      cleaned.split("").forEach((digit, index) => { if (digits[index]) digits[index].value = digit; });
+      digits[Math.min(cleaned.length, 5)]?.focus();
+    } else {
+      input.value = cleaned;
+      if (input.value) { const next = digits[Number(input.dataset.otpDigit)+1]; if (next) next.focus(); }
+    }
+    if (digits.length === 6 && digits.every(digit => digit.value) && !busy) submit(input.form);
+  });
+  gate.addEventListener("paste", event => {
+    const input = event.target.closest("[data-otp-digit]");
+    if (!input) return;
+    const pasted = (event.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0,6);
+    if (!pasted) return;
+    event.preventDefault();
+    const digits = Array.from(gate.querySelectorAll("[data-otp-digit]"));
+    pasted.split("").forEach((digit,index) => { if (digits[index]) digits[index].value = digit; });
+    digits[Math.min(pasted.length,5)]?.focus();
+    if (pasted.length === 6 && !busy) submit(input.form);
   });
   gate.addEventListener("submit", (event) => {
     if (event.target.id === "auth-form") { event.preventDefault(); submit(event.target); }

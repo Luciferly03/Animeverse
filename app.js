@@ -1222,7 +1222,7 @@ function render(force = false) {
     library: libraryView,
     "custom-lists": () => window.AVLists?.view() || `<section class="av-lists-page">Loading your lists…</section>`,
     community: communityView,
-    friends: () => window.AVFriends?.view() || `<section class="av-friends-page av-friends-loading" aria-label="Loading friends"><div class="av-friends-section-head"><div><span class="av-friends-kicker">YOUR PEOPLE</span><h2>Gathering your circle…</h2><p>Getting your friends and invitations ready.</p></div></div><div class="av-friends-skeleton-grid">${Array.from({length:4},()=>`<article class="av-friend-card av-friend-skeleton"><span></span><i></i><i></i><b></b></article>`).join("")}</div></section>`,
+    friends: () => window.AVFriends?.view() || (!window.AVSync?.state?.user ? `<section class="av-friends-page av-friends-guest"><div class="av-friends-section-head"><div><span class="av-friends-kicker">THE ANIMEVERSE COMMUNITY</span><h2>Your people. Your universe.</h2><p>Sign in to find friends, share collections and chat about anime.</p><button class="button button-primary" type="button" data-auth-open>Sign in to connect</button></div></div></section>` : `<section class="av-friends-page av-friends-loading" aria-label="Loading friends"><div class="av-friends-section-head"><div><span class="av-friends-kicker">YOUR PEOPLE</span><h2>Gathering your circle…</h2><p>Getting your friends and invitations ready.</p></div></div><div class="av-friends-skeleton-grid">${Array.from({length:4},()=>`<article class="av-friend-card av-friend-skeleton"><span></span><i></i><i></i><b></b></article>`).join("")}</div></section>`),
     leaderboards: leaderboardView,
     profile: () => window.profileView?.() || profileView(),
     settings: settingsView,
@@ -2084,7 +2084,15 @@ function detailRecommendationBuckets(item, related = []) {
     const futureRelease = releaseDate && Number.isFinite(Date.parse(releaseDate)) && Date.parse(releaseDate) > Date.now();
     return /upcoming|not yet aired|to be announced|tba/.test(status) || !!futureRelease;
   };
-  const eligiblePool = pool.filter(candidate => !belongsToCurrentFranchise(candidate) && !isUnreleased(candidate));
+  const isLateFranchiseEntry = candidate => {
+    const title = titleOf(candidate);
+    const numberedSeason = /\b(?:season|series|part|cour)\s*(?:[2-9]|[1-9]\d+)\b/i.test(title)
+      || /\b(?:2nd|3rd|4th|5th|second|third|fourth|fifth)\s+season\b/i.test(title)
+      || /\b(?:ii|iii|iv|v)\s+season\b/i.test(title);
+    const sequelRelation = (candidate.relations || []).some(group => /sequel/i.test(String(group.relation || "")));
+    return numberedSeason || sequelRelation;
+  };
+  const eligiblePool = pool.filter(candidate => !belongsToCurrentFranchise(candidate) && !isUnreleased(candidate) && !isLateFranchiseEntry(candidate));
 
   const sameVibe = eligiblePool.filter(candidate => overlap(candidate) > 0)
     .sort(sortRelevant).slice(0, 3);

@@ -427,10 +427,12 @@
     const needsGooglePassword = providers.includes("google") && !providers.includes("email");
     const identityStep = needsGooglePassword ? 2 : 1;
     const profileStep = needsGooglePassword ? 3 : 2;
+    const favoritesStep = profileStep + 1;
+    const avatarStep = profileStep + 2;
     root.innerHTML = `
       ${needsGooglePassword ? '<div class="av-onboarding-step" data-step="1"><div class="av-onboarding-icon">⌑</div><h2>Create a password.</h2><p>Add a password so you can also sign in with your email.</p><label>Password<div class="av-password-input-wrap"><input id="av-google-password" type="password" minlength="8" autocomplete="new-password" placeholder="Create a strong password" required><button type="button" class="av-password-eye" data-password-target="av-google-password" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label><label>Re-enter password<div class="av-password-input-wrap"><input id="av-google-password-confirm" type="password" minlength="8" autocomplete="new-password" placeholder="Type it again" required><button type="button" class="av-password-eye" data-password-target="av-google-password-confirm" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label><small class="av-password-rules">At least 8 characters, one uppercase letter, one lowercase letter, and one number.</small><p class="av-form-error" id="av-password-error" aria-live="polite"></p><button type="button" class="av-primary" id="av-save-google-password">Save password <span>→</span></button></div>' : ''}
       <section class="av-dialog av-onboarding-dialog" role="dialog" aria-modal="true" aria-labelledby="av-onboarding-title">
-        <div class="av-onboarding-top"><span class="av-kicker">ANIMEVERSE • ACCOUNT SETUP</span><span class="av-step-count">STEP <b id="av-step-number">1</b> OF 2</span></div>
+        <div class="av-onboarding-top"><span class="av-kicker">ANIMEVERSE • ACCOUNT SETUP</span><span class="av-step-count">STEP <b id="av-step-number">1</b> OF ${needsGooglePassword ? 5 : 4}</span></div>
         <div class="av-progress"><span id="av-progress-fill"></span></div>
         <div class="av-onboarding-step" data-step="${identityStep}">
           <div class="av-onboarding-icon">✦</div><h2 id="av-onboarding-title">Create your identity.</h2>
@@ -441,21 +443,44 @@
           <button type="button" class="av-primary" id="av-next-step">Continue <span>→</span></button>
         </div>
         <form id="av-onboarding-form" class="av-onboarding-step av-account-details-step" data-step="${profileStep}" hidden>
-<div class="av-onboarding-icon">✦</div><h2>One last thing.</h2>
-<p>Tell us a little about you so ANIMEVERSE can keep your experience appropriate.</p>
-<label>Country/Region<select name="country_region" required>${COUNTRIES.map(country => '<option value="' + esc(country) + '"' + ((profile.country_region || "India") === country ? " selected" : "") + '>' + esc(country) + '</option>').join("")}</select></label>
-<div class="av-birthdate-field"><label>Date of birth</label>
-<div class="av-birthdate-grid"><select name="dob_day" aria-label="Day" required><option value="">Day</option>${Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'"'+(existingDob[2] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+(i+1)+'</option>').join("")}</select><select name="dob_month" aria-label="Month" required><option value="">Month</option>${["January","February","March","April","May","June","July","August","September","October","November","December"].map((m,i)=>'<option value="'+(i+1)+'"'+(existingDob[1] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+m+'</option>').join("")}</select><select name="dob_year" aria-label="Year" required><option value="">Year</option>${Array.from({length:new Date().getFullYear()-1900+1},(_,i)=>new Date().getFullYear()-i).map(y=>'<option value="'+y+'"'+(existingDob[0] === String(y) ? " selected" : "")+'>'+y+'</option>').join("")}</select></div>
-<small>Your birthdate stays private and is not shown on your public profile.</small></div>
-<label class="av-consent-row"><input name="product_updates_opt_in" type="checkbox" ${profile.product_updates_opt_in ? "checked" : ""}><span><strong>I want occasional ANIMEVERSE news, tips and offers.</strong><small>Optional. You can change this preference later.</small></span></label>
-<div class="av-account-privacy-note">By continuing, you agree to our <a href="legal.html#terms" target="_blank" rel="noopener">Terms</a> and acknowledge our <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</div>
-<div class="av-avatar-picker"><div class="av-avatar-preview" id="av-onboarding-avatar-preview">${profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="Profile picture">' : "A"}</div><div><strong>Profile picture</strong><p>Optional · JPG, PNG or WebP · max 2 MB.</p><label class="av-upload-label">Choose picture<input name="avatar" id="av-onboarding-avatar" type="file" accept="image/png,image/jpeg,image/webp"></label></div></div>
-<p class="av-form-error" id="av-finish-error" aria-live="polite"></p>
-<div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-step">Back</button><button type="button" class="av-primary" id="av-finish-step">Enter ANIMEVERSE <span>→</span></button></div>
-</form>
+          <div class="av-onboarding-icon">⌖</div><h2>Make it yours.</h2>
+          <p>Choose your region and birthdate so we can keep your experience appropriate. Your birthdate stays private.</p>
+          <label>Country / Region<select name="country_region" required>${COUNTRIES.map(country => '<option value="' + esc(country) + '"' + ((profile.country_region || "India") === country ? " selected" : "") + '>' + esc(country) + '</option>').join("")}</select></label>
+          <div class="av-birthdate-field"><label>Date of birth <span class="av-required-tag">REQUIRED</span></label>
+            <div class="av-birthdate-grid"><select name="dob_day" aria-label="Day" required><option value="">Day</option>${Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'"'+(existingDob[2] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+(i+1)+'</option>').join("")}</select><select name="dob_month" aria-label="Month" required><option value="">Month</option>${["January","February","March","April","May","June","July","August","September","October","November","December"].map((m,i)=>'<option value="'+(i+1)+'"'+(existingDob[1] === String(i+1).padStart(2,"0") ? " selected" : "")+'>'+m+'</option>').join("")}</select><select name="dob_year" aria-label="Year" required><option value="">Year</option>${Array.from({length:new Date().getFullYear()-1900+1},(_,i)=>new Date().getFullYear()-i).map(y=>'<option value="'+y+'"'+(existingDob[0] === String(y) ? " selected" : "")+'>'+y+'</option>').join("")}</select></div>
+            <small>Your exact birthdate is stored privately and never appears on your public profile.</small>
+          </div>
+          <label class="av-consent-row"><input name="product_updates_opt_in" type="checkbox" ${profile.product_updates_opt_in ? "checked" : ""}><span><strong>Send me occasional ANIMEVERSE news and tips.</strong><small>Optional. You can change this later.</small></span></label>
+          <div class="av-account-privacy-note">By continuing, you agree to our <a href="legal.html#terms" target="_blank" rel="noopener">Terms</a> and acknowledge our <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</div>
+          <p class="av-form-error" id="av-details-error" aria-live="polite"></p>
+          <div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-step">Back</button><button type="button" class="av-primary" id="av-continue-favorites">Continue <span>→</span></button></div>
+        </form>
+        <div class="av-onboarding-step" data-step="${favoritesStep}" hidden>
+          <div class="av-onboarding-icon">✦</div><h2>Pick your top anime.</h2>
+          <p>Choose up to three favorites. This helps us shape your ANIMEVERSE experience. You can skip this for now.</p>
+          <div class="av-picks-count"><span>YOUR FAVORITES</span><strong><b id="av-top-anime-count">0</b> / 3 selected</strong></div>
+          <div class="av-anime-picks">
+            ${[
+              ["20","Naruto"],["21","One Piece"],["16498","Attack on Titan"],["1535","Death Note"],
+              ["40748","Jujutsu Kaisen"],["38000","Demon Slayer"],["5114","Fullmetal Alchemist: Brotherhood"],
+              ["11061","Hunter x Hunter"],["9253","Steins;Gate"],["269","Bleach"],
+              ["22319","Tokyo Ghoul"],["31964","My Hero Academia"]
+            ].map(([id,name]) => '<label class="av-anime-pick"><input type="checkbox" name="top_anime" value="anime:'+id+'"><span><i>✦</i><strong>'+name+'</strong><small>ANIME</small></span></label>').join("")}
+          </div>
+          <p class="av-form-error" id="av-favorites-error" aria-live="polite"></p>
+          <div class="av-onboarding-actions av-onboarding-actions-split"><button type="button" class="av-secondary" id="av-back-favorites">Back</button><button type="button" class="av-secondary av-skip-inline" id="av-skip-favorites">Skip for now</button><button type="button" class="av-primary" id="av-continue-avatar">Continue <span>→</span></button></div>
+        </div>
+        <div class="av-onboarding-step" data-step="${avatarStep}" hidden>
+          <div class="av-onboarding-icon">◎</div><h2>Add your profile picture.</h2>
+          <p>Give your profile a face. You can upload one now or keep the default avatar and change it anytime.</p>
+          <div class="av-avatar-picker"><div class="av-avatar-preview" id="av-onboarding-avatar-preview">${profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="Profile picture">' : "A"}</div><div><strong>Profile picture <span class="av-optional">OPTIONAL</span></strong><p>JPG, PNG or WebP · max 2 MB.</p><label class="av-upload-label">Choose picture<input name="avatar" id="av-onboarding-avatar" type="file" accept="image/png,image/jpeg,image/webp"></label></div></div>
+          <p class="av-form-error" id="av-finish-error" aria-live="polite"></p>
+          <div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-avatar">Back</button><button type="button" class="av-primary" id="av-finish-step">Finish setup <span>→</span></button></div>
+          <button type="button" class="av-skip-step" id="av-skip-avatar">Skip picture and finish</button>
+        </div>
       </section>`;
     document.body.append(root);
-    const totalSteps = needsGooglePassword ? 3 : 2;
+    const totalSteps = needsGooglePassword ? 5 : 4;
     const showStep = step => {
       root.querySelectorAll(".av-onboarding-step").forEach(el => { el.hidden = Number(el.dataset.step) !== step; });
       root.querySelector("#av-step-number").textContent = String(step);
@@ -519,32 +544,75 @@
       reader.onload = () => { preview.innerHTML = '<img src="' + reader.result + '" alt="Profile picture preview">'; };
       reader.readAsDataURL(file);
     });
-    const finish = async () => {
-      const button = root.querySelector("#av-finish-step");
-      const error = root.querySelector("#av-finish-error");
-      button.disabled = true; button.textContent = "Creating your profile…"; error.textContent = "";
+    const readDob = () => {
+      const form = root.querySelector("#av-onboarding-form");
+      const day = Number(form.elements.dob_day.value), month = Number(form.elements.dob_month.value), year = Number(form.elements.dob_year.value);
+      if (!day || !month || !year) throw new Error("Please enter your complete date of birth.");
+      const candidate = new Date(Date.UTC(year,month-1,day));
+      if (candidate.getUTCFullYear() !== year || candidate.getUTCMonth() !== month-1 || candidate.getUTCDate() !== day || candidate > new Date()) throw new Error("Please enter a valid birthdate.");
+      return [year,String(month).padStart(2,"0"),String(day).padStart(2,"0")].join("-");
+    };
+    const saveDetails = async () => {
+      const button = root.querySelector("#av-continue-favorites");
+      const error = root.querySelector("#av-details-error");
+      button.disabled = true; button.textContent = "Saving details…"; error.textContent = "";
       try {
         const username = usernameInput.value.trim().toLowerCase();
         if (!await isUsernameAvailable(username)) throw new Error("That username was just taken. Go back and choose another.");
         const form = root.querySelector("#av-onboarding-form");
-        const day = Number(form.elements.dob_day.value), month = Number(form.elements.dob_month.value), year = Number(form.elements.dob_year.value);
-        let dob = null;
-        if (!day || !month || !year) throw new Error("Please enter your complete date of birth."); const candidate = new Date(Date.UTC(year,month-1,day)); if (candidate.getUTCFullYear() !== year || candidate.getUTCMonth() !== month-1 || candidate.getUTCDate() !== day || candidate > new Date()) throw new Error("Please enter a valid birthdate."); dob = [year,String(month).padStart(2,"0"),String(day).padStart(2,"0")].join("-");
-        const saved = await updateProfile({ display_name:root.querySelector('[name="display_name"]').value.trim(), username, dob, country_region:form.elements.country_region.value, product_updates_opt_in:form.elements.product_updates_opt_in.checked });
+        const dob = readDob();
+        await updateProfile({ display_name:root.querySelector('[name="display_name"]').value.trim(), username, dob, country_region:form.elements.country_region.value, product_updates_opt_in:form.elements.product_updates_opt_in.checked });
+        showStep(favoritesStep);
+      } catch (e) { error.textContent = e.message || "Could not save your details. Please try again."; }
+      finally { button.disabled = false; button.innerHTML = 'Continue <span>→</span>'; }
+    };
+    const saveFavorites = async (skip = false) => {
+      const button = root.querySelector("#av-continue-avatar");
+      const error = root.querySelector("#av-favorites-error");
+      const selected = skip ? [] : Array.from(root.querySelectorAll('input[name="top_anime"]:checked')).map(input => input.value).slice(0,3);
+      if (!skip && selected.length > 3) { error.textContent = "Choose up to three anime."; return; }
+      button.disabled = true; error.textContent = "";
+      try {
+        await updateProfile({ preferences:{ ...(state.profile?.preferences || {}), top4:selected } });
+        showStep(avatarStep);
+      } catch (e) { error.textContent = e.message || "Could not save your picks. Please try again."; }
+      finally { button.disabled = false; button.innerHTML = 'Continue <span>→</span>'; }
+    };
+    const finish = async () => {
+      const button = root.querySelector("#av-finish-step");
+      const error = root.querySelector("#av-finish-error");
+      button.disabled = true; button.textContent = "Finishing setup…"; error.textContent = "";
+      try {
         const avatar = avatarInput.files?.[0];
         if (avatar) await uploadAvatar(avatar);
         const { data, error: completeError } = await client.from("profiles").update({ onboarding_completed:true, updated_at:new Date().toISOString() }).eq("id",state.user.id).select("*").single();
         if (completeError) throw completeError;
-        state.profile = data || { ...saved, onboarding_completed:true };
+        state.profile = { ...(state.profile || {}), ...(data || {}), onboarding_completed:true };
         root.remove();
         window.dispatchEvent(new CustomEvent("animeverse:profile", { detail:state.profile }));
         window.dispatchEvent(new CustomEvent("animeverse:onboarding-complete", { detail:state.profile }));
       } catch (e) {
-        error.textContent = e.message || "Could not save your profile. Please try again.";
-        button.disabled = false; button.innerHTML = 'Enter ANIMEVERSE <span>→</span>';
+        error.textContent = e.message || "Could not finish your profile. Please try again.";
+        button.disabled = false; button.innerHTML = 'Finish setup <span>→</span>';
       }
     };
+    root.querySelector("#av-continue-favorites").addEventListener("click", saveDetails);
+    root.querySelector("#av-back-favorites").addEventListener("click", () => showStep(profileStep));
+    root.querySelector("#av-continue-avatar").addEventListener("click", () => saveFavorites(false));
+    root.querySelector("#av-skip-favorites").addEventListener("click", () => saveFavorites(true));
+    root.querySelector("#av-back-avatar").addEventListener("click", () => showStep(favoritesStep));
     root.querySelector("#av-finish-step").addEventListener("click", finish);
+    root.querySelector("#av-skip-avatar").addEventListener("click", () => { avatarInput.value = ""; finish(); });
+    root.querySelectorAll('input[name="top_anime"]').forEach(input => input.addEventListener("change", () => {
+      const checked = root.querySelectorAll('input[name="top_anime"]:checked');
+      if (checked.length > 3) { input.checked = false; root.querySelector("#av-favorites-error").textContent = "You can choose up to three favorites."; }
+      else root.querySelector("#av-favorites-error").textContent = "";
+      root.querySelector("#av-top-anime-count").textContent = String(root.querySelectorAll('input[name="top_anime"]:checked').length);
+    }));
+    const existingTopAnime = Array.isArray(profile.preferences?.top4) ? profile.preferences.top4 : [];
+    root.querySelectorAll('input[name="top_anime"]').forEach(input => { input.checked = existingTopAnime.slice(0,3).includes(input.value); });
+    if (existingTopAnime.length) root.querySelector("#av-top-anime-count").textContent = String(Math.min(existingTopAnime.length,3));
+
     
     if (needsGooglePassword) {
       root.querySelectorAll(".av-password-eye").forEach(toggle => { toggle.addEventListener("click", () => { const input = root.querySelector("#" + toggle.dataset.passwordTarget); const reveal = input.type === "password"; input.type = reveal ? "text" : "password"; toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password"); toggle.setAttribute("aria-pressed", String(reveal)); }); });

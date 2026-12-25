@@ -4029,3 +4029,60 @@ input,select,textarea { accent-color: var(--accent); }
   #auth-gate .auth-clean-card { padding:24px 17px 20px; }
   .auth-signout-dialog { padding:24px 17px 17px; }
 }
+
+
+/* OTP verification and guided onboarding polish */
+#auth-gate .auth-clean-card{position:relative;overflow:hidden;border-radius:20px;background:linear-gradient(155deg,rgba(29,23,31,.98),rgba(15,14,20,.98));border-color:rgba(255,255,255,.11);box-shadow:0 34px 100px rgba(0,0,0,.56),0 1px 0 rgba(255,255,255,.05) inset}
+#auth-gate .auth-clean-card:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#ff4757 48%,transparent);opacity:.85}
+#auth-gate .auth-clean-heading h1{font-size:clamp(27px,6vw,32px)}
+#auth-gate .auth-form-clean input{border-radius:10px;min-height:49px}
+#auth-gate .auth-submit-clean{min-height:49px;border-radius:10px;background:linear-gradient(100deg,#ff4757,#e9364b);box-shadow:0 9px 24px rgba(255,71,87,.2)}
+#auth-gate input[name="otp"]{height:64px;text-align:center;font-size:27px;font-weight:800;letter-spacing:.48em;padding-left:calc(13px + .48em);font-variant-numeric:tabular-nums}
+.auth-resend-code{justify-self:end;margin-top:-6px;padding:5px 0;border:0;color:#ff8490;background:transparent;font-size:10px;font-weight:700;cursor:pointer}
+.auth-resend-code:disabled{opacity:.5;cursor:wait}
+#auth-gate .auth-message{padding:10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.035);font-size:11px;line-height:1.55}
+#auth-gate .auth-message.is-error{border-color:rgba(255,95,107,.25);background:rgba(255,71,87,.08)}
+.av-onboarding-dialog{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.av-onboarding-dialog .av-onboarding-step>p{max-width:52ch}
+.av-required-tag{display:inline-flex;align-items:center;margin-left:7px;padding:3px 6px;border:1px solid rgba(255,71,87,.25);border-radius:5px;color:#ff8b96;background:rgba(255,71,87,.08);font-size:8px;letter-spacing:.1em;vertical-align:middle}
+.av-picks-count{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 12px;color:#898392;font-size:9px;letter-spacing:.12em}
+.av-picks-count strong{color:#ff9aa3;font-size:10px;letter-spacing:0}
+.av-picks-count b{color:#fff;font-size:16px}
+.av-anime-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:min(39vh,330px);overflow:auto;padding:2px 3px 4px 2px}
+.av-anime-pick{position:relative;min-width:0;cursor:pointer}
+.av-anime-pick input{position:absolute;width:1px;height:1px;opacity:0}
+.av-anime-pick>span{min-height:62px;display:grid;grid-template-columns:23px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:8px;padding:10px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(255,255,255,.025);transition:border-color .16s,background .16s,transform .16s}
+.av-anime-pick>span i{grid-row:1/3;display:grid;place-items:center;width:23px;height:23px;border-radius:7px;color:#8e8795;background:rgba(255,255,255,.06);font-style:normal}
+.av-anime-pick strong{overflow:hidden;color:#d9d4df;font-size:10px;line-height:1.35;text-overflow:ellipsis}
+.av-anime-pick small{margin-top:4px;color:#797382;font-size:7px;letter-spacing:.14em}
+.av-anime-pick input:checked+span{border-color:rgba(255,71,87,.58);background:linear-gradient(120deg,rgba(255,71,87,.15),rgba(255,71,87,.045));box-shadow:0 0 0 1px rgba(255,71,87,.08) inset}
+.av-anime-pick input:checked+span i{color:#fff;background:#f04455}
+.av-anime-pick input:focus-visible+span{outline:2px solid #ff4757;outline-offset:3px}
+.av-onboarding-actions-split{display:grid;grid-template-columns:auto 1fr 1fr;margin-top:12px}
+.av-onboarding-actions-split .av-skip-inline{min-height:46px;padding:0 10px;font-size:10px}
+.av-onboarding-actions-split .av-primary{min-height:46px;margin:0;padding:10px;font-size:11px}
+#av-onboarding .av-onboarding-step select{width:100%;min-height:46px;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#f4f1f7;background:#0c0c12;font:inherit;font-size:13px}
+#av-onboarding .av-onboarding-step select:focus{border-color:rgba(255,71,87,.75);outline:none;box-shadow:0 0 0 3px rgba(255,71,87,.09)}
+@media(max-width:480px){
+ .av-onboarding-dialog{width:100%;max-height:calc(100dvh - 16px);padding:21px 16px;border-radius:18px}
+ .av-anime-picks{gap:7px;max-height:34vh}
+ .av-anime-pick>span{min-height:58px;padding:8px}
+ .av-anime-pick strong{font-size:9px}
+ .av-onboarding-actions-split{grid-template-columns:1fr 1fr}
+ .av-onboarding-actions-split #av-back-favorites{grid-column:1/-1;min-height:38px}
+}
+
+.auth-password-wrap{position:relative;display:flex;align-items:center}
+#auth-gate .auth-password-wrap input{width:100%;padding-right:48px}
+.auth-password-toggle{position:absolute;right:7px;top:50%;width:34px;height:34px;transform:translateY(-50%);border:0;border-radius:8px;color:#938b99;background:transparent;cursor:pointer}
+.auth-password-toggle:hover{color:#ff8792;background:rgba(255,255,255,.06)}
+.auth-password-hint{margin-top:-6px;color:#817987;font-size:9px;font-weight:450}
+.auth-change-email{display:block;justify-self:end;margin-top:-10px;padding:5px 0;border:0;color:#aaa2af;background:transparent;font-size:9px;cursor:pointer}
+@media(max-width:480px){#auth-gate input[name="otp"]{font-size:24px;letter-spacing:.36em}}
+
+/* Six-cell OTP entry: touch-friendly, focused and responsive. */
+#auth-gate .auth-otp-digits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:9px}
+#auth-gate .auth-otp-digit{width:100%;min-width:0;height:58px!important;padding:0!important;text-align:center;font-size:24px!important;font-weight:800;letter-spacing:0!important;font-variant-numeric:tabular-nums;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:#0e0d14;color:#fff;transition:border-color .16s,box-shadow .16s,background .16s}
+#auth-gate .auth-otp-digit:focus{border-color:#ff6875;background:#21151b;box-shadow:0 0 0 3px rgba(255,71,87,.12);outline:none}
+#auth-gate .auth-otp-help{margin:-4px 0 0;color:#9b93a0;font-size:11px;line-height:1.5}
+@media(max-width:380px){#auth-gate .auth-otp-digits{gap:5px}#auth-gate .auth-otp-digit{height:52px!important;font-size:21px!important}}
