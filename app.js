@@ -2054,17 +2054,17 @@ function detailRecommendationBuckets(item, related = []) {
     return franchiseIds.has(id) || franchiseNames.has(title) ||
       (currentStem.length >= 6 && (stem === currentStem || title.startsWith(currentStem + " ")));
   };
-  const eligiblePool = pool.filter(candidate => !belongsToCurrentFranchise(candidate));
-
-  const sameVibe = eligiblePool.filter(candidate => overlap(candidate) > 0)
-    .sort(sortRelevant).slice(0, 3);
-  const usedIds = new Set(sameVibe.map(sourceId));
   const isUnreleased = candidate => {
     const status = String(candidate.status || "").toLowerCase();
     const releaseDate = candidate.aired?.from || candidate.release_date || candidate.releaseDate || "";
     const futureRelease = releaseDate && Number.isFinite(Date.parse(releaseDate)) && Date.parse(releaseDate) > Date.now();
     return /upcoming|not yet aired|to be announced|tba/.test(status) || !!futureRelease;
   };
+  const eligiblePool = pool.filter(candidate => !belongsToCurrentFranchise(candidate) && !isUnreleased(candidate));
+
+  const sameVibe = eligiblePool.filter(candidate => overlap(candidate) > 0)
+    .sort(sortRelevant).slice(0, 3);
+  const usedIds = new Set(sameVibe.map(sourceId));
   const shorterCommit = eligiblePool.filter(candidate => {
     const episodes = Number(candidate.episodes);
     return String(candidate.type || "").toUpperCase() === "TV" &&
