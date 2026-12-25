@@ -215,7 +215,7 @@ async function newPage(browser, base, route = "/") {
     assert.match(auth, /startOtpResendCountdown/);
     assert.ok(confirmationTemplate.includes("white-space:nowrap"), "verification code never wraps in email");
     assert.ok(!confirmationTemplate.includes("six-digit code"), "email copy does not assume OTP length");
-    assert.ok(sw.includes("animeverse-shell-v82"), "service worker cache is bumped");
+    assert.ok(sw.includes("animeverse-shell-v83"), "service worker cache is bumped");
     assert.ok(app.includes('"2904": "Code Geass: Lelouch of the Rebellion R2"'), "Code Geass titles use consistent English display names");
     assert.match(sync, /Date of birth <span class="av-required-tag">REQUIRED<\/span>/);
     assert.match(sync, /Pick your top anime/);
