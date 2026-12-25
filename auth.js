@@ -256,23 +256,29 @@
       const url = new URL(location.href);
       const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
       const recoveryCode = url.searchParams.get("av_auth") === "recovery" ? url.searchParams.get("code") : null;
+      const authCode = url.searchParams.get("code");
       const accessToken = hash.get("access_token");
       const refreshToken = hash.get("refresh_token");
+      let exchangedSession = null;
       if (url.searchParams.get("av_auth") === "recovery") recoveryLinkDetected = true;
       if (url.searchParams.has("error") && recoveryLinkDetected) {
         throw new Error(url.searchParams.get("error_description") || "Reset link expired — request a new one.");
       }
-      if (recoveryCode) {
-        const { data, error } = await client.auth.exchangeCodeForSession(recoveryCode);
+      if (authCode) {
+        const { data, error } = await client.auth.exchangeCodeForSession(authCode);
         if (error) throw error;
-        if (!data.session) throw new Error("Reset link expired — request a new one.");
-        recoverySessionOwned = true;
-        recoveryReady = true;
+        if (!data.session) throw new Error(recoveryLinkDetected ? "Reset link expired — request a new one." : "This sign-in link is invalid or expired. Please try again.");
+        exchangedSession = data.session;
+        if (recoveryCode) {
+          recoverySessionOwned = true;
+          recoveryReady = true;
+        }
       } else if (hash.get("type") === "recovery" && accessToken && refreshToken) {
         recoveryLinkDetected = true;
         const { data, error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
         if (error) throw error;
         if (!data.session) throw new Error("Reset link expired — request a new one.");
+        exchangedSession = data.session;
         recoverySessionOwned = true;
         recoveryReady = true;
       } else if (recoveryLinkDetected) {
@@ -288,10 +294,12 @@
         return;
       }
 
-      const { data, error } = await client.auth.getSession();
-      if (error) throw error;
-      if (data.session?.user) {
-        if (data.session.user.user_metadata?.password_setup_required) {
+      const sessionResult = exchangedSession
+        ? { data: { session: exchangedSession }, error: null }
+        : await client.auth.getSession();
+      if (sessionResult.error) throw sessionResult.error;
+      if (sessionResult.data.session?.user) {
+        if (sessionResult.data.session.user.user_metadata?.password_setup_required) {
           mode = "set-password";
           render();
           gate.style.visibility = "visible";
