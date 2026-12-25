@@ -147,10 +147,14 @@ async function newPage(browser, base, route = "/") {
     await signupPage.getByRole("button", { name: "Create account" }).click();
     await signupPage.locator('input[name="email"]').fill("newfan@example.com");
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
-    await signupPage.locator('input[name="otp"]').waitFor();
-    await signupPage.locator("[data-resend-code]").click();
+    await signupPage.locator("[data-otp-digit]").first().waitFor();
+    assert.equal(await signupPage.locator("[data-otp-digit]").count(), 6, "OTP screen renders six individual digit boxes");
+    assert.match(await signupPage.locator(".auth-otp-help").textContent(), /Spam\\/Junk/);
+    assert.match(await signupPage.locator("[data-resend-code]").textContent(), /60s/);
+    assert.equal(await signupPage.locator("[data-resend-code]").isDisabled(), true, "resend is rate-limited for the first 60 seconds");
+    await signupPage.locator("[data-resend-code]").evaluate(button => { button.disabled = false; button.click(); });
     assert.equal(await signupPage.evaluate(() => window.__authCalls.resend), 1);
-    await signupPage.locator('input[name="otp"]').fill("123456");
+    for (const [index, digit] of "123456".split("").entries()) await signupPage.locator("[data-otp-digit]").nth(index).fill(digit);
     await signupPage.getByRole("heading", { name: "Create your password" }).waitFor();
     const signupCalls = await signupPage.evaluate(() => ({ signUp:window.__authCalls.signUp, verifyOtp:window.__authCalls.verifyOtp }));
     assert.equal(signupCalls.signUp.email, "newfan@example.com");
@@ -189,6 +193,10 @@ async function newPage(browser, base, route = "/") {
     const auth = fs.readFileSync(path.join(root, "auth.js"), "utf8");
     const sync = fs.readFileSync(path.join(root, "sync.js"), "utf8");
     assert.ok(auth.includes('verifyOtp({ email:pendingSignupEmail, token, type:"signup" })'));
+    assert.match(auth, /Back to sign in/);
+    assert.match(auth, /Next →/);
+    assert.match(auth, /data-otp-digit/);
+    assert.match(auth, /startOtpResendCountdown/);
     assert.match(sync, /Date of birth <span class="av-required-tag">REQUIRED<\/span>/);
     assert.match(sync, /Pick your top anime/);
     assert.match(sync, /up to three favorites/);
