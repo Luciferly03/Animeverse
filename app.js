@@ -2353,7 +2353,7 @@ function openFirstImpressionDialog() {
     <h2 id="first-impression-title">What did you think at the start?</h2>
     <p class="section-caption">Capture your gut feeling after episode 1, 2, or 3. Your final rating stays separate.</p>
     <form id="first-impression-form">
-      <label class="dialog-label">Your first impression score ${libraryRatingMarkup(existing.score || "")}</label>
+      <div class="dialog-label">Your first impression score ${libraryRatingMarkup(existing.score || "")}</div>
       <label class="dialog-label">After which episode?
         <select name="episode_number" required>
           ${[1,2,3].map(value => `<option value="${value}" ${Number(existing.episodeNumber || 1) === value ? "selected" : ""}>Episode ${value}</option>`).join("")}
