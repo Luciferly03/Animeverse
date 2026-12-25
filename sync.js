@@ -654,6 +654,7 @@
   window.addEventListener("animeverse:local-change", queue);
   client?.auth.onAuthStateChange((event, session) => {
     state.authResolved = true;
+    state.user = session?.user || null;
     window.dispatchEvent(new Event("animeverse:auth-ready"));
     if (!session?.user) {
       state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
@@ -662,6 +663,7 @@
   });
   client?.auth.getSession().then(({data, error}) => {
     state.authResolved = true;
+    state.user = data.session?.user || null;
     if (error) state.lastError = error.message || "Could not resolve the current session";
     if (data.session?.user) start();
     window.dispatchEvent(new Event("animeverse:auth-ready"));
