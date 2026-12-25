@@ -1,4 +1,4 @@
-const CACHE_NAME = "animeverse-shell-v82";
+const CACHE_NAME = "animeverse-shell-v83";
 const APP_SHELL = [
   "/",
   "/index.html",
