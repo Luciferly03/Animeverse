@@ -461,6 +461,7 @@ const firstImpressionMigration = fs.readFileSync("supabase/migrations/2026122502
 assert.match(app, /data-action="first-impression"/, "anime detail pages expose a first-impression action");
 assert.match(app, /function openFirstImpressionDialog\(/, "first-impression action opens a dedicated capture dialog");
 assert.match(app, /function saveFirstImpression\(/, "first-impression score is validated and saved independently of the final rating");
+assert.match(app, /firstImpressions: readStorage\("animeverse-first-impressions"/, "account backup export preserves first-impression history");
 assert.match(app, /episodeNumber,/, "first-impression record preserves which early episode was scored");
 assert.match(sync, /client\.from\("first_impressions"\)\.upsert/, "first impressions sync to the signed-in user's Supabase rows");
 assert.match(sync, /client\.from\("first_impressions"\)\.select/, "first impressions pull back from Supabase on another device");
