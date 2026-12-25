@@ -2015,7 +2015,7 @@ function detailRecommendationBuckets(item, related = []) {
   const catalogById = new Map(cachedCatalog.map(candidate => [sourceId(candidate), candidate]));
   const pool = safeCatalog(uniqueItems([...(related || []), ...cachedCatalog].filter(candidate =>
     candidate && !isManga(candidate) && sourceId(candidate) !== currentId
-  ).map(candidate => ({ ...(catalogById.get(sourceId(candidate)) || {}), ...candidate })));
+  ).map(candidate => ({ ...(catalogById.get(sourceId(candidate)) || {}), ...candidate }))));
 
   const currentGenres = new Set(animeGenres(item).map(name => name.toLowerCase()));
   const overlap = candidate => animeGenres(candidate).filter(name => currentGenres.has(name.toLowerCase())).length;
