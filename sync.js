@@ -602,7 +602,7 @@
     root.querySelector("#av-skip-favorites").addEventListener("click", () => saveFavorites(true));
     root.querySelector("#av-back-avatar").addEventListener("click", () => showStep(favoritesStep));
     root.querySelector("#av-finish-step").addEventListener("click", finish);
-    root.querySelector("#av-skip-avatar").addEventListener("click", finish);
+    root.querySelector("#av-skip-avatar").addEventListener("click", () => { avatarInput.value = ""; finish(); });
     root.querySelectorAll('input[name="top_anime"]').forEach(input => input.addEventListener("change", () => {
       const checked = root.querySelectorAll('input[name="top_anime"]:checked');
       if (checked.length > 3) { input.checked = false; root.querySelector("#av-favorites-error").textContent = "You can choose up to three favorites."; }
