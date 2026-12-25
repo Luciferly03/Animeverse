@@ -17,6 +17,7 @@ on:
       - "proxy.js"
       - "sync.js"
       - "auth.js"
+      - "supabase/templates/recovery.html"
       - "legal.html"
       - "vercel.json"
       - "tests/discovery-ui.cjs"
