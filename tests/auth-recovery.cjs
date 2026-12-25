@@ -149,7 +149,7 @@ async function newPage(browser, base, route = "/") {
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await signupPage.locator("[data-otp-digit]").first().waitFor();
     assert.equal(await signupPage.locator("[data-otp-digit]").count(), 6, "OTP screen renders six individual digit boxes");
-    assert.match(await signupPage.locator(".auth-otp-help").textContent(), /Spam\\/Junk/);
+    assert.match(await signupPage.locator(".auth-otp-help").textContent(), /Spam\/Junk/);
     assert.match(await signupPage.locator("[data-resend-code]").textContent(), /60s/);
     assert.equal(await signupPage.locator("[data-resend-code]").isDisabled(), true, "resend is rate-limited for the first 60 seconds");
     await signupPage.locator("[data-resend-code]").evaluate(button => { button.disabled = false; button.click(); });
