@@ -5,8 +5,11 @@
   window.animeverseSupabase = client;
   let mode = location.hash.includes("type=recovery") ? "update" : "login";
   let busy = false;
+  let recoveryDismissed = false;
+  let signOutBusy = false;
   const CANONICAL_ORIGIN = "https://www.animeverse.aclclouds.online";
-  const redirect = () => CANONICAL_ORIGIN + location.pathname;
+  const redirect = () => CANONICAL_ORIGIN + "/";
+  const LOCAL_ACCOUNT_KEYS = ["animeverse-library","animeverse-ratings","animeverse-rating-details","animeverse-first-impressions","animeverse-reviews","animeverse-cloud-owner","animeverse-synced-review-fingerprints"];
   document.body.classList.add("auth-required");
   const gate = document.createElement("div");
   gate.id = "auth-gate";
@@ -45,6 +48,50 @@
       '<footer class="auth-clean-footer"><span>© ANIMEVERSE</span><span>DISCOVER. TRACK. CONNECT.</span></footer></div></main>';
     if (message) showMessage(message);
   }
+  function dismissPasswordFlow() {
+    recoveryDismissed = true;
+    mode = "login";
+    try { history.replaceState(history.state, "", location.pathname + location.search); } catch {}
+    void client?.auth.signOut({ scope: "local" }).catch(error => console.warn("Could not clear the temporary recovery session:", error));
+    enterGuestMode();
+  }
+
+  function showSignOutDialog() {
+    if (document.querySelector("#av-signout-dialog") || signOutBusy) return;
+    const root = document.createElement("div");
+    root.id = "av-signout-dialog";
+    root.className = "av-signout-backdrop";
+    root.innerHTML = '<section class="av-signout-dialog" role="dialog" aria-modal="true" aria-labelledby="av-signout-title"><button type="button" class="av-signout-close" data-signout-cancel aria-label="Close">×</button><span class="av-signout-kicker">ACCOUNT SECURITY</span><h2 id="av-signout-title">Sign out of ANIMEVERSE?</h2><p>Your cloud account and saved data stay safe. You can sign back in anytime.</p><label class="av-signout-clear"><input type="checkbox" id="av-signout-clear-local"><span><strong>Clear local data on this device</strong><small>Remove this device’s cached library, ratings and reviews after signing out.</small></span></label><div class="av-signout-actions"><button type="button" class="button button-secondary" data-signout-cancel>Cancel</button><button type="button" class="button button-danger" data-signout-confirm>Sign out</button></div></section>';
+    document.body.append(root);
+    root.querySelector("[data-signout-confirm]")?.focus();
+  }
+
+  async function performSignOut() {
+    if (signOutBusy || !client) return;
+    signOutBusy = true;
+    const root = document.querySelector("#av-signout-dialog");
+    const confirm = root?.querySelector("[data-signout-confirm]");
+    const cancel = root?.querySelector("[data-signout-cancel]");
+    const clearLocal = !!root?.querySelector("#av-signout-clear-local")?.checked;
+    if (confirm) { confirm.disabled = true; confirm.textContent = "Signing out…"; }
+    if (cancel) cancel.disabled = true;
+    try {
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
+      if (clearLocal) LOCAL_ACCOUNT_KEYS.forEach(key => localStorage.removeItem(key));
+      root?.remove();
+      window.dispatchEvent(new Event("animeverse:signed-out"));
+      window.AVApp?.toast("Signed out.");
+    } catch (error) {
+      signOutBusy = false;
+      if (confirm) { confirm.disabled = false; confirm.textContent = "Sign out"; }
+      if (cancel) cancel.disabled = false;
+      window.AVApp?.toast(error?.message || "Could not sign out. Please try again.");
+      return;
+    }
+    signOutBusy = false;
+  }
+
   function setAccessMode(eventName) {
     document.querySelector("#intro")?.classList.add("hidden");
     document.body.classList.remove("auth-required");
@@ -155,24 +202,30 @@
     }
     if (event.target.closest("[data-auth-open]")) {
       event.preventDefault();
+      recoveryDismissed = false;
       showAuthGate();
     }
-    if (event.target.closest("[data-auth-close]")) {
+    if (event.target.closest("[data-auth-close]") || event.target.closest("[data-auth-guest]")) {
       event.preventDefault();
-      enterGuestMode();
-    }
-    if (event.target.closest("[data-auth-guest]")) {
-      event.preventDefault();
-      enterGuestMode();
+      if (mode === "update" || mode === "set-password") dismissPasswordFlow();
+      else enterGuestMode();
     }
     if (event.target.closest("[data-auth-signout]")) {
-      const clearLocal = window.confirm("Also clear this device's local ANIMEVERSE data? Choose Cancel to keep this device's saved library and preferences.");
-      Promise.resolve(client?.auth.signOut()).then(({error} = {}) => {
-        if (error) throw error;
-        if (clearLocal) ["animeverse-library","animeverse-ratings","animeverse-rating-details","animeverse-reviews","animeverse-cloud-owner","animeverse-synced-review-fingerprints"].forEach(key => localStorage.removeItem(key));
-        window.dispatchEvent(new Event("animeverse:signed-out"));
-        window.AVApp?.toast("Signed out successfully.");
-      }).catch(error => window.AVApp?.toast(error?.message || "Could not sign out. Please try again."));
+      event.preventDefault();
+      showSignOutDialog();
+      return;
+    }
+    if (event.target.closest("[data-signout-cancel]")) {
+      document.querySelector("#av-signout-dialog")?.remove();
+      return;
+    }
+    if (event.target.closest("[data-signout-confirm]")) {
+      event.preventDefault();
+      void performSignOut();
+      return;
+    }
+    if (event.target.classList?.contains("av-signout-backdrop")) {
+      document.querySelector("#av-signout-dialog")?.remove();
     }
   });
   render();
@@ -182,16 +235,27 @@
     return;
   }
   client.auth.onAuthStateChange((event, session) => {
-    if (event === "PASSWORD_RECOVERY") { mode = "update"; render(); revealGateAfterIntro(); return; }
+    if (recoveryDismissed) { enterGuestMode(); return; }
+    if (event === "PASSWORD_RECOVERY") {
+      mode = "update";
+      render();
+      revealGateAfterIntro();
+      return;
+    }
     if (session?.user) {
-      if (session.user.user_metadata?.password_setup_required) { mode = "set-password"; render(); gate.style.visibility = "visible"; }
-      else enterApp();
-    }
-    else if (mode === "update") {
+      // Keep the recovery form stable across TOKEN_REFRESHED / USER_UPDATED events.
+      if (mode === "update") {
+        if (!document.body.contains(gate)) document.body.append(gate);
+        gate.style.visibility = "visible";
+        return;
+      }
+      if (session.user.user_metadata?.password_setup_required) {
+        if (mode !== "set-password") { mode = "set-password"; render(); }
+        gate.style.visibility = "visible";
+      } else enterApp();
+    } else if (mode === "update" || mode === "set-password") {
       showAuthGate();
-    } else {
-      enterGuestMode();
-    }
+    } else enterGuestMode();
   });
 
 })();
