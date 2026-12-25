@@ -15,6 +15,7 @@ assert.match(build,/custom-lists\.js/,"Cloudflare Pages artifact includes the mo
 assert.match(build,/custom-lists\.css/,"Cloudflare Pages artifact includes the styles");
 assert.ok(vercel.rewrites.some(route=>route.source==="/lists/:slug"&&route.destination==="/index.html"),"Vercel serves shared-list deep links through the app shell");
 assert.match(moduleSource,/from\(TABLE\)\.select/,"owner lists load from Supabase");
+assert.match(moduleSource,/data-auth-open[\s\S]*top-signin/,"signed-out list creation opens the app sign-in flow");
 assert.match(moduleSource,/eq\("visibility","public"\)/,"shared links only fetch public lists");
 assert.match(moduleSource,/data-list-up/,"items can be reordered");
 assert.match(moduleSource,/data-list-remove/,"items can be removed");
