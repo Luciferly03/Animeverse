@@ -159,7 +159,12 @@ async function newPage(browser, base, route = "/") {
     assert.ok(otpBox.x >= 0 && otpBox.x + otpBox.width <= 360, "OTP field stays within a 360px viewport");
     await signupPage.locator("[data-resend-code]").evaluate(button => { button.disabled = false; button.click(); });
     assert.equal(await signupPage.evaluate(() => window.__authCalls.resend), 1);
-    await signupPage.locator("#auth-otp-token").fill("61082434");
+    await signupPage.locator("#auth-otp-token").evaluate(input => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text", "61082434");
+      input.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+    });
+    assert.equal(await signupPage.locator("#auth-otp-token").inputValue(), "61082434", "eight-digit clipboard paste is preserved intact");
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await signupPage.getByRole("heading", { name: "Create your password" }).waitFor();
     const signupCalls = await signupPage.evaluate(() => ({ signUp:window.__authCalls.signUp, verifyOtp:window.__authCalls.verifyOtp }));
