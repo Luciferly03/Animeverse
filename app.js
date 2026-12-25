@@ -1968,8 +1968,10 @@ function franchiseTimelineView(item) {
     .filter(group => String(group.relation || "").toLowerCase() === relationName.toLowerCase())
     .flatMap(group => Array.isArray(group.entry) ? group.entry : [])
     .filter(entry => String(entry.type || "").toLowerCase() === "anime" && Number.isInteger(Number(entry.mal_id)) && Number(entry.mal_id) > 0)
-    .map(entry => ({ id: String(entry.mal_id), title: entry.name || entry.title || "Related anime", relation: relationName }));
+    .map(entry => ({ id: String(entry.mal_id), title: canonicalTitles[String(entry.mal_id)] || entry.name || entry.title || "Related anime", relation: relationName }));
   const canonicalTitles = {
+    "1575": "Code Geass: Lelouch of the Rebellion",
+    "2904": "Code Geass: Lelouch of the Rebellion R2",
     "52991": "Frieren: Beyond Journey's End",
     "59978": "Frieren: Beyond Journey's End Season 2",
     "52588": "Kaiju No. 8",
