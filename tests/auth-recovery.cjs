@@ -194,6 +194,7 @@ async function newPage(browser, base, route = "/") {
     const recoveryTemplate = fs.readFileSync(path.join(root, "supabase/templates/recovery.html"), "utf8");
     const confirmationTemplate = fs.readFileSync(path.join(root, "supabase/templates/confirmation.html"), "utf8");
     const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+    const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
     assert.match(css, /\.av-delete-dialog[\s\S]*?max-width:calc\(100vw - 24px\)/);
     assert.match(css, /\.av-onboarding-dialog[\s\S]*?max-height:calc\(100dvh - 24px\)/);
     assert.match(app, /<span>Favorite genres<\/span>/);
