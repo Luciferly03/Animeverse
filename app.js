@@ -9,6 +9,7 @@ const PAGE_NAMES = {
   "anime-manga": "ANIME & MANGA",
   recommendations: "RECOMMENDATIONS",
   library: "MY LIBRARY",
+  "custom-lists": "CUSTOM LISTS",
   community: "COMMUNITY",
   friends: "SOCIALS",
   leaderboards: "LEADERBOARDS",
@@ -203,6 +204,7 @@ function appRoutePath(route) {
   if (route === "home") return "/";
   if (route === "friends") return "/socials";
   if (route === "anime-manga") return "/anime-manga";
+  if (route === "custom-lists") return "/lists";
   return `/${route}`;
 }
 
@@ -215,6 +217,7 @@ function updateRouteMetadata(route) {
     community: ["Anime Community | ANIMEVERSE", "Connect with anime fans and explore the ANIMEVERSE community."],
     leaderboards: ["Anime & Manga Leaderboards | ANIMEVERSE", "Explore source-catalog anime and manga rankings on ANIMEVERSE."],
     library: ["My Anime Library | ANIMEVERSE", "Track your anime and manga progress with your personal ANIMEVERSE library."],
+    "custom-lists": ["Custom Anime & Manga Lists | ANIMEVERSE", "Create and share curated anime and manga lists on ANIMEVERSE."],
     friends: ["Socials | ANIMEVERSE", "Connect with friends and share your anime interests on ANIMEVERSE."],
     profile: ["Your Profile | ANIMEVERSE", "Your anime profile and collection on ANIMEVERSE."],
     settings: ["Settings | ANIMEVERSE", "Customize your ANIMEVERSE experience."],
@@ -1217,6 +1220,7 @@ function render(force = false) {
     "anime-manga": catalogView,
     recommendations: recommendationsView,
     library: libraryView,
+    "custom-lists": () => window.AVLists?.view() || `<section class="av-lists-page">Loading your lists…</section>`,
     community: communityView,
     friends: () => window.AVFriends?.view() || `<section class="av-friends-page av-friends-loading" aria-label="Loading friends"><div class="av-friends-section-head"><div><span class="av-friends-kicker">YOUR PEOPLE</span><h2>Gathering your circle…</h2><p>Getting your friends and invitations ready.</p></div></div><div class="av-friends-skeleton-grid">${Array.from({length:4},()=>`<article class="av-friend-card av-friend-skeleton"><span></span><i></i><i></i><b></b></article>`).join("")}</div></section>`,
     leaderboards: leaderboardView,
@@ -3321,7 +3325,10 @@ function readLocationRoute() {
   if (pathCharacter) return { type: "character", id: pathCharacter[1] };
   const character = hash.match(/^character\/(.+)$/);
   if (character) return { type: "character", id: decodeURIComponent(character[1]) };
+  const sharedList = location.pathname.match(/^\\/lists\\/([a-z0-9-]+)\\/?$/i);
+  if (sharedList) return { type: "list", slug: decodeURIComponent(sharedList[1]) };
   const pathRoute = location.pathname.replace(/^\//, "").replace(/\/$/, "");
+  if (pathRoute === "lists") return { type: "page", route: "custom-lists" };
   const legacyRoute = PAGE_NAMES[hash] ? (hash === "anime-manga" ? "discover" : hash) : "home";
   const route = pathRoute ? (pathRoute === "home" ? "home" : pathRoute === "anime-manga" ? "discover" : pathRoute === "socials" ? "friends" : pathRoute) : legacyRoute;
   return { type: "page", route: PAGE_NAMES[route] ? route : "home" };
