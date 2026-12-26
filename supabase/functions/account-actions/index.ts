@@ -4,6 +4,8 @@ const allowedOrigins = new Set([
   "https://animeverse.aclclouds.online",
   "https://www.animeverse.aclclouds.online",
   "https://pr-86-otp-hotfix.animeverse-7jz.pages.dev",
+  "https://feat-auth-onboarding-experience-animeverse.animeeverse.workers.dev",
+  "https://animeverse-git-feat-auth-onboarding-experience-luciferly03.vercel.app",
 ]);
 const corsHeaders = (req: Request) => {
   const origin = req.headers.get("Origin") || "";
