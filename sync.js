@@ -591,7 +591,7 @@
     const saveGenres = async (skip = false) => {
       const button = root.querySelector("#av-continue-genres");
       const error = root.querySelector("#av-genres-error");
-      const selected = skip ? [] : Array.from(root.querySelectorAll('input[name="favorite_genres"]:checked')).map(input => input.value).slice(0,5);
+      const selected = skip ? existingGenres : Array.from(root.querySelectorAll('input[name="favorite_genres"]:checked')).map(input => input.value).slice(0,5);
       button.disabled = true; error.textContent = "";
       try {
         await updateProfile({ favorite_genres:selected });
