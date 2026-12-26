@@ -1,24 +1,24 @@
-const CACHE_NAME = "animeverse-shell-v83";
+const CACHE_NAME = "animeverse-shell-v84";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/canonical.js?v=20261225-pr86-v1",
-  "/auth.js?v=20261225-pr86-v1",
-  "/manga-bridge.js?v=20261225-pr86-v1",
-  "/styles.css?v=20261225-pr86-v1",
-  "/app.js?v=20261225-pr86-v1",
-  "/sync.js?v=20261225-pr86-v1",
-  "/profile.js?v=20261225-pr86-v1",
-  "/profile-showcase.js?v=20261225-pr86-v1",
-  "/profile-showcase.css?v=20261225-pr86-v1",
-  "/friends.js?v=20261225-pr86-v1",
-  "/chat.js?v=20261225-pr86-v1",
+  "/canonical.js?v=20261226-social-presence-v1",
+  "/auth.js?v=20261226-social-presence-v1",
+  "/manga-bridge.js?v=20261226-social-presence-v1",
+  "/styles.css?v=20261226-social-presence-v1",
+  "/app.js?v=20261226-social-presence-v1",
+  "/sync.js?v=20261226-social-presence-v1",
+  "/profile.js?v=20261226-social-presence-v1",
+  "/profile-showcase.js?v=20261226-social-presence-v1",
+  "/profile-showcase.css?v=20261226-social-presence-v1",
+  "/friends.js?v=20261226-social-presence-v1",
+  "/chat.js?v=20261226-social-presence-v1",
   "/manifest.json",
   "/icons/animeverse.svg",
-  "/sw-update.js?v=20261225-pr86-v1",
-  "/sw-update.css?v=20261225-pr86-v1",
-  "/custom-lists.js?v=20261225-pr86-v1",
-  "/custom-lists.css?v=20261225-pr86-v1"
+  "/sw-update.js?v=20261226-social-presence-v1",
+  "/sw-update.css?v=20261226-social-presence-v1",
+  "/custom-lists.js?v=20261226-social-presence-v1",
+  "/custom-lists.css?v=20261226-social-presence-v1"
 ];
 
 self.addEventListener("install", event => {
