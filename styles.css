@@ -2573,6 +2573,9 @@ input,select,textarea { accent-color: var(--accent); }
 .av-social-overview-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border:1px solid rgba(255,71,87,.22);border-radius:11px;color:#ff7b86;background:rgba(255,71,87,.1);font-size:18px}
 .av-social-overview-card>div{display:grid;gap:3px}
 .av-social-overview-card strong{font:800 21px "Plus Jakarta Sans",sans-serif;color:#f5f1f5}
+.av-social-online-count{display:inline-flex;align-items:center;gap:5px;margin-top:3px;color:#8f8996;font:800 7px "Inter",sans-serif;letter-spacing:.09em}
+.av-social-online-count i{width:6px;height:6px;border-radius:50%;background:#42d98b;box-shadow:0 0 0 3px rgba(66,217,139,.1),0 0 8px rgba(66,217,139,.35)}
+.av-social-online-count b{color:#75e0aa;font:800 8px "Inter",sans-serif}
 .av-social-overview-card span:last-child{color:#918b98;font:800 7px "Inter",sans-serif;letter-spacing:.13em}
 .av-social-overview-note{background:linear-gradient(110deg,rgba(255,71,87,.09),rgba(255,255,255,.018))}
 .av-social-overview-note>span{color:#ff7b86;font-size:22px}
