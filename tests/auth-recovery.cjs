@@ -220,6 +220,8 @@ async function newPage(browser, base, route = "/") {
     assert.ok(app.includes('"2904": "Code Geass: Lelouch of the Rebellion R2"'), "Code Geass titles use consistent English display names");
     assert.match(sync, /Date of birth <span class="av-required-tag">REQUIRED<\/span>/);
     assert.match(sync, /Pick your top anime/);
+    assert.match(sync, /Choose your kind of stories/);
+    assert.match(sync, /favorite_genres/);
     assert.match(sync, /up to three favorites/);
     assert.match(sync, /Skip picture and finish/);
     console.log("PASS: signup email OTP, password setup, recovery flows, onboarding guards, mobile auth bounds, and single-fire in-app sign-out.");
