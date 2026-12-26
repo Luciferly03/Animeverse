@@ -76,6 +76,8 @@
   function render(message = "") {
     const signup = mode === "signup", otp = mode === "otp", reset = mode === "reset" || mode === "recovery-expired", update = mode === "update";
     const setPassword = mode === "set-password";
+    const flowStage = signup ? 1 : otp ? 2 : setPassword ? 3 : update ? 3 : 0;
+    const showFlowProgress = flowStage > 0;
     const title = otp ? "Check your inbox" : signup ? "Create your account" : reset ? "Reset your password" : update || setPassword ? "Create your password" : "Welcome to ANIMEVERSE";
     const subtitle = otp ? "Enter the verification code we sent to your email address." : signup ? "Start with your email. We’ll verify it before you create a password." : mode === "recovery-expired" ? "This link is expired or incomplete. Enter your email below to request a fresh reset link." : reset ? "We’ll send you a secure password reset link." : setPassword ? "Your email is verified. Now secure your ANIMEVERSE account." : update ? "Choose a strong new password." : "Your next favorite story is waiting.";
     const googleIcon = '<svg class="oauth-icon google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 18Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2Z"/></svg>';
@@ -84,12 +86,13 @@
       '<a class="auth-clean-brand" href="#" aria-label="ANIMEVERSE home"><span class="brand-mark"><img src="/assets/animeverse-mark.svg" alt="" /></span><span class="auth-clean-wordmark">ANIME<span>VERSE</span></span></a>' +
       '<section class="auth-clean-card" aria-labelledby="auth-title"><button class="auth-close-button" type="button" data-auth-close aria-label="Close sign in and continue as guest">×</button>' +
       '<div class="auth-clean-heading"><div class="auth-kicker">YOUR UNIVERSE STARTS HERE</div><h1 id="auth-title">' + title + '</h1><p>' + subtitle + '</p></div>' +
+      (showFlowProgress ? '<div class="auth-flow-progress" aria-label="Account setup progress"><div class="auth-flow-track"><i style="width:' + (flowStage / 3 * 100) + '%"></i></div><div class="auth-flow-labels"><span class="' + (flowStage >= 1 ? 'is-current' : '') + '">Email</span><span class="' + (flowStage >= 2 ? 'is-current' : '') + '">Verify</span><span class="' + (flowStage >= 3 ? 'is-current' : '') + '">Password</span></div></div>' : '') +
       ((!reset && !update && !setPassword && !otp) ? '<div class="auth-mode-switch" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
       '<form id="auth-form" class="auth-form auth-form-clean">' +
       (!update && !setPassword && !otp ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
       (otp ? '<label for="auth-otp-token">Email verification code<input id="auth-otp-token" class="auth-otp-token" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="10" pattern="[0-9]{6,10}" placeholder="Enter your code" aria-label="Email verification code, 6 to 10 digits" required></label><p class="auth-otp-help">Enter the full code from your email (6–10 digits). Didn’t get it? Check your Spam/Junk folder.</p><button type="button" class="auth-resend-code" data-resend-code disabled>Resend code in 60s</button><button type="button" class="auth-change-email" data-mode="signup">Use a different email</button>' : '') +
       ((!signup && !reset && !otp) ? '<label>Password<div class="auth-password-wrap"><input id="auth-password" name="password" type="password" ' + ((update || setPassword) ? 'minlength="8" ' : '') + 'autocomplete="' + ((update || setPassword) ? 'new-password' : 'current-password') + '" placeholder="' + (update || setPassword ? 'At least 8 characters' : 'Enter your password') + '" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password" aria-label="Show password" aria-pressed="false">◉</button></div></label>' : '') +
-      ((update || setPassword) ? '<label>Confirm password<div class="auth-password-wrap"><input id="auth-password-confirm" name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password-confirm" aria-label="Show password" aria-pressed="false">◉</button></div></label><small class="auth-password-hint">At least 8 characters, with uppercase, lowercase, and a number.</small>' : '') +
+      ((update || setPassword) ? '<label>Confirm password<div class="auth-password-wrap"><input id="auth-password-confirm" name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password-confirm" aria-label="Show password" aria-pressed="false">◉</button></div></label><small class="auth-password-hint">At least 8 characters, with uppercase, lowercase, and a number.</small><div class="auth-password-feedback"><div class="auth-strength-track" aria-hidden="true"><i></i><i></i><i></i><i></i></div><small id="auth-strength-label" aria-live="polite">Password strength: not started</small><small id="auth-match-label" aria-live="polite">Enter your password twice to confirm it.</small></div>' : '') +
       (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : reset ? '<div class="auth-forgot-row"><button type="button" data-mode="login">← Back to sign in</button></div>' : '') +
       '<button class="auth-submit auth-submit-clean" type="submit">' + (otp ? 'Verify code' : reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Next' : 'Sign in') + '<span>→</span></button></form>' +
       ((!reset && !update && !setPassword && !otp) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><button class="oauth-button" type="button" data-provider="google">' + googleIcon + '<span>Continue with Google</span></button><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
@@ -239,6 +242,22 @@
     }
   });
   gate.addEventListener("input", event => {
+    if (event.target.matches("#auth-password, #auth-password-confirm")) {
+      const password = gate.querySelector("#auth-password")?.value || "";
+      const confirmation = gate.querySelector("#auth-password-confirm")?.value || "";
+      const checks = [password.length >= 8, /[A-Z]/.test(password), /[a-z]/.test(password), /[0-9]/.test(password)];
+      const score = checks.filter(Boolean).length;
+      const meter = gate.querySelector(".auth-strength-track");
+      const strength = gate.querySelector("#auth-strength-label");
+      const match = gate.querySelector("#auth-match-label");
+      if (meter) meter.dataset.score = String(score);
+      if (strength) strength.textContent = "Password strength: " + (password.length ? ["Very weak","Weak","Fair","Good","Strong"][score] : "not started");
+      if (match) {
+        match.textContent = confirmation ? (password === confirmation ? "✓ Passwords match" : "Passwords do not match yet") : "Enter your password twice to confirm it.";
+        match.classList.toggle("is-success", !!confirmation && password === confirmation);
+        match.classList.toggle("is-error", !!confirmation && password !== confirmation);
+      }
+    }
     const input = event.target.closest("#auth-otp-token");
     if (!input) return;
     input.value = input.value.replace(/\D/g, "").slice(0, 10);
