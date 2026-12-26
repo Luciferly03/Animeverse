@@ -584,7 +584,7 @@
         const form = root.querySelector("#av-onboarding-form");
         const dob = readDob();
         await updateProfile({ display_name:root.querySelector('[name="display_name"]').value.trim(), username, dob, country_region:form.elements.country_region.value, product_updates_opt_in:form.elements.product_updates_opt_in.checked });
-        showStep(favoritesStep);
+        showStep(genresStep);
       } catch (e) { error.textContent = e.message || "Could not save your details. Please try again."; }
       finally { button.disabled = false; button.innerHTML = 'Continue <span>→</span>'; }
     };
