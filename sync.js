@@ -438,12 +438,13 @@
     const needsGooglePassword = providers.includes("google") && !providers.includes("email");
     const identityStep = needsGooglePassword ? 2 : 1;
     const profileStep = needsGooglePassword ? 3 : 2;
-    const favoritesStep = profileStep + 1;
-    const avatarStep = profileStep + 2;
+    const genresStep = profileStep + 1;
+    const favoritesStep = profileStep + 2;
+    const avatarStep = profileStep + 3;
     root.innerHTML = `
       ${needsGooglePassword ? '<div class="av-onboarding-step" data-step="1"><div class="av-onboarding-icon">⌑</div><h2>Create a password.</h2><p>Add a password so you can also sign in with your email.</p><label>Password<div class="av-password-input-wrap"><input id="av-google-password" type="password" minlength="8" autocomplete="new-password" placeholder="Create a strong password" required><button type="button" class="av-password-eye" data-password-target="av-google-password" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label><label>Re-enter password<div class="av-password-input-wrap"><input id="av-google-password-confirm" type="password" minlength="8" autocomplete="new-password" placeholder="Type it again" required><button type="button" class="av-password-eye" data-password-target="av-google-password-confirm" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label><small class="av-password-rules">At least 8 characters, one uppercase letter, one lowercase letter, and one number.</small><p class="av-form-error" id="av-password-error" aria-live="polite"></p><button type="button" class="av-primary" id="av-save-google-password">Save password <span>→</span></button></div>' : ''}
       <section class="av-dialog av-onboarding-dialog" role="dialog" aria-modal="true" aria-labelledby="av-onboarding-title">
-        <div class="av-onboarding-top"><span class="av-kicker">ANIMEVERSE • ACCOUNT SETUP</span><span class="av-step-count">STEP <b id="av-step-number">1</b> OF ${needsGooglePassword ? 5 : 4}</span></div>
+        <div class="av-onboarding-top"><span class="av-kicker">ANIMEVERSE • ACCOUNT SETUP</span><span class="av-step-count">STEP <b id="av-step-number">1</b> OF ${needsGooglePassword ? 6 : 5}</span></div>
         <div class="av-progress"><span id="av-progress-fill"></span></div>
         <div class="av-onboarding-step" data-step="${identityStep}">
           <div class="av-onboarding-icon">✦</div><h2 id="av-onboarding-title">Create your identity.</h2>
@@ -466,6 +467,16 @@
           <p class="av-form-error" id="av-details-error" aria-live="polite"></p>
           <div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-step">Back</button><button type="button" class="av-primary" id="av-continue-favorites">Continue <span>→</span></button></div>
         </form>
+        <div class="av-onboarding-step av-genre-step" data-step="${genresStep}" hidden>
+          <div class="av-onboarding-icon">✧</div><h2>Choose your kind of stories.</h2>
+          <p>Pick up to five genres. We’ll use them to tune discovery and recommendations. You can change them anytime.</p>
+          <div class="av-genre-picks" role="group" aria-label="Favorite genres">
+            ${GENRES.map(genre => '<label class="av-genre-pick"><input type="checkbox" name="favorite_genres" value="' + esc(genre) + '"><span>' + esc(genre) + '</span></label>').join("")}
+          </div>
+          <div class="av-picks-count"><span>YOUR GENRES</span><strong><b id="av-genre-count">0</b> / 5 selected</strong></div>
+          <p class="av-form-error" id="av-genres-error" aria-live="polite"></p>
+          <div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-genres">Back</button><button type="button" class="av-secondary av-skip-inline" id="av-skip-genres">Skip</button><button type="button" class="av-primary" id="av-continue-genres">Continue <span>→</span></button></div>
+        </div>
         <div class="av-onboarding-step" data-step="${favoritesStep}" hidden>
           <div class="av-onboarding-icon">✦</div><h2>Pick your top anime.</h2>
           <p>Choose up to three favorites. This helps us shape your ANIMEVERSE experience. You can skip this for now.</p>
@@ -491,7 +502,7 @@
         </div>
       </section>`;
     document.body.append(root);
-    const totalSteps = needsGooglePassword ? 5 : 4;
+    const totalSteps = needsGooglePassword ? 6 : 5;
     const showStep = step => {
       root.querySelectorAll(".av-onboarding-step").forEach(el => { el.hidden = Number(el.dataset.step) !== step; });
       root.querySelector("#av-step-number").textContent = String(step);
@@ -577,6 +588,32 @@
       } catch (e) { error.textContent = e.message || "Could not save your details. Please try again."; }
       finally { button.disabled = false; button.innerHTML = 'Continue <span>→</span>'; }
     };
+    const saveGenres = async (skip = false) => {
+      const button = root.querySelector("#av-continue-genres");
+      const error = root.querySelector("#av-genres-error");
+      const selected = skip ? [] : Array.from(root.querySelectorAll('input[name="favorite_genres"]:checked')).map(input => input.value).slice(0,5);
+      button.disabled = true; error.textContent = "";
+      try {
+        await updateProfile({ favorite_genres:selected });
+        showStep(favoritesStep);
+      } catch (e) { error.textContent = e.message || "Could not save your genres. Please try again."; }
+      finally { button.disabled = false; button.innerHTML = 'Continue <span>→</span>'; }
+    };
+    root.querySelector("#av-continue-genres").addEventListener("click", () => saveGenres(false));
+    root.querySelector("#av-skip-genres").addEventListener("click", () => saveGenres(true));
+    root.querySelector("#av-back-genres").addEventListener("click", () => showStep(profileStep));
+    const existingGenres = Array.isArray(profile.favorite_genres) ? profile.favorite_genres : [];
+    root.querySelectorAll('input[name="favorite_genres"]').forEach(input => {
+      input.checked = existingGenres.includes(input.value);
+      input.addEventListener("change", () => {
+        const checked = root.querySelectorAll('input[name="favorite_genres"]:checked');
+        if (checked.length > 5) { input.checked = false; root.querySelector("#av-genres-error").textContent = "Choose up to five genres."; }
+        else root.querySelector("#av-genres-error").textContent = "";
+        root.querySelector("#av-genre-count").textContent = String(root.querySelectorAll('input[name="favorite_genres"]:checked').length);
+      });
+    });
+    root.querySelector("#av-genre-count").textContent = String(Math.min(existingGenres.length,5));
+
     const saveFavorites = async (skip = false) => {
       const button = root.querySelector("#av-continue-avatar");
       const error = root.querySelector("#av-favorites-error");
@@ -608,7 +645,7 @@
       }
     };
     root.querySelector("#av-continue-favorites").addEventListener("click", saveDetails);
-    root.querySelector("#av-back-favorites").addEventListener("click", () => showStep(profileStep));
+    root.querySelector("#av-back-favorites").addEventListener("click", () => showStep(genresStep));
     root.querySelector("#av-continue-avatar").addEventListener("click", () => saveFavorites(false));
     root.querySelector("#av-skip-favorites").addEventListener("click", () => saveFavorites(true));
     root.querySelector("#av-back-avatar").addEventListener("click", () => showStep(favoritesStep));
