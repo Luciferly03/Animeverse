@@ -148,6 +148,8 @@
         if (!pendingSignupEmail || token.length < 6 || token.length > 10) throw new Error("Enter the complete 6–10 digit code from your email.");
         result = await client.auth.verifyOtp({ email:pendingSignupEmail, token, type:"signup" });
         if (result.error) throw result.error;
+        window.AVMotion?.finish(button, true);
+        await new Promise(resolve => window.setTimeout(resolve, 280));
         mode = "set-password";
         render();
         showMessage("Email verified. Now create your ANIMEVERSE password.");
