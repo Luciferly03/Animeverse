@@ -4236,7 +4236,7 @@ input,select,textarea { accent-color: var(--accent); }
 .card-title > a{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rank-copy{min-width:0;overflow:hidden}
 .rank-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mobile-nav{background:rgba(13,13,18,.97)!important;backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15)}
+.mobile-nav{background:rgba(13,13,18,.985)!important}
 .rank-row-skeleton{min-height:72px;pointer-events:none}
 .rank-skeleton-number{width:22px;height:12px;border-radius:4px}
 .rank-skeleton-poster{width:40px;height:53px;border-radius:5px}
