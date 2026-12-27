@@ -363,11 +363,9 @@ function recommendationFranchiseRoot(item) {
     .replace(/\b(?:second|third|fourth|fifth|final)\s+(?:season|part|cour|arc|chapter).*$/i, "")
     .replace(/\b(?:the very final|final chapters?|finale|thousand year blood war|silver soul arc|enchousen|second half war).*$/i, "")
     .trim();
-  const roots = titles.map(title => {
-    const head = title.split(/[:—–-]/)[0];
-    return stripInstallments(head || title);
-  }).filter(Boolean).sort((a,b) => a.length - b.length);
-  return roots[0] || normalize(titleOf(item)) || sourceId(item);
+  const primaryTitle = item?.title_english || item?.title || titles[0] || titleOf(item);
+  const head = String(primaryTitle).split(/[:—–-]/)[0];
+  return stripInstallments(head || primaryTitle) || sourceId(item);
 }
 
 function recommendationFranchiseKey(item) {
@@ -397,10 +395,9 @@ function filterRecommendationCandidates(items, options = {}) {
     const root = recommendationFranchiseKey(item);
     if (root === excludedRoot) continue;
     const current = groups.get(root);
-    const titleIsRoot = recommendationTitleVariants(item).some(title => {
-      const normalized = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-      return normalized === recommendationFranchiseRoot(item);
-    });
+    const primaryTitle = item?.title_english || item?.title || titleOf(item);
+    const normalizedPrimary = String(primaryTitle).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    const titleIsRoot = normalizedPrimary === recommendationFranchiseRoot(item);
     const candidateRank = [titleIsRoot ? 1 : 0, Number(item.score) || 0, Number(item.members) || 0];
     const currentRank = current?.rank || [-1, -1, -1];
     if (!current || candidateRank.some((value, index) => value !== currentRank[index] && candidateRank.slice(0,index).every((prior,j)=>prior===currentRank[j]) && value > currentRank[index])) {
