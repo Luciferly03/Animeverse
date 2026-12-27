@@ -80,6 +80,7 @@ assert.doesNotMatch(motion, /gsap|framer-motion|anime\.js|lottie/i, "motion runt
 assert.match(app, /data-progress-quick/, "library offers an optimistic +1 episode or chapter action");
 assert.match(app, /async function quickProgress/, "quick progress sync can roll back on cloud failure");
 assert.match(app, /av-heart-pop/, "favorite toggle triggers liquid-heart feedback");
+assert.match(app, /data-action="character-favorite" data-key=.*av-heart-wrap/, "character favorites use the same liquid heart treatment");
 assert.match(app, /data-hold-delete title="Hold to clear this device library"/, "clearing a library requires a hold");
 assert.match(app, /class="leaderboard-switch \$\{manga \? "is-manga"/, "leaderboard Anime/Manga switch has a gliding active state");
 assert.match(auth, /auth-mode-switch ' \+ \(signup \? 'is-signup'/, "auth tabs have a shared sliding active pill");
