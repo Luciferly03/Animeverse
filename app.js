@@ -907,6 +907,7 @@ async function loadPersonalizedRecommendations() {
   state.recommendationsError = "";
   render();
   const results = [];
+  const relatedQueue = [];
   const ratings = readStorage("animeverse-ratings", {});
   const favorites = new Set(readStorage("animeverse-favorites", []));
   let usedOfflineMatches = false;
@@ -957,15 +958,36 @@ async function loadPersonalizedRecommendations() {
           const key = `${resource}:${entry.mal_id}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          results.push({
-            ...entry,
-            type: entry.type || (resource === "manga" ? "Manga" : "TV"),
-            recommendationSource: titleOf(seed),
-          });
+          const candidate = { ...entry, type: entry.type || (resource === "manga" ? "Manga" : ""), score: Number(entry.score) || 8 };
+          if (!isRecommendationStandalone(candidate)) continue;
+          relatedQueue.push({ entry, resource, source: titleOf(seed) });
         }
       } catch (error) {
         console.warn("Could not load related titles for", titleOf(seed), error.message);
       }
+    }
+
+    const catalogByKey = new Map();
+    for (const item of [...state.anime, ...state.manga, ...state.topRated, ...state.airing, ...state.trending, ...state.seasonNow, ...state.completed, ...state.upcoming]) {
+      if (item?.mal_id) catalogByKey.set(animeKey(item), item);
+    }
+    for (const pending of relatedQueue.slice(0, 8)) {
+      const id = encodeURIComponent(pending.entry.mal_id);
+      const key = `${pending.resource}:${pending.entry.mal_id}`;
+      let cached = catalogByKey.get(key) || null;
+      let details = null;
+      if (!Number(cached?.score || pending.entry.score)) {
+        try {
+          details = await fetchJSON(`/${pending.resource}/${id}/full`);
+        } catch (error) {
+          console.warn("Could not load recommendation details for", pending.entry.title, error.message);
+        }
+      }
+      const merged = { ...pending.entry, ...(cached || {}), ...(details || {}) };
+      merged.type = details?.type || cached?.type || pending.entry.type || (pending.resource === "manga" ? "Manga" : "");
+      merged.score = Number(details?.score || cached?.score || pending.entry.score) || 0;
+      merged.recommendationSource = pending.source;
+      results.push(merged);
     }
 
     if (!results.length && !selectedGenreIds.length) {
