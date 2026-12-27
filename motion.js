@@ -249,20 +249,20 @@
   // 9. Native scroll containers keep contained overscroll; opt-in sheets get a
   // damped pull-down on touch without affecting normal page scrolling.
   document.addEventListener("touchstart", event => {
-    const sheet = event.target.closest("[data-elastic-sheet]");
+    const sheet = event.target.closest("[data-elastic-sheet],.av-onboarding-dialog,.av-delete-dialog,.av-library-editor");
     if (!sheet || event.touches.length !== 1) return;
     sheet.dataset.avTouchY = String(event.touches[0].clientY);
     sheet.dataset.avTouching = "true";
   }, { passive:true });
   document.addEventListener("touchmove", event => {
-    const sheet = event.target.closest("[data-elastic-sheet]");
+    const sheet = event.target.closest("[data-elastic-sheet],.av-onboarding-dialog,.av-delete-dialog,.av-library-editor");
     if (!sheet || sheet.dataset.avTouching !== "true" || event.touches.length !== 1 || sheet.scrollTop > 0) return;
     const start = Number(sheet.dataset.avTouchY);
     const delta = event.touches[0].clientY - start;
     if (delta > 0) sheet.style.setProperty("--av-elastic-y", Math.min(42, delta * .22) + "px");
   }, { passive:true });
   ["touchend","touchcancel"].forEach(type => document.addEventListener(type, event => {
-    const sheet = event.target.closest?.("[data-elastic-sheet]");
+    const sheet = event.target.closest?.("[data-elastic-sheet],.av-onboarding-dialog,.av-delete-dialog,.av-library-editor");
     if (!sheet) return;
     sheet.dataset.avTouching = "false";
     sheet.style.setProperty("--av-elastic-y","0px");
