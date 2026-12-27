@@ -179,6 +179,61 @@
     document.querySelectorAll(".av-list-item-row.av-dragging,.av-list-item-row.av-drop-target").forEach(node => node.classList.remove("av-dragging","av-drop-target"));
   });
 
+
+  let touchDrag = null;
+  let touchDragPending = null;
+  document.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch" || event.target.closest("button,input,select,a")) return;
+    const row = event.target.closest(".av-list-item-row[draggable='true']");
+    if (!row || !active?.items) return;
+    const start = { row, x:event.clientX, y:event.clientY, pointerId:event.pointerId, index:Number(row.dataset.listItemIndex), timer:0 };
+    start.timer = window.setTimeout(() => {
+      touchDrag = start;
+      row.classList.add("av-dragging");
+      if (navigator.vibrate) navigator.vibrate(12);
+    }, 180);
+    touchDragPending = start;
+  }, { passive:true });
+  document.addEventListener("pointermove", event => {
+    if (touchDragPending && !touchDrag && Math.hypot(event.clientX-touchDragPending.x,event.clientY-touchDragPending.y)>10) {
+      window.clearTimeout(touchDragPending.timer);
+      touchDragPending = null;
+      return;
+    }
+    if (!touchDrag || event.pointerId !== touchDrag.pointerId) return;
+    event.preventDefault();
+    const delta = event.clientY - touchDrag.y;
+    touchDrag.row.style.transform = "translateY(" + Math.max(-90,Math.min(90,delta)) + "px) rotate(.6deg)";
+    const target = document.elementFromPoint(event.clientX,event.clientY)?.closest(".av-list-item-row[draggable='true']");
+    document.querySelectorAll(".av-list-item-row.av-drop-target").forEach(node => node.classList.remove("av-drop-target"));
+    if (target && target !== touchDrag.row) target.classList.add("av-drop-target");
+  }, { passive:false });
+  document.addEventListener("pointerup", event => {
+    if (touchDragPending) window.clearTimeout(touchDragPending.timer);
+    touchDragPending = null;
+    if (!touchDrag || event.pointerId !== touchDrag.pointerId) return;
+    const target = document.elementFromPoint(event.clientX,event.clientY)?.closest(".av-list-item-row[draggable='true']");
+    const targetIndex = target ? Number(target.dataset.listItemIndex) : touchDrag.index;
+    if (Number.isInteger(targetIndex) && targetIndex !== touchDrag.index && active?.items) {
+      const [moved] = active.items.splice(touchDrag.index,1);
+      active.items.splice(targetIndex,0,moved);
+      app()?.render?.();
+    }
+    touchDrag.row.style.removeProperty("transform");
+    touchDrag.row.classList.remove("av-dragging");
+    document.querySelectorAll(".av-list-item-row.av-drop-target").forEach(node => node.classList.remove("av-drop-target"));
+    touchDrag = null;
+  });
+  document.addEventListener("pointercancel", () => {
+    if (touchDragPending) window.clearTimeout(touchDragPending.timer);
+    touchDragPending = null;
+    if (touchDrag) {
+      touchDrag.row.style.removeProperty("transform");
+      touchDrag.row.classList.remove("av-dragging");
+      touchDrag = null;
+    }
+  });
+
   document.addEventListener("submit", event => {
     if (event.target.id !== "av-list-form") return;
     event.preventDefault(); void saveList(event.target);
