@@ -9,6 +9,7 @@ const today = () => {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport:{width:390,height:844}, serviceWorkers:"block" });
   await context.addInitScript(() => {
+    window.AVSync = { state: { user: { id: "library-editor-test-user", email: "library-editor@example.test" } } };
     localStorage.setItem("animeverse-intro","false");
     localStorage.setItem("animeverse-library",JSON.stringify([
       {mal_id:101,title:"Test Anime",type:"TV",episodes:24,episodesWatched:0,libraryStatus:"plan to watch"},
@@ -24,6 +25,7 @@ const today = () => {
     return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({data})});
   });
   await page.route("**/auth.js*",route=>route.abort());
+  await page.route("**/sync.js*",route=>route.abort());
   try {
     const appUrl=new URL(process.env.BASE_URL||"http://127.0.0.1:4173/");
     appUrl.hash="library";
