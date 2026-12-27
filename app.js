@@ -697,7 +697,7 @@ function homeView() {
   const usedHomeFranchises = new Set();
   const airingSource = uniqueItems([...safeCatalog(state.airing), ...safeCatalog(state.airingExtra), ...safeCatalog(state.seasonNow).filter(item => !/finished|complete|upcoming|not yet aired|to be announced/i.test(String(item.status || "")))]);
   // Each shelf has its own franchise budget: Trending cannot consume the airing row.
-  const trendingItems = franchiseUnique([...recentTrending, ...safeCatalog(state.seasonNow), ...safeCatalog(state.anime)], new Set(), 10);
+  const trendingItems = franchiseUnique([...recentTrending, ...safeCatalog(state.anime)], new Set(), 10);
   const trendingFranchises = new Set(trendingItems.map(recommendationFranchiseKey));
   const currentlyAiringItems = franchiseUnique(airingSource, trendingFranchises, 8);
   const popularSeasonItems = franchiseUnique(state.seasonNow, trendingFranchises, 8);
