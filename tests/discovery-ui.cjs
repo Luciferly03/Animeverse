@@ -430,6 +430,7 @@ assert.match(app, /function leaderboardSkeletonRows\(count = 8\)/, "leaderboards
 assert.match(app, /leaderboardSkeletonRows\(8\)/, "leaderboard initial loading uses row skeletons");
 assert.match(app, /alt="\$\{escapeHtml\(characterName\)\} portrait"/, "character portraits have meaningful alt text");
 assert.match(app, /alt="\$\{escapeHtml\(voiceName\)\} portrait"/, "voice actor portraits have meaningful alt text");
+assert.doesNotMatch(app, /alt=""/, "character and voice actor images do not use empty alt text");
 assert.match(app, /readStorage\("animeverse-intro", false\)/, "the splash intro is opt-in rather than a first-visit gate");
 assert.match(html, /id="intro" aria-hidden="true" hidden/, "intro is hidden in the initial HTML to prevent a flash or gate");
 assert.match(css, /\.card-title > a\{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}/, "trending card titles ellipsize instead of clipping");
