@@ -1252,7 +1252,7 @@ async function loadMoreLeaderboard() {
 function leaderboardView() {
   const manga = state.leaderboardType === "manga";
   const source = safeCatalog(manga ? (state.topMangaRated.length ? state.topMangaRated : state.manga) : state.topRated);
-  const ranked = [...source].filter(item => Number(item.score) > 0).sort((a,b) => Number(b.score) - Number(a.score)).slice(0,20);
+  const ranked = [...source].filter(item => Number(item.score) > 0 && Number.isInteger(Number(sourceId(item))) && Number(sourceId(item)) > 0 && titleOf(item).trim()).sort((a,b) => Number(b.score) - Number(a.score)).slice(0,20);
   const rows = ranked.map((item,index) => {
     const resource = manga ? "manga" : "anime";
     const href = titlePath(resource, sourceId(item), titleOf(item));
