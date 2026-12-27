@@ -425,6 +425,7 @@ assert.match(app, /finaleMovie/, "finale movies are filtered out of recommendati
 assert.match(app, /window\.AVSync\?\.state\?\.user \? safeCatalog\(state\.library\) : \[\]/, "guest home does not display private library entries");
 assert.match(app, /if \(!window\.AVSync\?\.state\?\.user\)\s*\{\s*return '<section class="av-profile-panel av-profile-guest"/, "guest library route asks for sign-in instead of showing seeded personal data");
 assert.match(app, /window\.AVSync\?\.state\?\.user && item\.recommendationSource/, "personalized recommendation reasons are hidden from guests");
+assert.match(app, /animeverse:guest", \(\) => \{\s*state\.recommendationItems = \[\]/, "signing out clears previously personalized recommendation results");
 assert.match(app, /function leaderboardSkeletonRows\(count = 8\)/, "leaderboards use row-shaped skeletons while loading");
 assert.match(app, /leaderboardSkeletonRows\(8\)/, "leaderboard initial loading uses row skeletons");
 assert.match(app, /alt="\$\{escapeHtml\(characterName\)\} portrait"/, "character portraits have meaningful alt text");
@@ -432,7 +433,7 @@ assert.match(app, /alt="\$\{escapeHtml\(voiceName\)\} portrait"/, "voice actor p
 assert.match(app, /readStorage\("animeverse-intro", false\)/, "the splash intro is opt-in rather than a first-visit gate");
 assert.match(html, /id="intro" aria-hidden="true" hidden/, "intro is hidden in the initial HTML to prevent a flash or gate");
 assert.match(css, /\.card-title > a\{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}/, "trending card titles ellipsize instead of clipping");
-assert.match(css, /\.mobile-nav\{background:rgba\(13,13,18,\.97\)!important;backdrop-filter:blur\(20px\)/, "mobile navigation uses an opaque frosted surface");
+assert.match(css, /\.mobile-nav\{background:rgba\(13,13,18,\.985\)!important\}/, "mobile navigation uses an opaque surface to prevent scroll bleed");
 assert.match(css, /\.rank-row-skeleton/, "leaderboard loading rows have dedicated shimmer styling");
 assert.match(auth, /auth-eye-icon/ , "password visibility toggle uses a crisp inline eye icon");
 assert.doesNotMatch(auth, /aria-pressed="false">◉/, "password visibility toggle no longer uses the dot glyph");
