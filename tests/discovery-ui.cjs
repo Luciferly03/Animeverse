@@ -275,7 +275,7 @@ const recommendationRenderer = bridgeVm.runInNewContext(app.slice(recStart, recE
       { mal_id: 1007, title: "One Episode Special", type: "Special", episodes: 1, genres: [{ name: "Action" }] },
       { mal_id: 1008, title: "Upcoming TV Pick", type: "TV", episodes: 12, status: "Upcoming", genres: [{ name: "Action" }] }
     ],
-    topRated: [], airing: [], trending: [], seasonNow: [], completed: [], upcoming: [], homePicks: [], recommendationItems: [],
+    topRated: [], airing: [], trending: [], seasonNow: [], completed: [], upcoming: [], homePicks: [], recommendationItems: [], detailRecommendationPool: [],
     detailLoading: false
   },
   isManga: item => item.type === "Manga",
