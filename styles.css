@@ -4253,3 +4253,39 @@ html[data-theme="light"] .mobile-nav{background:rgba(255,255,255,.985)!important
 .auth-password-toggle[aria-pressed="true"] .auth-eye-off-icon{display:block}
 .auth-password-toggle:focus-visible{outline:2px solid #ff4757;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.rank-row-skeleton .skeleton{animation:none}}
+
+
+/* PR #91: opaque, glass-backed sticky header and custom avatar preset artwork. */
+.topbar {
+  background: rgba(13, 13, 18, .97);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  isolation: isolate;
+}
+html[data-theme="light"] .topbar {
+  background: rgba(255, 255, 255, .97);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.av-avatar-preset-art {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 12px rgba(0,0,0,.16);
+}
+.av-avatar-preset-art svg { width: 21px; height: 21px; stroke-width: 1.75; }
+.av-avatar-preset-art-moon { background: linear-gradient(145deg,#314b83,#8d6cc5 68%,#d49ab9); }
+.av-avatar-preset-art-fox { background: linear-gradient(145deg,#7d311d,#ee8747 68%,#f4c27c); }
+.av-avatar-preset-art-fire { background: linear-gradient(145deg,#8c172b,#f15a32 68%,#ffbd59); }
+.av-avatar-preset-art-sakura { background: linear-gradient(145deg,#a83d78,#ed9abf 68%,#f6d4e5); }
+.av-avatar-preset-art-sword { background: linear-gradient(145deg,#203e58,#4e8d9c 68%,#a5d1cf); }
+.av-avatar-preset-art-dragon { background: linear-gradient(145deg,#244d3a,#318e71 68%,#b2d57a); }
+.av-avatar-preset small { display: block; }
+.leaderboard-switch button span { min-width: 18px; text-align: center; }
+.leaderboard-summary.is-loading strong { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .av-avatar-preset-art { box-shadow: none; }
+}
