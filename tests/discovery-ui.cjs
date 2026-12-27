@@ -689,3 +689,14 @@ assert.match(profileShowcaseCss, /\.av-evolution-card\.is-up/, "score evolution 
 assert.match(firstImpressionMigration, /enable row level security/i, "first impressions table enables RLS");
 assert.match(firstImpressionMigration, /auth\.uid\(\).*user_id/s, "first-impression rows are restricted to their owner");
 assert.match(firstImpressionMigration, /'first_impressions'/, "public profile RPC includes the first-impression summary");
+
+
+// v92 Home shelf separation, year consolidation, and auth-pill breathing room.
+assert.match(app, /const trendingFranchises = new Set\(trendingItems\.map\(recommendationFranchiseKey\)\)/, "Currently airing excludes franchises already used by Trending now");
+assert.match(app, /state\.airingExtra/, "Currently airing loads a second live catalog page for shelf diversity");
+assert.match(app, /const showSeparateNextYear = nextYearItems\.length >= 4/, "Next-year shelf is hidden rather than shown as a lonely one-card row");
+assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter when next-year titles are available");
+assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
+assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
+assert.match(serviceWorker, /animeverse-shell-v92/, "service worker shell cache increments for the Home shelf release");
+assert.ok(html.includes("app.js?v=20261227-pr95-v1") && serviceWorker.includes("/app.js?v=20261227-pr95-v1"), "HTML and offline shell use the same v95 app bundle");
