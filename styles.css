@@ -4230,3 +4230,25 @@ input,select,textarea { accent-color: var(--accent); }
  .av-delete-dialog{width:100%;max-width:none;max-height:88dvh;overflow-y:auto;padding:24px 18px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;animation:av-sheet-in .22s cubic-bezier(.2,.8,.2,1) both}
  .av-library-editor{width:100%;max-width:none;max-height:88dvh;padding:22px 18px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;animation:av-sheet-in .22s cubic-bezier(.2,.8,.2,1) both}
 }
+
+
+/* PR #90 — precise text truncation, opaque mobile navigation and useful loading rows. */
+.card-title > a{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-copy{min-width:0;overflow:hidden}
+.rank-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mobile-nav{background:rgba(13,13,18,.97)!important;backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15)}
+.rank-row-skeleton{min-height:72px;pointer-events:none}
+.rank-skeleton-number{width:22px;height:12px;border-radius:4px}
+.rank-skeleton-poster{width:40px;height:53px;border-radius:5px}
+.rank-skeleton-copy{display:grid;min-width:0;gap:8px}
+.rank-skeleton-copy i:first-child{width:min(68%,240px);height:11px;border-radius:4px}
+.rank-skeleton-copy i:last-child{width:38%;height:8px;border-radius:4px}
+.rank-skeleton-score{width:42px;height:12px;border-radius:4px}
+.rank-row-skeleton .skeleton{background:linear-gradient(105deg,#17151e 20%,#2a2029 42%,#17151e 64%);background-size:220% 100%;animation:av-poster-shimmer 1.25s ease-in-out infinite}
+.auth-password-toggle{display:grid;place-items:center;padding:0}
+.auth-password-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.auth-password-toggle .auth-eye-off-icon{display:none}
+.auth-password-toggle[aria-pressed="true"] .auth-eye-icon{display:none}
+.auth-password-toggle[aria-pressed="true"] .auth-eye-off-icon{display:block}
+.auth-password-toggle:focus-visible{outline:2px solid #ff4757;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.rank-row-skeleton .skeleton{animation:none}}
