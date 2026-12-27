@@ -62,6 +62,8 @@ assert.match(serviceWorker, /animeverse-shell-v88/, "motion release bumps the of
 assert.match(serviceWorker, /motion\.js\?v=20261227-pr93-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
+assert.match(motion, /document\.documentElement\.dataset\.motion === "reduce"/, "motion runtime respects the in-app Reduce motion switch");
+assert.match(css, /html\[data-motion="reduce"\]/, "in-app Reduce motion disables the CSS animation layer");
 assert.match(motion, /data-hold-delete/, "destructive actions require a completed hold gesture on pointer devices");
 assert.match(motion, /av-content-handoff/, "skeleton replacement triggers a content handoff");
 assert.match(motion, /av-route-enter/, "route changes use a lightweight transition");
