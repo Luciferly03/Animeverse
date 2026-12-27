@@ -485,24 +485,6 @@ assert.match(css, /\.auth-clean-card \{\s*position:relative/, "auth close contro
 assert.match(lists, /av-list-skeleton/, "Custom Lists loading uses card-shaped skeletons");
 assert.match(app, /state\.catalogReady && source\.length >=/, "leaderboard pagination waits until initial catalog loading completes");
 
-assert.equal((sync.match(/id="av-anime-search"/g) || []).length, 1, "onboarding Step 3 renders exactly one anime search input");
-assert.match(sync, /onboardingFallbackAnime/, "onboarding favorites have a local fallback catalog");
-assert.match(sync, /window\.AVFetchCatalog\(path\)/, "onboarding requests share the app catalog cache and rate limiter");
-assert.doesNotMatch(sync, /api\.jikan\.moe\/v4/, "onboarding no longer bypasses the shared catalog provider");
-assert.match(app, /animeverse-api:v4:/, "catalog responses persist in localStorage across app opens");
-assert.match(app, /catalogInflight = new Map\(\)/, "identical catalog requests are deduplicated while in flight");
-assert.match(app, /age < CACHE_TTL \* 12/, "catalog serves stale data while refreshing in the background");
-assert.match(app, /popularSeasonItems = franchiseUnique\(state\.seasonNow, trendingFranchises, 8\)/, "Popular this season excludes Trending now franchises");
-assert.match(app, /top-avatar-preset/, "topbar renders the selected avatar preset artwork");
-assert.match(css, /\.library-progress\{display:grid;grid-template-columns:minmax\(0,1fr\)/, "library progress controls stack vertically inside narrow cards");
-assert.match(app, /class="library-progress-label"[^>]*>\$\{watched\}\$\{total \? "\/" \+ total : ""\} \$\{unit\}/, "library progress uses compact single-line chapter and episode labels");
-assert.match(css, /#auth-gate \.auth-mode-switch button\.active\{background:transparent;box-shadow:none;border-radius:999px\}/, "auth active tab cannot draw a second pill over the sliding indicator");
-assert.match(css, /#auth-gate \.auth-mode-switch::before\{border-radius:999px\}/, "auth sliding indicator uses rounded pill geometry");
-assert.match(html, /app\.js\?v=20261227-pr98-v1/, "HTML references the new app bundle version");
-assert.match(html, /sync\.js\?v=20261227-pr98-v1/, "HTML references the repaired onboarding bundle version");
-assert.match(serviceWorker, /animeverse-shell-v93/, "service worker cache advances for the Android repair release");
-assert.match(serviceWorker, /sync\.js\?v=20261227-pr98-v1/, "offline shell precaches the repaired onboarding bundle");
-
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
  
@@ -603,6 +585,25 @@ assert.match(proxy, /export const config = \{\s*matcher:/, "proxy.js owns the Ve
 assert.match(app, /\[404, 429\]\.includes\(primaryError\.status\)/, "catalog falls back when Tenrai lacks an endpoint as well as during outages");
 
 const sync = fs.readFileSync("sync.js", "utf8");
+
+assert.equal((sync.match(/id="av-anime-search"/g) || []).length, 1, "onboarding Step 3 renders exactly one anime search input");
+assert.match(sync, /onboardingFallbackAnime/, "onboarding favorites have a local fallback catalog");
+assert.match(sync, /window\.AVFetchCatalog\(path\)/, "onboarding requests share the app catalog cache and rate limiter");
+assert.doesNotMatch(sync, /api\.jikan\.moe\/v4/, "onboarding no longer bypasses the shared catalog provider");
+assert.match(app, /animeverse-api:v4:/, "catalog responses persist in localStorage across app opens");
+assert.match(app, /catalogInflight = new Map\(\)/, "identical catalog requests are deduplicated while in flight");
+assert.match(app, /age < CACHE_TTL \* 12/, "catalog serves stale data while refreshing in the background");
+assert.match(app, /popularSeasonItems = franchiseUnique\(state\.seasonNow, trendingFranchises, 8\)/, "Popular this season excludes Trending now franchises");
+assert.match(app, /top-avatar-preset/, "topbar renders the selected avatar preset artwork");
+assert.match(css, /\.library-progress\{display:grid;grid-template-columns:minmax\(0,1fr\)/, "library progress controls stack vertically inside narrow cards");
+assert.match(app, /class="library-progress-label"[^>]*>\$\{watched\}\$\{total \? "\/" \+ total : ""\} \$\{unit\}/, "library progress uses compact single-line chapter and episode labels");
+assert.match(css, /#auth-gate \.auth-mode-switch button\.active\{background:transparent;box-shadow:none;border-radius:999px\}/, "auth active tab cannot draw a second pill over the sliding indicator");
+assert.match(css, /#auth-gate \.auth-mode-switch::before\{border-radius:999px\}/, "auth sliding indicator uses rounded pill geometry");
+assert.match(html, /app\.js\?v=20261227-pr98-v1/, "HTML references the new app bundle version");
+assert.match(html, /sync\.js\?v=20261227-pr98-v1/, "HTML references the repaired onboarding bundle version");
+assert.match(serviceWorker, /animeverse-shell-v93/, "service worker cache advances for the Android repair release");
+assert.match(serviceWorker, /sync\.js\?v=20261227-pr98-v1/, "offline shell precaches the repaired onboarding bundle");
+
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
 assert.doesNotMatch(sync, /cover_url: cover, cover_image: cover/, "library sync no longer writes the duplicate cover_image column");
