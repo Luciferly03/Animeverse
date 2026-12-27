@@ -421,6 +421,7 @@ assert.match(sync, /const \{ score: _localScore, \.\.\.metadataEntry \} = entry/
 
 
 const headers = fs.readFileSync("_headers", "utf8");
+assert.ok(headers.includes("https://api.jikan.moe"), "CSP permits the anime poster search API");
 assert.ok(headers.includes("/*.js") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed JavaScript assets must revalidate");
 assert.ok(headers.includes("/*.css") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed CSS assets must revalidate");
 assert.ok(!headers.includes("immutable"), "unhashed assets are not marked immutable");
