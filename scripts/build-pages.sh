@@ -24,6 +24,7 @@ test -s dist/index.html
 test -s dist/_headers
 test -s dist/app.js
 test -s dist/styles.css
+test -s dist/motion.js
 
 if find dist -type f -name '*.sql' -print -quit | grep -q . ||
    find dist -type f -name '*.toml' -print -quit | grep -q . ||
