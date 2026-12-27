@@ -2452,7 +2452,7 @@ function characterPageView() {
     <section class="detail-section"><h2>Anime appearances</h2>${animeMarkup ? `<div class="appearance-list">${animeMarkup}</div>` : `<div class="inline-state">No anime appearances are listed in the source catalog.</div>`}</section>
     <section class="detail-section"><h2>Voice actors</h2>${voices.length ? `<div class="character-grid">${voices.map((entry) => { const voiceImage = safeExternalUrl(entry.person?.images?.jpg?.image_url || ""); return `<article class="character-credit"><span class="cast-image">${voiceImage ? `<img loading="lazy" decoding="async" src="${escapeHtml(voiceImage)}" alt="${escapeHtml(entry.person?.name || "Voice actor")} portrait">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(entry.person?.name || "Voice actor")}</strong><small>${escapeHtml(entry.language || "Language not listed")}</small></span></article>`; }).join("")}</div>` : `<div class="inline-state">Voice actor credits are not available.</div>`}</section>
     ${character.nicknames?.length ? `<section class="detail-section"><h2>Also known as</h2><div class="detail-tags">${character.nicknames.map((name) => `<span>${escapeHtml(name)}</span>`).join("")}</div></section>` : ""}
-    <section class="detail-section"><h2>Relationships &amp; community favorites</h2><p class="detail-synopsis">The source catalog does not provide verified relationship data for every character. Community favorites are stored locally on this device.</p><button class="button button-secondary ${isfavorite ? "is-saved" : ""}" data-action="character-favorite" data-key="${escapeHtml(character.mal_id)}">${icon("heart")} ${isfavorite ? "favorited" : "Add to favorites"}${character.favorites ? ` · ${Number(character.favorites).toLocaleString()} source favorites` : ""}</button></section>`;
+    <section class="detail-section"><h2>Relationships &amp; community favorites</h2><p class="detail-synopsis">The source catalog does not provide verified relationship data for every character. Community favorites are stored locally on this device.</p><button class="button button-secondary ${isfavorite ? "is-saved" : ""}" data-action="character-favorite" data-key="${escapeHtml(character.mal_id)}"><span class="av-heart-wrap">${icon("heart")}<svg class="av-heart-liquid" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span> ${isfavorite ? "favorited" : "Add to favorites"}${character.favorites ? ` · ${Number(character.favorites).toLocaleString()} source favorites` : ""}</button></section>`;
 }
 
 async function openCharacter(characterId, name = "", image = "", pushHistory = true) {
@@ -3065,6 +3065,9 @@ async function handleClick(event) {
     const next = favorites.includes(key) ? favorites.filter((entry) => entry !== key) : [key, ...favorites];
     saveStorage("animeverse-character-favorites", next);
     render();
+    const heartButton = [...document.querySelectorAll('[data-action="character-favorite"]')].find(button => button.dataset.key === key);
+    heartButton?.classList.add("av-heart-pop");
+    window.setTimeout(() => heartButton?.classList.remove("av-heart-pop"), 620);
     return;
   }
   if (target.dataset.key && target.dataset.hero === "details") {
