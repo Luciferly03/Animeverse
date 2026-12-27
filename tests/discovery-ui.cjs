@@ -401,6 +401,7 @@ const motionJs = fs.readFileSync("motion.js", "utf8");
 const motionCss = fs.readFileSync("motion.css", "utf8");
 const customLists = fs.readFileSync("custom-lists.js", "utf8");
 assert.match(html, /motion\.css\?v=20261227-pr93-v1/, "motion styles load with the current cache version");
+assert.match(pagesBuild, /custom-lists\.js[\s\S]*motion\.js motion\.css/, "Pages artifact copies both motion assets");
 assert.match(html, /motion\.js\?v=20261227-pr93-v1/, "motion controller loads after the application modules");
 assert.match(serviceWorker, /animeverse-shell-v88/, "motion release increments the service-worker shell");
 assert.match(serviceWorker, /motion\.css\?v=20261227-pr93-v1/, "offline shell includes the motion stylesheet");
