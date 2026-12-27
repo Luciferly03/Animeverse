@@ -961,7 +961,7 @@ async function loadPersonalizedRecommendations() {
           seen.add(key);
           results.push({
             ...entry,
-            type: resource === "manga" ? "Manga" : "TV",
+            type: entry.type || (resource === "manga" ? "Manga" : "TV"),
             recommendationSource: titleOf(seed),
           });
         }
