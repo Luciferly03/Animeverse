@@ -700,7 +700,7 @@ function homeView() {
   const popularSeasonItems = franchiseUnique(state.seasonNow, new Set(), 8);
   const nextYear = new Date().getFullYear() + 1;
   const nextYearReleaseCandidates = safeCatalog(state.upcomingNextYear).filter(item => Number(item.year || item.aired?.prop?.from?.year || String(item.aired?.from || "").slice(0, 4)) === nextYear);
-  const comingSoonPool = nextYearItems.length < 4 ? [...nextYearReleaseCandidates, ...safeCatalog(state.upcoming), ...safeCatalog(state.upcomingNextYear)] : [...safeCatalog(state.upcoming), ...safeCatalog(state.upcomingNextYear)];
+  const comingSoonPool = nextYearItems.length < 4 ? [...nextYearReleaseCandidates, ...safeCatalog(state.upcoming), ...safeCatalog(state.upcomingNextYear)] : safeCatalog(state.upcoming);
   const comingSoonItems = franchiseUnique(comingSoonPool, new Set(), 8);
   const comingSoonFranchises = new Set(safeCatalog(state.upcoming).map(recommendationFranchiseKey));
   const nextYearItems = franchiseUnique(state.upcomingNextYear, comingSoonFranchises, 8);
