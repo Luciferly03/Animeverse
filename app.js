@@ -699,11 +699,11 @@ function homeView() {
   const currentlyAiringItems = franchiseUnique(airingSource, trendingFranchises, 8);
   const popularSeasonItems = franchiseUnique(state.seasonNow, new Set(), 8);
   const nextYear = new Date().getFullYear() + 1;
+  const comingSoonFranchises = new Set(safeCatalog(state.upcoming).map(recommendationFranchiseKey));
+  const nextYearItems = franchiseUnique(state.upcomingNextYear, comingSoonFranchises, 8);
   const nextYearReleaseCandidates = safeCatalog(state.upcomingNextYear).filter(item => Number(item.year || item.aired?.prop?.from?.year || String(item.aired?.from || "").slice(0, 4)) === nextYear);
   const comingSoonPool = nextYearItems.length < 4 ? [...nextYearReleaseCandidates, ...safeCatalog(state.upcoming), ...safeCatalog(state.upcomingNextYear)] : safeCatalog(state.upcoming);
   const comingSoonItems = franchiseUnique(comingSoonPool, new Set(), 8);
-  const comingSoonFranchises = new Set(safeCatalog(state.upcoming).map(recommendationFranchiseKey));
-  const nextYearItems = franchiseUnique(state.upcomingNextYear, comingSoonFranchises, 8);
   const nextYearFilter = nextYearItems.length > 0 && nextYearItems.length < 4 ? `<button class="home-year-filter" type="button" data-home-year-filter="${nextYear}">${nextYear}</button>` : "";
   const comingSoonSubtitle = nextYearFilter ? `The next releases to keep on your radar. ${nextYearFilter}` : "The next releases to keep on your radar.";
   const showSeparateNextYear = nextYearItems.length >= 4;
