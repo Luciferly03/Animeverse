@@ -45,6 +45,7 @@ assert.match(css, /::-webkit-search-cancel-button/, "native search clear button 
 assert.match(app, /favorite \? "Favorited" : "Favorite"/, "detail favorite button uses title case");
 assert.ok(app.includes("profile: () => window.profileView?.() || profileView()"), "profile route uses the full profile module");
 assert.match(app, /data-leaderboard-type="manga"/, "leaderboard has a manga category");
+assert.match(app, /Number\.isInteger\(Number\(sourceId\(item\)\)\) && Number\(sourceId\(item\)\) > 0/, "leaderboard rows without valid detail IDs are excluded");
 assert.match(chat, /data-chat-emoji/, "chat supports quick emoji insertion");
 assert.match(chat, /data-chat-copy/, "chat supports copying a message");
 assert.match(chat, /data-chat-unread/, "chat updates unread badges");
