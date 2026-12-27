@@ -324,7 +324,7 @@ function sourceId(item) {
 }
 
 function isSaved(item) {
-  return state.library.some((entry) => animeKey(entry) === animeKey(item));
+  return !!window.AVSync?.state?.user && state.library.some((entry) => animeKey(entry) === animeKey(item));
 }
 
 function uniqueItems(items) {
@@ -345,7 +345,10 @@ const FRANCHISE_ROOT_ALIASES = [
   { key: "black clover", pattern: /\bblack clover\b/i },
   { key: "kingdom", pattern: /(?:^|[|]) *kingdom(?: |:|$)/i },
   { key: "jojo's bizarre adventure", pattern: /\b(?:jo ?jo'?s? bizarre adventure|steel ball run)\b/i },
-  { key: "boogiepop", pattern: /\bboogiepop\b/i }
+  { key: "boogiepop", pattern: /\bboogiepop\b/i },
+  { key: "bungo stray dogs", pattern: /\bbungo stray dogs\b/i },
+  { key: "higurashi", pattern: /\b(?:higurashi|when they cry)\b/i },
+  { key: "kuma kuma kuma bear", pattern: /\bkuma kuma kuma bear\b/i }
 ];
 
 function recommendationTitleVariants(item) {
@@ -364,14 +367,14 @@ function recommendationFranchiseRoot(item) {
     .toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   const stripInstallments = value => normalize(value)
     .replace(/\b(?:season|series|part|cour|volume|vol)\s*(?:[2-9]|[1-9]\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\b.*$/i, "")
+    .replace(/\s+\d{1,2}\s*$/, "")
+    .replace(/\b(?:kai|punch|shippuuden|shippuden|the very final|final chapters?|finale|thousand year blood war|silver soul arc|enchousen|second half war)\s*$/i, "")
     .replace(/\b(?:second|third|fourth|fifth|final)\s+(?:season|part|cour|arc|chapter).*$/i, "")
-    .replace(/\b(?:the very final|final chapters?|finale|thousand year blood war|silver soul arc|enchousen|second half war).*$/i, "")
     .trim();
   const primaryTitle = item?.title_english || item?.title || titles[0] || titleOf(item);
   const head = String(primaryTitle).split(/[:—–-]/)[0];
   return stripInstallments(head || primaryTitle) || sourceId(item);
 }
-
 function recommendationFranchiseKey(item) {
   // Media-agnostic identity prevents an anime and its manga from occupying separate recommendation slots.
   return recommendationFranchiseRoot(item);
@@ -385,8 +388,17 @@ function isRecommendationStandalone(item) {
   if (type && type !== "TV") return false;
   const score = Number(item.score);
   if (!Number.isFinite(score) || score < RECOMMENDATION_MIN_SCORE) return false;
-  const titleText = recommendationTitleVariants(item).join(" ").toLowerCase();
-  const sequelTitle = recommendationTitleVariants(item).some(value => /\b(?:ii|iii|iv|v|vi|vii|viii|ix|x)\s*$/i.test(value)) || /\b(?:season|series|part|cour)\s*(?:[2-9]|[1-9]\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\b|\b(?:second|third|fourth|fifth|final)\s+(?:season|part|cour|arc|chapter)\b|\b(?:the very final|final chapters?|finale|thousand[- ]year blood war|silver soul arc|enchousen|second half war|steel ball run|shippu?den|boruto|short films?|movie|film|special|ova|ona|compilation|recap|arc)\b/i.test(titleText);
+  const variants = recommendationTitleVariants(item);
+  const titleText = variants.join(" ").toLowerCase();
+  const numericInstallment = variants.some(value => /\s+\d{1,2}\s*$/i.test(value) && !/^86$/i.test(value.trim()));
+  const knownSubtitleSequel = variants.some(value =>
+    /\bhigurashi\b.*\bkai\s*$/i.test(value)
+    || /\bwhen they cry\b.*\bkai\s*$/i.test(value)
+    || /\bkuma kuma kuma bear\b.*\bpunch!?\s*$/i.test(value)
+  );
+  const sequelTitle = numericInstallment || knownSubtitleSequel
+    || variants.some(value => /\b(?:ii|iii|iv|v|vi|vii|viii|ix|x)\s*$/i.test(value))
+    || /\b(?:season|series|part|cour)\s*(?:[2-9]|[1-9]\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\b|\b(?:second|third|fourth|fifth|final)\s+(?:season|part|cour|arc|chapter)\b|\b(?:the very final|final chapters?|finale|thousand[- ]year blood war|silver soul arc|enchousen|second half war|steel ball run|shippu?den|boruto|short films?|movie|film|special|ova|ona|compilation|recap|arc)\b/i.test(titleText);
   const knownSpinOff = /a certain dark item/i.test(titleText);
   const sequelRelation = (item.relations || []).some(group => /sequel|spin.?off|side story|parent story/i.test(String(group.relation || "")));
   const unreleased = /upcoming|not yet aired|to be announced|tba/i.test(String(item.status || ""));
@@ -394,7 +406,6 @@ function isRecommendationStandalone(item) {
   const futureRelease = releaseDate && Number.isFinite(Date.parse(releaseDate)) && Date.parse(releaseDate) > Date.now();
   return !sequelTitle && !knownSpinOff && !sequelRelation && !unreleased && !futureRelease;
 }
-
 function filterRecommendationCandidates(items, options = {}) {
   const excludedRoot = options.excludeFranchise ? recommendationFranchiseKey(options.excludeFranchise) : "";
   const groups = new Map();
@@ -681,12 +692,14 @@ function homeView() {
     return picked;
   };
   const usedHomeFranchises = new Set();
-  const airingSource = safeCatalog(state.airing);
-  // Trending owns first pick. If the recent feed is sparse, fill from airing,
-  // current-season, then the popular anime index before any other shelf claims franchises.
-  const trendingItems = franchiseUnique([...recentTrending, ...airingSource, ...safeCatalog(state.seasonNow), ...safeCatalog(state.anime)], usedHomeFranchises, 10);
-  const currentlyAiringItems = franchiseUnique(airingSource, usedHomeFranchises, 8);
-  const popularSeasonItems = franchiseUnique(state.seasonNow, usedHomeFranchises, 8);
+  const airingSource = uniqueItems([...safeCatalog(state.airing), ...safeCatalog(state.seasonNow).filter(item => !/finished|complete|upcoming|not yet aired|to be announced/i.test(String(item.status || "")))]);
+  // Each shelf has its own franchise budget: Trending cannot consume the airing row.
+  const trendingItems = franchiseUnique([...recentTrending, ...safeCatalog(state.seasonNow), ...safeCatalog(state.anime)], new Set(), 10);
+  const currentlyAiringItems = franchiseUnique(airingSource, new Set(), 8);
+  const popularSeasonItems = franchiseUnique(state.seasonNow, new Set(), 8);
+  const comingSoonItems = franchiseUnique(state.upcoming, new Set(), 8);
+  const comingSoonFranchises = new Set(safeCatalog(state.upcoming).map(recommendationFranchiseKey));
+  const nextYearItems = franchiseUnique(state.upcomingNextYear, comingSoonFranchises, 8);
   const excludedGemFranchises = new Set([...trendingItems, ...airingSource, ...safeCatalog(state.seasonNow)].map(recommendationFranchiseKey));
   const gemBaseFilter = item => isRecommendationStandalone(item)
     && Number(item.score) >= 7.0
@@ -707,8 +720,8 @@ function homeView() {
     : `${section("New-generation anime", "Fresh stories from the latest generations — no endless reruns of old classics.", freshAnime)}
       ${section("Hidden gems", "Brilliant stories that deserve a place on your list.", hiddenGems)}
       ${section("Currently airing", "Fresh episodes and stories unfolding right now.", currentlyAiringItems)}
-      ${section("Coming soon", "The next releases to keep on your radar.", state.upcoming)}
-      ${section("Next year: " + (new Date().getFullYear() + 1), "A first look at anime scheduled for next year.", fillRow(state.upcomingNextYear, [state.upcoming.filter(item => Number(item.year || item.aired?.prop?.from?.year || String(item.aired?.from || "").slice(0,4)) === new Date().getFullYear() + 1)]), "discover", "No confirmed anime releases are available for next year yet.")}
+      ${section("Coming soon", "The next releases to keep on your radar.", comingSoonItems)}
+      ${section("Next year: " + (new Date().getFullYear() + 1), "A first look at anime scheduled for next year.", nextYearItems, "discover", "No confirmed anime releases are available for next year yet.")}
       ${section("Top-rated anime", "Highly rated stories across the catalog, from modern releases to enduring fan favorites.", fillRow(safeCatalog(state.topRated), [state.anime, state.completed]).filter(item => Number(item.score) >= 7.5))}
       ${state.recentlyViewed.length ? section("Recently explored", "Jump back into a title you were checking out.", state.recentlyViewed.slice(0, 8)) : ""}
       ${section("Manga worth turning the page for", "Your next great read could be one scroll away.", state.manga, "anime-manga")}`;
@@ -1304,7 +1317,7 @@ function leaderboardView() {
   return `<div class="page-intro leaderboard-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> SOURCE CATALOG RANKINGS</div><h1>Worlds worth your time.</h1><p>Explore the highest-rated stories supplied by the catalog, then save your next favorite.</p></div></div>
     <div class="leaderboard-switch ${manga ? "is-manga" : ""}" role="group" aria-label="Leaderboard category"><button type="button" data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.catalogReady ? state.topRated.length : "—"}</span></button><button type="button" data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${state.catalogReady ? ranked.length : "—"}</span></button></div>
     <div class="leaderboard-summary ${state.catalogReady ? "" : "is-loading"}"><div><span>RANKED TITLES</span><strong>${state.catalogReady ? ranked.length : "—"}</strong></div><div><span>TOP SCORE</span><strong>${state.catalogReady && ranked[0] ? Number(ranked[0].score).toFixed(2) : "—"}</strong></div><div><span>CATEGORY</span><strong>${state.catalogReady ? (manga?"MANGA":"ANIME") : "—"}</strong></div></div>
-    <div class="rank-list">${state.catalogReady ? rows || empty : leaderboardSkeletonRows(8)}</div>${source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
+    <div class="rank-list">${state.catalogReady ? rows || empty : leaderboardSkeletonRows(8)}</div>${state.catalogReady && source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
 }
 
 function profileView() {
@@ -1329,8 +1342,9 @@ function settingsView() {
   const theme = readStorage("animeverse-theme", "dark") === "light" ? "light" : "dark";
   const accent = readStorage("animeverse-accent", "crimson");
   const accents = [["crimson","#FF4757","Crimson"],["violet","#A78BFA","Violet"],["ocean","#38BDF8","Ocean"],["emerald","#34D399","Emerald"],["amber","#FBBF24","Amber"]];
-  const totalAnime = state.library.filter(item => !isManga(item)).length;
-  const totalManga = state.library.filter(isManga).length;
+  const visibleLibrary = signedInUser ? state.library : [];
+  const totalAnime = visibleLibrary.filter(item => !isManga(item)).length;
+  const totalManga = visibleLibrary.filter(isManga).length;
   return `
     <div class="settings-hero">
       <div class="settings-hero-glow"></div>
@@ -1343,7 +1357,7 @@ function settingsView() {
         <button type="button" data-settings-scroll="settings-profile"><span>01</span> Profile</button>
         <button type="button" data-settings-scroll="settings-appearance"><span>02</span> Appearance</button>
         <button type="button" data-settings-scroll="settings-experience"><span>03</span> Experience</button>
-        <button type="button" data-settings-scroll="settings-data"><span>04</span> Your data</button>
+        <button type="button" data-settings-scroll="settings-data"><span>04</span> Data &amp; privacy</button>
         <button type="button" data-settings-scroll="settings-account"><span>05</span> Account</button>
       </aside>
       <div class="settings-main">
@@ -1366,15 +1380,15 @@ function settingsView() {
           <div class="settings-panel-heading"><div><span class="settings-overline">YOUR WORKFLOW</span><h2>Experience</h2><p>Small details that make the app feel right.</p></div><span class="settings-panel-icon">${icon("settings")}</span></div>
           <div class="settings-preference-list">
             <div class="settings-preference"><div class="settings-preference-icon">${icon("play")}</div><div class="settings-preference-copy"><strong>Cinematic intro</strong><small>Show the ANIMEVERSE reveal on the home page once per session.</small></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></div>
-            <div class="settings-preference"><div class="settings-preference-icon">${icon("check")}</div><div class="settings-preference-copy"><strong>Hide ecchi titles</strong><small>Optional filter. Mainstream anime stays visible by default.</small></div><button class="toggle" type="button" role="switch" aria-checked="${hideEcchi}" data-setting="hide-ecchi" aria-label="Hide ecchi titles"></button></div>
+            <div class="settings-preference"><div class="settings-preference-icon">${icon("close")}</div><div class="settings-preference-copy"><strong>Hide ecchi titles</strong><small>Optional filter. Mainstream anime stays visible by default.</small></div><button class="toggle" type="button" role="switch" aria-checked="${hideEcchi}" data-setting="hide-ecchi" aria-label="Hide ecchi titles"></button></div>
             <div class="settings-preference"><div class="settings-preference-icon">${icon("grid")}</div><div class="settings-preference-copy"><strong>Compact layout</strong><small>Fit more titles and information on screen.</small></div><button class="toggle" type="button" role="switch" aria-checked="${compact}" data-setting="compact" aria-label="Compact layout"></button></div>
-            <div class="settings-preference"><div class="settings-preference-icon">${icon("check")}</div><div class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit animated transitions and movement.</small></div><button class="toggle" type="button" role="switch" aria-checked="${reducedMotion}" data-setting="reduced-motion" aria-label="Reduce motion"></button></div>
+            <div class="settings-preference"><div class="settings-preference-icon">${icon("clock")}</div><div class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit animated transitions and movement.</small></div><button class="toggle" type="button" role="switch" aria-checked="${reducedMotion}" data-setting="reduced-motion" aria-label="Reduce motion"></button></div>
           </div>
           <div class="settings-install-card"><div class="settings-install-art"><span>AV</span><i></i><i></i><i></i></div><div class="settings-install-copy"><strong>Take your universe with you</strong><small>Install ANIMEVERSE on your home screen for a clean, app-like experience.</small></div><button class="button button-secondary button-small" type="button" data-action="install-app">${state.installAvailable ? "Install app" : "How to install"}</button></div>
         </section>
         <section class="settings-panel" id="settings-data">
           <div class="settings-panel-heading"><div><span class="settings-overline">YOUR COLLECTION</span><h2>Data & privacy</h2><p>Your saved titles stay yours. Keep a backup or move your data.</p></div><span class="settings-panel-icon">${icon("book")}</span></div>
-          <div class="settings-data-summary"><div><strong>${state.library.length}</strong><span>${state.library.length === 1 ? "Saved title" : "Saved titles"}</span></div><div><strong>${totalAnime}</strong><span>Anime</span></div><div><strong>${totalManga}</strong><span>Manga</span></div></div>
+          <div class="settings-data-summary"><div><strong>${visibleLibrary.length}</strong><span>${visibleLibrary.length === 1 ? "Saved title" : "Saved titles"}</span></div><div><strong>${totalAnime}</strong><span>Anime</span></div><div><strong>${totalManga}</strong><span>Manga</span></div></div>
           <div class="settings-data-actions"><button class="settings-data-action" type="button" data-action="export-library"><span>${icon("arrow")}</span><strong>Export backup</strong><small>Download your library and ratings as JSON.</small></button><label class="settings-data-action" for="settings-import-file"><span>${icon("plus")}</span><strong>Import backup</strong><small>Restore an ANIMEVERSE JSON backup.</small><input id="settings-import-file" type="file" accept="application/json,.json" hidden></label></div>
           <div class="settings-inline-note"><span>${icon("check")}</span><p>Backups are created in your browser. Never share a backup file publicly; it may contain personal library data.</p></div>
           <div class="settings-danger-action"><div><strong>Clear this device's library</strong><small>Remove saved anime and manga from this browser.</small></div><button class="button button-danger button-small" type="button" data-action="clear-library" data-hold-delete title="Hold to clear this device library">Clear library</button></div>
@@ -1610,6 +1624,16 @@ async function loadCatalog() {
         } catch (fallbackError) { console.warn("Next-year fallback catalog unavailable:", fallbackError.message); }
       }
       state[key] = Array.isArray(data) ? data : [];
+      if (key === "airing" && !state.airing.length) {
+        for (const fallbackPath of ["/anime?status=airing&order_by=members&sort=desc&limit=24", "/seasons/now?limit=24"]) {
+          try {
+            const fallback = await fetchJSON(fallbackPath);
+            const candidates = (Array.isArray(fallback) ? fallback : []).filter(item => !/finished|complete|upcoming|not yet aired|to be announced/i.test(String(item.status || "")));
+            state.airing = uniqueItems([...state.airing, ...candidates]);
+            if (state.airing.length) break;
+          } catch (fallbackError) { console.warn("Currently-airing fallback unavailable:", fallbackError.message); }
+        }
+      }
       if (key === "upcomingNextYear" && state.upcomingNextYear.length < 6) {
         const year = new Date().getFullYear() + 1;
         try {

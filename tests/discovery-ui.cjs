@@ -294,6 +294,18 @@ const franchiseFixtures = [
   { mal_id: 23, title: "A Certain Dark Item", type: "TV", score: 7.49 }
 ];
 const filteredFranchiseFixtures = recommendationHelpers.filterRecommendationCandidates(franchiseFixtures);
+const sequelLeakFixtures = [
+  { mal_id: 301, title: "Bungo Stray Dogs 5", type: "TV", score: 8.2 },
+  { mal_id: 302, title: "Bungo Stray Dogs 4", type: "TV", score: 8.1 },
+  { mal_id: 303, title: "Higurashi: When They Cry - Kai", type: "TV", score: 8.0 },
+  { mal_id: 304, title: "Kuma Kuma Kuma Bear Punch!", type: "TV", score: 7.2 },
+  { mal_id: 305, title: "86", type: "TV", score: 8.2 },
+  { mal_id: 306, title: "Odd Taxi", type: "TV", score: 8.1 }
+];
+const sequelLeakFiltered = recommendationHelpers.filterRecommendationCandidates(sequelLeakFixtures);
+assert.doesNotMatch(JSON.stringify(sequelLeakFiltered), /Bungo Stray Dogs [45]|Higurashi: When They Cry - Kai|Kuma Kuma Kuma Bear Punch/i, "bare-number, Kai and Punch sequels never enter standalone recommendations");
+assert.ok(sequelLeakFiltered.some(item => item.title === "86"), "numeric standalone title 86 is not mistaken for a sequel");
+assert.equal(recommendationHelpers.recommendationFranchiseRoot(sequelLeakFixtures[0]), recommendationHelpers.recommendationFranchiseRoot(sequelLeakFixtures[1]), "Bungo Stray Dogs numbered seasons share a franchise root");
 assert.equal(JSON.stringify(Array.from(filteredFranchiseFixtures, item => item.mal_id)), JSON.stringify([14, 16, 18]), "recommendations exclude sequels, finales, movies and low-score entries, and deduplicate franchise remakes");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[10]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[11]), "alternate Steel Ball Run title forms resolve to one JoJo franchise root");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[15]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[16]), "Fullmetal Alchemist and Brotherhood resolve to one franchise root");
@@ -441,8 +453,8 @@ assert.match(app, /for \(let page = 1; page <= 3 && results\.length < 12; page \
 assert.match(app, /!isManga\(item\).*libraryStatus !== "dropped"/, "anime recommendations do not seed from manga library entries");
 assert.match(app, /const seenFranchises = new Set\(state\.library\.map\(recommendationFranchiseKey\)\)/, "recommendation results are deduplicated by franchise, not only catalog ID");
 assert.match(app, /a certain dark item/i, "known spin-off entry is excluded from standalone recommendations");
-assert.match(app, /const currentlyAiringItems = franchiseUnique\(airingSource, usedHomeFranchises/, "Home rows share a franchise deduplication set");
-assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.airingSource, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], usedHomeFranchises, 10\)/, "Trending now claims the top franchise slots before other Home shelves");
+assert.match(app, /const currentlyAiringItems = franchiseUnique\(airingSource, new Set\(\), 8\)/, "Currently airing has an independent franchise budget");
+assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], new Set\(\), 10\)/, "Trending has an independent franchise budget");
 assert.match(app, /section\("Currently airing", "Fresh episodes and stories unfolding right now\.", currentlyAiringItems\)/, "Currently airing is deduplicated against Trending now");
 assert.match(app, /const gemBaseFilter = item => isRecommendationStandalone\(item\)[\s\S]*?Number\(item\.score\) >= 7\.0/, "Hidden gems use the requested 7.0 score floor and standalone anime filter");
 assert.match(app, /const hiddenGems = \(nicheGems\.length >= 4 \? nicheGems : broaderGems\.length >= 4 \? broaderGems : expandedGems\)\.slice\(0, 6\)/, "Hidden gems target four to six franchise-unique titles with progressively broader popularity fallback");
@@ -451,13 +463,27 @@ assert.match(app, /const knownSpinOff = \/a certain dark item\/i\.test\(titleTex
 assert.ok(app.includes(String.raw`recommendationTitleVariants(item).some(value => /\b(?:ii|iii|iv|v|vi|vii|viii|ix|x)\s*$/i.test(value))`), "roman-numeral sequel suffixes are filtered across all title variants");
 assert.match(app, /hiddenGemsExtra/, "Hidden gems have an additional catalog page to avoid a one-card shelf");
 assert.match(css, /\.toast-region:has\(\.sw-update-toast\) \{ left: 50%; right: auto; bottom: 24px/, "service-worker update toast is bottom-centered");
-assert.match(css, /#auth-gate \.auth-close-button \{ position:absolute; z-index:5; top:24px; right:24px/, "auth close control is inset from the card corner");
+assert.match(css, /#auth-gate \.auth-close-button \{ position:absolute; z-index:5; top:15px; right:15px/, "auth close control is inset from the card corner");
 const profileSource = fs.readFileSync("profile.js", "utf8");
 assert.match(profileSource, /avatarPresets = \[/, "profile editor defines its own avatar preset collection");
 assert.match(profileSource, /item\.svg/, "profile editor renders custom SVG avatar artwork");
 assert.doesNotMatch(profileSource, /animeversesupport@gmail\.com/, "profile frontend contains no support-email privilege check");
 assert.match(fs.readFileSync("robots.txt", "utf8"), /Sitemap: https:\/\/www\.animeverse\.aclclouds\.online\/sitemap\.xml/, "robots sitemap uses the canonical www host");
 
+assert.match(app, /status=airing&order_by=members/, "Currently airing has an independent catalog fallback");
+assert.match(app, /const nextYearItems = franchiseUnique\(state\.upcomingNextYear, comingSoonFranchises, 8\)/, "Next year excludes franchises already in Coming soon");
+assert.match(app, /numericInstallment = variants\.some/, "bare trailing-number sequels are excluded");
+assert.match(app, /knownSubtitleSequel/, "known Kai and Punch subtitle sequels are excluded");
+assert.match(app, /key: "bungo stray dogs"/, "Bungo Stray Dogs seasons share one franchise root");
+assert.match(app, /key: "higurashi"/, "Higurashi subtitle sequels share one franchise root");
+assert.match(app, /key: "kuma kuma kuma bear"/, "Kuma Kuma Kuma Bear subtitle sequels share one franchise root");
+assert.match(app, /!!window\.AVSync\?\.state\?\.user && state\.library\.some/, "guest saved indicators do not expose saved state");
+assert.match(app, /const visibleLibrary = signedInUser \? state\.library : \[\]/, "Settings counts use the same signed-in library visibility");
+assert.match(css, /\.toggle\[aria-checked="true"\] \{ background: var\(--accent\); \}/, "active settings toggle follows selected accent");
+assert.match(css, /\.auth-mode-switch \{ position:relative; overflow:hidden/, "auth sliding pill is clipped to its rounded track");
+assert.match(css, /\.auth-clean-card \{\s*position:relative/, "auth close control is anchored to its card");
+assert.match(lists, /av-list-skeleton/, "Custom Lists loading uses card-shaped skeletons");
+assert.match(app, /state\.catalogReady && source\.length >=/, "leaderboard pagination waits until initial catalog loading completes");
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
  
@@ -572,7 +598,7 @@ assert.match(app, /page=101/, "hidden-gems discovery queries beyond the mainstre
 assert.doesNotMatch(app, /inaka no hitozuma-tachi/i, "mature filtering contains no hardcoded title exceptions");
 assert.match(app, /attack on titan\\|shingeki no kyojin\\|your name/, "mainstream hits are excluded from hidden gems");
 assert.match(app, /const recentTrending = safeCatalog\(state\.trending\)\.filter/, "Trending now is built from recent catalog titles");
-assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.airingSource, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], usedHomeFranchises, 10\)/, "Trending now is populated first from the freshest available title pools");
+assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], new Set\(\), 10\)/, "Trending has an independent franchise budget");
 assert.match(app, /DISPLAY_TITLE_OVERRIDES/, "catalog title labels normalize common romaji and English aliases");
 assert.match(app, /"31043": "Erased"/, "Erased uses normal title casing");
 assert.match(app, /"20": \["20", "1735", "34566", "28755"\]/, "Naruto and Shippuden are treated as one franchise");
