@@ -56,6 +56,8 @@ assert.match(serviceWorker, /request\.destination === "script" \|\| request\.des
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
 const cacheName = serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1];
 assert.ok(cacheName && cacheName.startsWith("animeverse-shell-"), "service worker declares the expected shell cache namespace");
+assert.match(css, /\.title-hero::before\{[^}]*filter:blur\(/, "detail pages use a blurred poster backdrop");
+assert.match(css, /\.card-row-skeleton \.poster-wrap\.skeleton/, "home catalog loading posters use shimmer geometry");
 const matureFilter = app.slice(app.indexOf("function isMatureTitle"), app.indexOf("\nfunction isEcchiTitle"));
 assert.doesNotMatch(matureFilter, /r\s*\+|r\s*-\s*17\+/i, "R+ and R-17+ ratings are not treated as adult content");
 assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separate optional preference");
