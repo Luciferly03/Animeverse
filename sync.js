@@ -540,21 +540,6 @@
       finally { next.disabled = false; next.innerHTML = 'Continue <span>→</span>'; }
     });
     root.querySelector("#av-back-step").addEventListener("click", () => showStep(identityStep));
-    const avatarInput = root.querySelector("#av-onboarding-avatar");
-    avatarInput.addEventListener("change", () => {
-      const file = avatarInput.files?.[0];
-      if (!file) return;
-      const preview = root.querySelector("#av-onboarding-avatar-preview");
-      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 2 * 1024 * 1024) {
-        root.querySelector("#av-finish-error").textContent = "Choose a JPG, PNG, or WebP image under 2 MB.";
-        avatarInput.value = "";
-        return;
-      }
-      root.querySelector("#av-finish-error").textContent = "";
-      const reader = new FileReader();
-      reader.onload = () => { preview.innerHTML = '<img src="' + reader.result + '" alt="Profile picture preview">'; };
-      reader.readAsDataURL(file);
-    });
     const readDob = () => {
       const form = root.querySelector("#av-onboarding-form");
       const day = Number(form.elements.dob_day.value), month = Number(form.elements.dob_month.value), year = Number(form.elements.dob_year.value);
@@ -580,7 +565,7 @@
     const saveFavorites = async (skip = false) => {
       const button = root.querySelector("#av-continue-avatar");
       const error = root.querySelector("#av-favorites-error");
-      const selected = skip ? [] : Array.from(root.querySelectorAll('input[name="top_anime"]:checked')).map(input => input.value).slice(0,3);
+      const selected = skip ? [] : selectedTopAnime.slice(0,3);
       if (!skip && selected.length > 3) { error.textContent = "Choose up to three anime."; return; }
       button.disabled = true; error.textContent = "";
       try {
