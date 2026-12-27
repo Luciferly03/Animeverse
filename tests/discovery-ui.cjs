@@ -29,7 +29,9 @@ assert.match(app, /detail-loading-skeleton/, "detail loading uses a layout-match
 assert.match(app, /home-site-footer/, "home includes its own global footer");
 assert.match(app, /if \(!window\.AVSync\?\.state\?\.user\)/, "signed-out profile fallback renders only the guest card");
 assert.match(css, /content-visibility:auto/, "off-screen page sections skip unnecessary rendering");
-assert.doesNotMatch(css, /(?<!backdrop-)filter:\s*blur\(/, "scrolling UI and decorative layers do not apply CSS blur filters");
+const cssWithoutDetailBackdrop = css.replace(/\.title-hero::before\s*\{[^}]*\}/g, "");
+assert.doesNotMatch(cssWithoutDetailBackdrop, /(?<!backdrop-)filter:\s*blur\(/, "only the isolated detail backdrop may use a blur filter");
+assert.ok(css.includes(".title-hero::before{filter:blur(14px)"), "detail poster ambience is blurred in its isolated backdrop layer");
 assert.ok((css.match(/backdrop-filter\s*:/g) || []).length <= 15, "frequently repainted UI uses a reduced backdrop-filter budget");
 assert.match(css, /home-discovery-preview \.card-row::-webkit-scrollbar/, "home trending rail hides its horizontal scrollbar");
 assert.match(pagesBuild, /esbuild@0\.25\.0 app\.js[\s\S]*--minify/, "Pages build minifies app.js");
@@ -56,6 +58,11 @@ assert.match(serviceWorker, /request\.destination === "script" \|\| request\.des
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
 const cacheName = serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1];
 assert.ok(cacheName && cacheName.startsWith("animeverse-shell-"), "service worker declares the expected shell cache namespace");
+assert.match(css, /\.title-hero::before\{[^}]*filter:blur\(/, "detail pages use a blurred poster backdrop");
+assert.match(css, /\.card-row-skeleton \.poster-wrap\.skeleton/, "home catalog loading posters use shimmer geometry");
+assert.match(css, /\.modal-root \.detail-modal,\.modal-root \.form-dialog\{[^}]*border-radius:21px 21px 0 0/, "mobile quick actions use bottom-sheet geometry");
+assert.match(css, /\.av-delete-backdrop\{align-items:end;padding:0\}/, "account deletion confirmation uses mobile bottom-sheet layout");
+assert.match(css, /\.av-onboarding-step \.av-onboarding-actions\{position:sticky/, "onboarding actions stay thumb-reachable while the step scrolls");
 const matureFilter = app.slice(app.indexOf("function isMatureTitle"), app.indexOf("\nfunction isEcchiTitle"));
 assert.doesNotMatch(matureFilter, /r\s*\+|r\s*-\s*17\+/i, "R+ and R-17+ ratings are not treated as adult content");
 assert.match(app, /function isEcchiTitle\(item\)/, "ecchi filtering is a separate optional preference");
@@ -417,6 +424,7 @@ assert.match(sync, /const \{ score: _localScore, \.\.\.metadataEntry \} = entry/
 
 
 const headers = fs.readFileSync("_headers", "utf8");
+assert.ok(headers.includes("https://api.jikan.moe"), "CSP permits the anime poster search API");
 assert.ok(headers.includes("/*.js") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed JavaScript assets must revalidate");
 assert.ok(headers.includes("/*.css") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed CSS assets must revalidate");
 assert.ok(!headers.includes("immutable"), "unhashed assets are not marked immutable");

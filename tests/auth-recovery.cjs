@@ -221,8 +221,13 @@ async function newPage(browser, base, route = "/") {
     assert.match(sync, /Date of birth <span class="av-required-tag">REQUIRED<\/span>/);
     assert.match(sync, /Pick your top anime/);
     assert.match(sync, /up to three favorites/);
-    assert.match(sync, /Skip picture and finish/);
-    console.log("PASS: signup email OTP, password setup, recovery flows, onboarding guards, mobile auth bounds, and single-fire in-app sign-out.");
+    assert.match(sync, /av-anime-search/);
+    assert.match(sync, /api\.jikan\.moe\/v4\/anime/);
+    assert.match(sync, /av-anime-poster/);
+    assert.match(sync, /av-file-input/);
+    assert.match(sync, /data-avatar-preset/);
+    assert.doesNotMatch(sync, /Skip picture and finish/);
+        console.log("PASS: signup email OTP, password setup, recovery flows, onboarding guards, mobile auth bounds, and single-fire in-app sign-out.");
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
