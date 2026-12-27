@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+  const reducedMotion = () => document.documentElement.dataset.motion === "reduce" || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
   function startButton(button) {
