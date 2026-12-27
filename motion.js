@@ -96,7 +96,7 @@
     const form = document.querySelector("#search-form");
     if (form?.classList.contains("is-expanded") && !event.target.closest("#search-form") && !event.target.closest("[data-action='mobile-search-toggle']")) {
       const input = form.querySelector("#search-input");
-      if (!input?.value.trim()) collapseSearch();
+      collapseSearch();
     }
   });
 
@@ -114,6 +114,7 @@
       document.querySelector(".mobile-search-toggle")?.focus({ preventScroll: true });
     }
   });
+  document.querySelector("#search-form")?.addEventListener("submit", () => window.setTimeout(collapseSearch, 0));
   document.querySelector("#search-form")?.addEventListener("focusout", event => {
     if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget)) return;
     if (!event.currentTarget.querySelector("#search-input")?.value.trim()) window.setTimeout(collapseSearch, 80);
