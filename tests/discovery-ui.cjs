@@ -454,7 +454,7 @@ assert.match(app, /!isManga\(item\).*libraryStatus !== "dropped"/, "anime recomm
 assert.match(app, /const seenFranchises = new Set\(state\.library\.map\(recommendationFranchiseKey\)\)/, "recommendation results are deduplicated by franchise, not only catalog ID");
 assert.match(app, /a certain dark item/i, "known spin-off entry is excluded from standalone recommendations");
 assert.match(app, /const trendingFranchises = new Set\(trendingItems\.map\(recommendationFranchiseKey\)\)[\s\S]*?const currentlyAiringItems = franchiseUnique\(airingSource, trendingFranchises, 8\)/, "Currently airing excludes franchises already used by Trending now");
-assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], new Set\(\), 10\)/, "Trending has an independent franchise budget");
+assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.safeCatalog\(state\.anime\)\], new Set\(\), 10\)/, "Trending has an independent franchise budget and does not consume seasonal titles");
 assert.match(app, /section\("Currently airing", "Fresh episodes and stories unfolding right now\.", currentlyAiringItems\)/, "Currently airing is deduplicated against Trending now");
 assert.match(app, /const gemBaseFilter = item => isRecommendationStandalone\(item\)[\s\S]*?Number\(item\.score\) >= 7\.0/, "Hidden gems use the requested 7.0 score floor and standalone anime filter");
 assert.match(app, /const hiddenGems = \(nicheGems\.length >= 4 \? nicheGems : broaderGems\.length >= 4 \? broaderGems : expandedGems\)\.slice\(0, 6\)/, "Hidden gems target four to six franchise-unique titles with progressively broader popularity fallback");
