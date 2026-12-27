@@ -2883,7 +2883,7 @@ function showIntro() {
   window.setTimeout(dismiss, 10000);
 }
 
-function handleClick(event) {
+async function handleClick(event) {
   const target = event.target.closest("button,a,[data-anime-key]");
   if (!target) return;
   if (target.dataset.route) {
