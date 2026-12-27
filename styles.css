@@ -4396,3 +4396,32 @@ html[data-theme="light"] .topbar {
   .av-heart-liquid { transition:none!important; transform:scaleY(0); }
   .title-actions button.is-saved .av-heart-liquid { transform:scaleY(1); }
 }
+
+html[data-motion="reduce"] .toggle,
+html[data-motion="reduce"] .toggle::after,
+html[data-motion="reduce"] .auth-mode-switch::before,
+html[data-motion="reduce"] .leaderboard-switch::before,
+html[data-motion="reduce"] [data-glide-group]::before,
+html[data-motion="reduce"] .mood-chip,
+html[data-motion="reduce"] .genre-options .pill,
+html[data-motion="reduce"] .av-chat-message-action-list,
+html[data-motion="reduce"] .search-suggestions,
+html[data-motion="reduce"] .av-list-item-row,
+html[data-motion="reduce"] .title-cover,
+html[data-motion="reduce"] .av-elastic-pull,
+html[data-motion="reduce"] .av-progress-increment,
+html[data-motion="reduce"] .av-button-progress::before,
+html[data-motion="reduce"] .av-button-success::after,
+html[data-motion="reduce"] .av-heart-liquid,
+html[data-motion="reduce"] .av-heart-pop .av-heart-wrap,
+html[data-motion="reduce"] .av-chat-share-picker,
+html[data-motion="reduce"] .av-library-editor,
+html[data-motion="reduce"] .global-search.is-expanded,
+html[data-motion="reduce"] .av-content-handoff .anime-card,
+html[data-motion="reduce"] .av-content-handoff .rank-row-premium,
+html[data-motion="reduce"] .av-content-handoff .title-hero,
+html[data-motion="reduce"] .page-content.av-route-enter {
+  transition:none!important;
+  animation:none!important;
+}
+html[data-motion="reduce"] [data-hold-delete]::before { transition:none!important; }
