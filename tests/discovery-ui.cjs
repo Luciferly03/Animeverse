@@ -58,7 +58,7 @@ assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bo
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
 assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes the motion runtime");
-assert.match(serviceWorker, /animeverse-shell-v92/, "motion release bumps the offline shell cache");
+assert.match(serviceWorker, /animeverse-shell-v93/, "motion release bumps the offline shell cache");
 assert.match(serviceWorker, /motion\.js\?v=20261227-pr93-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
@@ -454,7 +454,7 @@ assert.match(app, /!isManga\(item\).*libraryStatus !== "dropped"/, "anime recomm
 assert.match(app, /const seenFranchises = new Set\(state\.library\.map\(recommendationFranchiseKey\)\)/, "recommendation results are deduplicated by franchise, not only catalog ID");
 assert.match(app, /a certain dark item/i, "known spin-off entry is excluded from standalone recommendations");
 assert.match(app, /const trendingFranchises = new Set\(trendingItems\.map\(recommendationFranchiseKey\)\)[\s\S]*?const currentlyAiringItems = franchiseUnique\(airingSource, trendingFranchises, 8\)/, "Currently airing excludes franchises already used by Trending now");
-assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], new Set\(\), 10\)/, "Trending has an independent franchise budget");
+assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.safeCatalog\(state\.anime\)\], new Set\(\), 10\)/, "Trending has an independent franchise budget and does not consume seasonal titles");
 assert.match(app, /section\("Currently airing", "Fresh episodes and stories unfolding right now\.", currentlyAiringItems\)/, "Currently airing is deduplicated against Trending now");
 assert.match(app, /const gemBaseFilter = item => isRecommendationStandalone\(item\)[\s\S]*?Number\(item\.score\) >= 7\.0/, "Hidden gems use the requested 7.0 score floor and standalone anime filter");
 assert.match(app, /const hiddenGems = \(nicheGems\.length >= 4 \? nicheGems : broaderGems\.length >= 4 \? broaderGems : expandedGems\)\.slice\(0, 6\)/, "Hidden gems target four to six franchise-unique titles with progressively broader popularity fallback");
@@ -484,6 +484,7 @@ assert.match(css, /\.auth-mode-switch \{ position:relative; overflow:hidden/, "a
 assert.match(css, /\.auth-clean-card \{\s*position:relative/, "auth close control is anchored to its card");
 assert.match(lists, /av-list-skeleton/, "Custom Lists loading uses card-shaped skeletons");
 assert.match(app, /state\.catalogReady && source\.length >=/, "leaderboard pagination waits until initial catalog loading completes");
+
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
  
@@ -584,6 +585,27 @@ assert.match(proxy, /export const config = \{\s*matcher:/, "proxy.js owns the Ve
 assert.match(app, /\[404, 429\]\.includes\(primaryError\.status\)/, "catalog falls back when Tenrai lacks an endpoint as well as during outages");
 
 const sync = fs.readFileSync("sync.js", "utf8");
+
+assert.equal((sync.match(/id="av-anime-search"/g) || []).length, 1, "onboarding Step 3 renders exactly one anime search input");
+assert.match(sync, /onboardingFallbackAnime/, "onboarding favorites have a local fallback catalog");
+assert.match(sync, /window\.AVFetchCatalog\(path\)/, "onboarding requests share the app catalog cache and rate limiter");
+assert.doesNotMatch(sync, /api\.jikan\.moe\/v4/, "onboarding no longer bypasses the shared catalog provider");
+assert.match(app, /animeverse-api:v4:/, "catalog responses persist in localStorage across app opens");
+assert.match(app, /catalogInflight = new Map\(\)/, "identical catalog requests are deduplicated while in flight");
+assert.match(app, /age < CACHE_TTL \* 12/, "catalog serves stale data while refreshing in the background");
+assert.match(app, /popularSeasonItems = franchiseUnique\(state\.seasonNow, trendingFranchises, 8\)/, "Popular this season excludes Trending now franchises");
+assert.match(profile, /top-avatar-preset/, "topbar renders the selected avatar preset artwork");
+assert.match(profile, /avatarPresets\.find\(item => item\.id === currentProfile\.preferences\?\.avatar_preset\)/, "topbar selects the same avatar preset as the profile page");
+assert.match(profile, /esc\(name\) \+ ' avatar">/, "uploaded topbar avatar includes accessible alternative text");
+assert.match(css, /\.library-progress\{display:grid;grid-template-columns:minmax\(0,1fr\)/, "library progress controls stack vertically inside narrow cards");
+assert.match(app, /class="library-progress-label"[^>]*>\$\{watched\}\$\{total \? "\/" \+ total : ""\} \$\{unit\}/, "library progress uses compact single-line chapter and episode labels");
+assert.match(css, /#auth-gate \.auth-mode-switch button\.active\{background:transparent;box-shadow:none;border-radius:999px\}/, "auth active tab cannot draw a second pill over the sliding indicator");
+assert.match(css, /#auth-gate \.auth-mode-switch::before\{border-radius:999px\}/, "auth sliding indicator uses rounded pill geometry");
+assert.match(html, /app\.js\?v=20261227-pr98-v1/, "HTML references the new app bundle version");
+assert.match(html, /sync\.js\?v=20261227-pr98-v1/, "HTML references the repaired onboarding bundle version");
+assert.match(serviceWorker, /animeverse-shell-v93/, "service worker cache advances for the Android repair release");
+assert.match(serviceWorker, /sync\.js\?v=20261227-pr98-v1/, "offline shell precaches the repaired onboarding bundle");
+
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
 assert.doesNotMatch(sync, /cover_url: cover, cover_image: cover/, "library sync no longer writes the duplicate cover_image column");
@@ -598,7 +620,7 @@ assert.match(app, /page=101/, "hidden-gems discovery queries beyond the mainstre
 assert.doesNotMatch(app, /inaka no hitozuma-tachi/i, "mature filtering contains no hardcoded title exceptions");
 assert.match(app, /attack on titan\\|shingeki no kyojin\\|your name/, "mainstream hits are excluded from hidden gems");
 assert.match(app, /const recentTrending = safeCatalog\(state\.trending\)\.filter/, "Trending now is built from recent catalog titles");
-assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], new Set\(\), 10\)/, "Trending has an independent franchise budget");
+assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.safeCatalog\(state\.anime\)\], new Set\(\), 10\)/, "Trending has an independent franchise budget and does not consume seasonal titles");
 assert.match(app, /DISPLAY_TITLE_OVERRIDES/, "catalog title labels normalize common romaji and English aliases");
 assert.match(app, /"31043": "Erased"/, "Erased uses normal title casing");
 assert.match(app, /"20": \["20", "1735", "34566", "28755"\]/, "Naruto and Shippuden are treated as one franchise");
@@ -667,7 +689,7 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
-assert.ok(html.includes('src="/app.js?v=20261227-pr95-v1"') && serviceWorker.includes('/app.js?v=20261227-pr95-v1'), "HTML and offline shell reference the current application bundle");
+assert.ok(html.includes('src="/app.js?v=20261227-pr98-v1"') && serviceWorker.includes('/app.js?v=20261227-pr98-v1'), "HTML and offline shell reference the current application bundle");
 
 const profileShowcase = fs.readFileSync("profile-showcase.js", "utf8");
 const profileShowcaseCss = fs.readFileSync("profile-showcase.css", "utf8");
@@ -698,5 +720,5 @@ assert.match(app, /const showSeparateNextYear = nextYearItems\.length >= 4/, "Ne
 assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter when next-year titles are available");
 assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
 assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
-assert.match(serviceWorker, /animeverse-shell-v92/, "service worker shell cache increments for the Home shelf release");
-assert.ok(html.includes("app.js?v=20261227-pr95-v1") && serviceWorker.includes("/app.js?v=20261227-pr95-v1"), "HTML and offline shell use the same v95 app bundle");
+assert.match(serviceWorker, /animeverse-shell-v93/, "service worker shell cache increments for the Home shelf release");
+assert.ok(html.includes("app.js?v=20261227-pr98-v1") && serviceWorker.includes("/app.js?v=20261227-pr98-v1"), "HTML and offline shell use the same v95 app bundle");

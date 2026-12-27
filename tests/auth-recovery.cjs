@@ -223,7 +223,9 @@ async function newPage(browser, base, route = "/") {
     assert.match(sync, /Pick your top anime/);
     assert.match(sync, /up to three favorites/);
     assert.match(sync, /av-anime-search/);
-    assert.match(sync, /api\.jikan\.moe\/v4\/anime/);
+    assert.match(sync, /window\.AVFetchCatalog\(path\)/);
+    assert.match(sync, /onboardingFallbackAnime/);
+    assert.doesNotMatch(sync, /api\.jikan\.moe\/v4\/anime/);
     assert.match(sync, /av-anime-poster/);
     assert.match(sync, /av-file-input/);
     assert.match(sync, /data-avatar-preset/);

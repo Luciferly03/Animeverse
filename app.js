@@ -124,6 +124,8 @@ const state = {
   toastTimer: null,
   installAvailable: false,
 };
+const catalogInflight = new Map();
+const catalogRefreshCallbacks = new Map();
 let deferredInstallPrompt = null;
 let renderPending = false;
 let libraryEditorRequestId = 0;
@@ -437,9 +439,10 @@ function libraryProgressMarkup(item, key) {
   const manga = isManga(item);
   const total = Number(manga ? item.chapters : item.episodes) || 0;
   const watched = Number(manga ? item.chaptersRead : item.episodesWatched) || 0;
-  const unit = manga ? "chapters" : "episodes";
+  const unit = manga ? "ch" : "eps";
+  const accessibleUnit = manga ? "chapters" : "episodes";
   const percent = total > 0 ? Math.min(100, Math.round((watched / total) * 100)) : 0;
-  return `<div class="library-progress"><div class="library-progress-track" role="progressbar" aria-label="${escapeHtml(titleOf(item))} ${unit} progress" aria-valuemin="0" aria-valuemax="${total || 100}" aria-valuenow="${total ? Math.min(watched,total) : percent}"><i style="width:${percent}%"></i></div><span>${watched}${total ? " / " + total : ""} ${unit}</span><button type="button" class="av-progress-increment" data-progress-quick="${escapeHtml(key)}" aria-label="Add one ${manga ? "chapter" : "episode"}" title="Sync one more ${manga ? "chapter" : "episode"}">+1 ${manga ? "CH" : "EP"}</button><button type="button" class="av-progress-edit" data-edit-library="${escapeHtml(key)}">Edit progress</button></div>`;
+  return `<div class="library-progress"><div class="library-progress-track" role="progressbar" aria-label="${escapeHtml(titleOf(item))} ${accessibleUnit} progress" aria-valuemin="0" aria-valuemax="${total || 100}" aria-valuenow="${total ? Math.min(watched,total) : percent}"><i style="width:${percent}%"></i></div><span class="library-progress-label" aria-label="${watched}${total ? " of " + total : ""} ${accessibleUnit}">${watched}${total ? "/" + total : ""} ${unit}</span><button type="button" class="av-progress-increment" data-progress-quick="${escapeHtml(key)}" aria-label="Add one ${manga ? "chapter" : "episode"}" title="Sync one more ${manga ? "chapter" : "episode"}">+1 ${manga ? "CH" : "EP"}</button><button type="button" class="av-progress-edit" data-edit-library="${escapeHtml(key)}">Edit progress</button></div>`;
 }
 
 function card(item, { library = false, recommendation = false } = {}) {
@@ -694,17 +697,17 @@ function homeView() {
   const usedHomeFranchises = new Set();
   const airingSource = uniqueItems([...safeCatalog(state.airing), ...safeCatalog(state.airingExtra), ...safeCatalog(state.seasonNow).filter(item => !/finished|complete|upcoming|not yet aired|to be announced/i.test(String(item.status || "")))]);
   // Each shelf has its own franchise budget: Trending cannot consume the airing row.
-  const trendingItems = franchiseUnique([...recentTrending, ...safeCatalog(state.seasonNow), ...safeCatalog(state.anime)], new Set(), 10);
+  const trendingItems = franchiseUnique([...recentTrending, ...safeCatalog(state.anime)], new Set(), 10);
   const trendingFranchises = new Set(trendingItems.map(recommendationFranchiseKey));
   const currentlyAiringItems = franchiseUnique(airingSource, trendingFranchises, 8);
-  const popularSeasonItems = franchiseUnique(state.seasonNow, new Set(), 8);
+  const popularSeasonItems = franchiseUnique(state.seasonNow, trendingFranchises, 8);
   const nextYear = new Date().getFullYear() + 1;
   const comingSoonFranchises = new Set(safeCatalog(state.upcoming).map(recommendationFranchiseKey));
   const nextYearItems = franchiseUnique(state.upcomingNextYear, comingSoonFranchises, 8);
   const nextYearReleaseCandidates = safeCatalog(state.upcomingNextYear).filter(item => Number(item.year || item.aired?.prop?.from?.year || String(item.aired?.from || "").slice(0, 4)) === nextYear);
   const comingSoonPool = nextYearItems.length < 4 ? [...nextYearReleaseCandidates, ...safeCatalog(state.upcoming), ...safeCatalog(state.upcomingNextYear)] : safeCatalog(state.upcoming);
   const comingSoonItems = franchiseUnique(comingSoonPool, new Set(), 8);
-  const nextYearFilter = nextYearItems.length > 0 && nextYearItems.length < 4 ? `<button class="home-year-filter" type="button" data-home-year-filter="${nextYear}">${nextYear}</button>` : "";
+  const nextYearFilter = `<button class="home-year-filter" type="button" data-home-year-filter="${nextYear}">${nextYear}</button>`;
   const comingSoonSubtitle = nextYearFilter ? `The next releases to keep on your radar. ${nextYearFilter}` : "The next releases to keep on your radar.";
   const showSeparateNextYear = nextYearItems.length >= 4;
   const freshAnime = franchiseUnique([...safeCatalog(state.homePicks.length ? state.homePicks : newGenAnime(state.anime)), ...newGenAnime(state.trending), ...newGenAnime(state.airing), ...newGenAnime(state.anime)], new Set(), 8);
@@ -724,7 +727,7 @@ function homeView() {
   const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${!state.catalogReady ? skeletonCards(6) : trendingItems.length ? cards(trendingItems) : `<div class="inline-state">No current or recent titles are available yet. Check back when the catalog updates.</div>`}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">THIS SEASON</span><h2>Popular this season</h2><p>Current-season stories, not all-time classics.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${!state.catalogReady ? skeletonCards(8) : popularSeasonItems.length ? cards(popularSeasonItems) : `<div class="inline-state catalog-empty-state"><strong>No current-season titles loaded yet.</strong><br>We’ll show this section as soon as the seasonal catalog responds.</div>`}</div></section>`;
   const weeklyRecap = window.AVSync?.state?.user ? weeklyRecapBlock() : "";
   const collectionSections = state.catalogFailed
-    ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Browse the titles available in the offline index.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Rankings, artwork, episode details and recommendations will return when the catalog is available.</div>`
+    ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Browse the titles available in the offline index.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Rankings, artwork, episode details and recommendations will return when the catalog is available.</div>${section("Currently airing", "Fresh episodes and stories unfolding right now.", currentlyAiringItems)}${section("Coming soon", comingSoonSubtitle, comingSoonItems)}`
     : `${section("New-generation anime", "Fresh stories from the latest generations — no endless reruns of old classics.", freshAnime)}
       ${section("Hidden gems", "Brilliant stories that deserve a place on your list.", hiddenGems)}
       ${section("Currently airing", "Fresh episodes and stories unfolding right now.", currentlyAiringItems)}
@@ -1478,15 +1481,22 @@ function render(force = false) {
   }
 }
 
-async function fetchJSON(path) {
-  const cacheKey = `animeverse-api:v3:${path}`;
-  try {
-    const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
-    if (cached && Date.now() - cached.savedAt < CACHE_TTL) return cached.data;
-  } catch {
-    // Continue to the network when session storage is disabled.
+async function fetchJSON(path, options = {}) {
+  const cacheKey = `animeverse-api:v4:${path}`;
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(cacheKey) || "null"); }
+  catch { try { cached = JSON.parse(sessionStorage.getItem(`animeverse-api:v3:${path}`) || "null"); } catch {} }
+  const onUpdate = typeof options.onUpdate === "function" ? options.onUpdate : null;
+  if (onUpdate) {
+    const callbacks = catalogRefreshCallbacks.get(cacheKey) || new Set();
+    callbacks.add(onUpdate);
+    catalogRefreshCallbacks.set(cacheKey, callbacks);
   }
-
+  const store = data => {
+    const entry = { savedAt:Date.now(), data };
+    try { localStorage.setItem(cacheKey, JSON.stringify(entry)); } catch {}
+    try { sessionStorage.setItem(cacheKey, JSON.stringify(entry)); } catch {}
+  };
   const requestFrom = async (base, attempt = 0) => {
     const waitForSlot = Math.max(0, REQUEST_GAP - (Date.now() - state.apiLastRequest));
     if (waitForSlot) await wait(waitForSlot);
@@ -1495,56 +1505,62 @@ async function fetchJSON(path) {
     const timeoutId = setTimeout(() => controller.abort(), 12000);
     let response;
     try {
-      response = await fetch(`${base}${path}`, {
-        headers: { Accept: "application/json" },
-        signal: controller.signal,
-      });
+      response = await fetch(`${base}${path}`, { headers:{ Accept:"application/json" }, signal:controller.signal });
     } catch (error) {
       if (error.name === "AbortError") throw new Error("The catalog request timed out.");
       throw error;
-    } finally {
-      clearTimeout(timeoutId);
-    }
-
+    } finally { clearTimeout(timeoutId); }
     if (response.status === 429 && attempt < 2) {
       const retryHeader = Number(response.headers.get("Retry-After"));
-      if (retryHeader > 10) throw Object.assign(new Error("Catalog rate limit exceeded."), { status: 429 });
+      if (retryHeader > 10) throw Object.assign(new Error("Catalog rate limit exceeded."), { status:429 });
       await wait((retryHeader || (2 ** (attempt + 1))) * 1000);
       return requestFrom(base, attempt + 1);
     }
-    if (!response.ok) throw Object.assign(new Error(`Catalog request failed (${response.status})`), { status: response.status });
+    if (!response.ok) throw Object.assign(new Error(`Catalog request failed (${response.status})`), { status:response.status });
     const payload = await response.json();
     return payload.data ?? [];
   };
-
-  const queued = state.apiQueue.then(async () => {
-    let data;
-    try {
-      data = await requestFrom(API);
-    } catch (primaryError) {
-      const retryable = !primaryError.status || [404, 429].includes(primaryError.status) || primaryError.status >= 500;
-      if (!retryable || !API_FALLBACKS.length) throw primaryError;
-      let fallbackError = primaryError;
-      for (const fallback of API_FALLBACKS) {
-        try {
-          data = await requestFrom(fallback);
-          break;
-        } catch (error) {
-          fallbackError = error;
+  const startRequest = () => {
+    if (catalogInflight.has(cacheKey)) return catalogInflight.get(cacheKey);
+    const queued = state.apiQueue.then(async () => {
+      let data;
+      try { data = await requestFrom(API); }
+      catch (primaryError) {
+        const retryable = !primaryError.status || [404, 429].includes(primaryError.status) || primaryError.status >= 500;
+        if (!retryable || !API_FALLBACKS.length) throw primaryError;
+        let fallbackError = primaryError;
+        for (const fallback of API_FALLBACKS) {
+          try { data = await requestFrom(fallback); break; }
+          catch (error) { fallbackError = error; }
         }
+        if (data === undefined) throw fallbackError;
       }
-      if (data === undefined) throw fallbackError;
+      return data;
+    });
+    state.apiQueue = queued.catch(() => {});
+    const tracked = queued.then(data => {
+      store(data);
+      const callbacks = catalogRefreshCallbacks.get(cacheKey);
+      if (callbacks) callbacks.forEach(callback => { try { callback(data); } catch (error) { console.warn("Catalog refresh callback failed:", error); } });
+      return data;
+    }).finally(() => {
+      catalogInflight.delete(cacheKey);
+      catalogRefreshCallbacks.delete(cacheKey);
+    });
+    catalogInflight.set(cacheKey, tracked);
+    return tracked;
+  };
+  if (cached && Array.isArray(cached.data)) {
+    const age = Math.max(0, Date.now() - Number(cached.savedAt || 0));
+    if (age < CACHE_TTL) return cached.data;
+    if (age < CACHE_TTL * 12) {
+      void startRequest().catch(error => console.warn("Background catalog refresh failed:", error.message));
+      return cached.data;
     }
-    try {
-      sessionStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), data }));
-    } catch {
-      // Session cache is optional when browser storage is full or unavailable.
-    }
-    return data;
-  }, async () => requestFrom(API));
-  state.apiQueue = queued.catch(() => {});
-  return queued;
+  }
+  return startRequest();
 }
+window.AVFetchCatalog = fetchJSON;
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -1619,7 +1635,7 @@ async function loadCatalog() {
   for (const [path, key] of requests) {
     try {
       let data;
-      try { data = await fetchJSON(path); }
+      try { data = await fetchJSON(path, { onUpdate: refreshed => { state[key] = Array.isArray(refreshed) ? refreshed : []; render(); } }); }
       catch (primaryError) {
         if (key !== "upcomingNextYear") throw primaryError;
         const year = new Date().getFullYear() + 1;
@@ -1662,7 +1678,6 @@ async function loadCatalog() {
       if (key === "topMangaRated" && !state.topMangaRated.length) state.topMangaRated = state.manga.length ? state.manga : fallbackManga;
     }
     render();
-    await wait(390);
   }
   state.catalogFailed = loaded === 0;
   state.catalogReady = true;
@@ -3732,6 +3747,7 @@ window.addEventListener("animeverse:guest", () => {
   render(true);
 });
 window.addEventListener("animeverse:auth-resolved", () => render(true));
+window.addEventListener("animeverse:profile", () => render(true));
 window.addEventListener("animeverse:authenticated", () => render(true));
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
