@@ -61,6 +61,7 @@ assert.ok(cacheName && cacheName.startsWith("animeverse-shell-"), "service worke
 assert.match(css, /\.title-hero::before\{[^}]*filter:blur\(/, "detail pages use a blurred poster backdrop");
 assert.match(css, /\.card-row-skeleton \.poster-wrap\.skeleton/, "home catalog loading posters use shimmer geometry");
 assert.match(css, /\.modal-root \.detail-modal,\.modal-root \.form-dialog\{[^}]*border-radius:21px 21px 0 0/, "mobile quick actions use bottom-sheet geometry");
+assert.match(css, /\.av-delete-backdrop\{align-items:end;padding:0\}/, "account deletion confirmation uses mobile bottom-sheet layout");
 assert.match(css, /\.av-onboarding-step \.av-onboarding-actions\{position:sticky/, "onboarding actions stay thumb-reachable while the step scrolls");
 const matureFilter = app.slice(app.indexOf("function isMatureTitle"), app.indexOf("\nfunction isEcchiTitle"));
 assert.doesNotMatch(matureFilter, /r\s*\+|r\s*-\s*17\+/i, "R+ and R-17+ ratings are not treated as adult content");
