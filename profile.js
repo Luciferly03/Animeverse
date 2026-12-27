@@ -426,6 +426,7 @@ window.profileView = function() {
       await window.AVSync.uploadAvatar(file);
       window.AVMotion?.finish(uploadButton, true);
       if (message) message.textContent = "Avatar updated.";
+      await new Promise(resolve => window.setTimeout(resolve, 320));
       window.render?.();
     } catch (error) {
       window.AVMotion?.finish(uploadButton, false);
