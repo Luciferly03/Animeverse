@@ -83,7 +83,6 @@
   function showManager() { active = null; app()?.render?.(); }
   async function saveList(form) {
     const saveButton = form.querySelector('button[type="submit"]');
-    window.AVMotion?.start(saveButton);
     const currentUser = user();
     if (!currentUser || !client()) { notify("Sign in to save a list."); return; }
     const title = String(new FormData(form).get("title") || "").trim().slice(0,60);
@@ -92,6 +91,7 @@
     if (!title) { notify("Give your list a title first."); return; }
     const items = (active.items || []).slice(0,MAX_ITEMS).map((item,index)=>({media_type:item.media_type,media_id:String(item.media_id),title:String(item.title).slice(0,200),cover_url:String(item.cover_url || "").slice(0,2048),position:index+1}));
     const payload = {user_id:currentUser.id,slug:active.slug || slugify(title),title,description,visibility,cover_url:items[0]?.cover_url || null,items,updated_at:new Date().toISOString()};
+    window.AVMotion?.start(saveButton);
     try {
       let result;
       if (active.id) result = await client().from(TABLE).update(payload).eq("id",active.id).eq("user_id",currentUser.id).select().single();
@@ -139,7 +139,7 @@
     if (button.dataset.listEdit) { showEditor(lists.find(list=>list.id===button.dataset.listEdit)); return; }
     if (button.hasAttribute("data-list-back")) { showManager(); return; }
     if (button.hasAttribute("data-list-add")) { addSelected(); return; }
-    if (button.dataset.listRemove !== undefined) { if (event.detail === 0 && !window.confirm("Remove this title from the list?")) return; active.items.splice(Number(button.dataset.listRemove),1); app()?.render?.(); return; }
+    if (button.dataset.listRemove !== undefined) { const held = button.dataset.holdConfirmed === "1"; delete button.dataset.holdConfirmed; if (!held && event.detail === 0 && !window.confirm("Remove this title from the list?")) return; active.items.splice(Number(button.dataset.listRemove),1); app()?.render?.(); return; }
     if (button.dataset.listUp !== undefined) { const i=Number(button.dataset.listUp); if(i>0)[active.items[i-1],active.items[i]]=[active.items[i],active.items[i-1]]; app()?.render?.(); return; }
     if (button.dataset.listDown !== undefined) { const i=Number(button.dataset.listDown); if(i<active.items.length-1)[active.items[i+1],active.items[i]]=[active.items[i],active.items[i+1]]; app()?.render?.(); return; }
     if (button.hasAttribute("data-list-delete")) { const held = button.dataset.holdConfirmed === "1"; delete button.dataset.holdConfirmed; void deleteList(held); return; }
