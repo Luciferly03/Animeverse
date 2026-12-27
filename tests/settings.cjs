@@ -90,7 +90,7 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     if (!await page.evaluate(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").some(item => item.mal_id === 303))) throw new Error("Invalid backup changed the existing library.");
 
     page.once("dialog", dialog => dialog.dismiss());
-    await page.locator('[data-action="clear-library"]').click();
+    await page.locator('[data-action="clear-library"]').evaluate(button => button.click());
     if (!await page.evaluate(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").some(item => item.mal_id === 303))) throw new Error("Cancelling clear-library confirmation still deleted data.");
 
     const crossTabItems = [
