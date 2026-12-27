@@ -289,7 +289,9 @@ const franchiseFixtures = [
   { mal_id: 18, title: "Naruto", type: "TV", score: 8.3 },
   { mal_id: 19, title: "Naruto Shippuuden", type: "TV", score: 8.4 },
   { mal_id: 20, title: "Gintama: The Movie: The Final Chapter: Be Forever Yorozuya", type: "TV", score: 8.7 },
-  { mal_id: 21, title: "Fullmetal Alchemist", type: "Manga", score: 9.0 }
+  { mal_id: 21, title: "Fullmetal Alchemist", type: "Manga", score: 9.0 },
+  { mal_id: 22, title: "Mob Psycho 100 II", type: "TV", score: 8.5 },
+  { mal_id: 23, title: "A Certain Dark Item", type: "TV", score: 7.49 }
 ];
 const filteredFranchiseFixtures = recommendationHelpers.filterRecommendationCandidates(franchiseFixtures);
 assert.equal(JSON.stringify(Array.from(filteredFranchiseFixtures, item => item.mal_id)), JSON.stringify([14, 16, 18]), "recommendations exclude sequels, finales, movies and low-score entries, and deduplicate franchise remakes");
@@ -297,6 +299,8 @@ assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[15]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[16]), "Fullmetal Alchemist and Brotherhood resolve to one franchise root");
 assert.equal(recommendationHelpers.recommendationFranchiseKey(franchiseFixtures[15]), recommendationHelpers.recommendationFranchiseKey(franchiseFixtures[20]), "anime and manga adaptations share one franchise identity");
 assert.ok(!filteredFranchiseFixtures.some(item => item.mal_id === 21), "Find my anime never returns manga entries");
+assert.ok(!filteredFranchiseFixtures.some(item => item.mal_id === 22), "Find my anime rejects roman-numeral sequel titles such as Mob Psycho 100 II");
+assert.ok(!filteredFranchiseFixtures.some(item => item.mal_id === 23), "Known spin-offs do not enter standalone discovery shelves");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[17]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[18]), "Naruto and Shippuden resolve to one franchise root");
 const attackRoot = { mal_id: 16498, title: "Attack on Titan", type: "TV", score: 8.5 };
 assert.equal(JSON.stringify(Array.from(recommendationHelpers.filterRecommendationCandidates([attackRoot, ...franchiseFixtures], { excludeFranchise: attackRoot }), item => item.mal_id)), JSON.stringify([14, 16, 18]), "detail recommendations exclude the current title's entire franchise");
@@ -441,7 +445,10 @@ assert.match(app, /const currentlyAiringItems = franchiseUnique\(airingSource, u
 assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.airingSource, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], usedHomeFranchises, 10\)/, "Trending now claims the top franchise slots before other Home shelves");
 assert.match(app, /section\("Currently airing", "Fresh episodes and stories unfolding right now\.", currentlyAiringItems\)/, "Currently airing is deduplicated against Trending now");
 assert.match(app, /const gemBaseFilter = item => isRecommendationStandalone\(item\)[\s\S]*?Number\(item\.score\) >= 7\.0/, "Hidden gems use the requested 7.0 score floor and standalone anime filter");
-assert.match(app, /const hiddenGems = filterRecommendationCandidates\(nicheGems\.length >= 4 \? nicheGems : broaderGems\)\.slice\(0, 6\)/, "Hidden gems target four to six titles without repeating Trending/Airing franchises");
+assert.match(app, /const hiddenGems = \(nicheGems\.length >= 4 \? nicheGems : broaderGems\.length >= 4 \? broaderGems : expandedGems\)\.slice\(0, 6\)/, "Hidden gems target four to six franchise-unique titles with progressively broader popularity fallback");
+assert.match(app, /const nicheGems = filterRecommendationCandidates\(gemPool\.filter/, "Hidden-gem fallback thresholds are applied after franchise deduplication");
+assert.match(app, /const knownSpinOff = \/a certain dark item\/i\.test\(titleText\)/, "known spin-offs are excluded from standalone anime recommendations");
+assert.match(app, /\\b\(\?:ii\|iii\|iv\|v\|vi\|vii\|viii\|ix\|x\)\\s\*\$\//, "roman-numeral sequel suffixes are filtered from entry-point anime");
 assert.match(app, /hiddenGemsExtra/, "Hidden gems have an additional catalog page to avoid a one-card shelf");
 assert.match(css, /\.toast-region:has\(\.sw-update-toast\) \{ left: 50%; right: auto; bottom: 24px/, "service-worker update toast is bottom-centered");
 assert.match(css, /#auth-gate \.auth-close-button \{ position:absolute; z-index:5; top:24px; right:24px/, "auth close control is inset from the card corner");
