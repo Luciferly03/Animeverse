@@ -379,7 +379,7 @@ function isRecommendationStandalone(item) {
   const score = Number(item.score);
   if (!Number.isFinite(score) || score < RECOMMENDATION_MIN_SCORE) return false;
   const titleText = recommendationTitleVariants(item).join(" ").toLowerCase();
-  const sequelTitle = /\b(?:season|series|part|cour)\s*(?:[2-9]|[1-9]\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\b|\b(?:second|third|fourth|fifth|final)\s+(?:season|part|cour|arc|chapter)\b|\b(?:the very final|final chapters?|finale|thousand[- ]year blood war|silver soul arc|enchousen|second half war|steel ball run|shippu?den|boruto|short films?)\b/i.test(titleText);
+  const sequelTitle = /\b(?:season|series|part|cour)\s*(?:[2-9]|[1-9]\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\b|\b(?:second|third|fourth|fifth|final)\s+(?:season|part|cour|arc|chapter)\b|\b(?:the very final|final chapters?|finale|thousand[- ]year blood war|silver soul arc|enchousen|second half war|steel ball run|shippu?den|boruto|short films?|arc)\b/i.test(titleText);
   const sequelRelation = (item.relations || []).some(group => /sequel/i.test(String(group.relation || "")));
   const unreleased = /upcoming|not yet aired|to be announced|tba/i.test(String(item.status || ""));
   const releaseDate = item.aired?.from || item.release_date || item.releaseDate || "";
