@@ -84,7 +84,7 @@
       '<a class="auth-clean-brand" href="#" aria-label="ANIMEVERSE home"><span class="brand-mark"><img src="/assets/animeverse-mark.svg" alt="" /></span><span class="auth-clean-wordmark">ANIME<span>VERSE</span></span></a>' +
       '<section class="auth-clean-card" aria-labelledby="auth-title"><button class="auth-close-button" type="button" data-auth-close aria-label="Close sign in and continue as guest">×</button>' +
       '<div class="auth-clean-heading"><div class="auth-kicker">YOUR UNIVERSE STARTS HERE</div><h1 id="auth-title">' + title + '</h1><p>' + subtitle + '</p></div>' +
-      ((!reset && !update && !setPassword && !otp) ? '<div class="auth-mode-switch" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
+      ((!reset && !update && !setPassword && !otp) ? '<div class="auth-mode-switch ' + (signup ? 'is-signup' : '') + '" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
       '<form id="auth-form" class="auth-form auth-form-clean">' +
       (!update && !setPassword && !otp ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
       (otp ? '<label for="auth-otp-token">Email verification code<input id="auth-otp-token" class="auth-otp-token" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="10" pattern="[0-9]{6,10}" placeholder="Enter your code" aria-label="Email verification code, 6 to 10 digits" required></label><p class="auth-otp-help">Enter the full code from your email (6–10 digits). Didn’t get it? Check your Spam/Junk folder.</p><button type="button" class="auth-resend-code" data-resend-code disabled>Resend code in 60s</button><button type="button" class="auth-change-email" data-mode="signup">Use a different email</button>' : '') +
@@ -123,6 +123,8 @@
     busy = true;
     const button = form.querySelector("button[type=submit]");
     button.disabled = true; button.textContent = "Please wait…"; showMessage("");
+    window.AVMotion?.start(button);
+    let motionFailed = false;
     try {
       let result;
       if (mode === "signup") {
@@ -188,7 +190,7 @@
         mode = "login"; render("Password updated. Sign in with your new password."); return;
       }
       if (result?.error) throw result.error;
-    } catch (error) { showMessage(error.message || "We couldn’t complete that request. Try again.", true); }
+    } catch (error) { motionFailed = true; showMessage(error.message || "We couldn’t complete that request. Try again.", true); }
     finally {
       busy = false;
       const resendButton = gate.querySelector("[data-resend-code]");
@@ -198,6 +200,7 @@
         submitButton.disabled = false;
         submitButton.innerHTML = (mode === "otp" ? "Verify code" : mode === "reset" || mode === "recovery-expired" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Next →" : "Sign in") + "<span>→</span>";
       }
+      window.AVMotion?.finish(button, !motionFailed);
     }
   }
   gate.addEventListener("click", async (event) => {
