@@ -1486,7 +1486,7 @@ function render(force = false) {
       dragon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c2-1 2-3 1-5l4 1 2-4 3 2 5-3-1 5 3 3-5 1-3 4-3-3-4 1-2-2Z"/><path d="m8 14 2 1m5 1h.01M11 8l-1-4 4 2 2-3 1 5"/></svg>'
     };
     if (profile.avatar_url) {
-      topAvatar.innerHTML = '<img src="' + escapeHtml(profile.avatar_url) + '" alt="">';
+      topAvatar.innerHTML = '<img src="' + escapeHtml(profile.avatar_url) + '" alt="' + escapeHtml(name) + ' avatar">';
       topAvatar.classList.add("has-custom-avatar");
     } else if (presetArt[preset]) {
       topAvatar.innerHTML = '<span class="top-avatar-preset" aria-label="' + escapeHtml(preset) + ' avatar">' + presetArt[preset] + '</span>';
