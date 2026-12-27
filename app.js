@@ -107,6 +107,7 @@ const state = {
   detailReviewLimit: 5,
   expandedReviewIds: new Set(),
   hiddenGems: [],
+  hiddenGemsExtra: [],
   detailProvidersExpanded: false,
   detailProviders: null,
   detailProvidersError: "",
@@ -343,7 +344,8 @@ const FRANCHISE_ROOT_ALIASES = [
   { key: "bleach", pattern: /\bbleach\b/i },
   { key: "black clover", pattern: /\bblack clover\b/i },
   { key: "kingdom", pattern: /(?:^|[|]) *kingdom(?: |:|$)/i },
-  { key: "jojo's bizarre adventure", pattern: /\b(?:jo ?jo'?s? bizarre adventure|steel ball run)\b/i }
+  { key: "jojo's bizarre adventure", pattern: /\b(?:jo ?jo'?s? bizarre adventure|steel ball run)\b/i },
+  { key: "boogiepop", pattern: /\bboogiepop\b/i }
 ];
 
 function recommendationTitleVariants(item) {
@@ -649,8 +651,6 @@ function homeView() {
   const featured = state.catalogReady ? (featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0]) : { title:"Finding your next story", type:"Anime", synopsis:"Your featured story is loading." };
   const fillRow = (primary, backups, limit = 8) => uniqueItems([...safeCatalog(primary), ...backups.flatMap(list => safeCatalog(list || []))]).slice(0, limit);
   const freshAnime = fillRow(state.homePicks.length ? state.homePicks : newGenAnime(state.anime), [newGenAnime(state.trending), newGenAnime(state.airing), newGenAnime(state.anime)]);
-  const gemFilter = item => isRecommendationStandalone(item) && Number(item.popularity) > 2500 && Number(item.score) >= 7.4 && !/(attack on titan|shingeki no kyojin|your name|kimi no na wa|my hero academia|boku no hero|fullmetal alchemist|hunter x hunter|death note|sword art online)/i.test(titleOf(item));
-  const hiddenGems = filterRecommendationCandidates(safeCatalog(state.hiddenGems).filter(gemFilter).concat([state.completed, state.topRated, state.trending, state.anime].flatMap(list => safeCatalog(list).filter(gemFilter)))).slice(0, 8);
   const isFinished = item => item.libraryStatus === "completed" || item.libraryEntry?.status === "completed" || (Number(item.episodes) > 0 && Number(item.episodesWatched || 0) >= Number(item.episodes));
   const signedIn = !!window.AVSync?.state?.user;
   const safeLibrary = signedIn ? safeCatalog(state.library) : [];
@@ -664,9 +664,9 @@ function homeView() {
       : `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">MAKE IT YOURS</span><h2>Your anime journey starts here</h2><p>Save a title and build a watchlist that feels like you.</p></div></div><div class="tracking-empty"><div><strong>Your library is waiting</strong>Find a story you love and keep it close.</div><button class="button button-secondary button-small" data-route="discover">Explore anime ${icon("arrow")}</button></div></section>`;
   const currentYear = new Date().getFullYear();
   const recentTrending = safeCatalog(state.trending).filter(item => {
-    const year = Number(item.year || item.aired?.prop?.from?.year || 0);
+    const year = Number(item.year || item.aired?.prop?.from?.year || String(item.aired?.from || "").slice(0, 4) || 0);
     const status = String(item.status || "").toLowerCase();
-    return year >= currentYear - 1 && !/upcoming|not yet aired|to be announced/.test(status);
+    return (!year || year >= currentYear - 2) && !/upcoming|not yet aired|to be announced/.test(status);
   });
   const franchiseUnique = (items, used = new Set(), limit = 10) => {
     const picked = [];
@@ -681,9 +681,23 @@ function homeView() {
   };
   const usedHomeFranchises = new Set();
   const airingSource = safeCatalog(state.airing);
-  const trendingItems = franchiseUnique(recentTrending.filter(item => !airingSource.some(airing => recommendationFranchiseKey(airing) === recommendationFranchiseKey(item))), usedHomeFranchises, 10);
+  // Trending owns first pick. If the recent feed is sparse, fill from airing,
+  // current-season, then the popular anime index before any other shelf claims franchises.
+  const trendingItems = franchiseUnique([...recentTrending, ...airingSource, ...safeCatalog(state.seasonNow), ...safeCatalog(state.anime)], usedHomeFranchises, 10);
   const currentlyAiringItems = franchiseUnique(airingSource, usedHomeFranchises, 8);
   const popularSeasonItems = franchiseUnique(state.seasonNow, usedHomeFranchises, 8);
+  const excludedGemFranchises = new Set([...trendingItems, ...airingSource, ...safeCatalog(state.seasonNow)].map(recommendationFranchiseKey));
+  const gemBaseFilter = item => isRecommendationStandalone(item)
+    && Number(item.score) >= 7.0
+    && !excludedGemFranchises.has(recommendationFranchiseKey(item))
+    && !/(attack on titan|shingeki no kyojin|your name|kimi no na wa|my hero academia|boku no hero|fullmetal alchemist|hunter x hunter|death note|sword art online)/i.test(titleOf(item));
+  const gemPool = [
+    ...safeCatalog(state.hiddenGems), ...safeCatalog(state.hiddenGemsExtra),
+    ...safeCatalog(state.completed), ...safeCatalog(state.topRated), ...safeCatalog(state.anime)
+  ];
+  const nicheGems = gemPool.filter(item => gemBaseFilter(item) && Number(item.popularity) > 2500);
+  const broaderGems = gemPool.filter(item => gemBaseFilter(item) && Number(item.popularity) > 1200);
+  const hiddenGems = filterRecommendationCandidates(nicheGems.length >= 4 ? nicheGems : broaderGems).slice(0, 6);
   const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${!state.catalogReady ? skeletonCards(6) : trendingItems.length ? cards(trendingItems) : `<div class="inline-state">No current or recent titles are available yet. Check back when the catalog updates.</div>`}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">THIS SEASON</span><h2>Popular this season</h2><p>Current-season stories, not all-time classics.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${!state.catalogReady ? skeletonCards(8) : popularSeasonItems.length ? cards(popularSeasonItems) : `<div class="inline-state catalog-empty-state"><strong>No current-season titles loaded yet.</strong><br>We’ll show this section as soon as the seasonal catalog responds.</div>`}</div></section>`;
   const weeklyRecap = window.AVSync?.state?.user ? weeklyRecapBlock() : "";
   const collectionSections = state.catalogFailed
@@ -931,36 +945,50 @@ async function loadPersonalizedRecommendations() {
   const favorites = new Set(readStorage("animeverse-favorites", []));
   let usedOfflineMatches = false;
   const seen = new Set(state.library.map((item) => animeKey(item)));
+  const seenFranchises = new Set(state.library.map(recommendationFranchiseKey));
   try {
     const selectedGenreIds = [...state.selectedGenres]
       .map((genre) => GENRE_IDS[genre])
       .filter(Boolean);
-    if (selectedGenreIds.length) {
-      let animeMatches = [];
-      try {
-        animeMatches = await fetchJSON(`/anime?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=24`);
-      } catch (error) {
-        console.warn("Anime recommendation search unavailable:", error.message);
-      }
-      for (const item of animeMatches) {
+    const selectedGenreNames = [...state.selectedGenres].map(genre => genre.toLowerCase());
+    const addRecommendationCandidates = (items, requireGenreMatch = false) => {
+      for (const item of Array.isArray(items) ? items : []) {
         if (!isRecommendationStandalone(item)) continue;
+        if (requireGenreMatch && selectedGenreNames.length && !animeGenres(item).some(genre => selectedGenreNames.includes(genre.toLowerCase()))) continue;
         const key = animeKey(item);
-        if (!seen.has(key)) { seen.add(key); results.push(item); }
+        const franchise = recommendationFranchiseKey(item);
+        if (seen.has(key) || seenFranchises.has(franchise)) continue;
+        seen.add(key);
+        seenFranchises.add(franchise);
+        results.push(item);
       }
-      if (!animeMatches.length) {
+    };
+    if (selectedGenreIds.length) {
+      let fetchedAny = false;
+      // One page can be dominated by sequels and franchise entries. Walk more
+      // genre-ranked pages until we have a useful entry-point set.
+      for (let page = 1; page <= 4 && results.length < 12; page += 1) {
+        try {
+          const pageQuery = page > 1 ? `&page=${page}` : "";
+          const animeMatches = await fetchJSON(`/anime?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=24${pageQuery}`);
+          if (!Array.isArray(animeMatches) || !animeMatches.length) break;
+          fetchedAny = true;
+          addRecommendationCandidates(animeMatches, true);
+        } catch (error) {
+          console.warn("Anime recommendation search unavailable on page " + page + ":", error.message);
+          break;
+        }
+      }
+      if (!fetchedAny) {
         usedOfflineMatches = true;
         const offlineMatches = uniqueItems([...state.anime, ...fallbackCatalog])
           .filter(item => !isManga(item) && animeGenres(item).some(genre => state.selectedGenres.has(genre)));
-        for (const item of offlineMatches) {
-          if (!isRecommendationStandalone(item)) continue;
-          const key = animeKey(item);
-          if (!seen.has(key)) { seen.add(key); results.push(item); }
-        }
+        addRecommendationCandidates(offlineMatches, true);
       }
     }
 
     const seeds = (window.AVSync?.state?.user ? state.library : [])
-      .filter((item) => item.mal_id && item.libraryStatus !== "dropped" && (!Number(ratings[animeKey(item)]) || Number(ratings[animeKey(item)]) > 4))
+      .filter((item) => item.mal_id && !isManga(item) && item.libraryStatus !== "dropped" && (!Number(ratings[animeKey(item)]) || Number(ratings[animeKey(item)]) > 4))
       .sort((a, b) => Number(favorites.has(animeKey(b))) - Number(favorites.has(animeKey(a))) || Number(ratings[animeKey(b)] || 0) - Number(ratings[animeKey(a)] || 0))
       .filter((item) => favorites.has(animeKey(item)) || Number(ratings[animeKey(item)] || 0) >= 8)
       .slice(0, 4);
@@ -1003,14 +1031,19 @@ async function loadPersonalizedRecommendations() {
       merged.type = details?.type || cached?.type || pending.entry.type || (pending.resource === "manga" ? "Manga" : "");
       merged.score = Number(details?.score || cached?.score || pending.entry.score) || 0;
       merged.recommendationSource = pending.source;
-      results.push(merged);
+      addRecommendationCandidates([merged], false);
     }
 
-    if (!results.length && !selectedGenreIds.length) {
-      const popular = await fetchJSON("/top/anime?filter=bypopularity&limit=18");
-      for (const item of popular) {
-        const key = animeKey(item);
-        if (!seen.has(key)) { seen.add(key); results.push(item); }
+    // Top-up from the popularity index if the genre pages still yielded too
+    // few valid season-one / entry-point titles. Keep genre matching when chosen.
+    for (let page = 1; page <= 3 && results.length < 12; page += 1) {
+      try {
+        const popular = await fetchJSON(`/top/anime?filter=bypopularity&limit=25&page=${page}`);
+        if (!Array.isArray(popular) || !popular.length) break;
+        addRecommendationCandidates(popular, selectedGenreIds.length > 0);
+      } catch (error) {
+        console.warn("Popular anime recommendation fallback unavailable:", error.message);
+        break;
       }
     }
     state.recommendationItems = filterRecommendationCandidates(results).filter((item) => { const saved = state.library.find((entry) => animeKey(entry) === animeKey(item)); const rating = Number(ratings[animeKey(item)] || 0); return saved?.libraryStatus !== "dropped" && (!rating || rating > 4); }).slice(0, 24);
@@ -1549,6 +1582,7 @@ async function loadCatalog() {
     ["/anime?order_by=start_date&sort=desc&limit=24", "trending"],
     ["/seasons/now?limit=24", "seasonNow"],
     ["/top/anime?filter=bypopularity&limit=25&page=101", "hiddenGems"],
+    ["/top/anime?filter=bypopularity&limit=25&page=102", "hiddenGemsExtra"],
     ["/anime?status=complete&order_by=end_date&sort=desc&limit=18", "completed"],
     ["/seasons/upcoming?limit=24", "upcoming"],
     ["/seasons/" + (new Date().getFullYear() + 1) + "?limit=24", "upcomingNextYear"],
@@ -2273,9 +2307,10 @@ function detailRecommendationBuckets(item, related = []) {
 
   const darkerGenres = new Set(["psychological", "mystery", "thriller", "horror", "suspense", "crime", "tragedy"]);
   const darkScore = candidate => animeGenres(candidate).filter(name => darkerGenres.has(name.toLowerCase())).length;
-  const darkerTake = eligiblePool.filter(candidate => darkScore(candidate) > 0)
+  const darkerTake = eligiblePool.filter(candidate => darkScore(candidate) > 0 && !usedFranchises.has(recommendationFranchiseKey(candidate)))
     .sort((a, b) => darkScore(b) - darkScore(a) || overlap(b) - overlap(a) || score(b) - score(a) || (Number(b.members) || 0) - (Number(a.members) || 0))
     .slice(0, 3);
+  darkerTake.forEach(candidate => usedFranchises.add(recommendationFranchiseKey(candidate)));
 
   const buckets = [
     { id: "same-vibe", title: "Same Vibe", description: "More stories with a similar feel.", items: sameVibe },
