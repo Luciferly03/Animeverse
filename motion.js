@@ -148,19 +148,33 @@
 
   // A shared sliding pill is used when a recommendation filter has one active choice.
   function updateGlideGroups() {
+    const measurements = [];
     document.querySelectorAll("[data-glide-group]").forEach(group => {
       const active = group.querySelectorAll("[data-glide-pill][aria-pressed='true']");
       if (active.length !== 1) {
-        group.classList.remove("has-glide-active");
+        measurements.push({ group, inactive: true });
         return;
       }
       const groupRect = group.getBoundingClientRect();
       const activeRect = active[0].getBoundingClientRect();
-      group.style.setProperty("--glide-x", (activeRect.left - groupRect.left) + "px");
-      group.style.setProperty("--glide-y", (activeRect.top - groupRect.top) + "px");
-      group.style.setProperty("--glide-width", activeRect.width + "px");
-      group.style.setProperty("--glide-height", activeRect.height + "px");
-      group.classList.add("has-glide-active");
+      measurements.push({
+        group,
+        x: activeRect.left - groupRect.left,
+        y: activeRect.top - groupRect.top,
+        width: activeRect.width,
+        height: activeRect.height
+      });
+    });
+    measurements.forEach(item => {
+      if (item.inactive) {
+        item.group.classList.remove("has-glide-active");
+        return;
+      }
+      item.group.style.setProperty("--glide-x", item.x + "px");
+      item.group.style.setProperty("--glide-y", item.y + "px");
+      item.group.style.setProperty("--glide-width", item.width + "px");
+      item.group.style.setProperty("--glide-height", item.height + "px");
+      item.group.classList.add("has-glide-active");
     });
   }
   document.addEventListener("click", event => {
