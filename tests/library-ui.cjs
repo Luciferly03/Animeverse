@@ -5,6 +5,7 @@ const fs = require("node:fs/promises");
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: "block" });
   await context.addInitScript(() => {
+    window.AVSync = { state: { user: { id: "library-ui-test-user", email: "library-ui@example.test" } } };
     localStorage.setItem("animeverse-intro", "false");
     localStorage.setItem("animeverse-library", JSON.stringify([
       { mal_id: 101, title: "Test Anime", type: "TV", episodes: 12, episodesWatched: 4, libraryStatus: "watching", libraryEntry: { score: 8 } },
@@ -16,6 +17,7 @@ const fs = require("node:fs/promises");
   page.on("pageerror", error => console.error("BROWSER PAGE ERROR:", error.stack || error.message));
   page.on("console", message => { if (message.type() === "error") console.error("BROWSER CONSOLE ERROR:", message.text()); });
   await page.route("**/auth.js*", route => route.abort());
+  await page.route("**/sync.js*", route => route.abort());
   try {
     await page.goto((process.env.BASE_URL || "http://127.0.0.1:4173") + "/#library", { waitUntil: "domcontentloaded" });
     await page.waitForSelector(".library-overview", { timeout: 15000 });

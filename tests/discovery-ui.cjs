@@ -53,7 +53,7 @@ assert.ok(!overflowMenu.includes('data-route="friends"'), "Socials is not duplic
 assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bottom navigation");
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
-assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261225-pr86-v1") && serviceWorker.includes("/profile-showcase.css?v=20261225-pr86-v1"), "offline shell caches profile showcase assets");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261227-pr90-v1") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr90-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
 const cacheName = serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1];
@@ -92,7 +92,7 @@ assert.match(css, /\.if-liked-grid \{ display:grid; grid-template-columns:minmax
 
 assert.match(app, /data-franchise-timeline=/, "franchise timeline exposes a stable testable section");
 assert.match(app, /data-manga-bridge=/, "manga bridge section is keyed to its anime source");
-assert.ok(html.includes('manga-bridge.js?v=20261225-pr86-v1'), "manga bridge data module is loaded before app runtime");
+assert.ok(html.includes('manga-bridge.js?v=20261227-pr90-v1'), "manga bridge data module is loaded before app runtime");
 assert.ok(pagesBuild.includes("manga-bridge.js"), "Pages artifact includes the manga bridge data module");
 const bridgeSandbox = { window: {} };
 bridgeVm.runInNewContext(mangaBridgeSource, bridgeSandbox);
@@ -256,7 +256,7 @@ assert.match(bucketHtml, /data-recommendation-bucket="darker-deeper"[\s\S]*?Dark
 
 assert.match(app, /data-manga-bridge-suggest/, "manga bridge lets users suggest corrections with source evidence");
 
-assert.ok(serviceWorker.includes("/manga-bridge.js?v=20261225-pr86-v1"), "offline shell caches the manga bridge data module");
+assert.ok(serviceWorker.includes("/manga-bridge.js?v=20261227-pr90-v1"), "offline shell caches the manga bridge data module");
 
 assert.match(app, /<a class="rank-row rank-row-premium" href=/, "leaderboard rows are real title links");
 assert.ok(app.includes('alt="${escapeHtml(title)} poster"'), "leaderboard posters have descriptive alt text");
@@ -291,11 +291,11 @@ assert.match(fs.readFileSync("profile.js", "utf8"), /genreCount/, "top profile g
 
 const updateClient = fs.readFileSync("sw-update.js", "utf8");
 const updateStyles = fs.readFileSync("sw-update.css", "utf8");
-assert.ok(html.includes('href="/sw-update.css?v=20261225-pr86-v1"'), "PWA update notification styles are loaded with a cache-busting version");
-assert.ok(html.includes('src="/sw-update.js?v=20261225-pr86-v1"'), "PWA update notification controller is loaded with a cache-busting version");
+assert.ok(html.includes('href="/sw-update.css?v=20261227-pr90-v1"'), "PWA update notification styles are loaded with a cache-busting version");
+assert.ok(html.includes('src="/sw-update.js?v=20261227-pr90-v1"'), "PWA update notification controller is loaded with a cache-busting version");
 assert.ok(serviceWorker.includes("self.skipWaiting()"), "new service workers activate without waiting for old tabs to close");
 assert.ok(serviceWorker.includes("self.clients.claim()"), "new service workers take control of existing clients");
-assert.ok(serviceWorker.includes('"/sw-update.js?v=20261225-pr86-v1"') && serviceWorker.includes('"/sw-update.css?v=20261225-pr86-v1"'), "PWA update assets are versioned in the offline shell");
+assert.ok(serviceWorker.includes('"/sw-update.js?v=20261227-pr90-v1"') && serviceWorker.includes('"/sw-update.css?v=20261227-pr90-v1"'), "PWA update assets are versioned in the offline shell");
 assert.ok(updateClient.includes("registration.update()"), "the page explicitly checks for a new service-worker version");
 assert.ok(updateClient.includes("controllerchange"), "the page detects when a new service worker takes control");
 assert.ok(updateClient.includes("A new ANIMEVERSE version is ready."), "returning users receive a clear update notification");
@@ -416,7 +416,29 @@ assert.doesNotMatch(app, /<details class="review-read-more"/, "full review text 
 assert.match(app, /page=101/, "hidden-gems discovery queries beyond the mainstream catalog pages");
 assert.doesNotMatch(app, /inaka no hitozuma-tachi/i, "mature filtering contains no hardcoded title exceptions");
 assert.match(app, /attack on titan\\|shingeki no kyojin\\|your name/, "mainstream hits are excluded from hidden gems");
-assert.match(app, /const trendingPool = .*filter\(\(item\) => !airingKeys\.has/, "Trending now excludes titles already in Currently airing");
+assert.match(app, /const recentTrending = safeCatalog\(state\.trending\)\.filter/, "Trending now is built from recent catalog titles");
+assert.match(app, /const trendingPool = \[\.\.\.safeCatalog\(state\.airing\), \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.recentTrending\]/, "Trending now prioritizes active and recent titles instead of the all-time popularity fallback");
+assert.match(app, /DISPLAY_TITLE_OVERRIDES/, "catalog title labels normalize common romaji and English aliases");
+assert.match(app, /"31043": "Erased"/, "Erased uses normal title casing");
+assert.match(app, /"20": \["20", "1735", "34566", "28755"\]/, "Naruto and Shippuden are treated as one franchise");
+assert.match(app, /finaleMovie/, "finale movies are filtered out of recommendation entry points");
+assert.match(app, /window\.AVSync\?\.state\?\.user \? safeCatalog\(state\.library\) : \[\]/, "guest home does not display private library entries");
+assert.match(app, /if \(!window\.AVSync\?\.state\?\.user\)\s*\{\s*return '<section class="av-profile-panel av-profile-guest"/, "guest library route asks for sign-in instead of showing seeded personal data");
+assert.match(app, /window\.AVSync\?\.state\?\.user && item\.recommendationSource/, "personalized recommendation reasons are hidden from guests");
+assert.match(app, /animeverse:guest", \(\) => \{\s*state\.recommendationItems = \[\]/, "signing out clears previously personalized recommendation results");
+assert.match(app, /function leaderboardSkeletonRows\(count = 8\)/, "leaderboards use row-shaped skeletons while loading");
+assert.match(app, /leaderboardSkeletonRows\(8\)/, "leaderboard initial loading uses row skeletons");
+assert.match(app, /alt="\$\{escapeHtml\(characterName\)\} portrait"/, "character portraits have meaningful alt text");
+assert.match(app, /alt="\$\{escapeHtml\(voiceName\)\} portrait"/, "voice actor portraits have meaningful alt text");
+assert.doesNotMatch(app, /alt=""/, "character and voice actor images do not use empty alt text");
+assert.match(app, /readStorage\("animeverse-intro", false\)/, "the splash intro is opt-in rather than a first-visit gate");
+assert.match(html, /id="intro" aria-hidden="true" hidden/, "intro is hidden in the initial HTML to prevent a flash or gate");
+assert.match(css, /\.card-title > a\{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}/, "trending card titles ellipsize instead of clipping");
+assert.match(css, /\.mobile-nav\{background:rgba\(13,13,18,\.985\)!important\}/, "mobile navigation uses an opaque surface to prevent scroll bleed");
+assert.match(css, /html\[data-theme="light"\] \.mobile-nav\{background:rgba\(255,255,255,\.985\)!important\}/, "opaque mobile navigation respects the light theme");
+assert.match(css, /\.rank-row-skeleton/, "leaderboard loading rows have dedicated shimmer styling");
+assert.match(auth, /auth-eye-icon/ , "password visibility toggle uses a crisp inline eye icon");
+assert.doesNotMatch(auth, /aria-pressed="false">◉/, "password visibility toggle no longer uses the dot glyph");
 assert.match(css, /catalog-grid:has\(> \.anime-card:nth-child\(8\):last-child\)/, "seven/eight-item catalog grids use balanced columns");
 assert.match(fs.readFileSync("tests/mobile-layout.cjs", "utf8"), /http\.createServer/, "mobile browser test starts its own static server in CI");
 
@@ -429,7 +451,7 @@ assert.ok(headers.includes("/*.js") && headers.includes("Cache-Control: public, 
 assert.ok(headers.includes("/*.css") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed CSS assets must revalidate");
 assert.ok(!headers.includes("immutable"), "unhashed assets are not marked immutable");
 assert.ok(serviceWorker.includes('fetch(request, { cache: "no-store" })'), "online JS/CSS fetch bypasses browser HTTP cache");
-assert.ok(html.includes('src="/sw-update.js?v=20261225-pr86-v1"') && html.includes('href="/sw-update.css?v=20261225-pr86-v1"'), "PWA update assets have cache-busting versions");
+assert.ok(html.includes('src="/sw-update.js?v=20261227-pr90-v1"') && html.includes('href="/sw-update.css?v=20261227-pr90-v1"'), "PWA update assets have cache-busting versions");
 assert.ok(app.includes('episodeCount === 1 ? " ep" : " eps"'), "episode labels use singular ep");
 assert.ok(app.includes("function cleanDisplayText(value, title = \"\" )") || app.includes("function cleanDisplayText(value, title = \"\")"), "catalog text cleanup helper exists");
 assert.ok(app.includes("function displaySeason(item)"), "season labels are title-cased");
@@ -464,7 +486,7 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
-assert.ok(html.includes('src="/app.js?v=20261225-pr86-v1"') && serviceWorker.includes('/app.js?v=20261225-pr86-v1'), "HTML and offline shell reference the PR82 application bundle");
+assert.ok(html.includes('src="/app.js?v=20261227-pr90-v1"') && serviceWorker.includes('/app.js?v=20261227-pr90-v1'), "HTML and offline shell reference the current application bundle");
 
 const profileShowcase = fs.readFileSync("profile-showcase.js", "utf8");
 const profileShowcaseCss = fs.readFileSync("profile-showcase.css", "utf8");

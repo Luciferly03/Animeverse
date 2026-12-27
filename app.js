@@ -273,8 +273,20 @@ function cleanDisplayText(value, title = "") {
   return text;
 }
 
+const DISPLAY_TITLE_OVERRIDES = Object.freeze({
+  "38000": "Demon Slayer: Kimetsu no Yaiba",
+  "9919": "Blue Exorcist",
+  "31964": "My Hero Academia",
+  "22535": "Parasyte: The Maxim",
+  "14719": "JoJo’s Bizarre Adventure",
+  "18153": "Beyond the Boundary",
+  "392": "Yu Yu Hakusho",
+  "31043": "Erased"
+});
+
 function titleOf(item) {
-  return cleanDisplayText(item?.title_english || item?.title || "Untitled");
+  const id = String(item?.mal_id ?? item?.id ?? "");
+  return DISPLAY_TITLE_OVERRIDES[id] || cleanDisplayText(item?.title_english || item?.title || "Untitled");
 }
 
 function displaySeason(item) {
@@ -367,7 +379,7 @@ function card(item, { library = false, recommendation = false } = {}) {
     </div>
     <h3 class="card-title"><a class="anime-card-copy-link" href="${escapeHtml(detailHref)}">${escapeHtml(titleOf(item))}</a></h3>
     <div class="card-meta" aria-label="Title metadata">${escapeHtml(compactMeta)}</div>
-    ${item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
+    ${window.AVSync?.state?.user && item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
     ${library ? libraryProgressMarkup(item, key) : ""}
   </article>`;
 }
@@ -378,6 +390,10 @@ function cards(items, options) {
 
 function skeletonCards(count = 6) {
   return Array.from({ length: count }, () => `<div class="anime-card card-row-skeleton" aria-hidden="true"><div class="poster-wrap skeleton"></div><div class="skeleton" style="height:10px;width:75%;margin:10px 0 6px;border-radius:4px"></div><div class="skeleton" style="height:8px;width:50%;border-radius:4px"></div></div>`).join("");
+}
+
+function leaderboardSkeletonRows(count = 8) {
+  return Array.from({ length: count }, () => `<div class="rank-row rank-row-skeleton" aria-hidden="true"><i class="rank-skeleton-number skeleton"></i><i class="rank-skeleton-poster skeleton"></i><span class="rank-skeleton-copy"><i class="skeleton"></i><i class="skeleton"></i></span><i class="rank-skeleton-score skeleton"></i></div>`).join("");
 }
 
 function section(title, subtitle, items, route = "discover", emptyMessage = "Catalog data isn’t available right now.") {
@@ -556,20 +572,25 @@ function homeView() {
   const freshAnime = fillRow(state.homePicks.length ? state.homePicks : newGenAnime(state.anime), [newGenAnime(state.trending), newGenAnime(state.airing), newGenAnime(state.anime)]);
   const hiddenGems = fillRow(safeCatalog(state.hiddenGems).filter((item) => Number(item.popularity) > 2500 && Number(item.score) >= 7.4 && !/(attack on titan|shingeki no kyojin|your name|kimi no na wa|my hero academia|boku no hero|fullmetal alchemist|hunter x hunter|death note|sword art online)/i.test(titleOf(item))), [state.completed, state.topRated, state.trending, state.anime].map(list => safeCatalog(list).filter(item => Number(item.score) >= 7.4 && !/(attack on titan|shingeki no kyojin|your name|kimi no na wa|my hero academia|boku no hero|fullmetal alchemist|hunter x hunter|death note|sword art online)/i.test(titleOf(item)))));
   const isFinished = item => item.libraryStatus === "completed" || item.libraryEntry?.status === "completed" || (Number(item.episodes) > 0 && Number(item.episodesWatched || 0) >= Number(item.episodes));
-  const safeLibrary = safeCatalog(state.library);
+  const safeLibrary = window.AVSync?.state?.user ? safeCatalog(state.library) : [];
   const currentlyWatching = safeLibrary.filter((item) => item.libraryStatus === "watching" && !isFinished(item));
   const continueItems = currentlyWatching.length ? currentlyWatching : safeLibrary.filter(item => Number(item.episodesWatched || 0) > 0 && !isFinished(item) && item.libraryStatus !== "dropped");
   const trackBlock = continueItems.length
     ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>Continue watching</h2><p>Your current stories are waiting for you. Update progress one episode at a time.</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards(continueItems.slice(0, 6), { library: true })}</div></section>`
-    : state.library.length
+    : safeLibrary.length
       ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>Your library, at a glance</h2><p>Start an episode and your Continue watching row will appear here.</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards(safeLibrary.slice(0, 6), { library: true })}</div></section>`
       : `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">MAKE IT YOURS</span><h2>Your anime journey starts here</h2><p>Save a title and build a watchlist that feels like you.</p></div></div><div class="tracking-empty"><div><strong>Your library is waiting</strong>Find a story you love and keep it close.</div><button class="button button-secondary button-small" data-route="discover">Explore anime ${icon("arrow")}</button></div></section>`;
-  const airingKeys = new Set(safeCatalog(state.airing).map(animeKey));
-  const trendingPool = [...safeCatalog(state.trending), ...safeCatalog(state.anime)].filter((item) => !airingKeys.has(animeKey(item)));
+  const currentYear = new Date().getFullYear();
+  const recentTrending = safeCatalog(state.trending).filter(item => {
+    const year = Number(item.year || item.aired?.prop?.from?.year || 0);
+    const status = String(item.status || "").toLowerCase();
+    return year >= currentYear - 1 && !/upcoming|not yet aired|to be announced/.test(status);
+  });
+  const trendingPool = [...safeCatalog(state.airing), ...safeCatalog(state.seasonNow), ...recentTrending];
   const trendingItems = uniqueItems(trendingPool).slice(0, 10);
   const popularSeasonItems = safeCatalog(state.seasonNow).slice(0, 8);
-  const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${state.catalogReady || trendingItems.length ? cards(trendingItems) : skeletonCards(6)}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">THIS SEASON</span><h2>Popular this season</h2><p>Current-season stories, not all-time classics.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${!state.catalogReady ? skeletonCards(8) : popularSeasonItems.length ? cards(popularSeasonItems) : `<div class="inline-state catalog-empty-state"><strong>No current-season titles loaded yet.</strong><br>We’ll show this section as soon as the seasonal catalog responds.</div>`}</div></section>`;
-  const weeklyRecap = weeklyRecapBlock();
+  const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${!state.catalogReady ? skeletonCards(6) : trendingItems.length ? cards(trendingItems) : `<div class="inline-state">No current or recent titles are available yet. Check back when the catalog updates.</div>`}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">THIS SEASON</span><h2>Popular this season</h2><p>Current-season stories, not all-time classics.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${!state.catalogReady ? skeletonCards(8) : popularSeasonItems.length ? cards(popularSeasonItems) : `<div class="inline-state catalog-empty-state"><strong>No current-season titles loaded yet.</strong><br>We’ll show this section as soon as the seasonal catalog responds.</div>`}</div></section>`;
+  const weeklyRecap = window.AVSync?.state?.user ? weeklyRecapBlock() : "";
   const collectionSections = state.catalogFailed
     ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Browse the titles available in the offline index.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Rankings, artwork, episode details and recommendations will return when the catalog is available.</div>`
     : `${section("New-generation anime", "Fresh stories from the latest generations — no endless reruns of old classics.", freshAnime)}
@@ -782,16 +803,18 @@ function recommendationsView() {
   const moodControls = moods.map(([mood, genres]) => `<button type="button" class="pill mood-chip" data-mood="${escapeHtml(mood)}" aria-pressed="${genres.every((genre) => selected.has(genre))}">${escapeHtml(mood)}</button>`).join("");
   const controls = GENRES.map((genre) => `<button class="pill ${selected.has(genre) ? "selected" : ""}" data-recommend-genre="${escapeHtml(genre)}" aria-pressed="${selected.has(genre)}">${genre}</button>`).join("");
   const localMatches = safeCatalog(state.anime).filter((item) => !selected.size || animeGenres(item).some((genre) => selected.has(genre)));
-  const items = state.recommendationItems.length
+  const signedIn = !!window.AVSync?.state?.user;
+  const hasLivePicks = state.recommendationItems.length > 0 && (signedIn || selected.size > 0);
+  const items = hasLivePicks
     ? safeCatalog(state.recommendationItems)
     : [...localMatches].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 8);
-  const libraryCount = state.library.filter((item) => item.mal_id && item.libraryStatus !== "dropped").length;
+  const libraryCount = signedIn ? state.library.filter((item) => item.mal_id && item.libraryStatus !== "dropped").length : 0;
   const status = state.recommendationsLoading
     ? "Finding titles based on your library and taste…"
     : state.recommendationsError
       ? escapeHtml(state.recommendationsError)
-      : state.recommendationItems.length
-        ? "Updated using your taste and live catalog recommendations."
+      : hasLivePicks
+        ? signedIn ? "Updated using your taste and live catalog recommendations." : "Updated using your selected genres and live catalog matches."
         : state.catalogFailed && items.length
           ? "Showing offline genre matches while the live catalog is unavailable."
           : libraryCount
@@ -799,7 +822,7 @@ function recommendationsView() {
             : "Choose genres or save a few titles to make your suggestions more personal.";
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MAGIC, A LOT OF TASTE</div><h1>Your next favorite, found.</h1><p>Suggestions improve as you save anime and choose the genres you love.</p></div></div>
     <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>What are you in the mood for?</h2><p>Pick as many as you like. We’ll combine your choices with related titles from the catalog.</p></div></div><div class="mood-options" aria-label="Choose a mood">${moodControls}</div><div class="genre-options">${controls}</div><div class="recommend-actions"><button class="button button-secondary" data-action="surprise-me">Surprise me</button><button class="button button-primary" data-action="recommend" ${state.recommendationsLoading ? "disabled" : ""}>${icon("spark")} ${state.recommendationsLoading ? "Finding your picks…" : "Find my anime"}</button><span class="local-note">Your library and genre choices stay on this device.</span></div></section>
-    <div class="result-section"><h2>${state.recommendationItems.length ? "Picked for your taste" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${items.length ? `<div class="catalog-grid recommendation-grid">${cards(items)}</div>` : state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Tenrai catalog.</div>` : state.catalogReady ? `<div class="inline-state">No matches yet. Try another genre or save a title to your library.</div>` : `<div class="catalog-grid recommendation-grid">${skeletonCards(8)}</div>`}</div>`;
+    <div class="result-section"><h2>${hasLivePicks ? signedIn ? "Picked for your taste" : "Your genre matches" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${items.length ? `<div class="catalog-grid recommendation-grid">${cards(items)}</div>` : state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Tenrai catalog.</div>` : state.catalogReady ? `<div class="inline-state">No matches yet. Try another genre or save a title to your library.</div>` : `<div class="catalog-grid recommendation-grid">${skeletonCards(8)}</div>`}</div>`;
 }
 
 async function loadPersonalizedRecommendations() {
@@ -843,7 +866,7 @@ async function loadPersonalizedRecommendations() {
       }
     }
 
-    const seeds = state.library
+    const seeds = (window.AVSync?.state?.user ? state.library : [])
       .filter((item) => item.mal_id && item.libraryStatus !== "dropped" && (!Number(ratings[animeKey(item)]) || Number(ratings[animeKey(item)]) > 4))
       .sort((a, b) => Number(favorites.has(animeKey(b))) - Number(favorites.has(animeKey(a))) || Number(ratings[animeKey(b)] || 0) - Number(ratings[animeKey(a)] || 0))
       .filter((item) => favorites.has(animeKey(item)) || Number(ratings[animeKey(item)] || 0) >= 8)
@@ -1041,6 +1064,9 @@ function commitMalImport() {
 }
 
 function libraryView() {
+  if (!window.AVSync?.state?.user) {
+    return '<section class="av-profile-panel av-profile-guest"><span class="av-panel-kicker">YOUR LIBRARY</span><h1>Your collection starts with you.</h1><p>Sign in to keep your anime and manga progress private, synced, and ready on your devices.</p><button class="button button-primary" type="button" data-auth-open>Sign in to open your library</button><small>Guest browsing stays open. Your private collection appears after sign-in.</small></section>';
+  }
   const filters = ["all", "plan to watch", "watching", "plan to read", "reading", "on hold", "completed", "dropped"];
   const filtered = state.libraryFilter === "all" ? state.library : state.library.filter((entry) => entry.libraryStatus === state.libraryFilter);
   const count = (status) => state.library.filter((entry) => entry.libraryStatus === status).length;
@@ -1124,7 +1150,7 @@ function leaderboardView() {
   return `<div class="page-intro leaderboard-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> SOURCE CATALOG RANKINGS</div><h1>Worlds worth your time.</h1><p>Explore the highest-rated stories supplied by the catalog, then save your next favorite.</p></div></div>
     <div class="leaderboard-switch" role="group" aria-label="Leaderboard category"><button type="button" data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.topRated.length}</span></button><button type="button" data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${ranked.length}</span></button></div>
     <div class="leaderboard-summary ${state.catalogReady ? "" : "is-loading"}"><div><span>RANKED TITLES</span><strong>${state.catalogReady ? ranked.length : "—"}</strong></div><div><span>TOP SCORE</span><strong>${state.catalogReady && ranked[0] ? Number(ranked[0].score).toFixed(2) : "—"}</strong></div><div><span>CATEGORY</span><strong>${state.catalogReady ? (manga?"MANGA":"ANIME") : "LOADING"}</strong></div></div>
-    <div class="rank-list">${state.catalogReady ? rows || empty : skeletonCards(8)}</div>${source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
+    <div class="rank-list">${state.catalogReady ? rows || empty : leaderboardSkeletonRows(8)}</div>${source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
 }
 
 function profileView() {
@@ -1400,7 +1426,7 @@ async function loadCatalog() {
     ["/top/anime?filter=bypopularity&limit=18", "anime"],
     ["/top/anime?limit=20", "topRated"],
     ["/top/anime?filter=airing&limit=10", "airing"],
-    ["/top/anime?filter=bypopularity&limit=20&page=2", "trending"],
+    ["/anime?order_by=start_date&sort=desc&limit=24", "trending"],
     ["/seasons/now?limit=24", "seasonNow"],
     ["/top/anime?filter=bypopularity&limit=25&page=101", "hiddenGems"],
     ["/anime?status=complete&order_by=end_date&sort=desc&limit=18", "completed"],
@@ -2034,7 +2060,7 @@ function detailRecommendationBuckets(item, related = []) {
   const catalogById = new Map(cachedCatalog.map(candidate => [sourceId(candidate), candidate]));
   const englishTitleOverrides = {
     "22319": "Tokyo Ghoul",
-    "31043": "ERASED",
+    "31043": "Erased",
     "37779": "The Promised Neverland"
   };
   const pool = safeCatalog(uniqueItems([...(related || []), ...cachedCatalog].filter(candidate =>
@@ -2054,6 +2080,9 @@ function detailRecommendationBuckets(item, related = []) {
   const franchiseIds = new Set([currentId]);
   const knownFranchiseIds = {
     "16498": ["16498", "25777", "35760", "38524", "40028", "48583", "51535"],
+    "20": ["20", "1735", "34566", "28755"],
+    "1735": ["20", "1735", "34566", "28755"],
+    "34566": ["20", "1735", "34566", "28755"],
     "25777": ["16498", "25777", "35760", "38524", "40028", "48583", "51535"],
     "35760": ["16498", "25777", "35760", "38524", "40028", "48583", "51535"],
     "38524": ["16498", "25777", "35760", "38524", "40028", "48583", "51535"],
@@ -2095,7 +2124,9 @@ function detailRecommendationBuckets(item, related = []) {
       || /\b(?:2nd|3rd|4th|5th|second|third|fourth|fifth)\s+season\b/i.test(title)
       || /\b(?:ii|iii|iv|v)\s+season\b/i.test(title);
     const sequelRelation = (candidate.relations || []).some(group => /sequel/i.test(String(group.relation || "")));
-    return numberedSeason || sequelRelation;
+    const finaleMovie = String(candidate.type || "").toUpperCase() === "MOVIE"
+      && /\b(?:the\s+)?(?:very\s+)?final\b|\bfinal\s+chapters?\b|\bfinale\b|\blast\s+chapter\b/i.test(title);
+    return numberedSeason || sequelRelation || finaleMovie;
   };
   const eligiblePool = pool.filter(candidate => !belongsToCurrentFranchise(candidate) && !isUnreleased(candidate) && !isLateFranchiseEntry(candidate));
 
@@ -2260,13 +2291,16 @@ function characterCreditCard(credit) {
   const voice = (credit.voice_actors || []).find((actor) => actor.language === "Japanese") || (credit.voice_actors || [])[0];
   const image = safeExternalUrl(character.images?.webp?.image_url || character.images?.jpg?.image_url || "");
   const voiceImage = safeExternalUrl(voice?.person?.images?.jpg?.image_url || voice?.person?.images?.webp?.image_url || "");
+  const characterName = character.name || "Character";
+  const voiceName = voice?.person?.name || "Voice actor";
   return `<button type="button" class="character-credit" data-character="${escapeHtml(character.mal_id || "")}" data-character-name="${escapeHtml(character.name || "")}" data-character-image="${escapeHtml(image)}" ${character.mal_id ? "" : "disabled"}>
-    <span class="cast-image">${image ? `<img loading="lazy" src="${escapeHtml(image)}" alt="">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(character.name || "Character")}</strong><small>${escapeHtml(credit.role || "Cast")}</small><small class="voice-credit">${voiceImage ? `<img loading="lazy" decoding="async" src="${escapeHtml(voiceImage)}" alt="">` : ""}${voice ? `Voice: ${escapeHtml(voice.person?.name || "Not listed")}` : "Voice actor not listed"}</small></span></button>`;
+    <span class="cast-image">${image ? `<img loading="lazy" src="${escapeHtml(image)}" alt="${escapeHtml(characterName)} portrait">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(characterName)}</strong><small>${escapeHtml(credit.role || "Cast")}</small><small class="voice-credit">${voiceImage ? `<img loading="lazy" decoding="async" src="${escapeHtml(voiceImage)}" alt="${escapeHtml(voiceName)} portrait">` : ""}${voice ? `Voice: ${escapeHtml(voiceName)}` : "Voice actor not listed"}</small></span></button>`;
 }
 
 function characterCard(character) {
   const image = safeExternalUrl(character.images?.webp?.image_url || character.images?.jpg?.image_url || "");
-  return `<button type="button" class="character-result" data-character="${escapeHtml(character.mal_id)}" data-character-name="${escapeHtml(character.name || "")}" data-character-image="${escapeHtml(image || "")}">${image ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="">` : `<span>${icon("user")}</span>`}<strong>${escapeHtml(character.name || "Character")}</strong><small>${Number(character.favorites || 0).toLocaleString()} favorites</small></button>`;
+  const characterName = character.name || "Character";
+  return `<button type="button" class="character-result" data-character="${escapeHtml(character.mal_id)}" data-character-name="${escapeHtml(characterName)}" data-character-image="${escapeHtml(image || "")}">${image ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(characterName)} portrait">` : `<span>${icon("user")}</span>`}<strong>${escapeHtml(characterName)}</strong><small>${Number(character.favorites || 0).toLocaleString()} favorites</small></button>`;
 }
 
 function studioCard(studio) {
@@ -2282,11 +2316,11 @@ function characterPageView() {
   const voices = (character.voices || []).slice(0, 8);
   const isfavorite = readStorage("animeverse-character-favorites", []).includes(String(character.mal_id));
   const animeMarkup = appearance.map((entry) => `<button class="character-appearance" data-action="open-related-title" data-key="${escapeHtml(entry.anime?.mal_id || "")}">${escapeHtml(entry.anime?.name || "Anime appearance")}<small>${escapeHtml(entry.role || "Appearance")}</small></button>`).join("");
-  return `<div class="page-intro"><button class="back-link" data-action="back-discover">${icon("arrow")} Back to discovery</button></div><section class="character-profile">${image ? `<img class="character-profile-image" loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="">` : `<span class="character-profile-image character-placeholder">${icon("user")}</span>`}<div><div class="eyebrow"><span class="eyebrow-dot"></span> CHARACTER PROFILE</div><h1>${escapeHtml(character.name || "Character")}</h1>${character.name_kanji ? `<p>${escapeHtml(character.name_kanji)}</p>` : ""}<p>${Number(character.favorites || 0).toLocaleString()} community favorites in the source catalog</p></div></section>
+  return `<div class="page-intro"><button class="back-link" data-action="back-discover">${icon("arrow")} Back to discovery</button></div><section class="character-profile">${image ? `<img class="character-profile-image" loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(character.name || "Character")} portrait">` : `<span class="character-profile-image character-placeholder">${icon("user")}</span>`}<div><div class="eyebrow"><span class="eyebrow-dot"></span> CHARACTER PROFILE</div><h1>${escapeHtml(character.name || "Character")}</h1>${character.name_kanji ? `<p>${escapeHtml(character.name_kanji)}</p>` : ""}<p>${Number(character.favorites || 0).toLocaleString()} community favorites in the source catalog</p></div></section>
     ${state.characterError ? `<div class="inline-error">Character information could not be loaded from the catalog: ${escapeHtml(state.characterError)}</div>` : ""}
     ${character.about ? `<section class="detail-section"><h2>About</h2><p class="detail-synopsis">${escapeHtml(character.about)}</p></section>` : ""}
     <section class="detail-section"><h2>Anime appearances</h2>${animeMarkup ? `<div class="appearance-list">${animeMarkup}</div>` : `<div class="inline-state">No anime appearances are listed in the source catalog.</div>`}</section>
-    <section class="detail-section"><h2>Voice actors</h2>${voices.length ? `<div class="character-grid">${voices.map((entry) => { const voiceImage = safeExternalUrl(entry.person?.images?.jpg?.image_url || ""); return `<article class="character-credit"><span class="cast-image">${voiceImage ? `<img loading="lazy" decoding="async" src="${escapeHtml(voiceImage)}" alt="">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(entry.person?.name || "Voice actor")}</strong><small>${escapeHtml(entry.language || "Language not listed")}</small></span></article>`; }).join("")}</div>` : `<div class="inline-state">Voice actor credits are not available.</div>`}</section>
+    <section class="detail-section"><h2>Voice actors</h2>${voices.length ? `<div class="character-grid">${voices.map((entry) => { const voiceImage = safeExternalUrl(entry.person?.images?.jpg?.image_url || ""); return `<article class="character-credit"><span class="cast-image">${voiceImage ? `<img loading="lazy" decoding="async" src="${escapeHtml(voiceImage)}" alt="${escapeHtml(entry.person?.name || "Voice actor")} portrait">` : icon("user")}</span><span class="cast-copy"><strong>${escapeHtml(entry.person?.name || "Voice actor")}</strong><small>${escapeHtml(entry.language || "Language not listed")}</small></span></article>`; }).join("")}</div>` : `<div class="inline-state">Voice actor credits are not available.</div>`}</section>
     ${character.nicknames?.length ? `<section class="detail-section"><h2>Also known as</h2><div class="detail-tags">${character.nicknames.map((name) => `<span>${escapeHtml(name)}</span>`).join("")}</div></section>` : ""}
     <section class="detail-section"><h2>Relationships &amp; community favorites</h2><p class="detail-synopsis">The source catalog does not provide verified relationship data for every character. Community favorites are stored locally on this device.</p><button class="button button-secondary ${isfavorite ? "is-saved" : ""}" data-action="character-favorite" data-key="${escapeHtml(character.mal_id)}">${icon("heart")} ${isfavorite ? "favorited" : "Add to favorites"}${character.favorites ? ` · ${Number(character.favorites).toLocaleString()} source favorites` : ""}</button></section>`;
 }
@@ -2652,7 +2686,7 @@ function showIntro() {
     window.dispatchEvent(new Event("animeverse:intro-dismissed"));
     return;
   }
-  const enabled = readStorage("animeverse-intro", true);
+  const enabled = readStorage("animeverse-intro", false);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!enabled || reduced) {
     fullyHide();
@@ -3428,7 +3462,11 @@ window.addEventListener("appinstalled", () => {
   toast("ANIMEVERSE was added to your home screen.");
   if (state.route === "settings") render();
 });
-window.addEventListener("animeverse:guest", () => render(true));
+window.addEventListener("animeverse:guest", () => {
+  state.recommendationItems = [];
+  state.recommendationsError = "";
+  render(true);
+});
 window.addEventListener("animeverse:auth-resolved", () => render(true));
 window.addEventListener("animeverse:authenticated", () => render(true));
 
