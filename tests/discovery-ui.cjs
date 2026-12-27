@@ -250,12 +250,15 @@ const franchiseFixtures = [
   { mal_id: 17, title: "Fullmetal Alchemist: Brotherhood", type: "TV", score: 9.1 },
   { mal_id: 18, title: "Naruto", type: "TV", score: 8.3 },
   { mal_id: 19, title: "Naruto Shippuuden", type: "TV", score: 8.4 },
-  { mal_id: 20, title: "Gintama: The Movie: The Final Chapter: Be Forever Yorozuya", type: "TV", score: 8.7 }
+  { mal_id: 20, title: "Gintama: The Movie: The Final Chapter: Be Forever Yorozuya", type: "TV", score: 8.7 },
+  { mal_id: 21, title: "Fullmetal Alchemist", type: "Manga", score: 9.0 }
 ];
 const filteredFranchiseFixtures = recommendationHelpers.filterRecommendationCandidates(franchiseFixtures);
 assert.equal(JSON.stringify(Array.from(filteredFranchiseFixtures, item => item.mal_id)), JSON.stringify([14, 16, 18]), "recommendations exclude sequels, finales, movies and low-score entries, and deduplicate franchise remakes");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[10]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[11]), "alternate Steel Ball Run title forms resolve to one JoJo franchise root");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[15]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[16]), "Fullmetal Alchemist and Brotherhood resolve to one franchise root");
+assert.equal(recommendationHelpers.recommendationFranchiseKey(franchiseFixtures[15]), recommendationHelpers.recommendationFranchiseKey(franchiseFixtures[21]), "anime and manga adaptations share one franchise identity");
+assert.ok(!filteredFranchiseFixtures.some(item => item.mal_id === 21), "Find my anime never returns manga entries");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[17]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[18]), "Naruto and Shippuden resolve to one franchise root");
 const attackRoot = { mal_id: 16498, title: "Attack on Titan", type: "TV", score: 8.5 };
 assert.equal(JSON.stringify(Array.from(recommendationHelpers.filterRecommendationCandidates([attackRoot, ...franchiseFixtures], { excludeFranchise: attackRoot }), item => item.mal_id)), JSON.stringify([14, 16, 18]), "detail recommendations exclude the current title's entire franchise");
@@ -374,6 +377,24 @@ assert.match(css, /background:\s*rgba\(13, 13, 18, \.97\)/, "sticky topbar has a
 const avatarSyncSource = fs.readFileSync("sync.js", "utf8");
 assert.match(avatarSyncSource, /av-avatar-preset-art-/, "avatar presets use branded vector artwork rather than platform emoji");
 assert.doesNotMatch(avatarSyncSource, /icon:"[🌙🦊🔥🌸⚔️🐉]/, "avatar presets no longer use raw OS emoji glyphs");
+
+
+assert.match(app, /if \(!item \|\| isManga\(item\)/, "Find my anime rejects manga before scoring");
+assert.match(app, /fetchJSON\(\`\/anime\?genres=/, "genre recommendations query the anime catalog only");
+assert.doesNotMatch(app.slice(app.indexOf("async function loadPersonalizedRecommendations"), app.indexOf("\\nfunction exportLibraryBackup")), /fetchJSON\(\`\/manga\?genres=/, "Find my anime does not call the manga endpoint");
+assert.match(app, /detailRecommendationPool: \[\]/, "detail recommendations keep a dedicated expanded candidate pool");
+assert.match(app, /genres=7,14,40,41.*limit=40/, "darker recommendations load a broader psychology, mystery, thriller and horror pool");
+assert.match(app, /const darkerTake = eligiblePool\.filter\(candidate => darkScore\(candidate\) > 0\)/, "darker recommendations are not starved by the other two buckets");
+assert.match(app, /a certain dark item/i, "known spin-off entry is excluded from standalone recommendations");
+assert.match(app, /const currentlyAiringItems = franchiseUnique\(airingSource, usedHomeFranchises/, "Home rows share a franchise deduplication set");
+assert.match(app, /section\("Currently airing", "Fresh episodes and stories unfolding right now\.", currentlyAiringItems\)/, "Currently airing renders its deduplicated list");
+assert.match(css, /\.toast-region:has\(\.sw-update-toast\) \{ left: 50%; right: auto; bottom: 24px/, "service-worker update toast is bottom-centered");
+assert.match(css, /#auth-gate \.auth-close-button \{ position:absolute; z-index:5; top:24px; right:24px/, "auth close control is inset from the card corner");
+const profileSource = fs.readFileSync("profile.js", "utf8");
+assert.match(profileSource, /avatarPresets = \[/, "profile editor defines its own avatar preset collection");
+assert.match(profileSource, /item\.svg/, "profile editor renders custom SVG avatar artwork");
+assert.doesNotMatch(profileSource, /animeversesupport@gmail\.com/, "profile frontend contains no support-email privilege check");
+assert.match(fs.readFileSync("robots.txt", "utf8"), /Sitemap: https:\/\/www\.animeverse\.aclclouds\.online\/sitemap\.xml/, "robots sitemap uses the canonical www host");
 
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
