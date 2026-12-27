@@ -582,7 +582,7 @@
       try {
         const avatar = avatarInput.files?.[0];
         if (avatar) await uploadAvatar(avatar);
-        else await updateProfile({ avatar_url:null, preferences:{ ...(state.profile?.preferences || {}), avatar_preset:selectedAvatarPreset } });
+        else if (avatarPresetTouched || !state.profile?.avatar_url) await updateProfile({ avatar_url:avatarPresetTouched ? null : state.profile?.avatar_url, preferences:{ ...(state.profile?.preferences || {}), avatar_preset:selectedAvatarPreset } });
         const { data, error: completeError } = await client.from("profiles").update({ onboarding_completed:true, updated_at:new Date().toISOString() }).eq("id",state.user.id).select("*").single();
         if (completeError) throw completeError;
         state.profile = { ...(state.profile || {}), ...(data || {}), onboarding_completed:true };
@@ -662,8 +662,10 @@
     const avatarInput = root.querySelector("#av-onboarding-avatar");
     const avatarPreview = root.querySelector("#av-onboarding-avatar-preview");
     let selectedAvatarPreset = profile.preferences?.avatar_preset || "moon";
+    let avatarPresetTouched = false;
     const avatarPresetIcons = {moon:"🌙",fox:"🦊",fire:"🔥",sakura:"🌸",sword:"⚔️",dragon:"🐉"};
     const setAvatarPreset = preset => {
+      avatarPresetTouched = true;
       selectedAvatarPreset = preset;
       avatarPreview.dataset.preset = preset;
       const icon = avatarPresetIcons[preset] || "✦";
@@ -675,7 +677,8 @@
     root.querySelector("#av-upload-photo").addEventListener("click", () => avatarInput.click());
     avatarPreview.addEventListener("click", () => avatarInput.click());
     root.querySelectorAll("[data-avatar-preset]").forEach(button => button.addEventListener("click", () => setAvatarPreset(button.dataset.avatarPreset)));
-    setAvatarPreset(selectedAvatarPreset);
+    if (!profile.avatar_url) setAvatarPreset(selectedAvatarPreset);
+    else root.querySelectorAll("[data-avatar-preset]").forEach(button => button.setAttribute("aria-pressed",String(button.dataset.avatarPreset === profile.preferences?.avatar_preset)));
     avatarInput.addEventListener("change", () => {
       const file = avatarInput.files?.[0];
       if (!file) return;
