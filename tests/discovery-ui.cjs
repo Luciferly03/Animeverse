@@ -247,14 +247,17 @@ const franchiseFixtures = [
   { mal_id: 14, title: "Spy x Family", type: "TV", score: 8.2 },
   { mal_id: 15, title: "Spy x Family Season 2", type: "TV", score: 8.4 },
   { mal_id: 16, title: "Fullmetal Alchemist", type: "TV", score: 8.1 },
-  { mal_id: 17, title: "Fullmetal Alchemist: Brotherhood", type: "TV", score: 9.1 }
+  { mal_id: 17, title: "Fullmetal Alchemist: Brotherhood", type: "TV", score: 9.1 },
+  { mal_id: 18, title: "Naruto", type: "TV", score: 8.3 },
+  { mal_id: 19, title: "Naruto Shippuuden", type: "TV", score: 8.4 }
 ];
 const filteredFranchiseFixtures = recommendationHelpers.filterRecommendationCandidates(franchiseFixtures);
-assert.deepEqual(filteredFranchiseFixtures.map(item => item.mal_id), [14, 16], "recommendations exclude sequels, finales, movies and low-score entries, and deduplicate franchise remakes");
+assert.deepEqual(filteredFranchiseFixtures.map(item => item.mal_id), [14, 16, 18], "recommendations exclude sequels, finales, movies and low-score entries, and deduplicate franchise remakes");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[10]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[11]), "alternate Steel Ball Run title forms resolve to one JoJo franchise root");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[15]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[16]), "Fullmetal Alchemist and Brotherhood resolve to one franchise root");
+assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[17]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[18]), "Naruto and Shippuden resolve to one franchise root");
 const attackRoot = { mal_id: 16498, title: "Attack on Titan", type: "TV", score: 8.5 };
-assert.deepEqual(recommendationHelpers.filterRecommendationCandidates([attackRoot, ...franchiseFixtures], { excludeFranchise: attackRoot }).map(item => item.mal_id), [14, 16], "detail recommendations exclude the current title's entire franchise");
+assert.deepEqual(recommendationHelpers.filterRecommendationCandidates([attackRoot, ...franchiseFixtures], { excludeFranchise: attackRoot }).map(item => item.mal_id), [14, 16, 18], "detail recommendations exclude the current title's entire franchise");
 const recStart = app.indexOf("function detailRecommendationBuckets(item, related = [])");
 const recEnd = app.indexOf("\nfunction detailPageView()", recStart);
 const recommendationRenderer = bridgeVm.runInNewContext(app.slice(recStart, recEnd) + "\ndetailRecommendationBuckets", {
