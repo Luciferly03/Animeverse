@@ -1419,7 +1419,6 @@ html[data-theme="light"] .page-content .hero h3 {
 .av-banner-orbit {  opacity:.8; }
 .av-profile-statbar {
   background:rgba(255,255,255,.018);
-  backdrop-filter:blur(14px);
 }
 .av-profile-statbar>div { min-width:0; flex:1; }
 .av-profile-panel {
@@ -1560,7 +1559,6 @@ html[data-theme="light"] .page-content .hero h3 {
     background: rgba(17,17,23,.97);
     border: 0;
     border-bottom: 1px solid rgba(255,255,255,.09);
-    backdrop-filter: blur(20px);
   }
 
   .av-profile-editor .av-profile-panel-head h2 {
@@ -4150,7 +4148,7 @@ input,select,textarea { accent-color: var(--accent); }
 .av-anime-poster::after{position:absolute;inset:30% 0 0;content:"";background:linear-gradient(180deg,transparent,rgba(5,5,9,.92))}
 .av-anime-poster strong{position:absolute;z-index:1;left:8px;right:8px;bottom:22px;display:-webkit-box;overflow:hidden;color:#fff;font-size:10px;line-height:1.3;text-overflow:ellipsis;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .av-anime-poster small{position:absolute;z-index:1;left:8px;bottom:8px;margin:0;color:rgba(255,255,255,.65);font-size:7px;letter-spacing:.14em}
-.av-anime-poster .av-anime-rank{position:absolute;z-index:2;top:7px;right:7px;display:grid;place-items:center;min-width:25px;height:25px;padding:0 5px;border:1px solid rgba(255,255,255,.3);border-radius:8px;color:#fff;background:rgba(9,9,14,.72);font-size:10px;font-style:normal;font-weight:800;backdrop-filter:blur(8px)}
+.av-anime-poster .av-anime-rank{position:absolute;z-index:2;top:7px;right:7px;display:grid;place-items:center;min-width:25px;height:25px;padding:0 5px;border:1px solid rgba(255,255,255,.3);border-radius:8px;color:#fff;background:rgba(9,9,14,.72);font-size:10px;font-style:normal;font-weight:800}
 .av-anime-pick input:checked+.av-anime-poster{border-color:#ff4757;box-shadow:0 0 0 1px #ff4757,0 0 22px rgba(255,71,87,.28)}
 .av-anime-pick input:checked+.av-anime-poster .av-anime-rank{border-color:#ff6875;background:#ff4757}
 .av-anime-pick:active .av-anime-poster{transform:scale(.97)}
