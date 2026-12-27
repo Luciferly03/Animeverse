@@ -207,15 +207,59 @@ assert.match(bridgeHtml, /github\.com\/Luciferly03\/Animeverse\/issues\/new/, "m
 assert.match(bridgeHtml, /manga-bridge-source-row/, "mapping suggestion is grouped inline with its sources");
 
 
+const qualityStart = app.indexOf("const RECOMMENDATION_MIN_SCORE");
+const qualityEnd = app.indexOf("\nfunction fallbackImage", qualityStart);
+const qualitySource = app.slice(qualityStart, qualityEnd);
+const recommendationHelpers = bridgeVm.runInNewContext(`
+  const uniqueItems = items => {
+    const seen = new Set();
+    return items.filter(item => {
+      const key = (item.type === "Manga" ? "manga:" : "anime:") + String(item.mal_id ?? item.id ?? item.title);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+  const isManga = item => item.type === "Manga";
+  const isMatureTitle = () => false;
+  const isEcchiTitle = () => false;
+  const cleanDisplayText = value => String(value || "").trim();
+  const titleOf = item => item.title_english || item.title || "Untitled";
+  const sourceId = item => String(item.mal_id ?? item.id ?? titleOf(item));
+  ${qualitySource}
+  ({ filterRecommendationCandidates, recommendationFranchiseRoot, recommendationFranchiseKey })
+`);
+const franchiseFixtures = [
+  { mal_id: 1, title: "Gintama: The Very Final", type: "Movie", score: 9.0 },
+  { mal_id: 2, title: "Gintama Season 4", type: "TV", score: 9.1 },
+  { mal_id: 3, title: "Gintama Season 2", type: "TV", score: 8.8 },
+  { mal_id: 4, title: "Gintama: Enchousen", type: "TV", score: 8.7 },
+  { mal_id: 5, title: "Gintama. Silver Soul Arc - Second Half War", type: "TV", score: 8.6 },
+  { mal_id: 6, title: "Attack on Titan Season 3 Part 2", type: "TV", score: 9.0 },
+  { mal_id: 7, title: "Attack on Titan: The Final Chapters", type: "TV", score: 9.0 },
+  { mal_id: 8, title: "Bleach: Thousand-Year Blood War", type: "TV", score: 9.0 },
+  { mal_id: 9, title: "Black Clover Season 2", type: "TV", score: 8.0 },
+  { mal_id: 10, title: "Kingdom Season 3", type: "TV", score: 8.0 },
+  { mal_id: 11, title: "Steel Ball Run: JoJo's Bizarre Adventure", type: "TV", score: 9.0 },
+  { mal_id: 12, title: "JoJo's Bizarre Adventure Part 7: Steel Ball Run", type: "TV", score: 9.1 },
+  { mal_id: 13, title: "Horror Collector", type: "TV", score: 5.79, genres: [{ name: "Horror" }] },
+  { mal_id: 14, title: "Spy x Family", type: "TV", score: 8.2 },
+  { mal_id: 15, title: "Spy x Family Season 2", type: "TV", score: 8.4 }
+];
+const filteredFranchiseFixtures = recommendationHelpers.filterRecommendationCandidates(franchiseFixtures);
+assert.deepEqual(filteredFranchiseFixtures.map(item => item.mal_id), [11, 14], "recommendations exclude sequels, finales, movies and low-score entries, and deduplicate alternate JoJo titles");
+assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[10]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[11]), "alternate Steel Ball Run title forms resolve to one JoJo franchise root");
+const attackRoot = { mal_id: 16498, title: "Attack on Titan", type: "TV", score: 8.5 };
+assert.deepEqual(recommendationHelpers.filterRecommendationCandidates([attackRoot, ...franchiseFixtures], { excludeFranchise: attackRoot }).map(item => item.mal_id), [11, 14], "detail recommendations exclude the current title's entire franchise");
 const recStart = app.indexOf("function detailRecommendationBuckets(item, related = [])");
 const recEnd = app.indexOf("\nfunction detailPageView()", recStart);
 const recommendationRenderer = bridgeVm.runInNewContext(app.slice(recStart, recEnd) + "\ndetailRecommendationBuckets", {
   state: {
     anime: [
-      { mal_id: 1002, title: "Short Commit Pick", type: "TV", episodes: 12, genres: [{ name: "Comedy" }] },
-      { mal_id: 1003, title: "Too Long Pick", type: "TV", episodes: 13, genres: [{ name: "Action" }] },
-      { mal_id: 1004, title: "Darker Pick", type: "TV", episodes: 24, genres: [{ name: "Psychological" }, { name: "Thriller" }] },
-      { mal_id: 1005, title: "Current Show Season 2", type: "TV", episodes: 12, genres: [{ name: "Action" }] },
+      { mal_id: 1002, title: "Short Commit Pick", type: "TV", score: 8.2, episodes: 12, genres: [{ name: "Comedy" }] },
+      { mal_id: 1003, title: "Too Long Pick", type: "TV", score: 8.1, episodes: 13, genres: [{ name: "Action" }] },
+      { mal_id: 1004, title: "Darker Pick", type: "TV", score: 8.3, episodes: 24, genres: [{ name: "Psychological" }, { name: "Thriller" }] },
+      { mal_id: 1005, title: "Current Show Season 2", type: "TV", score: 8.1, episodes: 12, genres: [{ name: "Action" }] },
       { mal_id: 1006, title: "Upcoming Short Film", type: "Movie", episodes: 1, status: "Not yet aired", genres: [{ name: "Action" }] },
       { mal_id: 1007, title: "One Episode Special", type: "Special", episodes: 1, genres: [{ name: "Action" }] },
       { mal_id: 1008, title: "Upcoming TV Pick", type: "TV", episodes: 12, status: "Upcoming", genres: [{ name: "Action" }] }
@@ -224,6 +268,9 @@ const recommendationRenderer = bridgeVm.runInNewContext(app.slice(recStart, recE
     detailLoading: false
   },
   isManga: item => item.type === "Manga",
+  filterRecommendationCandidates: recommendationHelpers.filterRecommendationCandidates,
+  recommendationFranchiseKey: recommendationHelpers.recommendationFranchiseKey,
+  recommendationFranchiseRoot: recommendationHelpers.recommendationFranchiseRoot,
   sourceId: item => String(item.mal_id),
   titleOf: item => item.title_english || item.title || "Untitled",
   animeKey: item => "anime:" + String(item.mal_id),
@@ -243,7 +290,7 @@ const recommendationRenderer = bridgeVm.runInNewContext(app.slice(recStart, recE
 });
 const bucketHtml = recommendationRenderer(
   { mal_id: 999, title: "Current Show", type: "TV", genres: [{ name: "Action" }], relations: [{ relation: "Sequel", entry: [{ mal_id: 1005, type: "anime", name: "Current Show Season 2" }] }] },
-  [{ mal_id: 1001, title: "Same Vibe Pick", type: "TV", genres: [{ name: "Action" }] }]
+  [{ mal_id: 1001, title: "Same Vibe Pick", type: "TV", score: 8.4, genres: [{ name: "Action" }] }]
 );
 assert.match(bucketHtml, /data-recommendation-bucket="same-vibe"[\s\S]*?Same Vibe Pick/, "Same Vibe uses genre-matched catalog recommendations");
 assert.doesNotMatch(bucketHtml, /Current Show Season 2/, "sequels from the current franchise are excluded from every lane");
@@ -302,7 +349,20 @@ assert.ok(updateClient.includes("A new ANIMEVERSE version is ready."), "returnin
 assert.ok(updateClient.includes("location.reload()"), "users can refresh into the newly activated app");
 assert.ok(updateStyles.includes(".sw-update-refresh"), "the update refresh action has a dedicated accessible style");
 
-console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
+
+assert.match(app, /function recommendationFranchiseRoot\(item\)/, "recommendations derive franchise roots from title variants and normalized sequel markers");
+assert.match(app, /RECOMMENDATION_MIN_SCORE = 7/, "recommendation lanes enforce a seven-out-of-ten quality floor");
+assert.match(app, /filterRecommendationCandidates\(safeCatalog\(state\.recommendationItems\)\)/, "live recommendation results pass through franchise and quality filtering");
+assert.match(app, /filterRecommendationCandidates\(safeCatalog\(state\.anime\)/, "default guest recommendations use the same franchise and quality filter");
+assert.match(app, /visibleLibraryCount = window\.AVSync\?\.state\?\.user \? state\.library\.length : 0/, "guest sidebar library badge is always zero");
+assert.match(app, /visibleLibraryCount = signedIn \? safeLibrary\.length : 0/, "guest Home quick card shows zero saved titles");
+assert.match(app, /state\.catalogReady \? state\.topRated\.length : "—"/, "leaderboard category counts stay neutral while data loads");
+assert.match(app, /state\.catalogReady \? \(manga\?"MANGA":"ANIME"\) : "—"/, "leaderboard loading never flashes CATEGORY: LOADING");
+assert.match(css, /backdrop-filter:\s*blur\(14px\)/, "sticky topbar blurs the scrolling content behind it");
+assert.match(css, /background:\s*rgba\(13, 13, 18, \.97\)/, "sticky topbar has a near-opaque fallback surface");
+assert.match(sync, /av-avatar-preset-art-\$\{preset\.id\}/, "avatar presets use branded vector artwork rather than platform emoji");
+assert.doesNotMatch(sync, /icon:"[🌙🦊🔥🌸⚔️🐉]/, "avatar presets no longer use raw OS emoji glyphs");
+\nconsole.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
  
 // Gemini live-site audit regressions: mature content defaults, legal links, guest actions and review length.
