@@ -471,7 +471,6 @@
           <div class="av-onboarding-icon">✦</div><h2>Pick your top anime.</h2>
           <p>Choose up to three favorites. This helps us shape your ANIMEVERSE experience. You can skip this for now.</p>
           <label class="av-anime-search"><span aria-hidden="true">⌕</span><input id="av-anime-search" type="search" autocomplete="off" placeholder="Search any anime…" aria-label="Search anime titles"></label>
-          <label class="av-anime-search"><span aria-hidden="true">⌕</span><input id="av-anime-search" type="search" autocomplete="off" placeholder="Search any anime…" aria-label="Search anime titles"></label>
           <div class="av-picks-count"><span>YOUR FAVORITES</span><strong><b id="av-top-anime-count">0</b> / 3 selected</strong></div>
           <div class="av-anime-picks" id="av-anime-picks" aria-live="polite"><div class="av-anime-loading"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
           <p class="av-form-error" id="av-favorites-error" aria-live="polite"></p>
@@ -609,10 +608,23 @@
     root.querySelector("#av-finish-step").addEventListener("click", finish);
     const existingTopAnime = Array.isArray(profile.preferences?.top4) ? profile.preferences.top4.slice(0,3) : [];
     const selectedTopAnime = [...new Set(existingTopAnime)];
+    const onboardingFallbackAnime = [
+      { mal_id:52991, title:"Frieren: Beyond Journey’s End" },
+      { mal_id:16498, title:"Attack on Titan" },
+      { mal_id:40748, title:"Jujutsu Kaisen" },
+      { mal_id:5114, title:"Fullmetal Alchemist: Brotherhood" },
+      { mal_id:1, title:"Cowboy Bebop" },
+      { mal_id:11061, title:"Hunter x Hunter" },
+      { mal_id:21, title:"One Piece" },
+      { mal_id:44511, title:"Chainsaw Man" },
+      { mal_id:9253, title:"Steins;Gate" },
+      { mal_id:32182, title:"Mob Psycho 100" },
+      { mal_id:33352, title:"Violet Evergarden" },
+      { mal_id:1535, title:"Death Note" }
+    ];
     const picksGrid = root.querySelector("#av-anime-picks");
     const searchInput = root.querySelector("#av-anime-search");
     let animeSearchTimer = 0;
-    let animeSearchController = null;
     const updateAnimeRanks = () => {
       root.querySelector("#av-top-anime-count").textContent = String(selectedTopAnime.length);
       picksGrid.querySelectorAll(".av-anime-pick").forEach(label => {
@@ -631,7 +643,8 @@
         const name = esc(item.title_english || item.title || "Untitled anime");
         const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || "";
         const value = "anime:" + id;
-        return '<label class="av-anime-pick"><input type="checkbox" name="top_anime" value="'+esc(value)+'" '+(selectedTopAnime.includes(value) ? "checked" : "")+'><span class="av-anime-poster">'+(image ? '<img src="'+esc(image)+'" alt="" loading="lazy" decoding="async">' : '<span class="av-anime-poster-fallback">ANIME</span>')+'<i class="av-anime-rank"></i><strong>'+name+'</strong><small>ANIME</small></span></label>';
+        const posterFallback = '<span class="av-anime-poster-fallback"><b>'+esc((item.title_english || item.title || "A").trim().charAt(0))+'</b><small>'+name+'</small></span>';
+        return '<label class="av-anime-pick"><input type="checkbox" name="top_anime" value="'+esc(value)+'" '+(selectedTopAnime.includes(value) ? "checked" : "")+'><span class="av-anime-poster">'+(image ? '<img src="'+esc(image)+'" alt="" loading="lazy" decoding="async">' : posterFallback)+'<i class="av-anime-rank"></i><strong>'+name+'</strong><small>ANIME</small></span></label>';
       }).join("");
       picksGrid.querySelectorAll('input[name="top_anime"]').forEach(input => input.addEventListener("change", () => {
         const index = selectedTopAnime.indexOf(input.value);
@@ -644,21 +657,32 @@
       }));
       updateAnimeRanks();
     };
+    let animeSearchRequestId = 0;
     const loadAnimePicks = async query => {
-      animeSearchController?.abort();
-      animeSearchController = new AbortController();
-      picksGrid.innerHTML = '<div class="av-anime-loading"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
-      const endpoint = query
-        ? "https://api.jikan.moe/v4/anime?q=" + encodeURIComponent(query) + "&limit=24&sfw=true&order_by=popularity&sort=asc"
-        : "https://api.jikan.moe/v4/top/anime?limit=24";
+      const requestId = ++animeSearchRequestId;
+      const normalizedQuery = String(query || "").trim().toLowerCase();
+      const cacheKey = "animeverse-onboarding-picks:v1:" + (normalizedQuery || "top");
+      const cached = read(cacheKey, null);
+      if (Array.isArray(cached?.items) && cached.items.length) renderAnimeResults(cached.items);
+      else {
+        const localMatches = normalizedQuery
+          ? onboardingFallbackAnime.filter(item => item.title.toLowerCase().includes(normalizedQuery))
+          : onboardingFallbackAnime;
+        renderAnimeResults(localMatches.length ? localMatches : onboardingFallbackAnime);
+      }
       try {
-        const response = await fetch(endpoint,{signal:animeSearchController.signal,headers:{Accept:"application/json"}});
-        if (!response.ok) throw new Error("Anime catalog unavailable");
-        const payload = await response.json();
-        renderAnimeResults(Array.isArray(payload.data) ? payload.data : []);
+        const path = normalizedQuery
+          ? "/anime?q=" + encodeURIComponent(query) + "&limit=24&sfw=true&order_by=popularity&sort=asc"
+          : "/top/anime?limit=12";
+        const results = await window.AVFetchCatalog(path);
+        if (requestId !== animeSearchRequestId) return;
+        if (Array.isArray(results) && results.length) {
+          try { write(cacheKey, { savedAt:Date.now(), items:results }); } catch {}
+          renderAnimeResults(results);
+        }
       } catch (error) {
-        if (error.name === "AbortError") return;
-        picksGrid.innerHTML = '<p class="av-anime-empty">Could not load anime posters right now. Check your connection and try again.</p>';
+        if (requestId !== animeSearchRequestId) return;
+        console.warn("Onboarding anime catalog unavailable; keeping fallback titles:", error.message);
       }
     };
     searchInput.addEventListener("input", () => {
