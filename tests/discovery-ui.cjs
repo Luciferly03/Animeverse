@@ -434,6 +434,7 @@ assert.match(app, /readStorage\("animeverse-intro", false\)/, "the splash intro 
 assert.match(html, /id="intro" aria-hidden="true" hidden/, "intro is hidden in the initial HTML to prevent a flash or gate");
 assert.match(css, /\.card-title > a\{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}/, "trending card titles ellipsize instead of clipping");
 assert.match(css, /\.mobile-nav\{background:rgba\(13,13,18,\.985\)!important\}/, "mobile navigation uses an opaque surface to prevent scroll bleed");
+assert.match(css, /html\[data-theme="light"\] \.mobile-nav\{background:rgba\(255,255,255,\.985\)!important\}/, "opaque mobile navigation respects the light theme");
 assert.match(css, /\.rank-row-skeleton/, "leaderboard loading rows have dedicated shimmer styling");
 assert.match(auth, /auth-eye-icon/ , "password visibility toggle uses a crisp inline eye icon");
 assert.doesNotMatch(auth, /aria-pressed="false">◉/, "password visibility toggle no longer uses the dot glyph");
