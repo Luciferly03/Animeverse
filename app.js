@@ -101,6 +101,7 @@ const state = {
   detailLoading: false,
   detailError: "",
   detailRelated: [],
+  detailRecommendationPool: [],
   detailCharacters: [],
   detailReviews: [],
   detailReviewLimit: 5,
@@ -160,6 +161,7 @@ function openTitleId(key, resource = "anime", pushHistory = true) {
   state.detailLoading = true;
   state.detailError = "";
   state.detailRelated = [];
+  state.detailRecommendationPool = [];
   state.detailCharacters = [];
   state.detailReviews = [];
   state.detailReviewLimit = 5;
@@ -2003,13 +2005,15 @@ async function loadTitleDetails(item) {
     updatePageMetadata(full, resource, key);
     if (/^\/(anime|manga)\/\d+\//.test(location.pathname)) history.replaceState({ route: "anime-detail", id: key, resource }, "", titlePath(resource, key, titleOf(full)));
     render();
-    const [relation, reviews, characters] = await Promise.allSettled([
+    const [relation, reviews, characters, discoveryPool] = await Promise.allSettled([
       fetchJSON(`/${resource}/${encodeURIComponent(key)}/recommendations`),
       fetchJSON(`/${resource}/${encodeURIComponent(key)}/reviews?limit=25`),
       resource === "anime" ? fetchJSON(`/anime/${encodeURIComponent(key)}/characters`) : Promise.resolve([]),
+      resource === "anime" ? fetchJSON("/anime?genres=7,14,40,41&order_by=score&sort=desc&limit=40") : Promise.resolve([]),
     ]);
     if (state.route !== "anime-detail" || sourceId(state.detail || {}) !== key) return;
     state.detailRelated = relation.status === "fulfilled" && Array.isArray(relation.value) ? relation.value : [];
+    state.detailRecommendationPool = discoveryPool.status === "fulfilled" && Array.isArray(discoveryPool.value) ? discoveryPool.value : [];
     state.detailReviews = reviews.status === "fulfilled" && Array.isArray(reviews.value) ? reviews.value : [];
     state.detailCharacters = characters.status === "fulfilled" && Array.isArray(characters.value) ? characters.value.slice(0, 12) : [];
     state.detailReviewLimit = 5;
@@ -2170,7 +2174,7 @@ function detailRecommendationBuckets(item, related = []) {
   const cachedCatalog = [
     ...state.anime, ...state.topRated, ...state.airing, ...state.trending,
     ...state.seasonNow, ...state.completed, ...state.upcoming, ...state.homePicks,
-    ...state.recommendationItems
+    ...state.recommendationItems, ...state.detailRecommendationPool
   ];
   const catalogById = new Map(cachedCatalog.map(candidate => [sourceId(candidate), candidate]));
   const englishTitleOverrides = {
@@ -2238,10 +2242,11 @@ function detailRecommendationBuckets(item, related = []) {
     const numberedSeason = /\b(?:season|series|part|cour)\s*(?:[2-9]|[1-9]\d+)\b/i.test(title)
       || /\b(?:2nd|3rd|4th|5th|second|third|fourth|fifth)\s+season\b/i.test(title)
       || /\b(?:ii|iii|iv|v)\s+season\b/i.test(title);
-    const sequelRelation = (candidate.relations || []).some(group => /sequel/i.test(String(group.relation || "")));
+    const sequelRelation = (candidate.relations || []).some(group => /sequel|spin.?off|side story|parent story/i.test(String(group.relation || "")));
+    const knownSpinOff = /a certain dark item/i.test(title);
     const finaleMovie = String(candidate.type || "").toUpperCase() === "MOVIE"
       && /\b(?:the\s+)?(?:very\s+)?final\b|\bfinal\s+chapters?\b|\bfinale\b|\blast\s+chapter\b/i.test(title);
-    return numberedSeason || sequelRelation || finaleMovie;
+    return numberedSeason || sequelRelation || finaleMovie || knownSpinOff;
   };
   const eligiblePool = filterRecommendationCandidates(pool, { excludeFranchise: item })
     .filter(candidate => !franchiseIds.has(sourceId(candidate)) && !belongsToCurrentFranchise(candidate) && !isUnreleased(candidate) && !isLateFranchiseEntry(candidate));
@@ -2259,7 +2264,7 @@ function detailRecommendationBuckets(item, related = []) {
 
   const darkerGenres = new Set(["psychological", "mystery", "thriller", "horror", "suspense", "crime", "tragedy"]);
   const darkScore = candidate => animeGenres(candidate).filter(name => darkerGenres.has(name.toLowerCase())).length;
-  const darkerTake = eligiblePool.filter(candidate => darkScore(candidate) > 0 && !usedFranchises.has(recommendationFranchiseKey(candidate)))
+  const darkerTake = eligiblePool.filter(candidate => darkScore(candidate) > 0)
     .sort((a, b) => darkScore(b) - darkScore(a) || overlap(b) - overlap(a) || score(b) - score(a) || (Number(b.members) || 0) - (Number(a.members) || 0))
     .slice(0, 3);
 
