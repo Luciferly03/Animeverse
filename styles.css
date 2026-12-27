@@ -754,6 +754,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .auth-mode-switch { position:relative; overflow:hidden; isolation:isolate; display:grid; grid-template-columns:1fr 1fr; padding:4px; gap:4px; margin:0 0 21px; border:1px solid rgba(255,255,255,.075); border-radius:9px; background:#0e0d12; }
 .auth-mode-switch button { min-height:36px; border:0; border-radius:5px; color:#88818c; background:transparent; font:600 11px "Inter",sans-serif; cursor:pointer; }
 .auth-mode-switch button.active { color:#fff; background:#29232b; box-shadow:0 1px 4px rgba(0,0,0,.28); }
+#auth-gate .auth-mode-switch button.active{background:transparent;box-shadow:none;border-radius:999px}
+#auth-gate .auth-mode-switch::before{border-radius:999px}
 .auth-form-clean { display:grid; gap:14px; }
 .auth-form-clean label { display:grid; gap:7px; color:#c9c3cb; font-size:11px; font-weight:600; }
 .auth-form-clean input { min-height:46px; padding:0 13px; border:1px solid #34303a; border-radius:7px; color:#f8f5f7; background:#111015; font:400 12px "Inter",sans-serif; transition:border-color .18s,box-shadow .18s; }
@@ -1659,8 +1661,10 @@ html[data-theme="light"] .page-content .hero h3 {
 }
 
 /* Section A: status, progress and recommendation controls */
-.library-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;margin-top:9px}
-.library-progress-track{grid-column:1/-1;height:5px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.09)}
+.library-progress{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:7px;margin-top:9px}
+.library-progress-track{grid-column:1;height:5px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.09)}
+.library-progress-label{display:block;min-width:0;overflow:hidden;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap;text-overflow:ellipsis}
+.library-progress .av-progress-increment,.library-progress .av-progress-edit{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:36px;padding:0 9px;white-space:nowrap}
 .library-progress-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff4757,#c45b9d);transition:width .25s ease}
 .progress-controls button{width:40px;height:40px;min-width:40px;min-height:40px}
 .detail-status-picker{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:10px}
@@ -4289,6 +4293,10 @@ html[data-theme="light"] .topbar {
 
 .av-avatar-monogram-art { display:grid;place-items:center;width:100%;height:100%; }
 .av-avatar-monogram-art svg { width:38px;height:38px;fill:none;stroke:#fff;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 5px rgba(0,0,0,.2)); }
+.profile-button .avatar{display:grid;place-items:center;overflow:hidden}
+.profile-button .avatar.has-custom-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.top-avatar-preset{display:grid;place-items:center;width:100%;height:100%;color:#fff}
+.top-avatar-preset svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 5px rgba(0,0,0,.22))}
 
 
 /* ANIMEVERSE motion polish — transform/opacity only, with reduced-motion fallback */
