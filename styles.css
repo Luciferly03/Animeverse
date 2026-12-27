@@ -752,7 +752,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .auth-clean-heading h1 { margin:12px 0 8px; color:#f8f6f7; font:700 27px/1.2 "Plus Jakarta Sans","Inter",sans-serif; letter-spacing:-.055em; }
 .auth-clean-heading p { margin:0; color:#928b96; font-size:12px; line-height:1.65; }
 .auth-mode-switch { position:relative; overflow:hidden; isolation:isolate; display:grid; grid-template-columns:1fr 1fr; padding:4px; gap:4px; margin:0 0 21px; border:1px solid rgba(255,255,255,.075); border-radius:9px; background:#0e0d12; }
-.auth-mode-switch button { min-height:36px; border:0; border-radius:6px; color:#88818c; background:transparent; font:600 11px "Inter",sans-serif; cursor:pointer; }
+.auth-mode-switch button { min-height:36px; border:0; border-radius:5px; color:#88818c; background:transparent; font:600 11px "Inter",sans-serif; cursor:pointer; }
 .auth-mode-switch button.active { color:#fff; background:#29232b; box-shadow:0 1px 4px rgba(0,0,0,.28); }
 .auth-form-clean { display:grid; gap:14px; }
 .auth-form-clean label { display:grid; gap:7px; color:#c9c3cb; font-size:11px; font-weight:600; }
@@ -4298,7 +4298,7 @@ html[data-theme="light"] .topbar {
   .toggle::after { transition:transform .34s cubic-bezier(.2,1.6,.35,1); }
 
   .auth-mode-switch { position:relative; isolation:isolate; }
-  .auth-mode-switch::before { content:""; position:absolute; z-index:0; top:4px; bottom:4px; left:4px; width:calc(50% - 2px); border-radius:6px; background:#29232b; box-shadow:0 1px 4px rgba(0,0,0,.28); transform:translateX(0); transition:transform .38s cubic-bezier(.2,1.35,.35,1); }
+  .auth-mode-switch::before { content:""; position:absolute; z-index:0; top:6px; bottom:6px; left:6px; width:calc(50% - 6px); border-radius:5px; background:#29232b; box-shadow:0 1px 4px rgba(0,0,0,.28); transform:translateX(0); transition:transform .38s cubic-bezier(.2,1.35,.35,1); }
   .auth-mode-switch.is-signup::before { transform:translateX(calc(100% + 4px)); }
   .auth-mode-switch button { position:relative; z-index:1; transition:transform .22s cubic-bezier(.2,1.35,.35,1); }
   .auth-mode-switch button.active { background:transparent; box-shadow:none; }
@@ -4445,3 +4445,7 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
   .toggle:active { transform:none!important; }
   .toggle::after { transition:none!important; }
 }
+
+/* Home shelf year filter */
+.home-year-filter{display:inline-flex;align-items:center;margin-left:8px;padding:3px 9px;border:1px solid rgba(255,71,87,.32);border-radius:999px;background:rgba(255,71,87,.09);color:var(--accent,#ff4757);font:600 10px "Inter",sans-serif;cursor:pointer;vertical-align:middle;}
+.home-year-filter:hover{background:rgba(255,71,87,.16);border-color:rgba(255,71,87,.55);}
