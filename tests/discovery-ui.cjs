@@ -511,7 +511,7 @@ assert.match(app, /page=101/, "hidden-gems discovery queries beyond the mainstre
 assert.doesNotMatch(app, /inaka no hitozuma-tachi/i, "mature filtering contains no hardcoded title exceptions");
 assert.match(app, /attack on titan\\|shingeki no kyojin\\|your name/, "mainstream hits are excluded from hidden gems");
 assert.match(app, /const recentTrending = safeCatalog\(state\.trending\)\.filter/, "Trending now is built from recent catalog titles");
-assert.match(app, /const trendingPool = \[\.\.\.safeCatalog\(state\.airing\), \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.recentTrending\]/, "Trending now prioritizes active and recent titles instead of the all-time popularity fallback");
+assert.match(app, /const trendingItems = franchiseUnique\(recentTrending\.filter\(item => !airingSource\.some\(airing => recommendationFranchiseKey\(airing\) === recommendationFranchiseKey\(item\)\)\), usedHomeFranchises, 10\)/, "Trending now excludes the currently-airing row and deduplicates franchise roots");
 assert.match(app, /DISPLAY_TITLE_OVERRIDES/, "catalog title labels normalize common romaji and English aliases");
 assert.match(app, /"31043": "Erased"/, "Erased uses normal title casing");
 assert.match(app, /"20": \["20", "1735", "34566", "28755"\]/, "Naruto and Shippuden are treated as one franchise");
