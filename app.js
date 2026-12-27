@@ -336,6 +336,7 @@ function uniqueItems(items) {
 const RECOMMENDATION_MIN_SCORE = 7;
 const FRANCHISE_ROOT_ALIASES = [
   { key: "attack on titan", pattern: /\b(?:attack on titan|shingeki no kyojin)\b/i },
+  { key: "naruto", pattern: /\bnaruto\b/i },
   { key: "gintama", pattern: /\bgintama\b/i },
   { key: "bleach", pattern: /\bbleach\b/i },
   { key: "black clover", pattern: /\bblack clover\b/i },
