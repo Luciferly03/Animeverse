@@ -173,6 +173,7 @@ async function newPage(browser, base, route = "/") {
     assert.deepEqual(signupCalls.verifyOtp, { email:"newfan@example.com", token:"61082434", type:"signup" });
     await signupPage.locator('input[name="password"]').fill("StrongPass9");
     await signupPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
+    await signupPage.waitForFunction(() => { const button = document.querySelector("#auth-form .auth-submit"); return button && !button.disabled; });
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await signupPage.waitForSelector("#auth-gate", { state: "detached" });
     assert.equal(await signupPage.evaluate(() => window.__mockSession.user.user_metadata.password_setup_required), false);

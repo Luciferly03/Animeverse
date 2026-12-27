@@ -54,7 +54,7 @@ jobs:
 
       - name: Validate JavaScript syntax
         run: |
-          for file in app.js auth.js sync.js profile.js friends.js canonical.js sw.js; do
+          for file in app.js auth.js sync.js profile.js friends.js custom-lists.js motion.js canonical.js sw.js; do
             node --check "$file"
           done
       - name: Start static app server

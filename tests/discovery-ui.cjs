@@ -11,6 +11,9 @@ const mangaBridgeSource = fs.readFileSync("manga-bridge.js", "utf8");
 const showcase = fs.readFileSync("profile-showcase.js", "utf8");
 const friends = fs.readFileSync("friends.js", "utf8");
 const auth = fs.readFileSync("auth.js", "utf8");
+const motion = fs.readFileSync("motion.js", "utf8");
+const lists = fs.readFileSync("custom-lists.js", "utf8");
+const profile = fs.readFileSync("profile.js", "utf8");
 
 assert.match(app, /function shuffleItems\(items\)/, "home picks are shuffled per visit");
 assert.match(app, /state\.homePicks = shuffleItems/, "home visit picks are refreshed after catalog load");
@@ -42,6 +45,7 @@ assert.match(css, /::-webkit-search-cancel-button/, "native search clear button 
 assert.match(app, /favorite \? "Favorited" : "Favorite"/, "detail favorite button uses title case");
 assert.ok(app.includes("profile: () => window.profileView?.() || profileView()"), "profile route uses the full profile module");
 assert.match(app, /data-leaderboard-type="manga"/, "leaderboard has a manga category");
+assert.match(app, /Number\.isInteger\(Number\(sourceId\(item\)\)\) && Number\(sourceId\(item\)\) > 0/, "leaderboard rows without valid detail IDs are excluded");
 assert.match(chat, /data-chat-emoji/, "chat supports quick emoji insertion");
 assert.match(chat, /data-chat-copy/, "chat supports copying a message");
 assert.match(chat, /data-chat-unread/, "chat updates unread badges");
@@ -53,7 +57,41 @@ assert.ok(!overflowMenu.includes('data-route="friends"'), "Socials is not duplic
 assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bottom navigation");
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
-assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261227-pr92-v1") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr92-v1"), "offline shell caches profile showcase assets");
+assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes the motion runtime");
+assert.match(serviceWorker, /animeverse-shell-v90/, "motion release bumps the offline shell cache");
+assert.match(serviceWorker, /motion\.js\?v=20261227-pr93-v1/, "motion runtime is precached by the service worker");
+assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
+assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
+assert.match(motion, /document\.documentElement\.dataset\.motion === "reduce"/, "motion runtime respects the in-app Reduce motion switch");
+assert.match(css, /html\[data-motion="reduce"\]/, "in-app Reduce motion disables the CSS animation layer");
+assert.match(motion, /data-hold-delete/, "destructive actions require a completed hold gesture on pointer devices");
+assert.match(motion, /av-content-handoff/, "skeleton replacement triggers a content handoff");
+assert.match(motion, /av-route-enter/, "route changes use a lightweight transition");
+assert.match(motion, /av-tilt-active/, "desktop poster tilt is transform-only");
+assert.match(motion, /touchmove/, "mobile sheets use a rubber-band pull gesture");
+assert.match(motion, /data-glide-group/, "recommendation filter groups use a shared sliding pill");
+assert.match(app, /class="av-status-chips" data-glide-group/, "library status chips expose the shared sliding pill");
+assert.match(app, /data-glide-pill data-status-choice/, "library status choices participate in the sliding pill");
+assert.match(css, /\.toggle:active \{ transform:scaleX\(1\.12\) scaleY\(\.9\); \}/, "settings toggles squash on press");
+assert.match(css, /\.av-status-chips\.has-glide-active::before/, "library status pill glides between statuses");
+assert.doesNotMatch(css, /button\[data-action="favorite"\] svg,\.av-heart-toggle svg \{[^}]*transition:fill/i, "favorite heart motion avoids layout/paint property transitions");
+assert.match(motion, /data-chat-share-open/, "share and message popovers anchor to their trigger");
+assert.doesNotMatch(motion, /gsap|framer-motion|anime\.js|lottie/i, "motion runtime has no animation-library dependency");
+assert.match(app, /data-progress-quick/, "library offers an optimistic +1 episode or chapter action");
+assert.match(app, /async function quickProgress/, "quick progress sync can roll back on cloud failure");
+assert.match(app, /av-heart-pop/, "favorite toggle triggers liquid-heart feedback");
+assert.match(app, /data-action="character-favorite" data-key=.*av-heart-wrap/, "character favorites use the same liquid heart treatment");
+assert.match(app, /data-hold-delete title="Hold to clear this device library"/, "clearing a library requires a hold");
+assert.match(app, /class="leaderboard-switch \$\{manga \? "is-manga"/, "leaderboard Anime/Manga switch has a gliding active state");
+assert.match(auth, /auth-mode-switch ' \+ \(signup \? 'is-signup'/, "auth tabs have a shared sliding active pill");
+assert.match(lists, /draggable="true" data-list-item-index/, "custom list entries support drag reordering");
+assert.match(lists, /data-hold-delete title="Hold to delete this list"/, "custom list deletion requires a hold");
+assert.match(lists, /AVMotion\?\.start\(saveButton\)/, "saving a custom list morphs into progress feedback");
+assert.match(profile, /data-progress-target="avatar"/, "avatar upload has a progress target");
+assert.match(css, /av-liquid-heart/, "favorite hearts use a liquid spring animation");
+assert.match(css, /av-skeleton-handoff/, "skeleton handoff uses opacity and transform");
+assert.match(css, /av-button-progress/, "async action buttons morph into progress indicators");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261227-pr93-v1") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr93-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
 const cacheName = serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1];
@@ -92,7 +130,7 @@ assert.match(css, /\.if-liked-grid \{ display:grid; grid-template-columns:minmax
 
 assert.match(app, /data-franchise-timeline=/, "franchise timeline exposes a stable testable section");
 assert.match(app, /data-manga-bridge=/, "manga bridge section is keyed to its anime source");
-assert.ok(html.includes('manga-bridge.js?v=20261227-pr92-v1'), "manga bridge data module is loaded before app runtime");
+assert.ok(html.includes('manga-bridge.js?v=20261227-pr93-v1'), "manga bridge data module is loaded before app runtime");
 assert.ok(pagesBuild.includes("manga-bridge.js"), "Pages artifact includes the manga bridge data module");
 const bridgeSandbox = { window: {} };
 bridgeVm.runInNewContext(mangaBridgeSource, bridgeSandbox);
@@ -251,7 +289,9 @@ const franchiseFixtures = [
   { mal_id: 18, title: "Naruto", type: "TV", score: 8.3 },
   { mal_id: 19, title: "Naruto Shippuuden", type: "TV", score: 8.4 },
   { mal_id: 20, title: "Gintama: The Movie: The Final Chapter: Be Forever Yorozuya", type: "TV", score: 8.7 },
-  { mal_id: 21, title: "Fullmetal Alchemist", type: "Manga", score: 9.0 }
+  { mal_id: 21, title: "Fullmetal Alchemist", type: "Manga", score: 9.0 },
+  { mal_id: 22, title: "Mob Psycho 100 II", type: "TV", score: 8.5 },
+  { mal_id: 23, title: "A Certain Dark Item", type: "TV", score: 7.49 }
 ];
 const filteredFranchiseFixtures = recommendationHelpers.filterRecommendationCandidates(franchiseFixtures);
 assert.equal(JSON.stringify(Array.from(filteredFranchiseFixtures, item => item.mal_id)), JSON.stringify([14, 16, 18]), "recommendations exclude sequels, finales, movies and low-score entries, and deduplicate franchise remakes");
@@ -259,6 +299,8 @@ assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[15]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[16]), "Fullmetal Alchemist and Brotherhood resolve to one franchise root");
 assert.equal(recommendationHelpers.recommendationFranchiseKey(franchiseFixtures[15]), recommendationHelpers.recommendationFranchiseKey(franchiseFixtures[20]), "anime and manga adaptations share one franchise identity");
 assert.ok(!filteredFranchiseFixtures.some(item => item.mal_id === 21), "Find my anime never returns manga entries");
+assert.ok(!filteredFranchiseFixtures.some(item => item.mal_id === 22), "Find my anime rejects roman-numeral sequel titles such as Mob Psycho 100 II");
+assert.ok(!filteredFranchiseFixtures.some(item => item.mal_id === 23), "Known spin-offs do not enter standalone discovery shelves");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[17]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[18]), "Naruto and Shippuden resolve to one franchise root");
 const attackRoot = { mal_id: 16498, title: "Attack on Titan", type: "TV", score: 8.5 };
 assert.equal(JSON.stringify(Array.from(recommendationHelpers.filterRecommendationCandidates([attackRoot, ...franchiseFixtures], { excludeFranchise: attackRoot }), item => item.mal_id)), JSON.stringify([14, 16, 18]), "detail recommendations exclude the current title's entire franchise");
@@ -273,7 +315,10 @@ const recommendationRenderer = bridgeVm.runInNewContext(app.slice(recStart, recE
       { mal_id: 1005, title: "Current Show Season 2", type: "TV", score: 8.1, episodes: 12, genres: [{ name: "Action" }] },
       { mal_id: 1006, title: "Upcoming Short Film", type: "Movie", episodes: 1, status: "Not yet aired", genres: [{ name: "Action" }] },
       { mal_id: 1007, title: "One Episode Special", type: "Special", episodes: 1, genres: [{ name: "Action" }] },
-      { mal_id: 1008, title: "Upcoming TV Pick", type: "TV", episodes: 12, status: "Upcoming", genres: [{ name: "Action" }] }
+      { mal_id: 1008, title: "Upcoming TV Pick", type: "TV", episodes: 12, status: "Upcoming", genres: [{ name: "Action" }] },
+      { mal_id: 1009, title: "From the New World", type: "TV", score: 8.1, episodes: 25, genres: [{ name: "Action" }, { name: "Psychological" }] },
+      { mal_id: 1010, title: "Boogiepop Phantom", type: "TV", score: 7.8, episodes: 12, genres: [{ name: "Psychological" }, { name: "Mystery" }] },
+      { mal_id: 1011, title: "Boogiepop and Others", type: "TV", score: 7.4, episodes: 18, genres: [{ name: "Psychological" }, { name: "Mystery" }] }
     ],
     topRated: [], airing: [], trending: [], seasonNow: [], completed: [], upcoming: [], homePicks: [], recommendationItems: [], detailRecommendationPool: [],
     detailLoading: false
@@ -311,10 +356,15 @@ assert.doesNotMatch(bucketHtml.match(/data-recommendation-bucket="darker-deeper"
 assert.match(bucketHtml, /data-recommendation-bucket="shorter-commit"[\s\S]*?Short Commit Pick/, "Shorter Commit selects titles with at most 12 episodes");
 assert.doesNotMatch(bucketHtml.match(/data-recommendation-bucket="shorter-commit"[\s\S]*?<\/section>/)?.[0] || "", /Too Long Pick/, "Shorter Commit excludes titles above 12 episodes");
 assert.match(bucketHtml, /data-recommendation-bucket="darker-deeper"[\s\S]*?Darker Pick/, "Darker / Deeper Take selects psychological and thriller titles");
+const bucketCards = [...bucketHtml.matchAll(/<article>(.*?)<\/article>/g)].map(match => match[1]);
+assert.equal(bucketCards.filter(title => title === "From the New World").length, 1, "a darker title already used in Same Vibe never repeats in Darker / Deeper Take");
+assert.equal(bucketCards.filter(title => /Boogiepop/i.test(title)).length, 1, "Boogiepop Phantom and Boogiepop and Others share one franchise slot across all buckets");
+const darkerBucketHtml = bucketHtml.match(/data-recommendation-bucket="darker-deeper"[\s\S]*?<\/section>/)?.[0] || "";
+assert.doesNotMatch(darkerBucketHtml, /From the New World|Boogiepop/i, "Darker / Deeper Take excludes every franchise already assigned to an earlier bucket");
 
 assert.match(app, /data-manga-bridge-suggest/, "manga bridge lets users suggest corrections with source evidence");
 
-assert.ok(serviceWorker.includes("/manga-bridge.js?v=20261227-pr92-v1"), "offline shell caches the manga bridge data module");
+assert.ok(serviceWorker.includes("/manga-bridge.js?v=20261227-pr93-v1"), "offline shell caches the manga bridge data module");
 
 assert.match(app, /<a class="rank-row rank-row-premium" href=/, "leaderboard rows are real title links");
 assert.ok(app.includes('alt="${escapeHtml(title)} poster"'), "leaderboard posters have descriptive alt text");
@@ -349,11 +399,11 @@ assert.match(fs.readFileSync("profile.js", "utf8"), /genreCount/, "top profile g
 
 const updateClient = fs.readFileSync("sw-update.js", "utf8");
 const updateStyles = fs.readFileSync("sw-update.css", "utf8");
-assert.ok(html.includes('href="/sw-update.css?v=20261227-pr92-v1"'), "PWA update notification styles are loaded with a cache-busting version");
-assert.ok(html.includes('src="/sw-update.js?v=20261227-pr92-v1"'), "PWA update notification controller is loaded with a cache-busting version");
+assert.ok(html.includes('href="/sw-update.css?v=20261227-pr93-v1"'), "PWA update notification styles are loaded with a cache-busting version");
+assert.ok(html.includes('src="/sw-update.js?v=20261227-pr93-v1"'), "PWA update notification controller is loaded with a cache-busting version");
 assert.ok(serviceWorker.includes("self.skipWaiting()"), "new service workers activate without waiting for old tabs to close");
 assert.ok(serviceWorker.includes("self.clients.claim()"), "new service workers take control of existing clients");
-assert.ok(serviceWorker.includes('"/sw-update.js?v=20261227-pr92-v1"') && serviceWorker.includes('"/sw-update.css?v=20261227-pr92-v1"'), "PWA update assets are versioned in the offline shell");
+assert.ok(serviceWorker.includes('"/sw-update.js?v=20261227-pr93-v1"') && serviceWorker.includes('"/sw-update.css?v=20261227-pr93-v1"'), "PWA update assets are versioned in the offline shell");
 assert.ok(updateClient.includes("registration.update()"), "the page explicitly checks for a new service-worker version");
 assert.ok(updateClient.includes("controllerchange"), "the page detects when a new service worker takes control");
 assert.ok(updateClient.includes("A new ANIMEVERSE version is ready."), "returning users receive a clear update notification");
@@ -362,6 +412,7 @@ assert.ok(updateStyles.includes(".sw-update-refresh"), "the update refresh actio
 
 
 assert.match(app, /function recommendationFranchiseRoot\(item\)/, "recommendations derive franchise roots from title variants and normalized sequel markers");
+assert.match(app, /key: "boogiepop", pattern: \/\\bboogiepop\\b\/i/, "Boogiepop entries share one cross-title franchise root");
 assert.match(app, /RECOMMENDATION_MIN_SCORE = 7/, "recommendation lanes enforce a seven-out-of-ten quality floor");
 assert.match(app, /relatedQueue\.slice\(0, 8\)/, "related-title picks are capped before metadata enrichment");
 assert.match(app, /fetchJSON\(\`\/\$\{pending\.resource\}\/\$\{id\}\/full\`\)/, "related-title picks retrieve catalog score and media type before ranking");
@@ -384,10 +435,21 @@ assert.match(app, /fetchJSON\(\`\/anime\?genres=/, "genre recommendations query 
 assert.doesNotMatch(app.slice(app.indexOf("async function loadPersonalizedRecommendations"), app.indexOf("\\nfunction exportLibraryBackup")), /fetchJSON\(\`\/manga\?genres=/, "Find my anime does not call the manga endpoint");
 assert.match(app, /detailRecommendationPool: \[\]/, "detail recommendations keep a dedicated expanded candidate pool");
 assert.match(app, /genres=7,14,40,41.*limit=40/, "darker recommendations load a broader psychology, mystery, thriller and horror pool");
-assert.match(app, /const darkerTake = eligiblePool\.filter\(candidate => darkScore\(candidate\) > 0\)/, "darker recommendations are not starved by the other two buckets");
+assert.match(app, /const darkerTake = eligiblePool\.filter\(candidate => darkScore\(candidate\) > 0 && !usedFranchises\.has\(recommendationFranchiseKey\(candidate\)\)\)/, "Darker / Deeper Take excludes franchise roots already assigned to earlier buckets");
+assert.match(app, /for \(let page = 1; page <= 4 && results\.length < 12; page \+= 1\)/, "Find my anime walks multiple genre pages to fill a complete entry-point set");
+assert.match(app, /for \(let page = 1; page <= 3 && results\.length < 12; page \+= 1\)/, "Find my anime tops up short results from popular anime pages");
+assert.match(app, /!isManga\(item\).*libraryStatus !== "dropped"/, "anime recommendations do not seed from manga library entries");
+assert.match(app, /const seenFranchises = new Set\(state\.library\.map\(recommendationFranchiseKey\)\)/, "recommendation results are deduplicated by franchise, not only catalog ID");
 assert.match(app, /a certain dark item/i, "known spin-off entry is excluded from standalone recommendations");
 assert.match(app, /const currentlyAiringItems = franchiseUnique\(airingSource, usedHomeFranchises/, "Home rows share a franchise deduplication set");
-assert.match(app, /section\("Currently airing", "Fresh episodes and stories unfolding right now\.", currentlyAiringItems\)/, "Currently airing renders its deduplicated list");
+assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.airingSource, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], usedHomeFranchises, 10\)/, "Trending now claims the top franchise slots before other Home shelves");
+assert.match(app, /section\("Currently airing", "Fresh episodes and stories unfolding right now\.", currentlyAiringItems\)/, "Currently airing is deduplicated against Trending now");
+assert.match(app, /const gemBaseFilter = item => isRecommendationStandalone\(item\)[\s\S]*?Number\(item\.score\) >= 7\.0/, "Hidden gems use the requested 7.0 score floor and standalone anime filter");
+assert.match(app, /const hiddenGems = \(nicheGems\.length >= 4 \? nicheGems : broaderGems\.length >= 4 \? broaderGems : expandedGems\)\.slice\(0, 6\)/, "Hidden gems target four to six franchise-unique titles with progressively broader popularity fallback");
+assert.match(app, /const nicheGems = filterRecommendationCandidates\(gemPool\.filter/, "Hidden-gem fallback thresholds are applied after franchise deduplication");
+assert.match(app, /const knownSpinOff = \/a certain dark item\/i\.test\(titleText\)/, "known spin-offs are excluded from standalone anime recommendations");
+assert.ok(app.includes(String.raw`recommendationTitleVariants(item).some(value => /\b(?:ii|iii|iv|v|vi|vii|viii|ix|x)\s*$/i.test(value))`), "roman-numeral sequel suffixes are filtered across all title variants");
+assert.match(app, /hiddenGemsExtra/, "Hidden gems have an additional catalog page to avoid a one-card shelf");
 assert.match(css, /\.toast-region:has\(\.sw-update-toast\) \{ left: 50%; right: auto; bottom: 24px/, "service-worker update toast is bottom-centered");
 assert.match(css, /#auth-gate \.auth-close-button \{ position:absolute; z-index:5; top:24px; right:24px/, "auth close control is inset from the card corner");
 const profileSource = fs.readFileSync("profile.js", "utf8");
@@ -496,7 +558,6 @@ assert.match(proxy, /export const config = \{\s*matcher:/, "proxy.js owns the Ve
 assert.match(app, /\[404, 429\]\.includes\(primaryError\.status\)/, "catalog falls back when Tenrai lacks an endpoint as well as during outages");
 
 const sync = fs.readFileSync("sync.js", "utf8");
-const profile = fs.readFileSync("profile.js", "utf8");
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
 assert.doesNotMatch(sync, /cover_url: cover, cover_image: cover/, "library sync no longer writes the duplicate cover_image column");
@@ -511,7 +572,7 @@ assert.match(app, /page=101/, "hidden-gems discovery queries beyond the mainstre
 assert.doesNotMatch(app, /inaka no hitozuma-tachi/i, "mature filtering contains no hardcoded title exceptions");
 assert.match(app, /attack on titan\\|shingeki no kyojin\\|your name/, "mainstream hits are excluded from hidden gems");
 assert.match(app, /const recentTrending = safeCatalog\(state\.trending\)\.filter/, "Trending now is built from recent catalog titles");
-assert.match(app, /const trendingItems = franchiseUnique\(recentTrending\.filter\(item => !airingSource\.some\(airing => recommendationFranchiseKey\(airing\) === recommendationFranchiseKey\(item\)\)\), usedHomeFranchises, 10\)/, "Trending now excludes the currently-airing row and deduplicates franchise roots");
+assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.airingSource, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], usedHomeFranchises, 10\)/, "Trending now is populated first from the freshest available title pools");
 assert.match(app, /DISPLAY_TITLE_OVERRIDES/, "catalog title labels normalize common romaji and English aliases");
 assert.match(app, /"31043": "Erased"/, "Erased uses normal title casing");
 assert.match(app, /"20": \["20", "1735", "34566", "28755"\]/, "Naruto and Shippuden are treated as one franchise");
@@ -545,7 +606,7 @@ assert.ok(headers.includes("/*.js") && headers.includes("Cache-Control: public, 
 assert.ok(headers.includes("/*.css") && headers.includes("Cache-Control: public, max-age=0, must-revalidate"), "unhashed CSS assets must revalidate");
 assert.ok(!headers.includes("immutable"), "unhashed assets are not marked immutable");
 assert.ok(serviceWorker.includes('fetch(request, { cache: "no-store" })'), "online JS/CSS fetch bypasses browser HTTP cache");
-assert.ok(html.includes('src="/sw-update.js?v=20261227-pr92-v1"') && html.includes('href="/sw-update.css?v=20261227-pr92-v1"'), "PWA update assets have cache-busting versions");
+assert.ok(html.includes('src="/sw-update.js?v=20261227-pr93-v1"') && html.includes('href="/sw-update.css?v=20261227-pr93-v1"'), "PWA update assets have cache-busting versions");
 assert.ok(app.includes('episodeCount === 1 ? " ep" : " eps"'), "episode labels use singular ep");
 assert.ok(app.includes("function cleanDisplayText(value, title = \"\" )") || app.includes("function cleanDisplayText(value, title = \"\")"), "catalog text cleanup helper exists");
 assert.ok(app.includes("function displaySeason(item)"), "season labels are title-cased");
@@ -580,7 +641,7 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
-assert.ok(html.includes('src="/app.js?v=20261227-pr92-v1"') && serviceWorker.includes('/app.js?v=20261227-pr92-v1'), "HTML and offline shell reference the current application bundle");
+assert.ok(html.includes('src="/app.js?v=20261227-pr93-v3"') && serviceWorker.includes('/app.js?v=20261227-pr93-v3'), "HTML and offline shell reference the current application bundle");
 
 const profileShowcase = fs.readFileSync("profile-showcase.js", "utf8");
 const profileShowcaseCss = fs.readFileSync("profile-showcase.css", "utf8");

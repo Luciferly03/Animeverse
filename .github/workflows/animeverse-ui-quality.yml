@@ -79,6 +79,8 @@ jobs:
           node --check friends.js
           node --check profile.js
           node --check profile-showcase.js
+          node --check custom-lists.js
+          node --check motion.js
           node --check sw.js
           node --check tests/mobile-layout.cjs
           node --check tests/auth-recovery.cjs

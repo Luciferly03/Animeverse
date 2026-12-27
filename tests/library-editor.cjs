@@ -79,7 +79,9 @@ const today = () => {
     await page.locator('[data-edit-library="anime:101"]').click();
     await dialog.waitFor();
     if(!await dialog.locator('[data-action="remove-library-entry"]').isVisible()) throw new Error("Remove action is missing for an existing entry.");
-    await dialog.locator('[data-action="remove-library-entry"]').click();
+    const removeButton = dialog.locator('[data-action="remove-library-entry"]');
+    await removeButton.dispatchEvent("pointerdown", { pointerId: 1, button: 0, clientX: 12, clientY: 12 });
+    await page.waitForTimeout(820);
     if(await page.evaluate(()=>JSON.parse(localStorage.getItem("animeverse-library")).some(x=>x.mal_id===101))) throw new Error("Remove from Library did not delete the entry.");
 
     await page.locator('[data-edit-library="manga:202"]').click();
