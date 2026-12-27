@@ -311,7 +311,10 @@ const recommendationRenderer = bridgeVm.runInNewContext(app.slice(recStart, recE
       { mal_id: 1005, title: "Current Show Season 2", type: "TV", score: 8.1, episodes: 12, genres: [{ name: "Action" }] },
       { mal_id: 1006, title: "Upcoming Short Film", type: "Movie", episodes: 1, status: "Not yet aired", genres: [{ name: "Action" }] },
       { mal_id: 1007, title: "One Episode Special", type: "Special", episodes: 1, genres: [{ name: "Action" }] },
-      { mal_id: 1008, title: "Upcoming TV Pick", type: "TV", episodes: 12, status: "Upcoming", genres: [{ name: "Action" }] }
+      { mal_id: 1008, title: "Upcoming TV Pick", type: "TV", episodes: 12, status: "Upcoming", genres: [{ name: "Action" }] },
+      { mal_id: 1009, title: "From the New World", type: "TV", score: 8.1, episodes: 25, genres: [{ name: "Action" }, { name: "Psychological" }] },
+      { mal_id: 1010, title: "Boogiepop Phantom", type: "TV", score: 7.8, episodes: 12, genres: [{ name: "Psychological" }, { name: "Mystery" }] },
+      { mal_id: 1011, title: "Boogiepop and Others", type: "TV", score: 7.4, episodes: 18, genres: [{ name: "Psychological" }, { name: "Mystery" }] }
     ],
     topRated: [], airing: [], trending: [], seasonNow: [], completed: [], upcoming: [], homePicks: [], recommendationItems: [], detailRecommendationPool: [],
     detailLoading: false
@@ -349,6 +352,11 @@ assert.doesNotMatch(bucketHtml.match(/data-recommendation-bucket="darker-deeper"
 assert.match(bucketHtml, /data-recommendation-bucket="shorter-commit"[\s\S]*?Short Commit Pick/, "Shorter Commit selects titles with at most 12 episodes");
 assert.doesNotMatch(bucketHtml.match(/data-recommendation-bucket="shorter-commit"[\s\S]*?<\/section>/)?.[0] || "", /Too Long Pick/, "Shorter Commit excludes titles above 12 episodes");
 assert.match(bucketHtml, /data-recommendation-bucket="darker-deeper"[\s\S]*?Darker Pick/, "Darker / Deeper Take selects psychological and thriller titles");
+const bucketCards = [...bucketHtml.matchAll(/<article>(.*?)<\/article>/g)].map(match => match[1]);
+assert.equal(bucketCards.filter(title => title === "From the New World").length, 1, "a darker title already used in Same Vibe never repeats in Darker / Deeper Take");
+assert.equal(bucketCards.filter(title => /Boogiepop/i.test(title)).length, 1, "Boogiepop Phantom and Boogiepop and Others share one franchise slot across all buckets");
+const darkerBucketHtml = bucketHtml.match(/data-recommendation-bucket="darker-deeper"[\s\S]*?<\/section>/)?.[0] || "";
+assert.doesNotMatch(darkerBucketHtml, /From the New World|Boogiepop/i, "Darker / Deeper Take excludes every franchise already assigned to an earlier bucket");
 
 assert.match(app, /data-manga-bridge-suggest/, "manga bridge lets users suggest corrections with source evidence");
 
@@ -400,6 +408,7 @@ assert.ok(updateStyles.includes(".sw-update-refresh"), "the update refresh actio
 
 
 assert.match(app, /function recommendationFranchiseRoot\(item\)/, "recommendations derive franchise roots from title variants and normalized sequel markers");
+assert.match(app, /key: "boogiepop", pattern: \/\\bboogiepop\\b\/i/, "Boogiepop entries share one cross-title franchise root");
 assert.match(app, /RECOMMENDATION_MIN_SCORE = 7/, "recommendation lanes enforce a seven-out-of-ten quality floor");
 assert.match(app, /relatedQueue\.slice\(0, 8\)/, "related-title picks are capped before metadata enrichment");
 assert.match(app, /fetchJSON\(\`\/\$\{pending\.resource\}\/\$\{id\}\/full\`\)/, "related-title picks retrieve catalog score and media type before ranking");
@@ -422,10 +431,18 @@ assert.match(app, /fetchJSON\(\`\/anime\?genres=/, "genre recommendations query 
 assert.doesNotMatch(app.slice(app.indexOf("async function loadPersonalizedRecommendations"), app.indexOf("\\nfunction exportLibraryBackup")), /fetchJSON\(\`\/manga\?genres=/, "Find my anime does not call the manga endpoint");
 assert.match(app, /detailRecommendationPool: \[\]/, "detail recommendations keep a dedicated expanded candidate pool");
 assert.match(app, /genres=7,14,40,41.*limit=40/, "darker recommendations load a broader psychology, mystery, thriller and horror pool");
-assert.match(app, /const darkerTake = eligiblePool\.filter\(candidate => darkScore\(candidate\) > 0\)/, "darker recommendations are not starved by the other two buckets");
+assert.match(app, /const darkerTake = eligiblePool\.filter\(candidate => darkScore\(candidate\) > 0 && !usedFranchises\.has\(recommendationFranchiseKey\(candidate\)\)\)/, "Darker / Deeper Take excludes franchise roots already assigned to earlier buckets");
+assert.match(app, /for \(let page = 1; page <= 4 && results\.length < 12; page \+= 1\)/, "Find my anime walks multiple genre pages to fill a complete entry-point set");
+assert.match(app, /for \(let page = 1; page <= 3 && results\.length < 12; page \+= 1\)/, "Find my anime tops up short results from popular anime pages");
+assert.match(app, /!isManga\(item\).*libraryStatus !== "dropped"/, "anime recommendations do not seed from manga library entries");
+assert.match(app, /const seenFranchises = new Set\(state\.library\.map\(recommendationFranchiseKey\)\)/, "recommendation results are deduplicated by franchise, not only catalog ID");
 assert.match(app, /a certain dark item/i, "known spin-off entry is excluded from standalone recommendations");
 assert.match(app, /const currentlyAiringItems = franchiseUnique\(airingSource, usedHomeFranchises/, "Home rows share a franchise deduplication set");
-assert.match(app, /section\("Currently airing", "Fresh episodes and stories unfolding right now\.", currentlyAiringItems\)/, "Currently airing renders its deduplicated list");
+assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.airingSource, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], usedHomeFranchises, 10\)/, "Trending now claims the top franchise slots before other Home shelves");
+assert.match(app, /section\("Currently airing", "Fresh episodes and stories unfolding right now\.", currentlyAiringItems\)/, "Currently airing is deduplicated against Trending now");
+assert.match(app, /const gemBaseFilter = item => isRecommendationStandalone\(item\)[\s\S]*?Number\(item\.score\) >= 7\.0/, "Hidden gems use the requested 7.0 score floor and standalone anime filter");
+assert.match(app, /const hiddenGems = filterRecommendationCandidates\(nicheGems\.length >= 4 \? nicheGems : broaderGems\)\.slice\(0, 6\)/, "Hidden gems target four to six titles without repeating Trending/Airing franchises");
+assert.match(app, /hiddenGemsExtra/, "Hidden gems have an additional catalog page to avoid a one-card shelf");
 assert.match(css, /\.toast-region:has\(\.sw-update-toast\) \{ left: 50%; right: auto; bottom: 24px/, "service-worker update toast is bottom-centered");
 assert.match(css, /#auth-gate \.auth-close-button \{ position:absolute; z-index:5; top:24px; right:24px/, "auth close control is inset from the card corner");
 const profileSource = fs.readFileSync("profile.js", "utf8");
@@ -548,7 +565,7 @@ assert.match(app, /page=101/, "hidden-gems discovery queries beyond the mainstre
 assert.doesNotMatch(app, /inaka no hitozuma-tachi/i, "mature filtering contains no hardcoded title exceptions");
 assert.match(app, /attack on titan\\|shingeki no kyojin\\|your name/, "mainstream hits are excluded from hidden gems");
 assert.match(app, /const recentTrending = safeCatalog\(state\.trending\)\.filter/, "Trending now is built from recent catalog titles");
-assert.match(app, /const trendingItems = franchiseUnique\(recentTrending\.filter\(item => !airingSource\.some\(airing => recommendationFranchiseKey\(airing\) === recommendationFranchiseKey\(item\)\)\), usedHomeFranchises, 10\)/, "Trending now excludes the currently-airing row and deduplicates franchise roots");
+assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.airingSource, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], usedHomeFranchises, 10\)/, "Trending now is populated first from the freshest available title pools");
 assert.match(app, /DISPLAY_TITLE_OVERRIDES/, "catalog title labels normalize common romaji and English aliases");
 assert.match(app, /"31043": "Erased"/, "Erased uses normal title casing");
 assert.match(app, /"20": \["20", "1735", "34566", "28755"\]/, "Naruto and Shippuden are treated as one franchise");
