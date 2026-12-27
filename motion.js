@@ -84,7 +84,7 @@
 
   // 3. Gliding segmented-control indicator. Position/size are measured only on
   // activation and resize, never on every animation frame.
-  const glideGroups = ".auth-mode-switch,.leaderboard-switch,.library-tabs,[data-glide-tabs]";
+  const glideGroups = ".auth-mode-switch,.leaderboard-switch,.library-tabs,.av-editor-tabs,.av-status-chips,.recommendation-tabs,.recommendation-filter-tabs,[data-glide-tabs]";
   const updateGlide = group => {
     if (!group || !group.isConnected) return;
     const active = group.querySelector(".active,[aria-pressed='true'],[aria-selected='true']");
@@ -270,11 +270,11 @@
 
   // 10. Favorite/like hearts get a short spring and liquid fill when toggled on.
   document.addEventListener("click", event => {
-    const button = event.target.closest("[data-action='favorite'],[data-action*='like'],.favorite-button,.heart-button,[data-favorite-toggle]");
+    const button = event.target.closest("[data-action*='favorite'],[data-action*='like'],.favorite-button,.heart-button,[data-favorite-toggle]");
     if (!button) return;
     requestAnimationFrame(() => {
       const liveButton = button.dataset.key
-        ? document.querySelector('[data-action="favorite"][data-key="' + CSS.escape(button.dataset.key) + '"]')
+        ? document.querySelector('[data-action="' + CSS.escape(button.dataset.action || "favorite") + '"][data-key="' + CSS.escape(button.dataset.key) + '"]')
         : button;
       const target = liveButton || button;
       const active = target.classList.contains("is-saved") || target.getAttribute("aria-pressed") === "true" || target.dataset.favoriteToggle === "true";
