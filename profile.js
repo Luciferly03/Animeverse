@@ -175,9 +175,12 @@ window.profileView = function() {
       const result = baseRender.apply(this, arguments);
       const name = window.AVSync?.profile?.display_name || localStorage.getItem("animeverse-name") || "Anime fan";
       const avatar = document.querySelector("#top-avatar");
+      const currentProfile = window.AVSync?.profile || {};
+      const selectedAvatarPreset = avatarPresets.find(item => item.id === currentProfile.preferences?.avatar_preset);
       if (avatar) {
-        if (window.AVSync?.profile?.avatar_url) avatar.innerHTML = '<img src="' + esc(window.AVSync.profile.avatar_url) + '" alt="">';
-        else avatar.textContent = name.charAt(0).toUpperCase();
+        if (currentProfile.avatar_url) avatar.innerHTML = '<img src="' + esc(currentProfile.avatar_url) + '" alt="' + esc(name) + ' avatar">';
+        else if (selectedAvatarPreset) avatar.innerHTML = '<span class="top-avatar-preset" aria-label="' + esc(selectedAvatarPreset.label) + ' avatar">' + selectedAvatarPreset.svg + '</span>';
+        else avatar.textContent = name.charAt(0).toUpperCase() || "A";
       }
       return result;
     };
