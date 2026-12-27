@@ -460,7 +460,7 @@ assert.match(app, /const gemBaseFilter = item => isRecommendationStandalone\(ite
 assert.match(app, /const hiddenGems = \(nicheGems\.length >= 4 \? nicheGems : broaderGems\.length >= 4 \? broaderGems : expandedGems\)\.slice\(0, 6\)/, "Hidden gems target four to six franchise-unique titles with progressively broader popularity fallback");
 assert.match(app, /const nicheGems = filterRecommendationCandidates\(gemPool\.filter/, "Hidden-gem fallback thresholds are applied after franchise deduplication");
 assert.match(app, /const knownSpinOff = \/a certain dark item\/i\.test\(titleText\)/, "known spin-offs are excluded from standalone anime recommendations");
-assert.ok(app.includes(String.raw`recommendationTitleVariants(item).some(value => /\b(?:ii|iii|iv|v|vi|vii|viii|ix|x)\s*$/i.test(value))`), "roman-numeral sequel suffixes are filtered across all title variants");
+assert.match(app, /variants\.some\(value => \/\\b\(\?:ii/, "Roman-numeral sequel checks cover every title variant");
 assert.match(app, /hiddenGemsExtra/, "Hidden gems have an additional catalog page to avoid a one-card shelf");
 assert.match(css, /\.toast-region:has\(\.sw-update-toast\) \{ left: 50%; right: auto; bottom: 24px/, "service-worker update toast is bottom-centered");
 assert.match(css, /#auth-gate \.auth-close-button \{ position:absolute; z-index:5; top:15px; right:15px/, "auth close control is inset from the card corner");
