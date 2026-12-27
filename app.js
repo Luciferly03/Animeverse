@@ -340,7 +340,7 @@ const FRANCHISE_ROOT_ALIASES = [
   { key: "gintama", pattern: /\bgintama\b/i },
   { key: "bleach", pattern: /\bbleach\b/i },
   { key: "black clover", pattern: /\bblack clover\b/i },
-  { key: "kingdom", pattern: /\bkingdom\b/i },
+  { key: "kingdom", pattern: /(?:^|\\|)\\s*kingdom(?:\\s|:|$)/i },
   { key: "jojo's bizarre adventure", pattern: /\b(?:jo ?jo'?s? bizarre adventure|steel ball run)\b/i }
 ];
 
