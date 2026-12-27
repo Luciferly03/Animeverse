@@ -4382,3 +4382,15 @@ html[data-theme="light"] .topbar {
   .av-chat-share-picker,.av-library-editor { animation:none!important; }
   .av-progress-increment { transition:none!important; }
 }
+
+@media(prefers-reduced-motion:no-preference) {
+  .av-heart-wrap { position:relative; display:inline-grid; place-items:center; width:18px; height:18px; margin-right:5px; vertical-align:middle; }
+  .av-heart-wrap>.icon,.av-heart-liquid { position:absolute; inset:0; width:18px; height:18px; }
+  .av-heart-liquid { color:#ff536f; fill:currentColor; stroke:currentColor; transform:scaleY(0); transform-origin:bottom center; transition:transform .34s cubic-bezier(.2,1.4,.35,1); pointer-events:none; }
+  .title-actions button.is-saved .av-heart-liquid { transform:scaleY(1); }
+  .av-heart-pop .av-heart-wrap { animation:av-liquid-heart .52s cubic-bezier(.2,1.7,.35,1) both; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .av-heart-liquid { transition:none!important; transform:scaleY(0); }
+  .title-actions button.is-saved .av-heart-liquid { transform:scaleY(1); }
+}
