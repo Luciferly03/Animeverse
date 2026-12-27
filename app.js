@@ -1474,28 +1474,7 @@ function render(force = false) {
   const topName = document.querySelector("#top-name");
   const topAvatar = document.querySelector("#top-avatar");
   if (topName) topName.textContent = name;
-  if (topAvatar) {
-    const profile = window.AVSync?.profile || {};
-    const preset = profile.preferences?.avatar_preset;
-    const presetArt = {
-      moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.2A8.7 8.7 0 0 1 8.8 3.6 8.9 8.9 0 1 0 20.4 15.2Z"/><path d="m16.5 3 .5 1.5 1.5.5-1.5.5-.5 1.5-.5-1.5-1.5-.5 1.5-.5.5-1.5Z"/></svg>',
-      fox: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 8 1.5-5L10 7h4l4.5-4L20 8l-1 9-7 4-7-4-1-9Z"/><path d="m8 13 4 3 4-3M9 11h.01M15 11h.01"/></svg>',
-      fire: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c4.4 0 7-3 7-7.1 0-3.1-1.8-5.4-4.8-8.9.1 2.8-1.3 4.1-2.2 4.7C12 7.1 9.5 4.5 7.1 2 7.4 6.4 4.5 9.4 4.5 14.6 4.5 19 7.5 22 12 22Z"/></svg>',
-      sakura: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c1.2 0 2.2 2.1 2.1 4.2 1.6-1.4 3.8-2 4.7-1.1s.3 3.1-1.1 4.7c2.1-.1 4.2.9 4.2 2.1s-2.1 2.2-4.2 2.1c1.4 1.6 2 3.8 1.1 4.7s-3.1.3-4.7-1.1c.1 2.1-.9 4.2-2.1 4.2s-2.2-2.1-2.1-4.2c-1.6 1.4-3.8 2-4.7 1.1s-.3-3.1 1.1-4.7C4.2 15.3 2.1 14.3 2.1 13.1s2.1-2.2 4.2-2.1C4.9 9.4 4.3 7.2 5.2 6.3s3.1-.3 4.7 1.1C9.8 5.3 10.8 3.2 12 3.2Z"/><circle cx="12" cy="13" r="1.7"/></svg>',
-      sword: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5-2-2 5L8 17l-3-3 9.5-9.5Z"/><path d="m5 14-2 2 5 5 2-2M12 7l5 5"/></svg>',
-      dragon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c2-1 2-3 1-5l4 1 2-4 3 2 5-3-1 5 3 3-5 1-3 4-3-3-4 1-2-2Z"/><path d="m8 14 2 1m5 1h.01M11 8l-1-4 4 2 2-3 1 5"/></svg>'
-    };
-    if (profile.avatar_url) {
-      topAvatar.innerHTML = '<img src="' + escapeHtml(profile.avatar_url) + '" alt="' + escapeHtml(name) + ' avatar">';
-      topAvatar.classList.add("has-custom-avatar");
-    } else if (presetArt[preset]) {
-      topAvatar.innerHTML = '<span class="top-avatar-preset" aria-label="' + escapeHtml(preset) + ' avatar">' + presetArt[preset] + '</span>';
-      topAvatar.classList.remove("has-custom-avatar");
-    } else {
-      topAvatar.textContent = name.charAt(0).toUpperCase() || "A";
-      topAvatar.classList.remove("has-custom-avatar");
-    }
-  }
+  if (topAvatar) topAvatar.textContent = name.charAt(0).toUpperCase() || "A";
   if (state.route === "home" && state.catalogReady) {
     const featuredItems = featuredPool();
     setHero(featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0]);
