@@ -419,6 +419,8 @@ assert.match(motionCss, /prefers-reduced-motion:reduce/, "all motion has a reduc
 assert.match(motionCss, /html\[data-motion="reduce"\]/, "the in-app reduced-motion preference disables animation");
 assert.match(motionCss, /@keyframes av-liquid-heart/, "favorite hearts use a liquid spring keyframe");
 assert.match(customLists, /data-hold-confirm/, "custom-list destructive controls opt into hold-to-confirm");
+assert.match(customLists, /event\.pointerType !== "touch"/, "custom-list ordering supports touch drag on Android");
+assert.match(motionJs, /const liveButton = button\.dataset\.key/, "favorite animation targets the newly rendered saved-state button");
 
 console.log("ANIMEVERSE discovery, profile, chat, mobile UI, motion and cache strategy checks passed.");
 
