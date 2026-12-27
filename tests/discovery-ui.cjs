@@ -495,7 +495,7 @@ assert.match(app, /DISPLAY_TITLE_OVERRIDES/, "catalog title labels normalize com
 assert.match(app, /"31043": "Erased"/, "Erased uses normal title casing");
 assert.match(app, /"20": \["20", "1735", "34566", "28755"\]/, "Naruto and Shippuden are treated as one franchise");
 assert.match(app, /finaleMovie/, "finale movies are filtered out of recommendation entry points");
-assert.match(app, /window\.AVSync\?\.state\?\.user \? safeCatalog\(state\.library\) : \[\]/, "guest home does not display private library entries");
+assert.match(app, /const signedIn = !!window\.AVSync\?\.state\?\.user;\s*const safeLibrary = signedIn \? safeCatalog\(state\.library\) : \[\]/, "guest home does not display private library entries");
 assert.match(app, /if \(!window\.AVSync\?\.state\?\.user\)\s*\{\s*return '<section class="av-profile-panel av-profile-guest"/, "guest library route asks for sign-in instead of showing seeded personal data");
 assert.match(app, /window\.AVSync\?\.state\?\.user && item\.recommendationSource/, "personalized recommendation reasons are hidden from guests");
 assert.match(app, /animeverse:guest", \(\) => \{\s*state\.recommendationItems = \[\]/, "signing out clears previously personalized recommendation results");
