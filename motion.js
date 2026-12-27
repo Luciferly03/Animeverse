@@ -273,12 +273,16 @@
     const button = event.target.closest("[data-action='favorite'],[data-action*='like'],.favorite-button,.heart-button,[data-favorite-toggle]");
     if (!button) return;
     requestAnimationFrame(() => {
-      const active = button.classList.contains("is-saved") || button.getAttribute("aria-pressed") === "true" || button.dataset.favoriteToggle === "true";
+      const liveButton = button.dataset.key
+        ? document.querySelector('[data-action="favorite"][data-key="' + CSS.escape(button.dataset.key) + '"]')
+        : button;
+      const target = liveButton || button;
+      const active = target.classList.contains("is-saved") || target.getAttribute("aria-pressed") === "true" || target.dataset.favoriteToggle === "true";
       if (!active) return;
-      button.classList.remove("av-heart-pop");
-      void button.offsetWidth;
-      button.classList.add("av-heart-pop");
-      window.setTimeout(() => button.classList.remove("av-heart-pop"), 520);
+      target.classList.remove("av-heart-pop");
+      void target.offsetWidth;
+      target.classList.add("av-heart-pop");
+      window.setTimeout(() => target.classList.remove("av-heart-pop"), 520);
     });
   });
 
