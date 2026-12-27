@@ -249,7 +249,8 @@ const franchiseFixtures = [
   { mal_id: 16, title: "Fullmetal Alchemist", type: "TV", score: 8.1 },
   { mal_id: 17, title: "Fullmetal Alchemist: Brotherhood", type: "TV", score: 9.1 },
   { mal_id: 18, title: "Naruto", type: "TV", score: 8.3 },
-  { mal_id: 19, title: "Naruto Shippuuden", type: "TV", score: 8.4 }
+  { mal_id: 19, title: "Naruto Shippuuden", type: "TV", score: 8.4 },
+  { mal_id: 20, title: "Gintama: The Movie: The Final Chapter: Be Forever Yorozuya", type: "TV", score: 8.7 }
 ];
 const filteredFranchiseFixtures = recommendationHelpers.filterRecommendationCandidates(franchiseFixtures);
 assert.equal(JSON.stringify(Array.from(filteredFranchiseFixtures, item => item.mal_id)), JSON.stringify([14, 16, 18]), "recommendations exclude sequels, finales, movies and low-score entries, and deduplicate franchise remakes");
@@ -359,6 +360,9 @@ assert.ok(updateStyles.includes(".sw-update-refresh"), "the update refresh actio
 
 assert.match(app, /function recommendationFranchiseRoot\(item\)/, "recommendations derive franchise roots from title variants and normalized sequel markers");
 assert.match(app, /RECOMMENDATION_MIN_SCORE = 7/, "recommendation lanes enforce a seven-out-of-ten quality floor");
+assert.match(app, /relatedQueue\.slice\(0, 8\)/, "related-title picks are capped before metadata enrichment");
+assert.match(app, /fetchJSON\(\`\/\$\{pending\.resource\}\/\$\{id\}\/full\`\)/, "related-title picks retrieve catalog score and media type before ranking");
+assert.match(app, /merged\.type = details\?\.type \|\| cached\?\.type \|\| pending\.entry\.type/, "related-title media types are preserved instead of being assumed to be TV");
 assert.match(app, /filterRecommendationCandidates\(safeCatalog\(state\.recommendationItems\)\)/, "live recommendation results pass through franchise and quality filtering");
 assert.match(app, /filterRecommendationCandidates\(safeCatalog\(state\.anime\)/, "default guest recommendations use the same franchise and quality filter");
 assert.match(app, /visibleLibraryCount = window\.AVSync\?\.state\?\.user \? state\.library\.length : 0/, "guest sidebar library badge is always zero");
