@@ -369,18 +369,21 @@ function recommendationFranchiseRoot(item) {
 }
 
 function recommendationFranchiseKey(item) {
-  return (isManga(item) ? "manga:" : "anime:") + recommendationFranchiseRoot(item);
+  // Media-agnostic identity prevents an anime and its manga from occupying separate recommendation slots.
+  return recommendationFranchiseRoot(item);
 }
 
 function isRecommendationStandalone(item) {
-  if (!item || isMatureTitle(item) || (readStorage("animeverse-hide-ecchi", false) === true && isEcchiTitle(item))) return false;
+  if (!item || isManga(item) || isMatureTitle(item) || (readStorage("animeverse-hide-ecchi", false) === true && isEcchiTitle(item))) return false;
+  const mediaType = String(item.media_type || item.mediaType || "").toLowerCase();
   const type = String(item.type || "").toUpperCase();
-  if (!isManga(item) && type && type !== "TV") return false;
+  if (mediaType && mediaType !== "anime") return false;
+  if (type && type !== "TV") return false;
   const score = Number(item.score);
   if (!Number.isFinite(score) || score < RECOMMENDATION_MIN_SCORE) return false;
   const titleText = recommendationTitleVariants(item).join(" ").toLowerCase();
   const sequelTitle = /\b(?:season|series|part|cour)\s*(?:[2-9]|[1-9]\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\b|\b(?:second|third|fourth|fifth|final)\s+(?:season|part|cour|arc|chapter)\b|\b(?:the very final|final chapters?|finale|thousand[- ]year blood war|silver soul arc|enchousen|second half war|steel ball run|shippu?den|boruto|short films?|movie|film|special|ova|ona|compilation|recap|arc)\b/i.test(titleText);
-  const sequelRelation = (item.relations || []).some(group => /sequel/i.test(String(group.relation || "")));
+  const sequelRelation = (item.relations || []).some(group => /sequel|spin.?off|side story|parent story/i.test(String(group.relation || "")));
   const unreleased = /upcoming|not yet aired|to be announced|tba/i.test(String(item.status || ""));
   const releaseDate = item.aired?.from || item.release_date || item.releaseDate || "";
   const futureRelease = releaseDate && Number.isFinite(Date.parse(releaseDate)) && Date.parse(releaseDate) > Date.now();
@@ -644,7 +647,8 @@ function homeView() {
   const featured = state.catalogReady ? (featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0]) : { title:"Finding your next story", type:"Anime", synopsis:"Your featured story is loading." };
   const fillRow = (primary, backups, limit = 8) => uniqueItems([...safeCatalog(primary), ...backups.flatMap(list => safeCatalog(list || []))]).slice(0, limit);
   const freshAnime = fillRow(state.homePicks.length ? state.homePicks : newGenAnime(state.anime), [newGenAnime(state.trending), newGenAnime(state.airing), newGenAnime(state.anime)]);
-  const hiddenGems = fillRow(safeCatalog(state.hiddenGems).filter((item) => Number(item.popularity) > 2500 && Number(item.score) >= 7.4 && !/(attack on titan|shingeki no kyojin|your name|kimi no na wa|my hero academia|boku no hero|fullmetal alchemist|hunter x hunter|death note|sword art online)/i.test(titleOf(item))), [state.completed, state.topRated, state.trending, state.anime].map(list => safeCatalog(list).filter(item => Number(item.score) >= 7.4 && !/(attack on titan|shingeki no kyojin|your name|kimi no na wa|my hero academia|boku no hero|fullmetal alchemist|hunter x hunter|death note|sword art online)/i.test(titleOf(item)))));
+  const gemFilter = item => isRecommendationStandalone(item) && Number(item.popularity) > 2500 && Number(item.score) >= 7.4 && !/(attack on titan|shingeki no kyojin|your name|kimi no na wa|my hero academia|boku no hero|fullmetal alchemist|hunter x hunter|death note|sword art online)/i.test(titleOf(item));
+  const hiddenGems = filterRecommendationCandidates(safeCatalog(state.hiddenGems).filter(gemFilter).concat([state.completed, state.topRated, state.trending, state.anime].flatMap(list => safeCatalog(list).filter(gemFilter)))).slice(0, 8);
   const isFinished = item => item.libraryStatus === "completed" || item.libraryEntry?.status === "completed" || (Number(item.episodes) > 0 && Number(item.episodesWatched || 0) >= Number(item.episodes));
   const signedIn = !!window.AVSync?.state?.user;
   const safeLibrary = signedIn ? safeCatalog(state.library) : [];
@@ -662,16 +666,29 @@ function homeView() {
     const status = String(item.status || "").toLowerCase();
     return year >= currentYear - 1 && !/upcoming|not yet aired|to be announced/.test(status);
   });
-  const trendingPool = [...safeCatalog(state.airing), ...safeCatalog(state.seasonNow), ...recentTrending];
-  const trendingItems = uniqueItems(trendingPool).slice(0, 10);
-  const popularSeasonItems = safeCatalog(state.seasonNow).slice(0, 8);
+  const franchiseUnique = (items, used = new Set(), limit = 10) => {
+    const picked = [];
+    for (const candidate of safeCatalog(items)) {
+      const franchise = recommendationFranchiseKey(candidate);
+      if (used.has(franchise)) continue;
+      used.add(franchise);
+      picked.push(candidate);
+      if (picked.length >= limit) break;
+    }
+    return picked;
+  };
+  const usedHomeFranchises = new Set();
+  const airingSource = safeCatalog(state.airing);
+  const trendingItems = franchiseUnique(recentTrending.filter(item => !airingSource.some(airing => recommendationFranchiseKey(airing) === recommendationFranchiseKey(item))), usedHomeFranchises, 10);
+  const currentlyAiringItems = franchiseUnique(airingSource, usedHomeFranchises, 8);
+  const popularSeasonItems = franchiseUnique(state.seasonNow, usedHomeFranchises, 8);
   const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${!state.catalogReady ? skeletonCards(6) : trendingItems.length ? cards(trendingItems) : `<div class="inline-state">No current or recent titles are available yet. Check back when the catalog updates.</div>`}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">THIS SEASON</span><h2>Popular this season</h2><p>Current-season stories, not all-time classics.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${!state.catalogReady ? skeletonCards(8) : popularSeasonItems.length ? cards(popularSeasonItems) : `<div class="inline-state catalog-empty-state"><strong>No current-season titles loaded yet.</strong><br>We’ll show this section as soon as the seasonal catalog responds.</div>`}</div></section>`;
   const weeklyRecap = window.AVSync?.state?.user ? weeklyRecapBlock() : "";
   const collectionSections = state.catalogFailed
     ? `<section class="section-block"><div class="section-heading"><div><h2>Offline title index</h2><p>Browse the titles available in the offline index.</p></div><button class="section-link" data-route="discover">Browse titles ${icon("arrow")}</button></div><div class="card-row">${cards(fallbackCatalog)}</div></section><div class="inline-state"><strong>Live catalog data could not be reached.</strong><br>Rankings, artwork, episode details and recommendations will return when the catalog is available.</div>`
     : `${section("New-generation anime", "Fresh stories from the latest generations — no endless reruns of old classics.", freshAnime)}
       ${section("Hidden gems", "Brilliant stories that deserve a place on your list.", hiddenGems)}
-      ${section("Currently airing", "Fresh episodes and stories unfolding right now.", state.airing)}
+      ${section("Currently airing", "Fresh episodes and stories unfolding right now.", currentlyAiringItems)}
       ${section("Coming soon", "The next releases to keep on your radar.", state.upcoming)}
       ${section("Next year: " + (new Date().getFullYear() + 1), "A first look at anime scheduled for next year.", fillRow(state.upcomingNextYear, [state.upcoming.filter(item => Number(item.year || item.aired?.prop?.from?.year || String(item.aired?.from || "").slice(0,4)) === new Date().getFullYear() + 1)]), "discover", "No confirmed anime releases are available for next year yet.")}
       ${section("Top-rated anime", "Highly rated stories across the catalog, from modern releases to enduring fan favorites.", fillRow(safeCatalog(state.topRated), [state.anime, state.completed]).filter(item => Number(item.score) >= 7.5))}
@@ -884,7 +901,7 @@ function recommendationsView() {
   const items = hasLivePicks
     ? filterRecommendationCandidates(safeCatalog(state.recommendationItems))
     : [...localMatches].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 8);
-  const libraryCount = signedIn ? state.library.filter((item) => item.mal_id && item.libraryStatus !== "dropped").length : 0;
+  const libraryCount = signedIn ? state.library.filter((item) => !isManga(item) && item.mal_id && item.libraryStatus !== "dropped").length : 0;
   const status = state.recommendationsLoading
     ? "Finding titles based on your library and taste…"
     : state.recommendationsError
@@ -917,26 +934,23 @@ async function loadPersonalizedRecommendations() {
       .map((genre) => GENRE_IDS[genre])
       .filter(Boolean);
     if (selectedGenreIds.length) {
-      const [animeResult, mangaResult] = await Promise.allSettled([
-        fetchJSON(`/anime?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=18`),
-        fetchJSON(`/manga?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=12`),
-      ]);
-      const animeMatches = animeResult.status === "fulfilled" ? animeResult.value : [];
-      const mangaMatches = mangaResult.status === "fulfilled" ? mangaResult.value : [];
+      let animeMatches = [];
+      try {
+        animeMatches = await fetchJSON(`/anime?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=24`);
+      } catch (error) {
+        console.warn("Anime recommendation search unavailable:", error.message);
+      }
       for (const item of animeMatches) {
+        if (!isRecommendationStandalone(item)) continue;
         const key = animeKey(item);
         if (!seen.has(key)) { seen.add(key); results.push(item); }
       }
-      for (const item of mangaMatches) {
-        const normalized = { ...item, type: item.type || "Manga" };
-        const key = animeKey(normalized);
-        if (!seen.has(key)) { seen.add(key); results.push(normalized); }
-      }
-      if (!animeMatches.length && !mangaMatches.length) {
+      if (!animeMatches.length) {
         usedOfflineMatches = true;
-        const offlineMatches = uniqueItems([...state.anime, ...state.manga, ...fallbackCatalog, ...fallbackManga])
-          .filter((item) => animeGenres(item).some((genre) => state.selectedGenres.has(genre)));
+        const offlineMatches = uniqueItems([...state.anime, ...fallbackCatalog])
+          .filter(item => !isManga(item) && animeGenres(item).some(genre => state.selectedGenres.has(genre)));
         for (const item of offlineMatches) {
+          if (!isRecommendationStandalone(item)) continue;
           const key = animeKey(item);
           if (!seen.has(key)) { seen.add(key); results.push(item); }
         }
@@ -1006,7 +1020,7 @@ async function loadPersonalizedRecommendations() {
   } catch (error) {
     console.warn("Personalized recommendations unavailable:", error.message);
     if (!results.length) {
-      results.push(...uniqueItems([...state.anime, ...state.manga, ...fallbackCatalog, ...fallbackManga]).slice(0, 12));
+      results.push(...uniqueItems([...state.anime, ...fallbackCatalog]).filter(item => !isManga(item)).slice(0, 12));
     }
     state.recommendationItems = filterRecommendationCandidates(results).filter((item) => { const saved = state.library.find((entry) => animeKey(entry) === animeKey(item)); const rating = Number(ratings[animeKey(item)] || 0); return saved?.libraryStatus !== "dropped" && rating > 4; }).slice(0, 24);
     state.recommendationsError = "Live recommendations are unavailable right now; showing saved or offline title matches.";
