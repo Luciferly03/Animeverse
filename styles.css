@@ -4286,3 +4286,6 @@ html[data-theme="light"] .topbar {
 @media (prefers-reduced-motion: reduce) {
   .av-avatar-preset-art { box-shadow: none; }
 }
+
+.av-avatar-monogram-art { display:grid;place-items:center;width:100%;height:100%; }
+.av-avatar-monogram-art svg { width:38px;height:38px;fill:none;stroke:#fff;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 5px rgba(0,0,0,.2)); }
