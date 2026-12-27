@@ -804,7 +804,8 @@ function recommendationsView() {
   const controls = GENRES.map((genre) => `<button class="pill ${selected.has(genre) ? "selected" : ""}" data-recommend-genre="${escapeHtml(genre)}" aria-pressed="${selected.has(genre)}">${genre}</button>`).join("");
   const localMatches = safeCatalog(state.anime).filter((item) => !selected.size || animeGenres(item).some((genre) => selected.has(genre)));
   const signedIn = !!window.AVSync?.state?.user;
-  const items = signedIn && state.recommendationItems.length
+  const hasLivePicks = state.recommendationItems.length > 0 && (signedIn || selected.size > 0);
+  const items = hasLivePicks
     ? safeCatalog(state.recommendationItems)
     : [...localMatches].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 8);
   const libraryCount = signedIn ? state.library.filter((item) => item.mal_id && item.libraryStatus !== "dropped").length : 0;
@@ -812,8 +813,8 @@ function recommendationsView() {
     ? "Finding titles based on your library and taste…"
     : state.recommendationsError
       ? escapeHtml(state.recommendationsError)
-      : state.recommendationItems.length
-        ? "Updated using your taste and live catalog recommendations."
+      : hasLivePicks
+        ? signedIn ? "Updated using your taste and live catalog recommendations." : "Updated using your selected genres and live catalog matches."
         : state.catalogFailed && items.length
           ? "Showing offline genre matches while the live catalog is unavailable."
           : libraryCount
@@ -821,7 +822,7 @@ function recommendationsView() {
             : "Choose genres or save a few titles to make your suggestions more personal.";
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MAGIC, A LOT OF TASTE</div><h1>Your next favorite, found.</h1><p>Suggestions improve as you save anime and choose the genres you love.</p></div></div>
     <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>What are you in the mood for?</h2><p>Pick as many as you like. We’ll combine your choices with related titles from the catalog.</p></div></div><div class="mood-options" aria-label="Choose a mood">${moodControls}</div><div class="genre-options">${controls}</div><div class="recommend-actions"><button class="button button-secondary" data-action="surprise-me">Surprise me</button><button class="button button-primary" data-action="recommend" ${state.recommendationsLoading ? "disabled" : ""}>${icon("spark")} ${state.recommendationsLoading ? "Finding your picks…" : "Find my anime"}</button><span class="local-note">Your library and genre choices stay on this device.</span></div></section>
-    <div class="result-section"><h2>${state.recommendationItems.length ? "Picked for your taste" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${items.length ? `<div class="catalog-grid recommendation-grid">${cards(items)}</div>` : state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Tenrai catalog.</div>` : state.catalogReady ? `<div class="inline-state">No matches yet. Try another genre or save a title to your library.</div>` : `<div class="catalog-grid recommendation-grid">${skeletonCards(8)}</div>`}</div>`;
+    <div class="result-section"><h2>${hasLivePicks ? signedIn ? "Picked for your taste" : "Your genre matches" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${items.length ? `<div class="catalog-grid recommendation-grid">${cards(items)}</div>` : state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Tenrai catalog.</div>` : state.catalogReady ? `<div class="inline-state">No matches yet. Try another genre or save a title to your library.</div>` : `<div class="catalog-grid recommendation-grid">${skeletonCards(8)}</div>`}</div>`;
 }
 
 async function loadPersonalizedRecommendations() {
@@ -3461,7 +3462,11 @@ window.addEventListener("appinstalled", () => {
   toast("ANIMEVERSE was added to your home screen.");
   if (state.route === "settings") render();
 });
-window.addEventListener("animeverse:guest", () => render(true));
+window.addEventListener("animeverse:guest", () => {
+  state.recommendationItems = [];
+  state.recommendationsError = "";
+  render(true);
+});
 window.addEventListener("animeverse:auth-resolved", () => render(true));
 window.addEventListener("animeverse:authenticated", () => render(true));
 
