@@ -495,6 +495,7 @@ assert.match(app, /age < CACHE_TTL \* 12/, "catalog serves stale data while refr
 assert.match(app, /popularSeasonItems = franchiseUnique\(state\.seasonNow, trendingFranchises, 8\)/, "Popular this season excludes Trending now franchises");
 assert.match(app, /top-avatar-preset/, "topbar renders the selected avatar preset artwork");
 assert.match(css, /\.library-progress\{display:grid;grid-template-columns:minmax\(0,1fr\)/, "library progress controls stack vertically inside narrow cards");
+assert.match(app, /class="library-progress-label"[^>]*>\$\{watched\}\$\{total \? "\/" \+ total : ""\} \$\{unit\}/, "library progress uses compact single-line chapter and episode labels");
 assert.match(css, /#auth-gate \.auth-mode-switch button\.active\{background:transparent;box-shadow:none;border-radius:999px\}/, "auth active tab cannot draw a second pill over the sliding indicator");
 assert.match(css, /#auth-gate \.auth-mode-switch::before\{border-radius:999px\}/, "auth sliding indicator uses rounded pill geometry");
 assert.match(html, /app\.js\?v=20261227-pr98-v1/, "HTML references the new app bundle version");
