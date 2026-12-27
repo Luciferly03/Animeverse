@@ -1152,8 +1152,10 @@ function openMalImportDialog() {
   });
 }
 
-function commitMalImport() {
+async function commitMalImport(button) {
   if (!pendingMalImport.length) return;
+  button.disabled = true;
+  window.AVMotion?.start(button);
   const ratings = readStorage("animeverse-ratings", {});
   const merged = new Map(state.library.map(item => [animeKey(item),item]));
   let newCount = 0;
@@ -1172,9 +1174,12 @@ function commitMalImport() {
   saveStorage("animeverse-ratings",ratings);
   window.dispatchEvent(new Event("animeverse:local-change"));
   pendingMalImport = [];
-  closeModal();
+  window.AVMotion?.finish(button, true);
+  button.disabled = false;
   render();
   toast("Imported " + newCount + " new titles and updated your MAL progress.");
+  await new Promise(resolve => window.setTimeout(resolve, 380));
+  closeModal();
 }
 
 function libraryView() {
@@ -2607,6 +2612,7 @@ async function quickProgress(key, button) {
   const next = Math.max(0, Math.min(total || Infinity, Number(item[field]) + 1 || 1));
   if (next === Number(item[field] || 0)) return;
   window.AVMotion?.start(button);
+  button.disabled = true;
   item[field] = next;
   const now = new Date();
   const today = now.toISOString().slice(0,10);
@@ -2630,11 +2636,13 @@ async function quickProgress(key, button) {
     if (!window.AVSync?.state?.user) throw new Error("Sign in to sync your progress.");
     await window.AVSync.syncNow();
     if (window.AVSync.state.lastError) throw new Error(window.AVSync.state.lastError);
+    button.disabled = false;
     window.AVMotion?.finish(button, true);
     toast(manga ? "Chapter progress synced." : "Episode progress synced.");
   } catch (error) {
     state.library[index] = previous;
     saveStorage("animeverse-library", state.library);
+    window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason:"progress-rollback", media_id:String(previous.mal_id ?? previous.id ?? ""), media_type:manga ? "manga" : "anime" } }));
     window.AVMotion?.finish(button, false);
     render();
     toast("Progress was rolled back because sync failed: " + (error.message || "Try again."));
@@ -2888,7 +2896,7 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.action === "import-mal-xml") { event.preventDefault(); openMalImportDialog(); return; }
-  if (target.dataset.action === "commit-mal-import") { window.AVMotion?.start(target); commitMalImport(); window.AVMotion?.finish(target, true); return; }
+  if (target.dataset.action === "commit-mal-import") { await commitMalImport(target); return; }
   if (target.dataset.action === "mobile-more") {
     const menu = document.querySelector("#mobile-more-menu");
     const open = !menu.classList.contains("open");
