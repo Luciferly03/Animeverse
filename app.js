@@ -65,6 +65,7 @@ const state = {
   topRated: [],
   topMangaRated: [],
   airing: [],
+  airingExtra: [],
   trending: [],
   seasonNow: [],
   completed: [],
@@ -662,7 +663,6 @@ function homeView() {
   const featuredItems = featuredPool();
   const featured = state.catalogReady ? (featuredItems[state.featuredIndex % featuredItems.length] || featuredItems[0] || fallbackCatalog[0]) : { title:"Finding your next story", type:"Anime", synopsis:"Your featured story is loading." };
   const fillRow = (primary, backups, limit = 8) => uniqueItems([...safeCatalog(primary), ...backups.flatMap(list => safeCatalog(list || []))]).slice(0, limit);
-  const freshAnime = fillRow(state.homePicks.length ? state.homePicks : newGenAnime(state.anime), [newGenAnime(state.trending), newGenAnime(state.airing), newGenAnime(state.anime)]);
   const isFinished = item => item.libraryStatus === "completed" || item.libraryEntry?.status === "completed" || (Number(item.episodes) > 0 && Number(item.episodesWatched || 0) >= Number(item.episodes));
   const signedIn = !!window.AVSync?.state?.user;
   const safeLibrary = signedIn ? safeCatalog(state.library) : [];
@@ -692,14 +692,22 @@ function homeView() {
     return picked;
   };
   const usedHomeFranchises = new Set();
-  const airingSource = uniqueItems([...safeCatalog(state.airing), ...safeCatalog(state.seasonNow).filter(item => !/finished|complete|upcoming|not yet aired|to be announced/i.test(String(item.status || "")))]);
+  const airingSource = uniqueItems([...safeCatalog(state.airing), ...safeCatalog(state.airingExtra), ...safeCatalog(state.seasonNow).filter(item => !/finished|complete|upcoming|not yet aired|to be announced/i.test(String(item.status || "")))]);
   // Each shelf has its own franchise budget: Trending cannot consume the airing row.
   const trendingItems = franchiseUnique([...recentTrending, ...safeCatalog(state.seasonNow), ...safeCatalog(state.anime)], new Set(), 10);
-  const currentlyAiringItems = franchiseUnique(airingSource, new Set(), 8);
+  const trendingFranchises = new Set(trendingItems.map(recommendationFranchiseKey));
+  const currentlyAiringItems = franchiseUnique(airingSource, trendingFranchises, 8);
   const popularSeasonItems = franchiseUnique(state.seasonNow, new Set(), 8);
-  const comingSoonItems = franchiseUnique(state.upcoming, new Set(), 8);
+  const nextYear = new Date().getFullYear() + 1;
   const comingSoonFranchises = new Set(safeCatalog(state.upcoming).map(recommendationFranchiseKey));
   const nextYearItems = franchiseUnique(state.upcomingNextYear, comingSoonFranchises, 8);
+  const nextYearReleaseCandidates = safeCatalog(state.upcomingNextYear).filter(item => Number(item.year || item.aired?.prop?.from?.year || String(item.aired?.from || "").slice(0, 4)) === nextYear);
+  const comingSoonPool = nextYearItems.length < 4 ? [...nextYearReleaseCandidates, ...safeCatalog(state.upcoming), ...safeCatalog(state.upcomingNextYear)] : safeCatalog(state.upcoming);
+  const comingSoonItems = franchiseUnique(comingSoonPool, new Set(), 8);
+  const nextYearFilter = nextYearItems.length > 0 && nextYearItems.length < 4 ? `<button class="home-year-filter" type="button" data-home-year-filter="${nextYear}">${nextYear}</button>` : "";
+  const comingSoonSubtitle = nextYearFilter ? `The next releases to keep on your radar. ${nextYearFilter}` : "The next releases to keep on your radar.";
+  const showSeparateNextYear = nextYearItems.length >= 4;
+  const freshAnime = franchiseUnique([...safeCatalog(state.homePicks.length ? state.homePicks : newGenAnime(state.anime)), ...newGenAnime(state.trending), ...newGenAnime(state.airing), ...newGenAnime(state.anime)], new Set(), 8);
   const excludedGemFranchises = new Set([...trendingItems, ...airingSource, ...safeCatalog(state.seasonNow)].map(recommendationFranchiseKey));
   const gemBaseFilter = item => isRecommendationStandalone(item)
     && Number(item.score) >= 7.0
@@ -720,8 +728,8 @@ function homeView() {
     : `${section("New-generation anime", "Fresh stories from the latest generations — no endless reruns of old classics.", freshAnime)}
       ${section("Hidden gems", "Brilliant stories that deserve a place on your list.", hiddenGems)}
       ${section("Currently airing", "Fresh episodes and stories unfolding right now.", currentlyAiringItems)}
-      ${section("Coming soon", "The next releases to keep on your radar.", comingSoonItems)}
-      ${section("Next year: " + (new Date().getFullYear() + 1), "A first look at anime scheduled for next year.", nextYearItems, "discover", "No confirmed anime releases are available for next year yet.")}
+      ${section("Coming soon", comingSoonSubtitle, comingSoonItems)}
+      ${showSeparateNextYear ? section("Next year: " + nextYear, "A first look at anime scheduled for next year.", nextYearItems, "discover", "No confirmed anime releases are available for next year yet.") : ""}
       ${section("Top-rated anime", "Highly rated stories across the catalog, from modern releases to enduring fan favorites.", fillRow(safeCatalog(state.topRated), [state.anime, state.completed]).filter(item => Number(item.score) >= 7.5))}
       ${state.recentlyViewed.length ? section("Recently explored", "Jump back into a title you were checking out.", state.recentlyViewed.slice(0, 8)) : ""}
       ${section("Manga worth turning the page for", "Your next great read could be one scroll away.", state.manga, "anime-manga")}`;
@@ -1595,6 +1603,7 @@ async function loadCatalog() {
     ["/top/anime?filter=bypopularity&limit=18", "anime"],
     ["/top/anime?limit=20", "topRated"],
     ["/top/anime?filter=airing&limit=10", "airing"],
+    ["/anime?status=airing&order_by=members&sort=desc&limit=24&page=2", "airingExtra"],
     ["/anime?order_by=start_date&sort=desc&limit=24", "trending"],
     ["/seasons/now?limit=24", "seasonNow"],
     ["/top/anime?filter=bypopularity&limit=25&page=101", "hiddenGems"],
@@ -2947,6 +2956,13 @@ function showIntro() {
 async function handleClick(event) {
   const target = event.target.closest("button,a,[data-anime-key]");
   if (!target) return;
+  if (target.dataset.homeYearFilter) {
+    event.preventDefault();
+    setRoute("discover");
+    state.filters.year = target.dataset.homeYearFilter;
+    render();
+    return;
+  }
   if (target.dataset.route) {
     event.preventDefault();
     const route = target.dataset.route;

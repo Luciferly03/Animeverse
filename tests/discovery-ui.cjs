@@ -58,7 +58,7 @@ assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bo
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
 assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes the motion runtime");
-assert.match(serviceWorker, /animeverse-shell-v91/, "motion release bumps the offline shell cache");
+assert.match(serviceWorker, /animeverse-shell-v92/, "motion release bumps the offline shell cache");
 assert.match(serviceWorker, /motion\.js\?v=20261227-pr93-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
@@ -453,7 +453,7 @@ assert.match(app, /for \(let page = 1; page <= 3 && results\.length < 12; page \
 assert.match(app, /!isManga\(item\).*libraryStatus !== "dropped"/, "anime recommendations do not seed from manga library entries");
 assert.match(app, /const seenFranchises = new Set\(state\.library\.map\(recommendationFranchiseKey\)\)/, "recommendation results are deduplicated by franchise, not only catalog ID");
 assert.match(app, /a certain dark item/i, "known spin-off entry is excluded from standalone recommendations");
-assert.match(app, /const currentlyAiringItems = franchiseUnique\(airingSource, new Set\(\), 8\)/, "Currently airing has an independent franchise budget");
+assert.match(app, /const trendingFranchises = new Set\(trendingItems\.map\(recommendationFranchiseKey\)\)[\s\S]*?const currentlyAiringItems = franchiseUnique\(airingSource, trendingFranchises, 8\)/, "Currently airing excludes franchises already used by Trending now");
 assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.safeCatalog\(state\.seasonNow\), \.\.\.safeCatalog\(state\.anime\)\], new Set\(\), 10\)/, "Trending has an independent franchise budget");
 assert.match(app, /section\("Currently airing", "Fresh episodes and stories unfolding right now\.", currentlyAiringItems\)/, "Currently airing is deduplicated against Trending now");
 assert.match(app, /const gemBaseFilter = item => isRecommendationStandalone\(item\)[\s\S]*?Number\(item\.score\) >= 7\.0/, "Hidden gems use the requested 7.0 score floor and standalone anime filter");
@@ -667,7 +667,7 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
-assert.ok(html.includes('src="/app.js?v=20261227-pr94-v1"') && serviceWorker.includes('/app.js?v=20261227-pr94-v1'), "HTML and offline shell reference the current application bundle");
+assert.ok(html.includes('src="/app.js?v=20261227-pr95-v1"') && serviceWorker.includes('/app.js?v=20261227-pr95-v1'), "HTML and offline shell reference the current application bundle");
 
 const profileShowcase = fs.readFileSync("profile-showcase.js", "utf8");
 const profileShowcaseCss = fs.readFileSync("profile-showcase.css", "utf8");
@@ -689,3 +689,14 @@ assert.match(profileShowcaseCss, /\.av-evolution-card\.is-up/, "score evolution 
 assert.match(firstImpressionMigration, /enable row level security/i, "first impressions table enables RLS");
 assert.match(firstImpressionMigration, /auth\.uid\(\).*user_id/s, "first-impression rows are restricted to their owner");
 assert.match(firstImpressionMigration, /'first_impressions'/, "public profile RPC includes the first-impression summary");
+
+
+// v92 Home shelf separation, year consolidation, and auth-pill breathing room.
+assert.match(app, /const trendingFranchises = new Set\(trendingItems\.map\(recommendationFranchiseKey\)\)/, "Currently airing excludes franchises already used by Trending now");
+assert.match(app, /state\.airingExtra/, "Currently airing loads a second live catalog page for shelf diversity");
+assert.match(app, /const showSeparateNextYear = nextYearItems\.length >= 4/, "Next-year shelf is hidden rather than shown as a lonely one-card row");
+assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter when next-year titles are available");
+assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
+assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
+assert.match(serviceWorker, /animeverse-shell-v92/, "service worker shell cache increments for the Home shelf release");
+assert.ok(html.includes("app.js?v=20261227-pr95-v1") && serviceWorker.includes("/app.js?v=20261227-pr95-v1"), "HTML and offline shell use the same v95 app bundle");
