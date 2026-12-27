@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /cdn-cgi/
 
-Sitemap: https://animeverse.aclclouds.online/sitemap.xml
+Sitemap: https://www.animeverse.aclclouds.online/sitemap.xml
