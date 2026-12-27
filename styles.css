@@ -4212,3 +4212,8 @@ input,select,textarea { accent-color: var(--accent); }
 .title-hero{isolation:isolate;border-color:rgba(255,255,255,.12);background:radial-gradient(ellipse at 82% 28%,rgba(255,71,87,.2),transparent 42%),#111016}
 .title-hero::before{filter:blur(14px);opacity:.62;transform:scale(1.12)}
 .title-hero::after{background:radial-gradient(ellipse at 78% 38%,rgba(255,71,87,.16),transparent 48%),linear-gradient(90deg,rgba(10,9,14,.97),rgba(10,9,14,.75) 55%,rgba(10,9,14,.42)),linear-gradient(0deg,rgba(10,9,14,.84),transparent)}
+
+/* Home catalog skeletons use the same poster geometry as loaded cards. */
+.card-row-skeleton .poster-wrap.skeleton{aspect-ratio:2/3;min-height:0;border-radius:9px;background:linear-gradient(105deg,#17151e 20%,#2a2029 42%,#17151e 64%);background-size:220% 100%;animation:av-poster-shimmer 1.25s ease-in-out infinite}
+.card-row-skeleton .skeleton:not(.poster-wrap){background:linear-gradient(105deg,#17151e 20%,#2a2029 42%,#17151e 64%);background-size:220% 100%;animation:av-poster-shimmer 1.25s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.card-row-skeleton .skeleton{animation:none}}
