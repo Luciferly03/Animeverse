@@ -4226,5 +4226,7 @@ input,select,textarea { accent-color: var(--accent); }
  .modal-root .detail-modal,.modal-root .form-dialog{width:100%;max-width:none;max-height:min(88dvh,850px);margin:0;border-radius:21px 21px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom));animation:av-sheet-in .22s cubic-bezier(.2,.8,.2,1) both}
  .modal-root .form-dialog::before,.av-library-editor::before{display:block;width:38px;height:4px;margin:0 auto 16px;border-radius:4px;background:rgba(255,255,255,.2);content:""}
  .av-library-backdrop{align-items:end;padding:0}
+ .av-delete-backdrop{align-items:end;padding:0}
+ .av-delete-dialog{width:100%;max-width:none;max-height:88dvh;overflow-y:auto;padding:24px 18px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;animation:av-sheet-in .22s cubic-bezier(.2,.8,.2,1) both}
  .av-library-editor{width:100%;max-width:none;max-height:88dvh;padding:22px 18px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;animation:av-sheet-in .22s cubic-bezier(.2,.8,.2,1) both}
 }
