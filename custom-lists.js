@@ -91,6 +91,7 @@
     if (!title) { notify("Give your list a title first."); return; }
     const items = (active.items || []).slice(0,MAX_ITEMS).map((item,index)=>({media_type:item.media_type,media_id:String(item.media_id),title:String(item.title).slice(0,200),cover_url:String(item.cover_url || "").slice(0,2048),position:index+1}));
     const payload = {user_id:currentUser.id,slug:active.slug || slugify(title),title,description,visibility,cover_url:items[0]?.cover_url || null,items,updated_at:new Date().toISOString()};
+    saveButton.disabled = true;
     window.AVMotion?.start(saveButton);
     try {
       let result;
@@ -106,10 +107,12 @@
       }
       if (result?.error) throw result.error;
       window.AVMotion?.finish(saveButton, true);
+      saveButton.disabled = false;
+      await new Promise(resolve => window.setTimeout(resolve, 280));
       active = null;
       await loadMine();
       notify("Your list is saved.");
-    } catch (error) { window.AVMotion?.finish(saveButton, false); notify(error.message || "Could not save this list."); }
+    } catch (error) { saveButton.disabled = false; window.AVMotion?.finish(saveButton, false); notify(error.message || "Could not save this list."); }
   }
   async function deleteList(skipConfirm = false) {
     if (!active?.id || !user()) return;
