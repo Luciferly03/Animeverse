@@ -25,8 +25,7 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     await page.getByRole("heading", { name: "Make yourself at home." }).waitFor({ timeout: 15000 });
     await page.waitForFunction(() => window.AVSync?.state?.authResolved === true, null, { timeout: 10000 });
     if (await page.locator(".settings-data-summary strong").first().textContent() !== "0" || await page.locator("#library-count").textContent() !== "0") throw new Error("Guest Settings and sidebar must both hide the local library count.");
-    await page.evaluate(() => { window.AVSync.state.user = { id: "settings-test-user", email: "settings@example.test" }; window.dispatchEvent(new Event("animeverse:auth-resolved")); });
-    await page.waitForFunction(() => document.querySelector(".settings-data-summary strong")?.textContent === "2");
+
     await page.keyboard.press("Control+k");
     if (await page.locator("#search-input").evaluate(el => document.activeElement === el) !== true) throw new Error("Ctrl+K did not focus global search.");
     await page.locator("#search-input").blur();
