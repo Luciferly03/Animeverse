@@ -110,10 +110,11 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     if (!await page.locator(".toast").textContent().then(text => text.toLowerCase().includes("back online"))) throw new Error("Online recovery notification is missing.");
 
-    page.once("dialog", dialog => dialog.accept());
-    await page.locator('[data-action="clear-library"]').click();
+    const clearButton = page.locator('[data-action="clear-library"]');
+    await clearButton.dispatchEvent("pointerdown", { pointerId: 1, button: 0, clientX: 12, clientY: 12 });
+    await page.waitForTimeout(820);
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").length === 0);
-    console.log("Settings checks passed: responsive sections, keyboard search shortcut, PWA install prompt, theme, accent, compact mode, reduced motion, persistence, display name, backup export/import validation, safe cancel/confirm clearing, and network recovery.");
+    console.log("Settings checks passed: responsive sections, keyboard search shortcut, PWA install prompt, theme, accent, compact mode, reduced motion, persistence, display name, backup export/import validation, hold-to-confirm library clearing, and network recovery.");
   } finally {
     await browser.close();
   }
