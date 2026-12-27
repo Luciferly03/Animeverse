@@ -327,6 +327,7 @@
       username: changes.username ? String(changes.username).trim().toLowerCase() : (state.profile?.username || null),
       bio: String(changes.bio ?? state.profile?.bio ?? "").trim().slice(0,240),
       favorite_genres: Array.isArray(changes.favorite_genres) ? changes.favorite_genres.filter(x => GENRES.includes(x)) : (state.profile?.favorite_genres || []),
+      avatar_url: Object.prototype.hasOwnProperty.call(changes, "avatar_url") ? (changes.avatar_url || null) : (state.profile?.avatar_url || null),
       preferences: changes.preferences && typeof changes.preferences === "object" ? {
         format: ["anime","manga","both"].includes(changes.preferences.format) ? changes.preferences.format : (state.profile?.preferences?.format || "both"),
         length: ["short","medium","long"].includes(changes.preferences.length) ? changes.preferences.length : (state.profile?.preferences?.length || "medium"),
@@ -581,7 +582,7 @@
       try {
         const avatar = avatarInput.files?.[0];
         if (avatar) await uploadAvatar(avatar);
-        else await updateProfile({ preferences:{ ...(state.profile?.preferences || {}), avatar_preset:selectedAvatarPreset } });
+        else await updateProfile({ avatar_url:null, preferences:{ ...(state.profile?.preferences || {}), avatar_preset:selectedAvatarPreset } });
         const { data, error: completeError } = await client.from("profiles").update({ onboarding_completed:true, updated_at:new Date().toISOString() }).eq("id",state.user.id).select("*").single();
         if (completeError) throw completeError;
         state.profile = { ...(state.profile || {}), ...(data || {}), onboarding_completed:true };
