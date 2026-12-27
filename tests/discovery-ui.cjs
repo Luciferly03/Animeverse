@@ -369,7 +369,8 @@ assert.match(css, /backdrop-filter:\s*blur\(14px\)/, "sticky topbar blurs the sc
 assert.match(css, /background:\s*rgba\(13, 13, 18, \.97\)/, "sticky topbar has a near-opaque fallback surface");
 assert.match(sync, /av-avatar-preset-art-/, "avatar presets use branded vector artwork rather than platform emoji");
 assert.doesNotMatch(sync, /icon:"[🌙🦊🔥🌸⚔️🐉]/, "avatar presets no longer use raw OS emoji glyphs");
-\nconsole.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
+
+console.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
  
 // Gemini live-site audit regressions: mature content defaults, legal links, guest actions and review length.
