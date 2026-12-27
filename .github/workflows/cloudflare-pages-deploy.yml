@@ -4,17 +4,36 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "index.html"
+      - "app.js"
+      - "auth.js"
+      - "sync.js"
+      - "profile.js"
+      - "friends.js"
+      - "chat.js"
+      - "custom-lists.js"
+      - "custom-lists.css"
+      - "styles.css"
+      - "motion.js"
+      - "motion.css"
+      - "sw.js"
+      - "scripts/build-pages.sh"
+      - ".github/workflows/cloudflare-pages-deploy.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-pages-production
+  group: ${{ github.event_name == 'pull_request' && format('cloudflare-pages-preview-{0}', github.event.pull_request.number) || 'cloudflare-pages-production' }}
   cancel-in-progress: true
 
 jobs:
   deploy:
+    if: github.event_name != 'pull_request'
     name: Build and deploy Pages
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -135,3 +154,47 @@ jobs:
           }
           verify_origin "$PAGES_DEPLOYMENT_URL"
           verify_origin "https://www.animeverse.aclclouds.online"
+
+  preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 94
+    name: Deploy isolated PR 94 Pages preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out PR source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build safe static site artifact
+        run: bash scripts/build-pages.sh
+      - name: Deploy isolated PR preview (not production)
+        working-directory: dist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.176.0 pages deploy . \
+            --project-name animeverse \
+            --branch pr-94 \
+            --commit-hash "$GITHUB_SHA"
+      - name: Verify PR preview and motion assets
+        run: |
+          set -euo pipefail
+          origin="https://pr-94.animeverse-7jz.pages.dev"
+          for attempt in $(seq 1 18); do
+            if page="$(curl --fail --silent --show-error --max-time 20 "$origin/" 2>/dev/null)" &&
+              printf '%s' "$page" | grep -Fq 'motion.css?v=20261227-pr93-v1' &&
+              printf '%s' "$page" | grep -Fq 'motion.js?v=20261227-pr93-v1' &&
+              curl --fail --silent --show-error --max-time 20 "$origin/motion.js?v=20261227-pr93-v1" >/dev/null &&
+              curl --fail --silent --show-error --max-time 20 "$origin/motion.css?v=20261227-pr93-v1" >/dev/null &&
+              curl --fail --silent --show-error --max-time 20 "$origin/sw.js" | grep -Fq 'animeverse-shell-v88'; then
+              echo "Android preview ready: $origin"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "PR 94 Pages preview did not become ready with the expected v88 motion assets."
+          exit 1
