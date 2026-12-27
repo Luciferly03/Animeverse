@@ -123,7 +123,8 @@
     busy = true;
     const button = form.querySelector("button[type=submit]");
     button.disabled = true; button.textContent = "Please wait…"; showMessage("");
-    window.AVMotion?.start(button);
+    const motionStarted = mode === "otp";
+    if (motionStarted) window.AVMotion?.start(button);
     let motionFailed = false;
     try {
       let result;
@@ -202,7 +203,7 @@
         submitButton.disabled = false;
         submitButton.innerHTML = (mode === "otp" ? "Verify code" : mode === "reset" || mode === "recovery-expired" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Next →" : "Sign in") + "<span>→</span>";
       }
-      window.AVMotion?.finish(button, !motionFailed);
+      if (motionStarted) window.AVMotion?.finish(button, !motionFailed);
     }
   }
   gate.addEventListener("click", async (event) => {
