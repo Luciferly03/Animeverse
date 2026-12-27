@@ -288,7 +288,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .toggle[aria-checked="true"] { background: #7653c4; }
 .toggle[aria-checked="true"]::after { transform: translateX(16px); background: #fff; }
 .toast-region { position: fixed; z-index: 60; right: 20px; bottom: 22px; display: grid; gap: 8px; }
-.toast-region:has(.sw-update-toast) { left: calc(var(--sidebar-width) + 20px); right: auto; }
+.toast-region:has(.sw-update-toast) { left: 50%; right: auto; bottom: 24px; width: max-content; max-width: calc(100vw - 32px); transform: translateX(-50%); }
 .toast { display: flex; align-items: center; gap: 9px; min-width: 200px; padding: 12px 15px; border: 1px solid rgba(255,71,87,.32); border-radius: 9px; color: #fff; background: #17151d; box-shadow: 0 12px 32px rgba(0,0,0,.32); font-size: 10px; animation: toast-in .22s ease both; }
 .toast svg { width: 14px; height: 14px; color: #bda2ff; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(7px); } }
@@ -1330,7 +1330,7 @@ html[data-theme="light"] .page-content .hero h3 {
 .av-avatar-fieldset{grid-column:1/-1}
 .av-avatar-presets{display:flex;flex-wrap:wrap;gap:9px;margin:4px 0 12px}
 .av-avatar-preset{width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.1);border-radius:13px;color:#fff;background:#1a1922;font-size:21px;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
-.av-avatar-preset:hover{transform:translateY(-2px);border-color:rgba(255,71,87,.5)}
+.av-avatar-preset svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.av-avatar-preset:hover{transform:translateY(-2px);border-color:rgba(255,71,87,.5)}
 .av-avatar-preset.is-selected{border-color:#ff4757;background:rgba(255,71,87,.14);box-shadow:0 0 0 2px rgba(255,71,87,.1)}
 .av-avatar-emoji{display:grid;place-items:center;width:100%;height:100%;font-size:39px;background:radial-gradient(circle at 35% 25%,rgba(255,71,87,.3),transparent 60%),#30202b}
 .av-avatar-file{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
@@ -3888,9 +3888,9 @@ input,select,textarea { accent-color: var(--accent); }
 .av-guest-social-features article>span { display:grid; place-items:center; width:32px; height:32px; margin-bottom:13px; border-radius:10px; color:#ff6975; background:rgba(255,71,87,.12); }
 .av-guest-social-features strong { display:block; font-size:12px; }
 .av-guest-social-features p { margin:7px 0 0; color:var(--muted); font-size:11px; line-height:1.65; }
-#auth-gate .auth-close-button { position:absolute; z-index:5; top:20px; right:20px; display:grid; place-items:center; width:42px; height:42px; border:1px solid rgba(255,255,255,.14); border-radius:50%; color:#f5f2f4; background:rgba(255,255,255,.055); font-size:27px; line-height:1; cursor:pointer; }
+#auth-gate .auth-close-button { position:absolute; z-index:5; top:24px; right:24px; display:grid; place-items:center; width:42px; height:42px; border:1px solid rgba(255,255,255,.14); border-radius:50%; color:#f5f2f4; background:rgba(255,255,255,.055); font-size:27px; line-height:1; cursor:pointer; }
 #auth-gate .auth-close-button:hover { border-color:var(--accent); background:rgba(255,71,87,.13); }
-@media(max-width:700px) { .av-guest-social-features { grid-template-columns:1fr; } .av-guest-social-features article { display:grid; grid-template-columns:34px 1fr; column-gap:11px; align-items:center; padding:13px; } .av-guest-social-features article>span { grid-row:span 2; margin:0; } .av-guest-social-features p { margin-top:3px; } #auth-gate .auth-close-button { top:12px; right:12px; width:38px; height:38px; } }
+@media(max-width:700px) { .av-guest-social-features { grid-template-columns:1fr; } .av-guest-social-features article { display:grid; grid-template-columns:34px 1fr; column-gap:11px; align-items:center; padding:13px; } .av-guest-social-features article>span { grid-row:span 2; margin:0; } .av-guest-social-features p { margin-top:3px; } #auth-gate .auth-close-button { top:16px; right:16px; width:38px; height:38px; } }
 
 
 /* PR #73 — verified anime-to-manga continuation panel. */
