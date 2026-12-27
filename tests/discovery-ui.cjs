@@ -526,7 +526,6 @@ assert.match(proxy, /export const config = \{\s*matcher:/, "proxy.js owns the Ve
 assert.match(app, /\[404, 429\]\.includes\(primaryError\.status\)/, "catalog falls back when Tenrai lacks an endpoint as well as during outages");
 
 const sync = fs.readFileSync("sync.js", "utf8");
-const profile = fs.readFileSync("profile.js", "utf8");
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
 assert.doesNotMatch(sync, /cover_url: cover, cover_image: cover/, "library sync no longer writes the duplicate cover_image column");
