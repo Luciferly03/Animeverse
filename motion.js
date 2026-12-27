@@ -135,10 +135,34 @@
     });
   }, true);
 
+  // A shared sliding pill is used when a recommendation filter has one active choice.
+  function updateGlideGroups() {
+    document.querySelectorAll("[data-glide-group]").forEach(group => {
+      const active = group.querySelectorAll("[data-glide-pill][aria-pressed='true']");
+      if (active.length !== 1) {
+        group.classList.remove("has-glide-active");
+        return;
+      }
+      const groupRect = group.getBoundingClientRect();
+      const activeRect = active[0].getBoundingClientRect();
+      group.style.setProperty("--glide-x", (activeRect.left - groupRect.left) + "px");
+      group.style.setProperty("--glide-y", (activeRect.top - groupRect.top) + "px");
+      group.style.setProperty("--glide-width", activeRect.width + "px");
+      group.style.setProperty("--glide-height", activeRect.height + "px");
+      group.classList.add("has-glide-active");
+    });
+  }
+  document.addEventListener("click", event => {
+    if (event.target.closest?.("[data-glide-pill]")) window.setTimeout(updateGlideGroups, 0);
+  });
+  window.addEventListener("resize", updateGlideGroups);
+  window.setTimeout(updateGlideGroups, 0);
+
   // Fade loaded content in only when a real skeleton was replaced.
   const page = document.querySelector("#page-content");
   if (page && "MutationObserver" in window) {
     const observer = new MutationObserver(records => {
+      updateGlideGroups();
       const removedSkeleton = records.some(record => Array.from(record.removedNodes).some(node =>
         node.nodeType === 1 && (node.matches?.(".skeleton,.rank-row-skeleton,.card-row-skeleton") || node.querySelector?.(".skeleton,.rank-row-skeleton,.card-row-skeleton"))
       ));
