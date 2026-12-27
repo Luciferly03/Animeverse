@@ -4237,6 +4237,7 @@ input,select,textarea { accent-color: var(--accent); }
 .rank-copy{min-width:0;overflow:hidden}
 .rank-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mobile-nav{background:rgba(13,13,18,.985)!important}
+html[data-theme="light"] .mobile-nav{background:rgba(255,255,255,.985)!important}
 .rank-row-skeleton{min-height:72px;pointer-events:none}
 .rank-skeleton-number{width:22px;height:12px;border-radius:4px}
 .rank-skeleton-poster{width:40px;height:53px;border-radius:5px}
