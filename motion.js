@@ -118,16 +118,21 @@
     if (!event.currentTarget.querySelector("#search-input")?.value.trim()) window.setTimeout(collapseSearch, 80);
   });
 
-  // Anchor message action menus to their trigger button.
+  // Anchor popovers and modal menus to the button that opened them.
   document.addEventListener("click", event => {
-    const trigger = event.target.closest?.("[data-chat-actions-toggle]");
+    const trigger = event.target.closest?.("[data-chat-actions-toggle],[data-chat-share-open],[data-edit-library],[data-action='detail-save']");
     if (!trigger) return;
-    const menu = trigger.parentElement?.querySelector(".av-chat-message-action-list");
-    if (!menu) return;
-    const triggerRect = trigger.getBoundingClientRect();
-    const menuRect = menu.getBoundingClientRect();
-    menu.style.setProperty("--menu-origin-x", clamp(triggerRect.left + triggerRect.width / 2 - menuRect.left, 0, menuRect.width) + "px");
-    menu.style.setProperty("--menu-origin-y", clamp(triggerRect.top + triggerRect.height / 2 - menuRect.top, 0, menuRect.height) + "px");
+    window.requestAnimationFrame(() => {
+      const menu = trigger.closest(".av-chat-message-actions")?.querySelector(".av-chat-message-action-list")
+        || document.querySelector(".av-chat-share-picker")
+        || document.querySelector("#modal-root .av-library-editor");
+      if (!menu) return;
+      const triggerRect = trigger.getBoundingClientRect();
+      const menuRect = menu.getBoundingClientRect();
+      if (!menuRect.width || !menuRect.height) return;
+      menu.style.setProperty("--menu-origin-x", clamp(triggerRect.left + triggerRect.width / 2 - menuRect.left, 0, menuRect.width) + "px");
+      menu.style.setProperty("--menu-origin-y", clamp(triggerRect.top + triggerRect.height / 2 - menuRect.top, 0, menuRect.height) + "px");
+    });
   }, true);
 
   // Fade loaded content in only when a real skeleton was replaced.
