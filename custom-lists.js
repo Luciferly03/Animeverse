@@ -26,8 +26,8 @@
   function editorView() {
     const items = Array.isArray(active.items) ? active.items : [];
     const options = libraryItems().filter(item => !items.some(saved => saved.media_type === item.type && saved.media_id === item.id)).map(item => `<option value="${esc(item.type + ":" + item.id)}">${esc(item.title)} · ${item.type === "manga" ? "Manga" : "Anime"}</option>`).join("");
-    const rows = items.map((item,index) => `<div class="av-list-item-row"><img src="${esc(item.cover_url || "")}" alt="" loading="lazy" onerror="this.hidden=true"><div><strong>${esc(item.title)}</strong><small>${item.media_type === "manga" ? "Manga" : "Anime"}</small></div><div class="av-list-item-controls"><button type="button" aria-label="Move up" data-list-up="${index}" ${index===0?"disabled":""}>↑</button><button type="button" aria-label="Move down" data-list-down="${index}" ${index===items.length-1?"disabled":""}>↓</button><button type="button" aria-label="Remove title" data-list-remove="${index}">×</button></div></div>`).join("");
-    return `<section class="av-lists-page"><button class="section-link" type="button" data-list-back>← All lists</button><div class="av-lists-editor-head"><span class="av-lists-kicker">LIST EDITOR</span><h1>${active.id ? "Shape your list." : "Create your list."}</h1><p>Give this collection a name, then add titles from your library.</p></div><form id="av-list-form" class="av-list-form"><label>List title<input name="title" maxlength="60" required value="${esc(active.title || "")}" placeholder="e.g. 12-Episode Thrillers"></label><label>Description<textarea name="description" rows="3" maxlength="300" placeholder="What makes these stories belong together?">${esc(active.description || "")}</textarea></label><label>Who can see it<select name="visibility"><option value="public" ${active.visibility !== "private" ? "selected" : ""}>Public · anyone with the link</option><option value="private" ${active.visibility === "private" ? "selected" : ""}>Private · only you</option></select></label><div class="av-list-items-head"><div><h2>Titles <span>${items.length}/${MAX_ITEMS}</span></h2><p>Use the arrows to set the order.</p></div></div><div class="av-list-add-row"><select id="av-list-add-select" aria-label="Choose a title to add" ${items.length>=MAX_ITEMS || !options ? "disabled" : ""}><option value="">Choose from your library…</option>${options}</select><button class="button button-secondary button-small" type="button" data-list-add ${items.length>=MAX_ITEMS || !options ? "disabled" : ""}>Add title</button></div><div class="av-list-items">${rows || '<div class="av-lists-empty">No titles yet. Add anime or manga from your library above.</div>'}</div><div class="av-list-save-row"><button class="button button-primary" type="submit">Save list</button><button class="button button-secondary" type="button" data-list-back>Cancel</button>${active.id ? '<button class="av-list-delete" type="button" data-list-delete>Delete list</button>' : ""}</div></form></section>`;
+    const rows = items.map((item,index) => `<div class="av-list-item-row" draggable="true" data-list-item-index="${index}"><img src="${esc(item.cover_url || "")}" alt="" loading="lazy" onerror="this.hidden=true"><div><strong>${esc(item.title)}</strong><small>${item.media_type === "manga" ? "Manga" : "Anime"}</small></div><div class="av-list-item-controls"><button type="button" aria-label="Move up" data-list-up="${index}" ${index===0?"disabled":""}>↑</button><button type="button" aria-label="Move down" data-list-down="${index}" ${index===items.length-1?"disabled":""}>↓</button><button type="button" aria-label="Hold to remove title" title="Hold to remove" data-hold-confirm data-hold-label="Remove this title" data-list-remove="${index}">×</button></div></div>`).join("");
+    return `<section class="av-lists-page"><button class="section-link" type="button" data-list-back>← All lists</button><div class="av-lists-editor-head"><span class="av-lists-kicker">LIST EDITOR</span><h1>${active.id ? "Shape your list." : "Create your list."}</h1><p>Give this collection a name, then add titles from your library.</p></div><form id="av-list-form" class="av-list-form"><label>List title<input name="title" maxlength="60" required value="${esc(active.title || "")}" placeholder="e.g. 12-Episode Thrillers"></label><label>Description<textarea name="description" rows="3" maxlength="300" placeholder="What makes these stories belong together?">${esc(active.description || "")}</textarea></label><label>Who can see it<select name="visibility"><option value="public" ${active.visibility !== "private" ? "selected" : ""}>Public · anyone with the link</option><option value="private" ${active.visibility === "private" ? "selected" : ""}>Private · only you</option></select></label><div class="av-list-items-head"><div><h2>Titles <span>${items.length}/${MAX_ITEMS}</span></h2><p>Use the arrows to set the order.</p></div></div><div class="av-list-add-row"><select id="av-list-add-select" aria-label="Choose a title to add" ${items.length>=MAX_ITEMS || !options ? "disabled" : ""}><option value="">Choose from your library…</option>${options}</select><button class="button button-secondary button-small" type="button" data-list-add ${items.length>=MAX_ITEMS || !options ? "disabled" : ""}>Add title</button></div><div class="av-list-items">${rows || '<div class="av-lists-empty">No titles yet. Add anime or manga from your library above.</div>'}</div><div class="av-list-save-row"><button class="button button-primary" type="submit">Save list</button><button class="button button-secondary" type="button" data-list-back>Cancel</button>${active.id ? '<button class="av-list-delete" type="button" data-hold-confirm data-hold-label="Delete this list" data-list-delete>Hold to delete list</button>' : ""}</div></form></section>`;
   }
   function sharedView() {
     if (sharedLoading) return '<section class="av-shared-list"><div class="av-lists-kicker">ANIMEVERSE COMMUNITY LIST</div><h1>Opening this collection…</h1></section>';
@@ -90,6 +90,8 @@
     if (!title) { notify("Give your list a title first."); return; }
     const items = (active.items || []).slice(0,MAX_ITEMS).map((item,index)=>({media_type:item.media_type,media_id:String(item.media_id),title:String(item.title).slice(0,200),cover_url:String(item.cover_url || "").slice(0,2048),position:index+1}));
     const payload = {user_id:currentUser.id,slug:active.slug || slugify(title),title,description,visibility,cover_url:items[0]?.cover_url || null,items,updated_at:new Date().toISOString()};
+    const saveButton = form.querySelector("[type=submit]");
+    window.AVMotion?.start(saveButton, "Saving…");
     try {
       let result;
       if (active.id) result = await client().from(TABLE).update(payload).eq("id",active.id).eq("user_id",currentUser.id).select().single();
@@ -106,11 +108,12 @@
       active = null;
       await loadMine();
       notify("Your list is saved.");
-    } catch (error) { notify(error.message || "Could not save this list."); }
+      window.AVMotion?.finish(saveButton, true, "Saved");
+      await new Promise(resolve => setTimeout(resolve, 650));
+    } catch (error) { window.AVMotion?.finish(saveButton, false); notify(error.message || "Could not save this list."); }
   }
   async function deleteList() {
     if (!active?.id || !user()) return;
-    if (!window.confirm("Delete this list? Its share link will stop working.")) return;
     const { error } = await client().from(TABLE).delete().eq("id",active.id).eq("user_id",user().id);
     if (error) { notify(error.message || "Could not delete this list."); return; }
     active = null; await loadMine(); notify("List deleted.");
@@ -136,12 +139,101 @@
     if (button.dataset.listEdit) { showEditor(lists.find(list=>list.id===button.dataset.listEdit)); return; }
     if (button.hasAttribute("data-list-back")) { showManager(); return; }
     if (button.hasAttribute("data-list-add")) { addSelected(); return; }
-    if (button.dataset.listRemove !== undefined) { active.items.splice(Number(button.dataset.listRemove),1); app()?.render?.(); return; }
+    if (button.dataset.listRemove !== undefined) { if (button.dataset.holdConfirmed !== "true") return; active.items.splice(Number(button.dataset.listRemove),1); app()?.render?.(); return; }
     if (button.dataset.listUp !== undefined) { const i=Number(button.dataset.listUp); if(i>0)[active.items[i-1],active.items[i]]=[active.items[i],active.items[i-1]]; app()?.render?.(); return; }
     if (button.dataset.listDown !== undefined) { const i=Number(button.dataset.listDown); if(i<active.items.length-1)[active.items[i+1],active.items[i]]=[active.items[i],active.items[i+1]]; app()?.render?.(); return; }
-    if (button.hasAttribute("data-list-delete")) { void deleteList(); return; }
+    if (button.hasAttribute("data-list-delete")) { if (button.dataset.holdConfirmed !== "true") return; void deleteList(); return; }
     if (button.dataset.listShare) { void share(button.dataset.listShare); return; }
   });
+
+  let draggedIndex = -1;
+  document.addEventListener("dragstart", event => {
+    const row = event.target.closest(".av-list-item-row[draggable='true']");
+    if (!row) return;
+    draggedIndex = Number(row.dataset.listItemIndex);
+    row.classList.add("av-dragging");
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", String(draggedIndex));
+  });
+  document.addEventListener("dragover", event => {
+    const row = event.target.closest(".av-list-item-row[draggable='true']");
+    if (!row || draggedIndex < 0) return;
+    event.preventDefault();
+    document.querySelectorAll(".av-list-item-row.av-drop-target").forEach(node => node.classList.remove("av-drop-target"));
+    row.classList.add("av-drop-target");
+  });
+  document.addEventListener("drop", event => {
+    const row = event.target.closest(".av-list-item-row[draggable='true']");
+    if (!row || draggedIndex < 0 || !active?.items) return;
+    event.preventDefault();
+    const targetIndex = Number(row.dataset.listItemIndex);
+    if (targetIndex !== draggedIndex && Number.isInteger(targetIndex)) {
+      const [moved] = active.items.splice(draggedIndex, 1);
+      active.items.splice(targetIndex, 0, moved);
+      app()?.render?.();
+    }
+    draggedIndex = -1;
+  });
+  document.addEventListener("dragend", () => {
+    draggedIndex = -1;
+    document.querySelectorAll(".av-list-item-row.av-dragging,.av-list-item-row.av-drop-target").forEach(node => node.classList.remove("av-dragging","av-drop-target"));
+  });
+
+
+  let touchDrag = null;
+  let touchDragPending = null;
+  document.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch" || event.target.closest("button,input,select,a")) return;
+    const row = event.target.closest(".av-list-item-row[draggable='true']");
+    if (!row || !active?.items) return;
+    const start = { row, x:event.clientX, y:event.clientY, pointerId:event.pointerId, index:Number(row.dataset.listItemIndex), timer:0 };
+    start.timer = window.setTimeout(() => {
+      touchDrag = start;
+      row.classList.add("av-dragging");
+      if (navigator.vibrate) navigator.vibrate(12);
+    }, 180);
+    touchDragPending = start;
+  }, { passive:true });
+  document.addEventListener("pointermove", event => {
+    if (touchDragPending && !touchDrag && Math.hypot(event.clientX-touchDragPending.x,event.clientY-touchDragPending.y)>10) {
+      window.clearTimeout(touchDragPending.timer);
+      touchDragPending = null;
+      return;
+    }
+    if (!touchDrag || event.pointerId !== touchDrag.pointerId) return;
+    event.preventDefault();
+    const delta = event.clientY - touchDrag.y;
+    touchDrag.row.style.transform = "translateY(" + Math.max(-90,Math.min(90,delta)) + "px) rotate(.6deg)";
+    const target = document.elementFromPoint(event.clientX,event.clientY)?.closest(".av-list-item-row[draggable='true']");
+    document.querySelectorAll(".av-list-item-row.av-drop-target").forEach(node => node.classList.remove("av-drop-target"));
+    if (target && target !== touchDrag.row) target.classList.add("av-drop-target");
+  }, { passive:false });
+  document.addEventListener("pointerup", event => {
+    if (touchDragPending) window.clearTimeout(touchDragPending.timer);
+    touchDragPending = null;
+    if (!touchDrag || event.pointerId !== touchDrag.pointerId) return;
+    const target = document.elementFromPoint(event.clientX,event.clientY)?.closest(".av-list-item-row[draggable='true']");
+    const targetIndex = target ? Number(target.dataset.listItemIndex) : touchDrag.index;
+    if (Number.isInteger(targetIndex) && targetIndex !== touchDrag.index && active?.items) {
+      const [moved] = active.items.splice(touchDrag.index,1);
+      active.items.splice(targetIndex,0,moved);
+      app()?.render?.();
+    }
+    touchDrag.row.style.removeProperty("transform");
+    touchDrag.row.classList.remove("av-dragging");
+    document.querySelectorAll(".av-list-item-row.av-drop-target").forEach(node => node.classList.remove("av-drop-target"));
+    touchDrag = null;
+  });
+  document.addEventListener("pointercancel", () => {
+    if (touchDragPending) window.clearTimeout(touchDragPending.timer);
+    touchDragPending = null;
+    if (touchDrag) {
+      touchDrag.row.style.removeProperty("transform");
+      touchDrag.row.classList.remove("av-dragging");
+      touchDrag = null;
+    }
+  });
+
   document.addEventListener("submit", event => {
     if (event.target.id !== "av-list-form") return;
     event.preventDefault(); void saveList(event.target);
