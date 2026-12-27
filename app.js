@@ -386,12 +386,13 @@ function isRecommendationStandalone(item) {
   const score = Number(item.score);
   if (!Number.isFinite(score) || score < RECOMMENDATION_MIN_SCORE) return false;
   const titleText = recommendationTitleVariants(item).join(" ").toLowerCase();
-  const sequelTitle = /\b(?:season|series|part|cour)\s*(?:[2-9]|[1-9]\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\b|\b(?:second|third|fourth|fifth|final)\s+(?:season|part|cour|arc|chapter)\b|\b(?:the very final|final chapters?|finale|thousand[- ]year blood war|silver soul arc|enchousen|second half war|steel ball run|shippu?den|boruto|short films?|movie|film|special|ova|ona|compilation|recap|arc)\b/i.test(titleText);
+  const sequelTitle = /\b(?:season|series|part|cour)\s*(?:[2-9]|[1-9]\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\b|\b(?:second|third|fourth|fifth|final)\s+(?:season|part|cour|arc|chapter)\b|\b(?:the very final|final chapters?|finale|thousand[- ]year blood war|silver soul arc|enchousen|second half war|steel ball run|shippu?den|boruto|short films?|movie|film|special|ova|ona|compilation|recap|arc)\b|\b(?:ii|iii|iv|v|vi|vii|viii|ix|x)\s*$/i.test(titleText);
+  const knownSpinOff = /a certain dark item/i.test(titleText);
   const sequelRelation = (item.relations || []).some(group => /sequel|spin.?off|side story|parent story/i.test(String(group.relation || "")));
   const unreleased = /upcoming|not yet aired|to be announced|tba/i.test(String(item.status || ""));
   const releaseDate = item.aired?.from || item.release_date || item.releaseDate || "";
   const futureRelease = releaseDate && Number.isFinite(Date.parse(releaseDate)) && Date.parse(releaseDate) > Date.now();
-  return !sequelTitle && !sequelRelation && !unreleased && !futureRelease;
+  return !sequelTitle && !knownSpinOff && !sequelRelation && !unreleased && !futureRelease;
 }
 
 function filterRecommendationCandidates(items, options = {}) {
@@ -695,9 +696,10 @@ function homeView() {
     ...safeCatalog(state.hiddenGems), ...safeCatalog(state.hiddenGemsExtra),
     ...safeCatalog(state.completed), ...safeCatalog(state.topRated), ...safeCatalog(state.anime)
   ];
-  const nicheGems = gemPool.filter(item => gemBaseFilter(item) && Number(item.popularity) > 2500);
-  const broaderGems = gemPool.filter(item => gemBaseFilter(item) && Number(item.popularity) > 1200);
-  const hiddenGems = filterRecommendationCandidates(nicheGems.length >= 4 ? nicheGems : broaderGems).slice(0, 6);
+  const nicheGems = filterRecommendationCandidates(gemPool.filter(item => gemBaseFilter(item) && Number(item.popularity) > 2500));
+  const broaderGems = filterRecommendationCandidates(gemPool.filter(item => gemBaseFilter(item) && Number(item.popularity) > 1200));
+  const expandedGems = filterRecommendationCandidates(gemPool.filter(item => gemBaseFilter(item) && Number(item.popularity) > 500));
+  const hiddenGems = (nicheGems.length >= 4 ? nicheGems : broaderGems.length >= 4 ? broaderGems : expandedGems).slice(0, 6);
   const discoveryPreview = `<section class="section-block home-discovery-preview"><div class="section-heading"><div><span class="home-kicker">WHAT FANS ARE WATCHING</span><h2>Trending now</h2><p>Popular stories to jump into right away.</p></div><button class="section-link" data-route="discover">Explore all →</button></div><div class="card-row">${!state.catalogReady ? skeletonCards(6) : trendingItems.length ? cards(trendingItems) : `<div class="inline-state">No current or recent titles are available yet. Check back when the catalog updates.</div>`}</div></section><section class="section-block home-popular-preview"><div class="section-heading"><div><span class="home-kicker">THIS SEASON</span><h2>Popular this season</h2><p>Current-season stories, not all-time classics.</p></div><button class="section-link" data-route="anime-manga">Browse catalog →</button></div><div class="catalog-grid">${!state.catalogReady ? skeletonCards(8) : popularSeasonItems.length ? cards(popularSeasonItems) : `<div class="inline-state catalog-empty-state"><strong>No current-season titles loaded yet.</strong><br>We’ll show this section as soon as the seasonal catalog responds.</div>`}</div></section>`;
   const weeklyRecap = window.AVSync?.state?.user ? weeklyRecapBlock() : "";
   const collectionSections = state.catalogFailed
