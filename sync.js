@@ -670,13 +670,12 @@
     const avatarPreview = root.querySelector("#av-onboarding-avatar-preview");
     let selectedAvatarPreset = profile.preferences?.avatar_preset || "moon";
     let avatarPresetTouched = false;
-    const avatarPresetIcons = {moon:"🌙",fox:"🦊",fire:"🔥",sakura:"🌸",sword:"⚔️",dragon:"🐉"};
     const setAvatarPreset = preset => {
       avatarPresetTouched = true;
       selectedAvatarPreset = preset;
       avatarPreview.dataset.preset = preset;
-      const icon = avatarPresetIcons[preset] || "✦";
-      avatarPreview.innerHTML = '<span class="av-avatar-monogram">'+icon+'</span>';
+      const artwork = root.querySelector('[data-avatar-preset="' + preset + '"] .av-avatar-preset-art')?.innerHTML || '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></svg>';
+      avatarPreview.innerHTML = '<span class="av-avatar-monogram av-avatar-monogram-art">'+artwork+'</span>';
       root.querySelectorAll("[data-avatar-preset]").forEach(button => button.setAttribute("aria-pressed",String(button.dataset.avatarPreset === preset)));
       avatarInput.value = "";
       root.querySelector("#av-finish-error").textContent = "";
