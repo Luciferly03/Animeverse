@@ -90,6 +90,8 @@
     if (!title) { notify("Give your list a title first."); return; }
     const items = (active.items || []).slice(0,MAX_ITEMS).map((item,index)=>({media_type:item.media_type,media_id:String(item.media_id),title:String(item.title).slice(0,200),cover_url:String(item.cover_url || "").slice(0,2048),position:index+1}));
     const payload = {user_id:currentUser.id,slug:active.slug || slugify(title),title,description,visibility,cover_url:items[0]?.cover_url || null,items,updated_at:new Date().toISOString()};
+    const saveButton = form.querySelector("[type=submit]");
+    window.AVMotion?.start(saveButton, "Saving…");
     try {
       let result;
       if (active.id) result = await client().from(TABLE).update(payload).eq("id",active.id).eq("user_id",currentUser.id).select().single();
@@ -106,11 +108,12 @@
       active = null;
       await loadMine();
       notify("Your list is saved.");
-    } catch (error) { notify(error.message || "Could not save this list."); }
+      window.AVMotion?.finish(saveButton, true, "Saved");
+      await new Promise(resolve => setTimeout(resolve, 650));
+    } catch (error) { window.AVMotion?.finish(saveButton, false); notify(error.message || "Could not save this list."); }
   }
   async function deleteList() {
     if (!active?.id || !user()) return;
-    if (!window.confirm("Delete this list? Its share link will stop working.")) return;
     const { error } = await client().from(TABLE).delete().eq("id",active.id).eq("user_id",user().id);
     if (error) { notify(error.message || "Could not delete this list."); return; }
     active = null; await loadMine(); notify("List deleted.");
@@ -142,6 +145,40 @@
     if (button.hasAttribute("data-list-delete")) { if (button.dataset.holdConfirmed !== "true") return; void deleteList(); return; }
     if (button.dataset.listShare) { void share(button.dataset.listShare); return; }
   });
+
+  let draggedIndex = -1;
+  document.addEventListener("dragstart", event => {
+    const row = event.target.closest(".av-list-item-row[draggable='true']");
+    if (!row) return;
+    draggedIndex = Number(row.dataset.listItemIndex);
+    row.classList.add("av-dragging");
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", String(draggedIndex));
+  });
+  document.addEventListener("dragover", event => {
+    const row = event.target.closest(".av-list-item-row[draggable='true']");
+    if (!row || draggedIndex < 0) return;
+    event.preventDefault();
+    document.querySelectorAll(".av-list-item-row.av-drop-target").forEach(node => node.classList.remove("av-drop-target"));
+    row.classList.add("av-drop-target");
+  });
+  document.addEventListener("drop", event => {
+    const row = event.target.closest(".av-list-item-row[draggable='true']");
+    if (!row || draggedIndex < 0 || !active?.items) return;
+    event.preventDefault();
+    const targetIndex = Number(row.dataset.listItemIndex);
+    if (targetIndex !== draggedIndex && Number.isInteger(targetIndex)) {
+      const [moved] = active.items.splice(draggedIndex, 1);
+      active.items.splice(targetIndex, 0, moved);
+      app()?.render?.();
+    }
+    draggedIndex = -1;
+  });
+  document.addEventListener("dragend", () => {
+    draggedIndex = -1;
+    document.querySelectorAll(".av-list-item-row.av-dragging,.av-list-item-row.av-drop-target").forEach(node => node.classList.remove("av-dragging","av-drop-target"));
+  });
+
   document.addEventListener("submit", event => {
     if (event.target.id !== "av-list-form") return;
     event.preventDefault(); void saveList(event.target);
