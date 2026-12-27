@@ -120,7 +120,7 @@ window.profileView = function() {
     const preset = avatarPresets.find(item => item.id === preferences.avatar_preset);
     const avatar = profile.avatar_url
       ? '<img src="' + esc(profile.avatar_url) + '" alt="' + esc(name) + ' avatar">'
-      : preset ? '<span class="av-avatar-emoji" aria-label="' + esc(preset.label) + ' avatar">' + preset.icon + '</span>' : esc(name.charAt(0).toUpperCase() || "A");
+      : preset ? '<span class="av-avatar-emoji" aria-label="' + esc(preset.label) + ' avatar">' + preset.svg + '</span>' : esc(name.charAt(0).toUpperCase() || "A");
     const selected = Array.isArray(profile.favorite_genres) ? profile.favorite_genres : [];
     const genreCount = new Set([...selected, ...library.flatMap(item => (Array.isArray(item.genres) ? item.genres : []).map(genre => typeof genre === "string" ? genre : genre?.name).filter(Boolean))]).size;
     const bio = profile.bio || "No bio yet. Tell the community what kind of stories you love.";
