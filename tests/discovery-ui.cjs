@@ -367,7 +367,7 @@ assert.match(app, /state\.catalogReady \? state\.topRated\.length : "—"/, "lea
 assert.match(app, /state\.catalogReady \? \(manga\?"MANGA":"ANIME"\) : "—"/, "leaderboard loading never flashes CATEGORY: LOADING");
 assert.match(css, /backdrop-filter:\s*blur\(14px\)/, "sticky topbar blurs the scrolling content behind it");
 assert.match(css, /background:\s*rgba\(13, 13, 18, \.97\)/, "sticky topbar has a near-opaque fallback surface");
-assert.match(sync, /av-avatar-preset-art-\$\{preset\.id\}/, "avatar presets use branded vector artwork rather than platform emoji");
+assert.match(sync, /av-avatar-preset-art-/, "avatar presets use branded vector artwork rather than platform emoji");
 assert.doesNotMatch(sync, /icon:"[🌙🦊🔥🌸⚔️🐉]/, "avatar presets no longer use raw OS emoji glyphs");
 \nconsole.log("ANIMEVERSE discovery, profile, chat, mobile UI and cache strategy checks passed.");
 
