@@ -70,6 +70,11 @@ assert.match(motion, /av-route-enter/, "route changes use a lightweight transiti
 assert.match(motion, /av-tilt-active/, "desktop poster tilt is transform-only");
 assert.match(motion, /touchmove/, "mobile sheets use a rubber-band pull gesture");
 assert.match(motion, /data-glide-group/, "recommendation filter groups use a shared sliding pill");
+assert.match(app, /class="av-status-chips" data-glide-group/, "library status chips expose the shared sliding pill");
+assert.match(app, /data-glide-pill data-status-choice/, "library status choices participate in the sliding pill");
+assert.match(css, /\.toggle:active \{ transform:scaleX\(1\.12\) scaleY\(\.9\); \}/, "settings toggles squash on press");
+assert.match(css, /\.av-status-chips\.has-glide-active::before/, "library status pill glides between statuses");
+assert.doesNotMatch(css, /button\[data-action="favorite"\] svg,\.av-heart-toggle svg \{[^}]*transition:fill/i, "favorite heart motion avoids layout/paint property transitions");
 assert.match(motion, /data-chat-share-open/, "share and message popovers anchor to their trigger");
 assert.doesNotMatch(motion, /gsap|framer-motion|anime\.js|lottie/i, "motion runtime has no animation-library dependency");
 assert.match(app, /data-progress-quick/, "library offers an optimistic +1 episode or chapter action");
