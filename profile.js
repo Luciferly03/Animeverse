@@ -197,8 +197,7 @@ window.profileView = function() {
       status.className = "av-field-hint";
       return;
     }
-    const ownerDotAllowed = String(window.AVSync?.state?.user?.email || "").toLowerCase() === "animeversesupport@gmail.com" && value === "lucifer.ly";
-    if (!/^[a-z0-9_]{3,20}$/.test(value) && !ownerDotAllowed) {
+    if (!/^[a-z0-9_]{3,20}$/.test(value)) {
       status.textContent = "Use 3–20 letters, numbers, or underscores.";
       status.className = "av-field-hint is-error";
       return;
