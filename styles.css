@@ -1593,7 +1593,6 @@ html[data-theme="light"] .page-content .hero h3 {
     padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
     border-top: 1px solid rgba(255,255,255,.09);
     background: rgba(17,17,23,.97);
-    backdrop-filter: blur(20px);
   }
 
   .av-profile-editor .av-profile-actions .button-primary {
