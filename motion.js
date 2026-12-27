@@ -37,6 +37,7 @@
     const button = event.target.closest?.("[data-hold-delete]");
     if (!button || button.disabled || event.button !== 0) return;
     cancelHold();
+    const rect = button.getBoundingClientRect();
     const timer = window.setTimeout(() => {
       if (!activeHold || activeHold.button !== button) return;
       button.dataset.holdConfirmed = "1";
@@ -48,14 +49,14 @@
       });
       activeHold = null;
     }, 760);
-    activeHold = { button, pointerId: event.pointerId, timer };
+    activeHold = { button, pointerId: event.pointerId, timer, rect };
     button.classList.add("is-holding");
     try { button.setPointerCapture(event.pointerId); } catch {}
   }, true);
 
   document.addEventListener("pointermove", event => {
     if (!activeHold || event.pointerId !== activeHold.pointerId) return;
-    const rect = activeHold.button.getBoundingClientRect();
+    const rect = activeHold.rect;
     if (event.clientX < rect.left - 8 || event.clientX > rect.right + 8 || event.clientY < rect.top - 8 || event.clientY > rect.bottom + 8) cancelHold();
   }, true);
   document.addEventListener("pointerup", event => {
@@ -168,8 +169,7 @@
       ));
       if (!removedSkeleton || page.querySelector(".skeleton,.rank-row-skeleton,.card-row-skeleton")) return;
       page.classList.remove("av-content-handoff");
-      void page.offsetWidth;
-      page.classList.add("av-content-handoff");
+      window.requestAnimationFrame(() => page.classList.add("av-content-handoff"));
       window.setTimeout(() => page.classList.remove("av-content-handoff"), 430);
     });
     observer.observe(page, { childList: true, subtree: true });
@@ -181,8 +181,7 @@
     const content = document.querySelector("#page-content");
     if (!content) return;
     content.classList.remove("av-route-enter");
-    void content.offsetWidth;
-    content.classList.add("av-route-enter");
+    window.requestAnimationFrame(() => content.classList.add("av-route-enter"));
     window.setTimeout(() => content.classList.remove("av-route-enter"), 320);
   }
   window.addEventListener("animeverse:route", routeEnter);
