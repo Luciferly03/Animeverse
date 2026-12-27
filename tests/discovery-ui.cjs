@@ -257,7 +257,7 @@ const filteredFranchiseFixtures = recommendationHelpers.filterRecommendationCand
 assert.equal(JSON.stringify(Array.from(filteredFranchiseFixtures, item => item.mal_id)), JSON.stringify([14, 16, 18]), "recommendations exclude sequels, finales, movies and low-score entries, and deduplicate franchise remakes");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[10]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[11]), "alternate Steel Ball Run title forms resolve to one JoJo franchise root");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[15]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[16]), "Fullmetal Alchemist and Brotherhood resolve to one franchise root");
-assert.equal(recommendationHelpers.recommendationFranchiseKey(franchiseFixtures[15]), recommendationHelpers.recommendationFranchiseKey(franchiseFixtures[21]), "anime and manga adaptations share one franchise identity");
+assert.equal(recommendationHelpers.recommendationFranchiseKey(franchiseFixtures[15]), recommendationHelpers.recommendationFranchiseKey(franchiseFixtures[20]), "anime and manga adaptations share one franchise identity");
 assert.ok(!filteredFranchiseFixtures.some(item => item.mal_id === 21), "Find my anime never returns manga entries");
 assert.equal(recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[17]), recommendationHelpers.recommendationFranchiseRoot(franchiseFixtures[18]), "Naruto and Shippuden resolve to one franchise root");
 const attackRoot = { mal_id: 16498, title: "Attack on Titan", type: "TV", score: 8.5 };
