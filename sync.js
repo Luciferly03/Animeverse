@@ -470,6 +470,7 @@
           <div class="av-onboarding-icon">✦</div><h2>Pick your top anime.</h2>
           <p>Choose up to three favorites. This helps us shape your ANIMEVERSE experience. You can skip this for now.</p>
           <label class="av-anime-search"><span aria-hidden="true">⌕</span><input id="av-anime-search" type="search" autocomplete="off" placeholder="Search any anime…" aria-label="Search anime titles"></label>
+          <label class="av-anime-search"><span aria-hidden="true">⌕</span><input id="av-anime-search" type="search" autocomplete="off" placeholder="Search any anime…" aria-label="Search anime titles"></label>
           <div class="av-picks-count"><span>YOUR FAVORITES</span><strong><b id="av-top-anime-count">0</b> / 3 selected</strong></div>
           <div class="av-anime-picks" id="av-anime-picks" aria-live="polite"><div class="av-anime-loading"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
           <p class="av-form-error" id="av-favorites-error" aria-live="polite"></p>
