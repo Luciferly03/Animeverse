@@ -469,25 +469,24 @@
         <div class="av-onboarding-step" data-step="${favoritesStep}" hidden>
           <div class="av-onboarding-icon">✦</div><h2>Pick your top anime.</h2>
           <p>Choose up to three favorites. This helps us shape your ANIMEVERSE experience. You can skip this for now.</p>
+          <label class="av-anime-search"><span aria-hidden="true">⌕</span><input id="av-anime-search" type="search" autocomplete="off" placeholder="Search any anime…" aria-label="Search anime titles"></label>
           <div class="av-picks-count"><span>YOUR FAVORITES</span><strong><b id="av-top-anime-count">0</b> / 3 selected</strong></div>
-          <div class="av-anime-picks">
-            ${[
-              ["20","Naruto"],["21","One Piece"],["16498","Attack on Titan"],["1535","Death Note"],
-              ["40748","Jujutsu Kaisen"],["38000","Demon Slayer"],["5114","Fullmetal Alchemist: Brotherhood"],
-              ["11061","Hunter x Hunter"],["9253","Steins;Gate"],["269","Bleach"],
-              ["22319","Tokyo Ghoul"],["31964","My Hero Academia"]
-            ].map(([id,name]) => '<label class="av-anime-pick"><input type="checkbox" name="top_anime" value="anime:'+id+'"><span><i>✦</i><strong>'+name+'</strong><small>ANIME</small></span></label>').join("")}
-          </div>
+          <div class="av-anime-picks" id="av-anime-picks" aria-live="polite"><div class="av-anime-loading"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
           <p class="av-form-error" id="av-favorites-error" aria-live="polite"></p>
           <div class="av-onboarding-actions av-onboarding-actions-split"><button type="button" class="av-secondary" id="av-back-favorites">Back</button><button type="button" class="av-secondary av-skip-inline" id="av-skip-favorites">Skip for now</button><button type="button" class="av-primary" id="av-continue-avatar">Continue <span>→</span></button></div>
         </div>
         <div class="av-onboarding-step" data-step="${avatarStep}" hidden>
           <div class="av-onboarding-icon">◎</div><h2>Add your profile picture.</h2>
-          <p>Give your profile a face. You can upload one now or keep the default avatar and change it anytime.</p>
-          <div class="av-avatar-picker"><div class="av-avatar-preview" id="av-onboarding-avatar-preview">${profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="Profile picture">' : "A"}</div><div><strong>Profile picture <span class="av-optional">OPTIONAL</span></strong><p>JPG, PNG or WebP · max 2 MB.</p><label class="av-upload-label">Choose picture<input name="avatar" id="av-onboarding-avatar" type="file" accept="image/png,image/jpeg,image/webp"></label></div></div>
+          <p>Choose a look that feels like you. Upload a photo or start with one of these presets.</p>
+          <div class="av-avatar-studio">
+            <button type="button" class="av-avatar-preview" id="av-onboarding-avatar-preview" aria-label="Choose a profile photo" title="Choose a profile photo">${profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="Profile picture">' : '<span class="av-avatar-monogram">' + esc(String(profile.display_name || profile.username || state.user?.email?.split("@")[0] || "A").trim().charAt(0).toUpperCase() || "A") + '</span>'}</button>
+            <div class="av-avatar-upload-copy"><strong>YOUR PROFILE PHOTO <span class="av-optional">OPTIONAL</span></strong><p>JPG, PNG or WebP · max 2 MB.</p><button type="button" class="av-upload-button" id="av-upload-photo">Upload photo</button><input class="av-file-input" name="avatar" id="av-onboarding-avatar" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload profile photo"></div>
+          </div>
+          <div class="av-avatar-presets" role="group" aria-label="Choose an avatar preset">
+            ${[{id:"moon",icon:"🌙",label:"Moon"},{id:"fox",icon:"🦊",label:"Fox"},{id:"fire",icon:"🔥",label:"Flame"},{id:"sakura",icon:"🌸",label:"Sakura"},{id:"sword",icon:"⚔️",label:"Sword"},{id:"dragon",icon:"🐉",label:"Dragon"}].map(preset => '<button type="button" class="av-avatar-preset" data-avatar-preset="'+preset.id+'" aria-label="'+preset.label+' avatar" aria-pressed="'+(profile.preferences?.avatar_preset === preset.id)+'"><span>'+preset.icon+'</span><small>'+preset.label+'</small></button>').join("")}
+          </div>
           <p class="av-form-error" id="av-finish-error" aria-live="polite"></p>
-          <div class="av-onboarding-actions"><button type="button" class="av-secondary" id="av-back-avatar">Back</button><button type="button" class="av-primary" id="av-finish-step">Finish setup <span>→</span></button></div>
-          <button type="button" class="av-skip-step" id="av-skip-avatar">Skip picture and finish</button>
+          <div class="av-onboarding-actions av-avatar-actions"><button type="button" class="av-secondary" id="av-back-avatar">Back</button><button type="button" class="av-primary" id="av-finish-step">Finish setup <span>→</span></button></div>
         </div>
       </section>`;
     document.body.append(root);
@@ -596,6 +595,7 @@
       try {
         const avatar = avatarInput.files?.[0];
         if (avatar) await uploadAvatar(avatar);
+        else await updateProfile({ preferences:{ ...(state.profile?.preferences || {}), avatar_preset:selectedAvatarPreset } });
         const { data, error: completeError } = await client.from("profiles").update({ onboarding_completed:true, updated_at:new Date().toISOString() }).eq("id",state.user.id).select("*").single();
         if (completeError) throw completeError;
         state.profile = { ...(state.profile || {}), ...(data || {}), onboarding_completed:true };
@@ -613,16 +613,96 @@
     root.querySelector("#av-skip-favorites").addEventListener("click", () => saveFavorites(true));
     root.querySelector("#av-back-avatar").addEventListener("click", () => showStep(favoritesStep));
     root.querySelector("#av-finish-step").addEventListener("click", finish);
-    root.querySelector("#av-skip-avatar").addEventListener("click", () => { avatarInput.value = ""; finish(); });
-    root.querySelectorAll('input[name="top_anime"]').forEach(input => input.addEventListener("change", () => {
-      const checked = root.querySelectorAll('input[name="top_anime"]:checked');
-      if (checked.length > 3) { input.checked = false; root.querySelector("#av-favorites-error").textContent = "You can choose up to three favorites."; }
-      else root.querySelector("#av-favorites-error").textContent = "";
-      root.querySelector("#av-top-anime-count").textContent = String(root.querySelectorAll('input[name="top_anime"]:checked').length);
-    }));
-    const existingTopAnime = Array.isArray(profile.preferences?.top4) ? profile.preferences.top4 : [];
-    root.querySelectorAll('input[name="top_anime"]').forEach(input => { input.checked = existingTopAnime.slice(0,3).includes(input.value); });
-    if (existingTopAnime.length) root.querySelector("#av-top-anime-count").textContent = String(Math.min(existingTopAnime.length,3));
+    const existingTopAnime = Array.isArray(profile.preferences?.top4) ? profile.preferences.top4.slice(0,3) : [];
+    const selectedTopAnime = [...new Set(existingTopAnime)];
+    const picksGrid = root.querySelector("#av-anime-picks");
+    const searchInput = root.querySelector("#av-anime-search");
+    let animeSearchTimer = 0;
+    let animeSearchController = null;
+    const updateAnimeRanks = () => {
+      root.querySelector("#av-top-anime-count").textContent = String(selectedTopAnime.length);
+      picksGrid.querySelectorAll(".av-anime-pick").forEach(label => {
+        const input = label.querySelector("input");
+        const rank = selectedTopAnime.indexOf(input.value);
+        input.checked = rank >= 0;
+        label.classList.toggle("is-selected", rank >= 0);
+        const badge = label.querySelector(".av-anime-rank");
+        if (badge) badge.textContent = rank >= 0 ? "#" + (rank + 1) : "";
+      });
+    };
+    const renderAnimeResults = items => {
+      if (!items.length) { picksGrid.innerHTML = '<p class="av-anime-empty">No titles found. Try another search.</p>'; return; }
+      picksGrid.innerHTML = items.map(item => {
+        const id = String(item.mal_id || item.id || "");
+        const name = esc(item.title_english || item.title || "Untitled anime");
+        const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || "";
+        const value = "anime:" + id;
+        return '<label class="av-anime-pick"><input type="checkbox" name="top_anime" value="'+esc(value)+'" '+(selectedTopAnime.includes(value) ? "checked" : "")+'><span class="av-anime-poster">'+(image ? '<img src="'+esc(image)+'" alt="" loading="lazy" decoding="async">' : '<span class="av-anime-poster-fallback">ANIME</span>')+'<i class="av-anime-rank"></i><strong>'+name+'</strong><small>ANIME</small></span></label>';
+      }).join("");
+      picksGrid.querySelectorAll('input[name="top_anime"]').forEach(input => input.addEventListener("change", () => {
+        const index = selectedTopAnime.indexOf(input.value);
+        if (input.checked && index < 0) {
+          if (selectedTopAnime.length >= 3) { input.checked = false; root.querySelector("#av-favorites-error").textContent = "You can choose up to three favorites."; return; }
+          selectedTopAnime.push(input.value);
+        } else if (!input.checked && index >= 0) selectedTopAnime.splice(index,1);
+        root.querySelector("#av-favorites-error").textContent = "";
+        updateAnimeRanks();
+      }));
+      updateAnimeRanks();
+    };
+    const loadAnimePicks = async query => {
+      animeSearchController?.abort();
+      animeSearchController = new AbortController();
+      picksGrid.innerHTML = '<div class="av-anime-loading"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
+      const endpoint = query
+        ? "https://api.jikan.moe/v4/anime?q=" + encodeURIComponent(query) + "&limit=24&sfw=true&order_by=popularity&sort=asc"
+        : "https://api.jikan.moe/v4/top/anime?limit=24";
+      try {
+        const response = await fetch(endpoint,{signal:animeSearchController.signal,headers:{Accept:"application/json"}});
+        if (!response.ok) throw new Error("Anime catalog unavailable");
+        const payload = await response.json();
+        renderAnimeResults(Array.isArray(payload.data) ? payload.data : []);
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        picksGrid.innerHTML = '<p class="av-anime-empty">Could not load anime posters right now. Check your connection and try again.</p>';
+      }
+    };
+    searchInput.addEventListener("input", () => {
+      clearTimeout(animeSearchTimer);
+      animeSearchTimer = setTimeout(() => loadAnimePicks(searchInput.value.trim()), 450);
+    });
+    void loadAnimePicks("");
+    const avatarInput = root.querySelector("#av-onboarding-avatar");
+    const avatarPreview = root.querySelector("#av-onboarding-avatar-preview");
+    let selectedAvatarPreset = profile.preferences?.avatar_preset || "moon";
+    const avatarPresetIcons = {moon:"🌙",fox:"🦊",fire:"🔥",sakura:"🌸",sword:"⚔️",dragon:"🐉"};
+    const setAvatarPreset = preset => {
+      selectedAvatarPreset = preset;
+      avatarPreview.dataset.preset = preset;
+      const icon = avatarPresetIcons[preset] || "✦";
+      avatarPreview.innerHTML = '<span class="av-avatar-monogram">'+icon+'</span>';
+      root.querySelectorAll("[data-avatar-preset]").forEach(button => button.setAttribute("aria-pressed",String(button.dataset.avatarPreset === preset)));
+      avatarInput.value = "";
+      root.querySelector("#av-finish-error").textContent = "";
+    };
+    root.querySelector("#av-upload-photo").addEventListener("click", () => avatarInput.click());
+    avatarPreview.addEventListener("click", () => avatarInput.click());
+    root.querySelectorAll("[data-avatar-preset]").forEach(button => button.addEventListener("click", () => setAvatarPreset(button.dataset.avatarPreset)));
+    setAvatarPreset(selectedAvatarPreset);
+    avatarInput.addEventListener("change", () => {
+      const file = avatarInput.files?.[0];
+      if (!file) return;
+      const preview = avatarPreview;
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 2 * 1024 * 1024) {
+        root.querySelector("#av-finish-error").textContent = "Choose a JPG, PNG, or WebP image under 2 MB.";
+        avatarInput.value = "";
+        return;
+      }
+      root.querySelector("#av-finish-error").textContent = "";
+      const reader = new FileReader();
+      reader.onload = () => { preview.innerHTML = '<img src="' + reader.result + '" alt="Profile picture preview">'; };
+      reader.readAsDataURL(file);
+    });
 
     
     if (needsGooglePassword) {
