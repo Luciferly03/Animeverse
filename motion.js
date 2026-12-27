@@ -109,6 +109,15 @@
     document.querySelector("#search-suggestions")?.classList.remove("open");
   }
   document.addEventListener("keydown", event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      const form = document.querySelector("#search-form");
+      const toggle = document.querySelector(".mobile-search-toggle");
+      if (window.matchMedia?.("(max-width: 680px)")?.matches && form) {
+        form.classList.add("is-expanded");
+        toggle?.setAttribute("aria-expanded", "true");
+      }
+      window.setTimeout(() => document.querySelector("#search-input")?.focus({ preventScroll: true }), 0);
+    }
     if (event.key === "Escape" && document.querySelector("#search-form.is-expanded")) {
       collapseSearch();
       document.querySelector(".mobile-search-toggle")?.focus({ preventScroll: true });
