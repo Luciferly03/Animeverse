@@ -595,7 +595,7 @@ assert.match(app, /catalogInflight = new Map\(\)/, "identical catalog requests a
 assert.match(app, /age < CACHE_TTL \* 12/, "catalog serves stale data while refreshing in the background");
 assert.match(app, /popularSeasonItems = franchiseUnique\(state\.seasonNow, trendingFranchises, 8\)/, "Popular this season excludes Trending now franchises");
 assert.match(app, /top-avatar-preset/, "topbar renders the selected avatar preset artwork");
-assert.ok(app.includes("escapeHtml(name) + ' avatar'>"), "uploaded topbar avatar includes accessible alternative text");
+assert.ok(app.includes(`escapeHtml(name) + ' avatar">`), "uploaded topbar avatar includes accessible alternative text");
 assert.match(css, /\.library-progress\{display:grid;grid-template-columns:minmax\(0,1fr\)/, "library progress controls stack vertically inside narrow cards");
 assert.match(app, /class="library-progress-label"[^>]*>\$\{watched\}\$\{total \? "\/" \+ total : ""\} \$\{unit\}/, "library progress uses compact single-line chapter and episode labels");
 assert.match(css, /#auth-gate \.auth-mode-switch button\.active\{background:transparent;box-shadow:none;border-radius:999px\}/, "auth active tab cannot draw a second pill over the sliding indicator");
