@@ -335,12 +335,12 @@ function uniqueItems(items) {
 }
 const RECOMMENDATION_MIN_SCORE = 7;
 const FRANCHISE_ROOT_ALIASES = [
-  { key: "attack on titan", pattern: /\\b(?:attack on titan|shingeki no kyojin)\\b/i },
-  { key: "gintama", pattern: /\\bgintama\\b/i },
-  { key: "bleach", pattern: /\\bbleach\\b/i },
-  { key: "black clover", pattern: /\\bblack clover\\b/i },
-  { key: "kingdom", pattern: /\\bkingdom\\b/i },
-  { key: "jojo's bizarre adventure", pattern: /\\b(?:jo ?jo'?s? bizarre adventure|steel ball run)\\b/i }
+  { key: "attack on titan", pattern: /\b(?:attack on titan|shingeki no kyojin)\b/i },
+  { key: "gintama", pattern: /\bgintama\b/i },
+  { key: "bleach", pattern: /\bbleach\b/i },
+  { key: "black clover", pattern: /\bblack clover\b/i },
+  { key: "kingdom", pattern: /\bkingdom\b/i },
+  { key: "jojo's bizarre adventure", pattern: /\b(?:jo ?jo'?s? bizarre adventure|steel ball run)\b/i }
 ];
 
 function recommendationTitleVariants(item) {
@@ -355,17 +355,16 @@ function recommendationFranchiseRoot(item) {
   const combined = titles.join(" | ");
   const alias = FRANCHISE_ROOT_ALIASES.find(entry => entry.pattern.test(combined));
   if (alias) return alias.key;
-  const normalize = value => String(value || "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
-    .toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\\s+/g, " ").trim();
+  const normalize = value => String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   const stripInstallments = value => normalize(value)
-    .replace(/\\b(?:season|series|part|cour|volume|vol)\\s*(?:[2-9]|[1-9]\\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\\b.*$/i, "")
-    .replace(/\\b(?:second|third|fourth|fifth|final)\\s+(?:season|part|cour|arc|chapter).*$/i, "")
-    .replace(/\\b(?:the very final|final chapters?|finale|thousand year blood war|silver soul arc|enchousen|second half war).*$/i, "")
+    .replace(/\b(?:season|series|part|cour|volume|vol)\s*(?:[2-9]|[1-9]\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\b.*$/i, "")
+    .replace(/\b(?:second|third|fourth|fifth|final)\s+(?:season|part|cour|arc|chapter).*$/i, "")
+    .replace(/\b(?:the very final|final chapters?|finale|thousand year blood war|silver soul arc|enchousen|second half war).*$/i, "")
     .trim();
   const roots = titles.map(title => {
-    const normalized = normalize(title);
-    const head = normalized.split(/\\s+(?::|—|–|-)\\s+|:/)[0];
-    return stripInstallments(head || normalized);
+    const head = title.split(/[:—–-]/)[0];
+    return stripInstallments(head || title);
   }).filter(Boolean).sort((a,b) => a.length - b.length);
   return roots[0] || normalize(titleOf(item)) || sourceId(item);
 }
@@ -381,7 +380,7 @@ function isRecommendationStandalone(item) {
   const score = Number(item.score);
   if (!Number.isFinite(score) || score < RECOMMENDATION_MIN_SCORE) return false;
   const titleText = recommendationTitleVariants(item).join(" ").toLowerCase();
-  const sequelTitle = /\\b(?:season|series|part|cour)\\s*(?:[2-9]|[1-9]\\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\\b|\\b(?:second|third|fourth|fifth|final)\\s+(?:season|part|cour|arc|chapter)\\b|\\b(?:the very final|final chapters?|finale|thousand[- ]year blood war|silver soul arc|enchousen|second half war|short films?)\\b/i.test(titleText);
+  const sequelTitle = /\b(?:season|series|part|cour)\s*(?:[2-9]|[1-9]\d+|ii|iii|iv|v|vi|vii|viii|ix|x)\b|\b(?:second|third|fourth|fifth|final)\s+(?:season|part|cour|arc|chapter)\b|\b(?:the very final|final chapters?|finale|thousand[- ]year blood war|silver soul arc|enchousen|second half war|short films?)\b/i.test(titleText);
   const sequelRelation = (item.relations || []).some(group => /sequel/i.test(String(group.relation || "")));
   const unreleased = /upcoming|not yet aired|to be announced|tba/i.test(String(item.status || ""));
   const releaseDate = item.aired?.from || item.release_date || item.releaseDate || "";
@@ -398,7 +397,7 @@ function filterRecommendationCandidates(items, options = {}) {
     if (root === excludedRoot) continue;
     const current = groups.get(root);
     const titleIsRoot = recommendationTitleVariants(item).some(title => {
-      const normalized = title.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\\s+/g, " ").trim();
+      const normalized = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
       return normalized === recommendationFranchiseRoot(item);
     });
     const candidateRank = [titleIsRoot ? 1 : 0, Number(item.score) || 0, Number(item.members) || 0];
