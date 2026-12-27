@@ -4425,3 +4425,9 @@ html[data-motion="reduce"] .page-content.av-route-enter {
   animation:none!important;
 }
 html[data-motion="reduce"] [data-hold-delete]::before { transition:none!important; }
+
+.library-progress { grid-template-columns:minmax(0,1fr) auto auto; }
+@media(max-width:420px) {
+  .library-progress { grid-template-columns:minmax(0,1fr) auto; }
+  .library-progress .av-progress-edit { grid-column:1/-1; justify-self:end; }
+}
