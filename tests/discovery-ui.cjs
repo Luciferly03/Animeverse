@@ -689,7 +689,7 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
-assert.ok(html.includes('src="/app.js?v=20261227-pr98-v1"') && serviceWorker.includes('/app.js?v=20261227-pr98-v1'), "HTML and offline shell reference the current application bundle");
+assert.ok(html.includes('src="/app.js?v=20261227-pr99-v1"') && serviceWorker.includes('/app.js?v=20261227-pr99-v1'), "HTML and offline shell reference the current application bundle");
 
 const profileShowcase = fs.readFileSync("profile-showcase.js", "utf8");
 const profileShowcaseCss = fs.readFileSync("profile-showcase.css", "utf8");
@@ -721,4 +721,4 @@ assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter wh
 assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
 assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
 assert.match(serviceWorker, /animeverse-shell-v94/, "service worker shell cache increments for the Home shelf release");
-assert.ok(html.includes("app.js?v=20261227-pr98-v1") && serviceWorker.includes("/app.js?v=20261227-pr98-v1"), "HTML and offline shell use the same v95 app bundle");
+assert.ok(html.includes("app.js?v=20261227-pr99-v1") && serviceWorker.includes("/app.js?v=20261227-pr99-v1"), "HTML and offline shell use the same v95 app bundle");
