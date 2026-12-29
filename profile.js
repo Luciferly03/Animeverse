@@ -449,7 +449,7 @@ window.profileView = function() {
       topAvatar.innerHTML = '<img src="' + esc(profile.avatar_url) + '" alt="">';
       return;
     }
-    const preset = avatarPresets.find(item => item.id === profile.preferences?.avatar_preset);
+    const preset = avatarPresets.find(item => item.id === profile["preferences"]?.avatar_preset);
     if (preset) topAvatar.innerHTML = '<span class="top-avatar-preset" aria-label="' + esc(preset.label) + ' avatar">' + preset.svg + '</span>';
     else topAvatar.textContent = name.charAt(0).toUpperCase() || "A";
   };
