@@ -440,15 +440,24 @@ window.profileView = function() {
   window.addEventListener("animeverse:cloud-ready", () => {
     if (document.querySelector("#current-section")?.textContent === "PROFILE") window.render?.();
   });
+  window.AVProfileAvatar = () => {
+    const profile = window.AVSync?.profile || {};
+    const name = profile.display_name || localStorage.getItem("animeverse-name") || "Anime fan";
+    const topAvatar = document.querySelector("#top-avatar");
+    if (!topAvatar) return;
+    if (profile.avatar_url) {
+      topAvatar.innerHTML = '<img src="' + esc(profile.avatar_url) + '" alt="">';
+      return;
+    }
+    const preset = avatarPresets.find(item => item.id === profile["preferences"]?.avatar_preset);
+    if (preset) topAvatar.innerHTML = '<span class="top-avatar-preset" aria-label="' + esc(preset.label) + ' avatar">' + preset.svg + '</span>';
+    else topAvatar.textContent = name.charAt(0).toUpperCase() || "A";
+  };
   window.addEventListener("animeverse:profile", () => {
     const name = window.AVSync?.profile?.display_name || "Anime fan";
     const topName = document.querySelector("#top-name");
     if (topName) topName.textContent = name;
-    const topAvatar = document.querySelector("#top-avatar");
-    if (topAvatar) {
-      if (window.AVSync?.profile?.avatar_url) topAvatar.innerHTML = '<img src="' + esc(window.AVSync.profile.avatar_url) + '" alt="">';
-      else topAvatar.textContent = name.charAt(0).toUpperCase();
-    }
+    window.AVProfileAvatar();
   });
 
   const publicPathParts = location.pathname.split("/").filter(Boolean);
