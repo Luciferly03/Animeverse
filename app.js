@@ -3589,7 +3589,8 @@ document.querySelector("#page-content").addEventListener("input", (event) => {
     const cleanName = event.target.value.trim().slice(0,24) || "Anime fan";
     saveStorage("animeverse-name", cleanName);
     document.querySelector("#top-name").textContent = cleanName;
-    document.querySelector("#top-avatar").textContent = cleanName.charAt(0).toUpperCase();
+    if (window.AVProfileAvatar) window.AVProfileAvatar();
+    else document.querySelector("#top-avatar").textContent = cleanName.charAt(0).toUpperCase();
     const settingsAvatar = document.querySelector("#settings-avatar");
     const settingsName = document.querySelector(".settings-profile-copy strong");
     if (settingsAvatar) settingsAvatar.textContent = cleanName.charAt(0).toUpperCase();
@@ -3714,7 +3715,8 @@ window.addEventListener("storage", event => {
       const topName = document.querySelector("#top-name");
       const topAvatar = document.querySelector("#top-avatar");
       if (topName) topName.textContent = name;
-      if (topAvatar) topAvatar.textContent = name.charAt(0).toUpperCase();
+      if (window.AVProfileAvatar) window.AVProfileAvatar();
+      else if (topAvatar) topAvatar.textContent = name.charAt(0).toUpperCase();
     }
     if (state.route === "settings") render();
   } else if (["animeverse-ratings","animeverse-reviews","animeverse-favorites","animeverse-character-favorites","animeverse-genres"].includes(event.key)) {
