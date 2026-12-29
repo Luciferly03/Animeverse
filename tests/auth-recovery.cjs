@@ -175,8 +175,15 @@ async function newPage(browser, base, route = "/") {
     await signupPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
     await signupPage.waitForFunction(() => { const button = document.querySelector("#auth-form .auth-submit"); return button && !button.disabled; });
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
+    await signupPage.waitForFunction(() => window.__authCalls.updateUser === 1 || !!document.querySelector("#auth-message")?.textContent, { timeout: 10000 });
+    const signupPasswordState = await signupPage.evaluate(() => ({
+      updateUserCalls: window.__authCalls.updateUser,
+      passwordSetupRequired: window.__mockSession?.user?.user_metadata?.password_setup_required,
+      message: document.querySelector("#auth-message")?.textContent || ""
+    }));
+    assert.equal(signupPasswordState.updateUserCalls, 1, "signup password setup reaches updateUser: " + signupPasswordState.message);
+    assert.equal(signupPasswordState.passwordSetupRequired, false, "signup clears the temporary-password requirement");
     await signupPage.waitForSelector("#auth-gate", { state: "detached" });
-    assert.equal(await signupPage.evaluate(() => window.__mockSession.user.user_metadata.password_setup_required), false);
     await signupPage.close();
 
     // Sign-out is an in-app, single-fire confirmation and never invokes window.confirm.
