@@ -4457,3 +4457,40 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
 /* Home shelf year filter */
 .home-year-filter{display:inline-flex;align-items:center;margin-left:8px;padding:3px 9px;border:1px solid rgba(255,71,87,.32);border-radius:999px;background:rgba(255,71,87,.09);color:var(--accent,#ff4757);font:600 10px "Inter",sans-serif;cursor:pointer;vertical-align:middle;}
 .home-year-filter:hover{background:rgba(255,71,87,.16);border-color:rgba(255,71,87,.55);}
+
+
+/* Keep library progress in a predictable bar → readout → actions order. */
+.library-progress {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  gap:7px;
+}
+.library-progress .library-progress-track,
+.library-progress .library-progress-label {
+  grid-column:1 / -1;
+  min-width:0;
+}
+.library-progress .library-progress-label {
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  line-height:1.25;
+}
+.library-progress .av-progress-increment,
+.library-progress .av-progress-edit {
+  grid-column:auto;
+  width:100%;
+  min-width:0;
+  white-space:nowrap;
+}
+
+/* The sliding auth indicator is the only active-state pill. */
+#auth-gate .auth-mode-switch button.active {
+  background:transparent !important;
+  box-shadow:none !important;
+  border-radius:999px;
+}
+#auth-gate .auth-mode-switch::before {
+  border-radius:999px;
+}
