@@ -787,7 +787,7 @@ const sitemap = fs.readFileSync("sitemap.xml", "utf8");
 const llms = fs.readFileSync("llms.txt", "utf8");
 assert.match(html, /<h1>Stories worth staying up for\.<\/h1>/, "static home shell exposes the editorial first-visit heading before app hydration");
 assert.match(html, /fonts\.googleapis\.com\/css2\?family=Space\+Grotesk/, "home display typeface is loaded explicitly");
-assert.match(css, /font-family:"Space Grotesk","Inter"/, "home headings use the display typeface with Inter body fallback");
+assert.match(css, /font-family:ui-sans-serif,system-ui,sans-serif/, "home headings use a CSP-safe system display stack");
 assert.match(css, /font-size:max\(12px,1em\)/, "home secondary labels retain a readable 12px minimum");
 assert.match(app, /Stories worth staying up for\./, "home hero uses a distinct editorial voice");
 assert.match(app, /The best part starts after the episode\./, "home community copy uses a more human fan voice");
