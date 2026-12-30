@@ -39,7 +39,7 @@ const path = require("node:path");
     await page.waitForSelector(".mobile-nav", { state: "visible" });
     await page.waitForFunction(() => !!window.AVApp, undefined, { timeout: 10000 });
     await page.evaluate(() => document.fonts.ready);
-    const headingStyle = await page.locator(".home-hero h2").evaluate(element => ({
+    const headingStyle = await page.locator(".home-hero h1").evaluate(element => ({
       family: getComputedStyle(element).fontFamily,
       tracking: parseFloat(getComputedStyle(element).letterSpacing)
     }));
