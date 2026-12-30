@@ -4658,3 +4658,20 @@ h1,h2,h3,.hero h2,.page-intro h1,.settings-hero h1,.av-profile-identity h1{font-
  .av-profile-actions .button{flex:1;min-width:0}
  .settings-hero{min-height:0!important;padding:24px 20px!important}
 }
+
+
+/* PR #108 follow-up: let the brand typeface lead every headline and keep shelves quiet. */
+h1,h2{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;letter-spacing:-.025em!important}
+.home-hero .hero h2{letter-spacing:-.03em!important}
+.card-row{scrollbar-width:none;scrollbar-color:transparent transparent}
+.card-row::-webkit-scrollbar{display:none}
+.card-save{z-index:3;right:8px;top:8px;width:32px;height:32px;border:1px solid rgba(255,255,255,.22);border-radius:999px;color:#fff;background:rgba(10,10,14,.82);box-shadow:0 2px 10px rgba(0,0,0,.32);backdrop-filter:blur(8px)}
+.card-save:hover,.card-save:focus-visible{background:rgba(10,10,14,.96);border-color:rgba(255,255,255,.42)}
+.select-field{appearance:none;-webkit-appearance:none;padding-right:32px;background-color:#141319;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23918b99' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.filter-fields{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:13px 12px}
+.filter-fields label{min-width:0;align-self:end}
+.filter-fields .filter-studio{grid-column:span 2}
+.filter-fields .select-field,.filter-fields .filter-input{height:36px;min-height:36px;box-sizing:border-box}
+.filter-fields .filter-input{padding:0 11px}
+@media(max-width:760px){.filter-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.filter-fields .filter-studio{grid-column:span 2}}
+@media(max-width:390px){.filter-fields{grid-template-columns:1fr}.filter-fields .filter-studio{grid-column:auto}}
