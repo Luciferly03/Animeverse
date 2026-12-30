@@ -117,7 +117,7 @@ const state = {
   recommendationsError: "",
   recommendationDial: (() => {
     const value = readStorage("animeverse-rec-dial", {});
-    return { tone: Number(value.tone) || 50, pacing: Number(value.pacing) || 50, stakes: Number(value.stakes) || 50 };
+    return { tone: Number.isFinite(Number(value.tone)) ? Number(value.tone) : 50, pacing: Number.isFinite(Number(value.pacing)) ? Number(value.pacing) : 50, stakes: Number.isFinite(Number(value.stakes)) ? Number(value.stakes) : 50 };
   })(),
   recommendationFilters: (() => {
     const value = readStorage("animeverse-rec-filters", {});
@@ -543,7 +543,7 @@ function scoreRecommendationCandidates(candidates, library, ratings, dial, filte
   // Hard exclusions run before any preference weighting or score calculation.
   const hardEligible = filterRecommendationCandidates((Array.isArray(candidates) ? candidates : []).filter(item => {
     if (!item || isManga(item)) return false;
-    const mediaType = String(item.media_type || item.mediaType || "anime").toLowerCase();
+    const mediaType = String(item.media_type || item.mediaType || "").toLowerCase();
     if (mediaType !== "anime" || savedKeys.has(animeKey(item)) || savedFranchises.has(recommendationFranchiseKey(item))) return false;
     return true;
   }));
