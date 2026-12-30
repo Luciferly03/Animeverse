@@ -679,7 +679,7 @@ function setHero(item) {
     heroArt.classList.remove("is-loading");
   }
   hero.dataset.featured = animeKey(item);
-  hero.querySelector(".hero h2").textContent = titleOf(item);
+  hero.querySelector(".hero h1").textContent = titleOf(item);
   const heroSubtitle = hero.querySelector(".hero-subtitle");
   if (heroSubtitle) {
     const synopsis = cleanDisplayText(item.synopsis);
