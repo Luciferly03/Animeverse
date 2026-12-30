@@ -600,10 +600,10 @@ function card(item, { library = false, recommendation = false } = {}) {
   const unreleased = /not yet aired|upcoming|to be announced/i.test(String(item.status || "")) || (releaseDate && Number.isFinite(Date.parse(releaseDate)) && Date.parse(releaseDate) > Date.now());
   const episodes = unreleased ? "Upcoming" : episodeCount > 0 ? episodeCount + (episodeCount === 1 ? " ep" : " eps") : "";
   const compactMeta = [
-    rating ? "★ " + rating : recommendation ? "Unrated" : "",
-    releaseYear ? String(releaseYear) : recommendation ? "Year unknown" : "",
-    episodes || (recommendation ? "Episodes unknown" : "")
-  ].filter(Boolean).join(" · ") || format;
+    rating ? `<span class="meta-score">★ ${escapeHtml(rating)}</span>` : recommendation ? `<span>Unrated</span>` : "",
+    releaseYear ? `<span class="meta-year">${escapeHtml(releaseYear)}</span>` : recommendation ? `<span>Year unknown</span>` : "",
+    episodes ? `<span class="meta-count">${escapeHtml(episodes)}</span>` : recommendation ? `<span>Episodes unknown</span>` : ""
+  ].filter(Boolean).join("") || `<span>${escapeHtml(format)}</span>`;
   const saved = isSaved(item);
   const detailHref = titlePath(isManga(item) ? "manga" : "anime", sourceId(item), titleOf(item));
   const imageMarkup = image
@@ -617,7 +617,7 @@ function card(item, { library = false, recommendation = false } = {}) {
       ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
     </div>
     <h3 class="card-title"><a class="anime-card-copy-link" href="${escapeHtml(detailHref)}">${escapeHtml(titleOf(item))}</a></h3>
-    <div class="card-meta" aria-label="Title metadata">${escapeHtml(compactMeta)}</div>
+    <div class="card-meta" aria-label="Title metadata">${compactMeta}</div>
     ${window.AVSync?.state?.user && item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
     ${library ? libraryProgressMarkup(item, key) : ""}
   </article>`;
@@ -1097,7 +1097,7 @@ function refreshRecommendationResults() {
 }
 function recommendationsView() {
   const selected = state.selectedGenres;
-  const moods = [["Cozy", ["Slice of Life", "Comedy"]], ["Hyped", ["Action", "Adventure"]], ["Mind-bending", ["Mystery", "Thriller"]], ["Heartfelt", ["Drama", "Romance"]], ["Epic quest", ["Adventure", "Fantasy"]], ["A little spooky", ["Supernatural", "Thriller"]]];
+  const moods = [["Need comfort", ["Slice of Life", "Comedy"]], ["Want a rush", ["Action", "Adventure"]], ["Can’t sleep", ["Mystery", "Thriller"]], ["Want to cry", ["Drama", "Romance"]], ["Epic escape", ["Adventure", "Fantasy"]], ["Weekend binge", ["Supernatural", "Thriller"]]];
   const moodControls = moods.map(([mood, genres]) => `<button type="button" class="pill mood-chip" data-glide-pill data-mood="${escapeHtml(mood)}" aria-pressed="${genres.every((genre) => selected.has(genre))}">${escapeHtml(mood)}</button>`).join("");
   const controls = GENRES.map((genre) => `<button class="pill ${selected.has(genre) ? "selected" : ""}" data-glide-pill data-recommend-genre="${escapeHtml(genre)}" aria-pressed="${selected.has(genre)}">${genre}</button>`).join("");
   const dna = buildRecommendationTasteDNA(state.library, readStorage("animeverse-ratings", {}));
@@ -1298,7 +1298,7 @@ function libraryView() {
     ["Planning", count("plan to watch") + count("plan to read"), "Up next"],
     ["On hold", count("on hold"), "Paused"],
   ];
-  const tabs = `<div class="library-tabs" role="group" aria-label="Filter library by status">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" aria-pressed="${state.libraryFilter === filter}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : count(filter)})</span></button>`).join("")}</div>`;
+  const tabs = `<div class="library-tabs" data-glide-group role="group" aria-label="Filter library by status">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" data-glide-pill aria-pressed="${state.libraryFilter === filter}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : count(filter)})</span></button>`).join("")}</div>`;
   const progressCard = (label, progress, unit) => `<div class="library-progress-card"><div class="library-progress-card-top"><span>${label}</span><strong>${progress.percent}%</strong></div><div class="library-overview-track" role="progressbar" aria-label="${label} tracked progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}"><i style="width:${progress.percent}%"></i></div><small>${progress.current.toLocaleString()} ${unit} tracked${progress.total ? ` of ${progress.total.toLocaleString()}` : ""}</small></div>`;
   const overview = `<section class="library-overview" aria-label="Library overview">
     <div class="library-overview-heading"><div><h2>Your journey so far</h2><p>A live snapshot of the stories you’re following.</p></div><div class="library-overview-actions"><span class="library-average"><strong>${average}</strong><small>AVG. SCORE</small></span><button type="button" class="button button-secondary button-small" data-action="export-library"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg> Backup library</button><button type="button" class="button button-secondary button-small" data-action="import-mal-xml">Import MAL XML</button></div></div>
@@ -1353,14 +1353,14 @@ function leaderboardView() {
     return `<a class="rank-row rank-row-premium" href="${escapeHtml(href)}" aria-label="Open ${escapeHtml(title)} details">
       <div class="rank-number rank-position rank-position-${index+1}">${index < 3 ? ["01","02","03"][index] : String(index+1).padStart(2,"0")}</div>
       <div class="rank-poster">${animeImage(item, "medium") ? `<img ${index < 10 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} src="${escapeHtml(animeImage(item, "medium"))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
-      <div class="rank-copy"><div class="rank-title">${escapeHtml(title)}</div><div class="rank-meta">${escapeHtml([item.type || (manga ? "Manga" : "Anime"),item.year || item.published?.prop?.from?.year].filter(Boolean).join(" · ") || animeGenres(item).slice(0,2).join(" · "))}</div></div>
+      <div class="rank-copy"><div class="rank-title">${escapeHtml(title)}</div><div class="rank-meta"><span class="rank-kind">${escapeHtml(item.type || (manga ? "Manga" : "Anime"))}</span>${(item.year || item.published?.prop?.from?.year) ? `<span class="rank-year">${escapeHtml(item.year || item.published?.prop?.from?.year)}</span>` : ""}</div></div>
       <div class="rank-score"><strong>${Number(item.score).toFixed(2)}</strong><small>/ 10</small></div>
       
     </a>`;
   }).join("");
   const empty = state.catalogFailed ? emptyState("Rankings need a live catalog","Source scores aren’t included in the offline title index.") : emptyState("Rankings are unavailable","The catalog hasn’t supplied scores for these titles yet.");
   return `<div class="page-intro leaderboard-intro"><div><h1>The highest-rated stories.</h1><p>See what fans rate highest, then find your next favorite.</p></div></div>
-    <div class="leaderboard-switch ${manga ? "is-manga" : ""}" role="group" aria-label="Leaderboard category"><button type="button" data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.catalogReady ? state.topRated.length : "—"}</span></button><button type="button" data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${state.catalogReady ? ranked.length : "—"}</span></button></div>
+    <div class="leaderboard-switch ${manga ? "is-manga" : ""}" data-glide-group role="group" aria-label="Leaderboard category"><button type="button" data-glide-pill data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.catalogReady ? state.topRated.length : "—"}</span></button><button type="button" data-glide-pill data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${state.catalogReady ? ranked.length : "—"}</span></button></div>
     
     <div class="rank-list">${state.catalogReady ? rows || empty : leaderboardSkeletonRows(8)}</div>${state.catalogReady && source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
 }

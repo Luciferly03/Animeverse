@@ -17,7 +17,7 @@
     button.removeAttribute("aria-busy");
     if (!success || reducedMotion()) return;
     button.classList.add("av-button-success");
-    window.setTimeout(() => button.classList.remove("av-button-success"), 1100);
+    window.setTimeout(() => button.classList.remove("av-button-success"), 1600);
   }
 
   window.AVMotion = { start: startButton, finish: finishButton };
@@ -150,7 +150,7 @@
   function updateGlideGroups() {
     const measurements = [];
     document.querySelectorAll("[data-glide-group]").forEach(group => {
-      const active = group.querySelectorAll("[data-glide-pill][aria-pressed='true']");
+      const active = group.querySelectorAll("[data-glide-pill][aria-pressed='true'],[data-glide-pill].active,[data-glide-pill].is-active");
       if (active.length !== 1) {
         measurements.push({ group, inactive: true });
         return;
@@ -189,7 +189,7 @@
     const observer = new MutationObserver(records => {
       updateGlideGroups();
       const removedSkeleton = records.some(record => Array.from(record.removedNodes).some(node =>
-        node.nodeType === 1 && (node.matches?.(".skeleton,.rank-row-skeleton,.card-row-skeleton") || node.querySelector?.(".skeleton,.rank-row-skeleton,.card-row-skeleton"))
+        node.nodeType === 1 && (node.matches?.(".skeleton,.rank-row-skeleton,.card-row-skeleton,.home-hero-skeleton") || node.querySelector?.(".skeleton,.rank-row-skeleton,.card-row-skeleton"))
       ));
       if (!removedSkeleton || page.querySelector(".skeleton,.rank-row-skeleton,.card-row-skeleton")) return;
       page.classList.remove("av-content-handoff");
@@ -211,32 +211,25 @@
   window.addEventListener("animeverse:route", routeEnter);
   window.addEventListener("popstate", routeEnter);
 
-  // Desktop-only pointer tilt: cache geometry on enter, update only transforms on move.
-  if (window.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches && !reducedMotion()) {
-    const tiltRects = new WeakMap();
-    document.addEventListener("pointerover", event => {
-      const card = event.target.closest?.(".title-cover,.detail-poster");
-      if (!card || card.contains(event.relatedTarget)) return;
-      tiltRects.set(card, card.getBoundingClientRect());
-      card.classList.add("av-tilt-active");
-    });
-    document.addEventListener("pointermove", event => {
-      const card = event.target.closest?.(".title-cover,.detail-poster");
-      const rect = card && tiltRects.get(card);
-      if (!rect) return;
-      const x = (event.clientX - rect.left) / Math.max(1, rect.width) - .5;
-      const y = (event.clientY - rect.top) / Math.max(1, rect.height) - .5;
-      card.style.setProperty("--av-tilt-x", (-y * 3.2).toFixed(2) + "deg");
-      card.style.setProperty("--av-tilt-y", (x * 4.2).toFixed(2) + "deg");
-    });
-    document.addEventListener("pointerout", event => {
-      const card = event.target.closest?.(".title-cover,.detail-poster");
-      if (!card || card.contains(event.relatedTarget)) return;
-      card.classList.remove("av-tilt-active");
-      card.style.removeProperty("--av-tilt-x");
-      card.style.removeProperty("--av-tilt-y");
-      tiltRects.delete(card);
-    });
+  // Poster feedback stays editorial: CSS owns the restrained 1.03 hover scale.
+
+  // Horizontal poster shelves resist a hard edge with a tiny, short-lived stretch.
+  if (!reducedMotion() && "ontouchstart" in window) {
+    let shelfTouch = null;
+    document.addEventListener("touchstart", event => {
+      const shelf = event.target.closest?.(".card-row");
+      if (!shelf || event.touches.length !== 1) return;
+      shelfTouch = { shelf, x: event.touches[0].clientX, left: shelf.scrollLeft, max: shelf.scrollWidth - shelf.clientWidth };
+    }, { passive:true });
+    document.addEventListener("touchmove", event => {
+      if (!shelfTouch || event.touches.length !== 1) return;
+      const dx = event.touches[0].clientX - shelfTouch.x;
+      if (!((shelfTouch.left <= 0 && dx > 8) || (shelfTouch.left >= shelfTouch.max - 1 && dx < -8))) return;
+      shelfTouch.shelf.classList.add("av-shelf-stretch");
+    }, { passive:true });
+    const releaseShelf = () => { if (!shelfTouch) return; shelfTouch.shelf.classList.remove("av-shelf-stretch"); shelfTouch = null; };
+    document.addEventListener("touchend", releaseShelf, { passive:true });
+    document.addEventListener("touchcancel", releaseShelf, { passive:true });
   }
 
   // Small rubber-band resistance at the top/bottom edge of mobile sheets.

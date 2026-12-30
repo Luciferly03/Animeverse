@@ -69,12 +69,18 @@ assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects 
 assert.match(motion, /document\.documentElement\.dataset\.motion === "reduce"/, "motion runtime respects the in-app Reduce motion switch");
 assert.match(css, /html\[data-motion="reduce"\]/, "in-app Reduce motion disables the CSS animation layer");
 assert.match(motion, /data-hold-delete/, "destructive actions require a completed hold gesture on pointer devices");
+assert.match(motion, /1600\);/, "success confirmation remains visible 500ms longer");
+assert.match(motion, /av-shelf-stretch/, "horizontal poster shelves use restrained edge resistance");
 assert.match(motion, /av-content-handoff/, "skeleton replacement triggers a content handoff");
 assert.match(motion, /av-route-enter/, "route changes use a lightweight transition");
-assert.match(motion, /av-tilt-active/, "desktop poster tilt is transform-only");
+assert.doesNotMatch(motion, /av-tilt-active|pointer tilt/i, "poster hover remains restrained without tilt gimmicks");
+assert.match(css, /\.anime-card:hover \.poster-wrap img\{transform:scale\(1\.03\)\}/, "poster hover uses a restrained 1.03 scale");
+assert.match(css, /\.anime-card:hover \.card-title[^\{]*\{text-decoration:underline/, "poster title underlines on hover");
 assert.match(motion, /touchmove/, "mobile sheets use a rubber-band pull gesture");
 assert.match(motion, /data-glide-group/, "recommendation filter groups use a shared sliding pill");
 assert.match(app, /class="av-status-chips" data-glide-group/, "library status chips expose the shared sliding pill");
+assert.match(app, /class="library-tabs" data-glide-group/, "library tabs expose the shared sliding pill");
+assert.match(app, /class="leaderboard-switch[^"]*" data-glide-group/, "leaderboard tabs expose the shared sliding pill");
 assert.match(app, /data-glide-pill data-status-choice/, "library status choices participate in the sliding pill");
 assert.match(css, /\.toggle:active \{ transform:scaleX\(1\.12\) scaleY\(\.9\); \}/, "settings toggles squash on press");
 assert.match(css, /\.av-status-chips\.has-glide-active::before/, "library status pill glides between statuses");
@@ -841,3 +847,19 @@ assert.doesNotMatch(app, /Explore all\s*→/, "Trending now link has no literal 
 assert.match(app, /Trending now[\s\S]{0,220}Explore all/, "Trending now retains its Discover link");
 assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell\{min-height:0\}/, "signed-out Socials shell collapses to its content height");
 assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell>#global-site-footer\{margin-top:0\}/, "signed-out Socials footer follows the preview instead of filling the viewport gap");
+
+const declaredSymbols = new Set(Array.from(html.matchAll(/<symbol\\s+id="i-([^"]+)"/g), match => match[1]));
+const usedSymbols = new Set([
+  ...Array.from(html.matchAll(/<use[^>]+href="#i-([^"]+)"/g), match => match[1]),
+  ...Array.from(app.matchAll(/icon\\("([^"]+)"\\)/g), match => match[1])
+]);
+for (const symbol of usedSymbols) assert.ok(declaredSymbols.has(symbol), "SVG symbol exists: #i-" + symbol);
+assert.match(html, /<symbol id="i-lock"/, "Account card lock icon exists in the shared sprite");
+assert.doesNotMatch(html, /<symbol id="i-spark"/, "unused sparkle symbol is removed");
+assert.doesNotMatch(html, /Discover\\. Track\\. Connect\\./, "stale social tagline is absent from metadata");
+assert.match(css, /\.main-shell\{display:flex;flex:1 1 auto;flex-direction:column;min-height:100dvh/, "main shell fills the viewport as a flex column");
+assert.match(css, /\.main-shell>#global-site-footer\{margin-top:auto\}/, "global footer is docked to the bottom of the app shell");
+assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell>\.page-content\{display:flex;flex:1 1 auto;align-items:center/, "signed-out Socials content is vertically balanced");
+assert.doesNotMatch(css, /body:has\(\.av-social-guest-layout\) \.main-shell\{min-height:0\}/, "Socials no longer collapses the app shell and floats the footer");
+assert.match(app, /Can’t sleep/, "recommendation mood labels use human language");
+assert.match(app, /Weekend binge/, "recommendation mood labels include a practical weekend choice");
