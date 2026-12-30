@@ -493,7 +493,7 @@ function buildRecommendationTasteDNA(library, ratings = {}) {
   const toneWeights = Object.create(null);
   let meaningfulEntries = 0;
   for (const item of Array.isArray(library) ? library : []) {
-    if (!item || isManga(item) || item.libraryStatus === "dropped") continue;
+    if (!item || isManga(item) || String(item.libraryStatus || "").toLowerCase() === "dropped") continue;
     const rating = Math.max(0, Math.min(10, Number(ratings[animeKey(item)] || item.userRating || 0)));
     const status = String(item.libraryStatus || "").toLowerCase();
     let weight = status === "completed" ? 2.2 : status === "watching" ? 1.25 : status === "on hold" || status === "on-hold" ? 0.7 : 0.45;
