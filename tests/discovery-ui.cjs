@@ -850,16 +850,16 @@ assert.match(app, /Trending now[\s\S]{0,220}Explore all/, "Trending now retains 
 assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell>\.page-content\{display:flex;flex:1 1 auto;align-items:center/, "signed-out Socials content is vertically balanced");
 assert.match(css, /\.main-shell>#global-site-footer\{margin-top:auto\}/, "shared footer remains docked below the page content");
 
-const declaredSymbols = new Set(Array.from(html.matchAll(/<symbol\\s+id="i-([^"]+)"/g), match => match[1]));
+const declaredSymbols = new Set(Array.from(html.matchAll(/<symbol\s+id="i-([^"]+)"/g), match => match[1]));
 const usedSymbols = new Set([
   ...Array.from(html.matchAll(/<use[^>]+href="#i-([^"]+)"/g), match => match[1]),
-  ...Array.from(app.matchAll(/icon\\("([^"]+)"\\)/g), match => match[1])
+  ...Array.from(app.matchAll(/icon\("([^"]+)"\)/g), match => match[1])
 ]);
 for (const symbol of usedSymbols) assert.ok(declaredSymbols.has(symbol), "SVG symbol exists: #i-" + symbol);
 assert.match(html, /<symbol id="i-lock"/, "Account card lock icon exists in the shared sprite");
 assert.match(html, /<symbol id="i-star"/, "rating star icon exists in the shared sprite");
 assert.doesNotMatch(html, /<symbol id="i-spark"/, "unused sparkle symbol is removed");
-assert.doesNotMatch(html, /Discover\\. Track\\. Connect\\./, "stale social tagline is absent from metadata");
+assert.ok(!html.includes("Discover. Track. Connect."), "stale social tagline is absent from metadata");
 assert.match(css, /\.main-shell\{display:flex;flex:1 1 auto;flex-direction:column;min-height:100dvh/, "main shell fills the viewport as a flex column");
 assert.match(css, /\.main-shell>#global-site-footer\{margin-top:auto\}/, "global footer is docked to the bottom of the app shell");
 assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell>\.page-content\{display:flex;flex:1 1 auto;align-items:center/, "signed-out Socials content is vertically balanced");
