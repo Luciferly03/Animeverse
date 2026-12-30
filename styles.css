@@ -4811,9 +4811,12 @@ h1,h2,h3,.hero h2,.page-intro h1,.settings-hero h1,.av-profile-identity h1{font-
 .av-preview-label { display: none; }
 body:has(.community-preview-layout) .page-content { min-height: 0; }
 .community-preview-layout { margin-bottom: 0; }
-.hero-poster { aspect-ratio: 0.708; height: calc(100% - 36px); width: auto; object-fit: contain; }
+.hero-poster { aspect-ratio: 0.708; top: 18px; bottom: auto; height: auto; max-height: calc(100% - 36px); width: auto; object-fit: contain; }
 .settings-hero-glow { display: none; }
 .settings-hero-foot i { display: none; }
 .settings-profile-card { border-color: transparent; background: transparent; box-shadow: none; padding-inline: 0; }
+.settings-profile-avatar { border-color: transparent; }
+.settings-theme-option { border-color: transparent; background: transparent; }
+.settings-theme-option.active { border-color: var(--line-strong); background: rgba(255,255,255,.035); }
 .settings-theme-preview { border-color: transparent; box-shadow: none; }
 .settings-theme-option { box-shadow: none; }
