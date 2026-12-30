@@ -417,11 +417,11 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .mobile-more-menu { display: none; }
 
 @media (min-width: 1500px) {
-  html { --sidebar-width: 262px; }
+  html:not(body) { --sidebar-width: 262px; }
   .page-content { padding-right: 55px; padding-left: 55px; }
 }
 @media (max-width: 1180px) {
-  html { --sidebar-width: 220px; }
+  html:not(body) { --sidebar-width: 220px; }
   .sidebar { padding-right: 13px; padding-left: 13px; }
   .side-nav a.active::before { left: -13px; }
   .topbar { padding-right: 29px; padding-left: 29px; }
@@ -430,7 +430,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .site-footer { padding-right: 29px; padding-left: 29px; }
 }
 @media (max-width: 900px) {
-  html { --sidebar-width: 72px; }
+  html:not(body) { --sidebar-width: 72px; }
   .sidebar { align-items: center; padding: 23px 10px 14px; }
   .brand { margin: 0 0 34px; padding: 0; }
   .brand-name,.side-label,.side-nav a span,.sidebar-note,.sidebar-foot { display: none; }
@@ -449,7 +449,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .title-layout { grid-template-columns: minmax(0,1fr) 220px; gap: 16px; }
 }
 @media (max-width: 640px) {
-  html { --sidebar-width: 0px; }
+  html:not(body) { --sidebar-width: 0px; }
   .sidebar { display: none; }
   .main-shell { margin-left: 0; padding-bottom: 70px; }
   .topbar { height: 58px; padding: 0 17px; }
@@ -2479,7 +2479,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motio
 }
 
 /* ANIMEVERSE — professional visual refinement */
-html {
+html:not(body) {
   --bg: #0D0D12;
   --surface: #121218;
   --surface-raised: #191920;
@@ -4641,7 +4641,7 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
 .button-primary:hover{background:#ff5b69;box-shadow:none}
 
 /* PR #108 — typography, editor and surface restraint */
-html {--av-heading-font:'Space Grotesk',ui-sans-serif,system-ui,sans-serif}
+html:not(body) {--av-heading-font:'Space Grotesk',ui-sans-serif,system-ui,sans-serif}
 h1,h2,h3,.hero h2,.page-intro h1,.settings-hero h1,.av-profile-identity h1{font-family:var(--font-sans);letter-spacing:-.025em}
 .home-hero .hero h2,.page-intro h1,.leaderboard-intro h1{letter-spacing:-.02em}
 .hero-controls>button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
