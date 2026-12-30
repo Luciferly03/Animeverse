@@ -1097,7 +1097,7 @@ function refreshRecommendationResults() {
 }
 function recommendationsView() {
   const selected = state.selectedGenres;
-  const moods = [["Need comfort", ["Slice of Life", "Comedy"]], ["Want a rush", ["Action", "Adventure"]], ["Can’t sleep", ["Mystery", "Thriller"]], ["Want to cry", ["Drama", "Romance"]], ["Epic escape", ["Adventure", "Fantasy"]], ["Weekend binge", ["Supernatural", "Thriller"]]];
+  const moods = [["Need comfort", ["Slice of Life", "Comedy"]], ["Want a rush", ["Action", "Adventure"]], ["Can’t sleep", ["Mystery", "Thriller"]], ["Want to cry", ["Drama", "Romance"]], ["Epic escape", ["Adventure", "Fantasy"]], ["Quick watch", ["Supernatural", "Thriller"]]];
   const moodControls = moods.map(([mood, genres]) => `<button type="button" class="pill mood-chip" data-glide-pill data-mood="${escapeHtml(mood)}" aria-pressed="${genres.every((genre) => selected.has(genre))}">${escapeHtml(mood)}</button>`).join("");
   const controls = GENRES.map((genre) => `<button class="pill ${selected.has(genre) ? "selected" : ""}" data-glide-pill data-recommend-genre="${escapeHtml(genre)}" aria-pressed="${selected.has(genre)}">${genre}</button>`).join("");
   const dna = buildRecommendationTasteDNA(state.library, readStorage("animeverse-ratings", {}));
@@ -3246,7 +3246,7 @@ async function handleClick(event) {
     return;
   }
   if (target.dataset.mood) {
-    const moods = [["Need comfort", ["Slice of Life", "Comedy"]], ["Want a rush", ["Action", "Adventure"]], ["Can’t sleep", ["Mystery", "Thriller"]], ["Want to cry", ["Drama", "Romance"]], ["Epic escape", ["Adventure", "Fantasy"]], ["Weekend binge", ["Supernatural", "Thriller"]]];
+    const moods = [["Need comfort", ["Slice of Life", "Comedy"]], ["Want a rush", ["Action", "Adventure"]], ["Can’t sleep", ["Mystery", "Thriller"]], ["Want to cry", ["Drama", "Romance"]], ["Epic escape", ["Adventure", "Fantasy"]], ["Quick watch", ["Supernatural", "Thriller"]]];
     const mood = moods.find(([name]) => name === target.dataset.mood);
     if (mood) {
       const genres = mood[1];

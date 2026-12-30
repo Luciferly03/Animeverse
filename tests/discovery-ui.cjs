@@ -75,6 +75,10 @@ assert.match(motion, /av-content-handoff/, "skeleton replacement triggers a cont
 assert.match(motion, /av-route-enter/, "route changes use a lightweight transition");
 assert.doesNotMatch(motion, /av-tilt-active|pointer tilt/i, "poster hover remains restrained without tilt gimmicks");
 assert.match(css, /\.anime-card:hover \.poster-wrap img\{transform:scale\(1\.03\)\}/, "poster hover uses a restrained 1.03 scale");
+assert.match(css, /\.rank-meta\s*\{\s*display:flex;[^}]*gap:6px/, "leaderboard type and year metadata have visible separation");
+assert.match(css, /\.hero-meta\s*\{[^}]*ui-monospace[^}]*font-variant-numeric:\s*tabular-nums/, "home hero metadata uses tabular monospace numerals");
+assert.doesNotMatch(css, /\.anime-card:hover \.poster-wrap,\s*\.anime-card:focus-within \.poster-wrap\s*\{[^}]*box-shadow:\s*0 8px 22px[^}]*\}/, "poster hover has no legacy glow");
+assert.match(css, /animation:intro-enter-in \.38s/, "intro entrance animation stays under 400ms");
 assert.match(css, /\.anime-card:hover \.card-title[^\{]*\{text-decoration:underline/, "poster title underlines on hover");
 assert.match(motion, /touchmove/, "mobile sheets use a rubber-band pull gesture");
 assert.match(motion, /data-glide-group/, "recommendation filter groups use a shared sliding pill");
@@ -870,4 +874,5 @@ assert.doesNotMatch(css, /body:has\(\.av-social-guest-layout\) \.main-shell\{min
 assert.match(app, /Can’t sleep/, "recommendation mood labels use human language");
 assert.match(app, /icon\("star"\)/, "rating action uses the star icon instead of the removed sparkle symbol");
 assert.doesNotMatch(css, /\.title-cover\.av-tilt-active/, "poster tilt styles are removed");
-assert.match(app, /Weekend binge/, "recommendation mood labels include a practical weekend choice");
+assert.match(app, /\["Quick watch", \["Supernatural", "Thriller"\]\]/, "quick mood label does not duplicate the Weekend binge filter");
+assert.doesNotMatch(app, /\["Weekend binge", \["Supernatural", "Thriller"\]\]/, "Weekend binge appears only as the dedicated duration filter");
