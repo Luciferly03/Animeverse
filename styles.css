@@ -4724,3 +4724,7 @@ h1,h2{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;l
 .main-shell{min-height:100svh;height:auto}
 .main-shell>.page-content{flex:1 0 auto;min-height:0}
 #global-site-footer{min-height:0!important;padding-top:18px!important;padding-bottom:max(18px,env(safe-area-inset-bottom))!important}
+
+/* The profile editor is a viewport-level sheet; the page entrance transform
+   must not become its fixed-position containing block. */
+#page-content:has(.av-profile-editor:not([hidden])){animation:none;transform:none}
