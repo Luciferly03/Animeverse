@@ -636,6 +636,21 @@ assert.match(css, /\.library-progress\{display:grid;grid-template-columns:minmax
 assert.match(app, /class="library-progress-label"[^>]*>\$\{watched\}\$\{total \? "\/" \+ total : ""\} \$\{unit\}/, "library progress uses compact single-line chapter and episode labels");
 assert.match(css, /#auth-gate \.auth-mode-switch button\.active\{background:transparent;box-shadow:none;border-radius:999px\}/, "auth active tab cannot draw a second pill over the sliding indicator");
 assert.match(css, /#auth-gate \.auth-mode-switch::before\{border-radius:999px\}/, "auth sliding indicator uses rounded pill geometry");
+
+assert.doesNotMatch(app, /TONIGHT’S PICK|home-kicker|Browse catalog →|Explore all \$\{icon\("arrow"\)\}/, "Home no longer renders the flagged eyebrow, kickers, or routine arrows");
+assert.doesNotMatch(app, /av-preview-label|rank-open|<span>0[1-5]<\\/span>|settings-hero-glow|PREFERENCES SAVED ON THIS DEVICE/, "guest Library, leaderboard rows, and Settings omit the flagged labels and decoration");
+assert.match(css, /\.av-library-guest-intro > \.button \{ display: table/, "guest Library CTA occupies its own line");
+assert.match(css, /\.av-library-guest-intro > small \{ display: block/, "guest Library helper copy sits below the CTA");
+assert.match(css, /body:has\(\.community-preview-layout\) \.page-content \{ min-height: 0; \}/, "Socials page releases the full-viewport minimum height that created the dead void");
+assert.match(css, /\.hero-poster \{ aspect-ratio: 0\.708/, "Home hero poster reserves the artwork's natural aspect ratio");
+assert.doesNotMatch(html, /#i-spark/, "recommendation navigation no longer references the sparkle symbol");
+assert.match(app, /icon\("sliders"\).*The Dial/s, "The Dial uses a controls icon instead of a sparkle");
+assert.match(app, /icon\("refresh-cw"\) Refresh my matches/, "Refresh my matches uses a refresh icon instead of a sparkle");
+assert.match(css, /\.settings-profile-card \{ border-color: transparent/, "Settings profile callout is flattened into the parent panel");
+assert.match(css, /\.settings-theme-preview \{ border-color: transparent/, "Settings appearance preview removes the third nested border");
+assert.equal((css.match(/:root\\s*\\{/g) || []).length, 1, "styles.css has one canonical :root token block");
+assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no !important overrides");
+
 assert.match(html, /app\.js\?v=20261230-pr109-v2/, "HTML references the visual-craft app bundle version");
 assert.match(html, /sync\.js\?v=20261227-pr98-v1/, "HTML references the repaired onboarding bundle version");
 assert.match(serviceWorker, /animeverse-shell-v103/, "visual release bumps the offline shell cache");
