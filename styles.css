@@ -4353,7 +4353,7 @@ html[data-theme="light"] .topbar {
   .av-content-handoff .anime-card:nth-child(3n),.av-content-handoff .rank-row-premium:nth-child(3n) { animation-delay:65ms; }
 
   .av-button-progress { position:relative; overflow:hidden; }
-  .av-button-progress::before { content:""; position:absolute; z-index:2; left:0; right:0; bottom:0; height:2px; background:linear-gradient(90deg,transparent,#fff,transparent); transform:translateX(-100%); animation:av-button-progress 1.05s ease-in-out infinite; }
+  .av-button-progress::before { content:""; position:absolute; z-index:2; left:0; right:0; bottom:0; height:2px; background:linear-gradient(90deg,transparent,#fff,transparent); transform:translateX(-100%); animation:av-button-progress .38s ease-in-out infinite; }
   .av-button-success { position:relative; }
   .av-button-success::after { content:"✓"; display:inline-grid; place-items:center; width:17px; height:17px; margin-left:7px; border-radius:50%; color:#fff; background:#249b6b; font-size:11px; font-weight:900; animation:av-check-pop .32s cubic-bezier(.2,1.5,.35,1) both; }
 
@@ -4831,7 +4831,7 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 .library-tabs,.leaderboard-switch,.search-type-tabs,.av-editor-tabs{position:relative;isolation:isolate}
 .library-tabs.has-glide-active::before,.leaderboard-switch.has-glide-active::before,.search-type-tabs.has-glide-active::before,.av-editor-tabs.has-glide-active::before{content:"";position:absolute;z-index:0;top:2px;left:2px;width:var(--glide-width,0px);height:var(--glide-height,0px);border-radius:8px;background:rgba(255,71,87,.12);box-shadow:inset 0 0 0 1px rgba(255,71,87,.24);transform:translate3d(var(--glide-x,0px),var(--glide-y,0px),0);transition:transform .32s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .library-tabs>[data-glide-pill],.leaderboard-switch>[data-glide-pill],.search-type-tabs>[data-glide-pill],.av-editor-tabs>[data-glide-pill]{position:relative;z-index:1}
-.card-save svg,.settings-theme-option svg,.password-toggle svg{transition:filter .16s ease,transform .16s ease}
+.card-save svg,.settings-theme-option svg,.auth-password-toggle svg,.settings-theme-preview{transition:filter .16s ease,transform .16s ease}
 .card-save.is-saved svg{animation:av-icon-blur-swap .22s ease both}
 .settings-theme-option.active{transition:transform .2s ease,filter .2s ease}
 .settings-theme-option:active{transform:scale(.97)}
@@ -4842,3 +4842,7 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 .main-shell{min-height:100dvh}
 .main-shell>.page-content{flex:1 1 auto;min-height:0}
 .anime-card:hover .poster-wrap img{transform:scale(1.03)}
+
+.card-row.av-shelf-stretch{transform:scaleX(1.01);transition:transform .18s ease}
+.auth-password-toggle:active svg{filter:blur(1px)}
+.settings-theme-option:active .settings-theme-preview{filter:blur(.5px);transform:scale(.96)}

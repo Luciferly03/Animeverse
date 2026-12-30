@@ -2022,6 +2022,7 @@ async function openLibraryEditor(sourceItem) {
   });
   form.addEventListener("submit", event => {
     event.preventDefault();
+    const saveButton = form.querySelector('button[type="submit"]');
     const selectedStatus = form.elements.entryStatus.value;
     const completed = selectedStatus === "completed";
     const nextStart = form.elements.startDate.value || null;
@@ -2035,6 +2036,7 @@ async function openLibraryEditor(sourceItem) {
     const finalStart = ((selectedStatus === "watching" || selectedStatus === "reading") && !nextStart) ? today : nextStart;
     if (finalStart && nextEnd && nextEnd < finalStart) { toast("Finish date cannot be before the start date."); return; }
     const scoreValue = form.elements.score.value;
+    window.AVMotion?.start(saveButton);
     const entryPayload = {
       media_id: String(id),
       media_type: manga ? "manga" : "anime",
@@ -2085,9 +2087,8 @@ async function openLibraryEditor(sourceItem) {
     window.dispatchEvent(new CustomEvent("animeverse:library-entry-saved", { detail: entryPayload }));
     window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason: "library-save", entry: entryPayload } }));
     void cacheSavedTitlesOffline();
-    closeModal();
-    render();
-    toast(existing ? "Library entry updated." : "Saved to your library.");
+    window.AVMotion?.finish(saveButton, true);
+    window.setTimeout(() => { closeModal(); render(); toast(existing ? "Library entry updated." : "Saved to your library."); }, 500);
   });
   form.querySelector('[name="entryStatus"]').focus();
 }
@@ -3322,7 +3323,9 @@ async function handleClick(event) {
     return;
   }
   if (target.dataset.action === "export-library") {
-    exportLibraryBackup();
+    window.AVMotion?.start(target);
+    try { exportLibraryBackup(); window.AVMotion?.finish(target, true); }
+    catch (error) { window.AVMotion?.finish(target, false); toast(error.message || "Could not export your backup."); }
     return;
   }
   if (target.dataset.libraryFilter) {
