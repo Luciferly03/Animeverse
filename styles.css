@@ -3755,7 +3755,7 @@ input,select,textarea { accent-color: var(--accent); }
 
 
 /* PR #60 — failed artwork and rating dialog details. */
-.poster-wrap[data-image-failed=true]::before{content:'✦';position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.65);font-size:34px;background:radial-gradient(ellipse at 70% 22%,rgba(255,71,87,.25),transparent 40%),linear-gradient(145deg,#282137,#141319)}
+.poster-wrap[data-image-failed=true]::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 70% 22%,rgba(255,71,87,.16),transparent 42%),linear-gradient(145deg,#282137,#141319)}
 .av-rating-breakdown{margin:12px 0;border:1px solid var(--line);border-radius:9px;padding:11px}
 .av-rating-breakdown summary{cursor:pointer;color:var(--text);font-size:11px;font-weight:700}
 .av-rating-subscore-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
