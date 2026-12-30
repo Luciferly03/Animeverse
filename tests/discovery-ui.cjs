@@ -731,7 +731,7 @@ assert.ok(app.includes('<h1>${escapeHtml(titleOf(featured))}</h1>'), "featured H
 assert.ok(app.includes('animeImage(item, "medium")') && /src="\$\{escapeHtml\(animeImage\(item, "medium"\)\)\}"/.test(app), "leaderboard rows request medium poster assets");
 assert.ok(app.includes('loading="eager" fetchpriority="high"'), "first ten leaderboard posters load eagerly");
 assert.doesNotMatch(html, /Catalog data via Tenrai API with Jikan fallback|Tenrai API with Jikan fallback/, "global footer never exposes catalog providers");
-assert.match(css, /h1,h2\{font-family:"Space Grotesk"/, "all headings use the brand typeface");
+assert.ok(css.includes('--font-sans: "Space Grotesk"') && css.includes("#page-content :is(h1,h2,h3,h4,h5,h6){font-family:var(--font-sans)"), "page headings use the shared Space Grotesk token");
 assert.match(css, /\.card-row\{scrollbar-width:none/, "all poster shelves hide native scrollbars");
 assert.match(css, /\.select-field\{appearance:none/, "catalog selects use consistent custom chevrons");
 
