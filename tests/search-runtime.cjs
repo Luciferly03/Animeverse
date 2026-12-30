@@ -111,6 +111,8 @@ const path = require("node:path");
     const displayedCount = Number((firstResult || "").match(/\d+/)?.[0] || -1);
     if (!/results/.test(firstResult || "") || displayedCount !== visibleCards) throw new Error("Search count did not match rendered cards: "+firstResult+" vs "+visibleCards);
 
+    await page.evaluate(() => { document.activeElement?.blur(); setRoute("discover"); window.AVApp?.render(); });
+    await page.locator("#discover-query").waitFor({state:"visible",timeout:5000});
     await page.locator("#discover-query").fill("Attack on Titan");
     if (await page.locator("#search-input").inputValue() !== "Attack on Titan") throw new Error("Discover search did not synchronize the header search field.");
     await page.locator("#discover-search-form button[type=\"submit\"]").click();
