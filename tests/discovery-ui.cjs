@@ -794,5 +794,5 @@ assert.match(app, /A better place to follow anime\./, "home hero copy avoids gen
 assert.match(app, /The best part starts after the episode\./, "home community copy uses a more human fan voice");
 assert.match(pagesBuild, /robots\.txt sitemap\.xml llms\.txt sw\.js/, "Pages output publishes llms.txt");
 assert.match(llms, /ANIMEVERSE is an anime and manga discovery, tracking, and community platform/, "llms.txt describes the product accurately");
-assert.equal((sitemap.match(/<loc>https:\/\/www\\.animeverse\\.aclclouds\\.online/g) || []).length, 6, "all six sitemap URLs use the canonical www host");
+assert.equal((sitemap.match(/<loc>https:\/\/www\.animeverse\.aclclouds\.online/g) || []).length, 6, "all six sitemap URLs use the canonical www host");
 assert.match(serviceWorker, /animeverse-shell-v96/, "home first-impression release invalidates the v95 shell cache");
