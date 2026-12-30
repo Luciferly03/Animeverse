@@ -902,7 +902,7 @@ function homeView() {
 <footer class="site-footer home-site-footer"><span>ANIMEVERSE</span><span class="site-footer-legal"><a href="/legal.html#terms">Terms</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#copyright">Copyright</a><a href="/legal.html#about">About &amp; Contact</a></span><span>Catalog information is provided for discovery · Artwork © respective creators</span><span class="site-creator-credit">Created by <strong>Lucifer.ly</strong></span></footer>`;
 }
 function emptyState(title, message, action = "discover", label = "Explore anime") {
-  return `<div class="empty-state"><span class="empty-symbol">${icon("spark")}</span><h2>${title}</h2><p>${message}</p><button class="button button-primary button-small" data-route="${action}">${label} ${icon("arrow")}</button></div>`;
+  return `<div class="empty-state"><span class="empty-symbol">${icon("star")}</span><h2>${title}</h2><p>${message}</p><button class="button button-primary button-small" data-route="${action}">${label} ${icon("arrow")}</button></div>`;
 }
 
 function listingView(title, desc, items, options = {}) {
@@ -1031,7 +1031,7 @@ function discoverView() {
     : state.catalogFailed
       ? "Only a small title index is available offline. Connect to load the full catalog and apply metadata filters."
       : "Search or refine the catalog using the filters below.";
-  const tabs = `<div class="search-type-tabs">${["anime", "manga", "characters", "studios", "all"].map((value) => `<button type="button" class="${state.searchType === value ? "active" : ""}" data-search-type="${value}">${value === "all" ? "All results" : value[0].toUpperCase() + value.slice(1)}</button>`).join("")}</div>`;
+  const tabs = `<div class="search-type-tabs" data-glide-group>${["anime", "manga", "characters", "studios", "all"].map((value) => `<button type="button" class="${state.searchType === value ? "active" : ""}" data-glide-pill data-search-type="${value}">${value === "all" ? "All results" : value[0].toUpperCase() + value.slice(1)}</button>`).join("")}</div>`;
   const results = state.searchType === "characters"
     ? (state.searchResults?.characters || []).map(characterCard).join("")
     : state.searchType === "studios"
@@ -1061,7 +1061,7 @@ function discoverView() {
 function catalogView() {
   const manga = state.catalogType === "manga";
   const items = state.filteredResults || (manga ? state.manga : state.anime);
-  const tabs = `<div class="search-type-tabs"><button type="button" class="${!manga ? "active" : ""}" data-catalog-type="anime">Anime</button><button type="button" class="${manga ? "active" : ""}" data-catalog-type="manga">Manga</button></div>`;
+  const tabs = `<div class="search-type-tabs" data-glide-group><button type="button" class="${!manga ? "active" : ""}" data-glide-pill data-catalog-type="anime">Anime</button><button type="button" class="${manga ? "active" : ""}" data-glide-pill data-catalog-type="manga">Manga</button></div>`;
   const desc = state.catalogFailed
     ? "Offline title index only — metadata and current discovery data need a connection."
     : manga ? "Find a new world between the covers." : "A handpicked starting point for your next watch.";
@@ -2519,7 +2519,7 @@ function detailPageView() {
       <div class="title-hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> ${isManga(item) ? "MANGA" : "ANIME"} DETAIL</span>
       <h1>${escapeHtml(titleOf(item))}</h1>${aliases.length ? `<p class="title-aliases">${aliases.map(escapeHtml).join(" · ")}</p>` : ""}
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
-      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}"><span class="av-heart-wrap">${icon("heart")}<svg class="av-heart-liquid" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span> ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button>${supportsFirstImpression(item) ? `<button class="button button-secondary" data-action="first-impression">${icon("spark")} ${firstImpression ? "Edit first look" : "First impression"}</button>` : ""}<button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
+      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}"><span class="av-heart-wrap">${icon("heart")}<svg class="av-heart-liquid" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span> ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("star")} Rate</button>${supportsFirstImpression(item) ? `<button class="button button-secondary" data-action="first-impression">${icon("star")} ${firstImpression ? "Edit first look" : "First impression"}</button>` : ""}<button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
       <div class="title-cover">${image ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>

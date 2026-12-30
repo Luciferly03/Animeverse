@@ -10,6 +10,7 @@ const serviceWorker = fs.readFileSync("sw.js", "utf8");
 const mangaBridgeSource = fs.readFileSync("manga-bridge.js", "utf8");
 const showcase = fs.readFileSync("profile-showcase.js", "utf8");
 const friends = fs.readFileSync("friends.js", "utf8");
+const profile = fs.readFileSync("profile.js", "utf8");
 const auth = fs.readFileSync("auth.js", "utf8");
 const motion = fs.readFileSync("motion.js", "utf8");
 const lists = fs.readFileSync("custom-lists.js", "utf8");
@@ -80,6 +81,8 @@ assert.match(motion, /touchmove/, "mobile sheets use a rubber-band pull gesture"
 assert.match(motion, /data-glide-group/, "recommendation filter groups use a shared sliding pill");
 assert.match(app, /class="av-status-chips" data-glide-group/, "library status chips expose the shared sliding pill");
 assert.match(app, /class="library-tabs" data-glide-group/, "library tabs expose the shared sliding pill");
+assert.match(app, /class="search-type-tabs" data-glide-group/, "Discover tabs expose the shared sliding pill");
+assert.match(profile, /class="av-editor-tabs" data-glide-group/, "Edit Profile tabs expose the shared sliding pill");
 assert.match(app, /class="leaderboard-switch[^"]*" data-glide-group/, "leaderboard tabs expose the shared sliding pill");
 assert.match(app, /data-glide-pill data-status-choice/, "library status choices participate in the sliding pill");
 assert.match(css, /\.toggle:active \{ transform:scaleX\(1\.12\) scaleY\(\.9\); \}/, "settings toggles squash on press");
@@ -862,4 +865,6 @@ assert.match(css, /\.main-shell>#global-site-footer\{margin-top:auto\}/, "global
 assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell>\.page-content\{display:flex;flex:1 1 auto;align-items:center/, "signed-out Socials content is vertically balanced");
 assert.doesNotMatch(css, /body:has\(\.av-social-guest-layout\) \.main-shell\{min-height:0\}/, "Socials no longer collapses the app shell and floats the footer");
 assert.match(app, /Can’t sleep/, "recommendation mood labels use human language");
+assert.match(app, /icon\("star"\)/, "rating action uses the star icon instead of the removed sparkle symbol");
+assert.doesNotMatch(css, /\.title-cover\.av-tilt-active/, "poster tilt styles are removed");
 assert.match(app, /Weekend binge/, "recommendation mood labels include a practical weekend choice");
