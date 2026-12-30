@@ -38,6 +38,14 @@ const path = require("node:path");
     await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
     await page.waitForSelector(".mobile-nav", { state: "visible" });
     await page.waitForFunction(() => !!window.AVApp, undefined, { timeout: 10000 });
+    await page.evaluate(() => document.fonts.ready);
+    const headingStyle = await page.locator(".home-hero h2").evaluate(element => ({
+      family: getComputedStyle(element).fontFamily,
+      tracking: parseFloat(getComputedStyle(element).letterSpacing)
+    }));
+    if (!headingStyle.family.includes("Space Grotesk") || headingStyle.tracking < -2) {
+      throw new Error("Home display heading is not using the intended Space Grotesk typography: " + JSON.stringify(headingStyle));
+    }
 
     const navCount = await page.locator(".mobile-nav a").count();
     if (navCount !== 5) throw new Error(`Expected five mobile nav items, received ${navCount}.`);
