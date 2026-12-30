@@ -4691,3 +4691,11 @@ h1,h2{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;l
 .main-shell>.page-content{flex:1 0 auto}
 .main-shell>#global-site-footer{margin-top:auto}
 @media(max-width:640px){.main-shell>.page-content{min-height:calc(100svh - 145px);padding-bottom:28px}}
+
+/* Guest route previews: balanced content without fabricated activity. */
+.av-guest-library-preview,.av-social-guest-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;margin-top:18px}
+.av-guest-library-preview article,.av-social-guest-preview article{min-width:0;padding:16px 0 4px;border-top:1px solid var(--line)}
+.av-guest-library-preview article>span,.av-social-guest-preview article>span{display:block;margin-bottom:10px;color:var(--accent);font-size:9px;font-weight:800;letter-spacing:.12em}
+.av-guest-library-preview strong,.av-social-guest-preview strong{display:block;color:var(--text);font-size:13px;line-height:1.4}
+.av-guest-library-preview p,.av-social-guest-preview p{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+@media(max-width:640px){.av-guest-library-preview,.av-social-guest-preview{grid-template-columns:1fr;gap:4px}.av-guest-library-preview article,.av-social-guest-preview article{padding:12px 0}}
