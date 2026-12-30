@@ -357,7 +357,9 @@ function animeImage(item, size = "large") {
   const format = item.images?.webp || item.images?.jpg || {};
   const image = size === "small"
     ? format.small_image_url || format.image_url || format.large_image_url
-    : size === "card"
+    : size === "medium"
+      ? format.image_url || format.large_image_url || format.small_image_url
+      : size === "card"
       ? format.image_url || format.large_image_url || format.small_image_url
       : format.large_image_url || format.image_url || format.small_image_url;
   return safeExternalUrl(image || "");
@@ -611,7 +613,6 @@ function card(item, { library = false, recommendation = false } = {}) {
   return `<article class="anime-card ${library ? "library-card" : ""}" data-anime-key="${key}" tabindex="0" role="button" aria-label="View ${escapeHtml(titleOf(item))}">
     <div class="poster-wrap">
       ${linkedImageMarkup}
-      ${rating ? `<span class="poster-rating">${icon("spark")} ${rating}</span>` : ""}
       <button type="button" class="card-save ${saved ? "is-saved" : ""}" data-save="${key}" aria-label="${saved ? "Remove from" : "Add to"} library">${icon(saved ? "check" : "plus")}</button>
       ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
     </div>
@@ -680,7 +681,7 @@ function setHero(item) {
     heroArt.classList.remove("is-loading");
   }
   hero.dataset.featured = animeKey(item);
-  hero.querySelector(".hero h2").textContent = titleOf(item);
+  hero.querySelector(".hero h1").textContent = titleOf(item);
   const heroSubtitle = hero.querySelector(".hero-subtitle");
   if (heroSubtitle) {
     const synopsis = cleanDisplayText(item.synopsis);
@@ -822,7 +823,7 @@ function homeView() {
     ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>Continue watching</h2><p>Your current stories are waiting for you. Update progress one episode at a time.</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards(continueItems.slice(0, 6), { library: true })}</div></section>`
     : safeLibrary.length
       ? `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">YOUR COLLECTION</span><h2>Your library, at a glance</h2><p>Start an episode and your Continue watching row will appear here.</p></div><button class="section-link" type="button" data-route="library">Open library ${icon("arrow")}</button></div><div class="card-row">${cards(safeLibrary.slice(0, 6), { library: true })}</div></section>`
-      : `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">MAKE IT YOURS</span><h2>Your anime journey starts here</h2><p>Save a title and build a watchlist that feels like you.</p></div></div><div class="tracking-empty"><div><strong>Your library is waiting</strong>Find a story you love and keep it close.</div><button class="button button-secondary button-small" data-route="discover">Explore anime ${icon("arrow")}</button></div></section>`;
+      : `<section class="section-block"><div class="section-heading"><div><span class="home-kicker">MAKE IT YOURS</span><h2>Start your watchlist</h2><p>Save a title and build a watchlist that feels like you.</p></div></div><div class="tracking-empty"><div><strong>Your library is waiting</strong>Find a story you love and keep it close.</div><button class="button button-secondary button-small" data-route="discover">Explore anime ${icon("arrow")}</button></div></section>`;
   const currentYear = new Date().getFullYear();
   const recentTrending = safeCatalog(state.trending).filter(item => {
     const year = Number(item.year || item.aired?.prop?.from?.year || String(item.aired?.from || "").slice(0, 4) || 0);
@@ -882,28 +883,24 @@ function homeView() {
       ${section("Top-rated anime", "Highly rated stories across the catalog, from modern releases to enduring fan favorites.", fillRow(safeCatalog(state.topRated), [state.anime, state.completed]).filter(item => Number(item.score) >= 7.5))}
       ${state.recentlyViewed.length ? section("Recently explored", "Jump back into a title you were checking out.", state.recentlyViewed.slice(0, 8)) : ""}
       ${section("Manga worth turning the page for", "Manga to add to your reading list.", state.manga, "anime-manga")}`;
-  return `<section class="home-welcome">
-      <div><div class="eyebrow"><span class="eyebrow-dot"></span> FOR THE STORIES THAT STAY WITH YOU</div><h1>Stories worth staying up for.</h1><p>Find your next watch, keep your progress, and share the stories that stay with you.</p></div>
-      
-    </section>
-    <div class="hero home-hero">
+  return `<div class="hero home-hero">
       <div class="hero-image is-loading" role="img" aria-label="Featured anime artwork"></div><div class="hero-content">
-        <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FEATURED STORY" : "UPDATING PICKS"}</div>
-        <h2>${escapeHtml(titleOf(featured))}</h2>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "AVAILABLE OFFLINE" : state.catalogReady ? "TONIGHT’S PICK" : "FINDING A PICK"}</div>
+        <h1>${escapeHtml(titleOf(featured))}</h1>
         <p class="hero-subtitle"${cleanDisplayText(featured.synopsis) ? "" : " hidden"}>${escapeHtml(cleanDisplayText(featured.synopsis))}</p>
         <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
         ${state.catalogReady ? `<div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} View title</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>` : ""}
-      </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title" ${state.catalogReady ? "" : "disabled"}>‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title" ${state.catalogReady ? "" : "disabled"}>›</button><button type="button" class="hero-shuffle" data-home-shuffle aria-label="Surprise me with fresh anime" ${state.catalogReady ? "" : "disabled"} title="Surprise me">⤨</button></div>
+      </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title" ${state.catalogReady ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title" ${state.catalogReady ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="hero-shuffle" data-home-shuffle aria-label="Surprise me with fresh anime" ${state.catalogReady ? "" : "disabled"} title="Surprise me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l8 10h4m-4-4 4 4-4 4M4 17h4L16 7h4m-4-4 4 4-4 4"/></svg></button></div>
     </div>
     ${discoveryPreview}
     ${trackBlock}
     ${weeklyRecap}
     ${collectionSections}
     <section class="section-block home-community">
-      <div class="section-heading"><div><span class="home-kicker">MORE THAN WATCHING</span><h2>The best part starts after the episode.</h2><p>Trade theories, defend your favorites, and find fans who get it.</p></div><button class="section-link" type="button" data-route="friends">Meet your people ${icon("arrow")}</button></div>
+      <div class="section-heading"><div><span class="home-kicker">MORE THAN WATCHING</span><h2>The conversation keeps going after the episode.</h2><p>Trade theories, defend your favorites, and find fans who get it.</p></div><button class="section-link" type="button" data-route="friends">Meet other fans ${icon("arrow")}</button></div>
       <div class="community-grid"><article class="community-card"><span class="topic-label">THE BIG QUESTION</span><h3>What anime would you watch again for the first time?</h3><p>Every fan has that one unforgettable story.</p></article><article class="community-card"><span class="topic-label">HOT TAKES</span><h3>Which character deserved a better ending?</h3><p>Make your case and hear what other fans think.</p></article><article class="community-card"><span class="topic-label">YOUR WATCHLIST</span><h3>Build your perfect weekend lineup.</h3><p>One comfort pick, one epic adventure, one wildcard.</p></article></div>
     </section>
-<footer class="site-footer home-site-footer"><span>ANIMEVERSE</span><span>Discover. Track. Connect.</span><span class="site-footer-legal"><a href="/legal.html#terms">Terms</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#copyright">Copyright</a><a href="/legal.html#about">About &amp; Contact</a></span><span>Catalog data via Tenrai API with Jikan fallback · Artwork © respective creators</span><span class="site-creator-credit">Created by <strong>Lucifer.ly</strong></span></footer>`;
+<footer class="site-footer home-site-footer"><span>ANIMEVERSE</span><span>Discover. Track. Connect.</span><span class="site-footer-legal"><a href="/legal.html#terms">Terms</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#copyright">Copyright</a><a href="/legal.html#about">About &amp; Contact</a></span><span>Catalog information is provided for discovery · Artwork © respective creators</span><span class="site-creator-credit">Created by <strong>Lucifer.ly</strong></span></footer>`;
 }
 function emptyState(title, message, action = "discover", label = "Explore anime") {
   return `<div class="empty-state"><span class="empty-symbol">${icon("spark")}</span><h2>${title}</h2><p>${message}</p><button class="button button-primary button-small" data-route="${action}">${label} ${icon("arrow")}</button></div>`;
@@ -937,7 +934,7 @@ function filterPanel(type = "anime") {
     <div class="filter-fields"><fieldset class="filter-genres"><legend>Genre</legend><div class="pill-row">${filterGenres()}</div></fieldset>
       <label>${manga ? "Publication year" : "Release year"}<select class="select-field" data-filter="year"><option value="">Any year</option>${years.map((year) => `<option value="${year}" ${state.filters.year === String(year) ? "selected" : ""}>${year}</option>`).join("")}</select></label>
       ${!manga ? `<label>Season<select class="select-field" data-filter="season"><option value="">Any season</option>${["winter", "spring", "summer", "fall"].map((season) => `<option value="${season}" ${state.filters.season === season ? "selected" : ""}>${season[0].toUpperCase()}${season.slice(1)}</option>`).join("")}</select></label>
-      <label>Studio<input class="filter-input" data-filter="studio" placeholder="Studio name" value="${escapeHtml(state.filters.studio)}"></label>` : `<label>Author<input class="filter-input" data-filter="author" placeholder="Author name" value="${escapeHtml(state.filters.author)}"></label>`}
+      <label class="filter-studio">Studio<input class="filter-input" data-filter="studio" placeholder="Studio name" value="${escapeHtml(state.filters.studio)}"></label>` : `<label>Author<input class="filter-input" data-filter="author" placeholder="Author name" value="${escapeHtml(state.filters.author)}"></label>`}
       <label>Format<select class="select-field" data-filter="format"><option value="">Any format</option>${(manga ? ["Manga", "Manhwa", "Manhua", "One-shot", "Light Novel"] : ["TV", "Movie", "OVA", "ONA", "Special", "Music"]).map((format) => `<option value="${escapeHtml(format)}" ${state.filters.format === format ? "selected" : ""}>${escapeHtml(format)}</option>`).join("")}</select></label>
       <label>Status<select class="select-field" data-filter="status"><option value="">Any status</option>${(manga ? ["Publishing", "Finished", "On Hiatus", "Discontinued", "Not yet published"] : ["Currently Airing", "Finished Airing", "Not yet aired"]).map((status) => `<option value="${escapeHtml(status)}" ${state.filters.status === status ? "selected" : ""}>${escapeHtml(status)}</option>`).join("")}</select></label>
       <label>Minimum rating<select class="select-field" data-filter="score"><option value="">Any rating</option>${[9, 8, 7, 6, 5].map((score) => `<option value="${score}" ${state.filters.score === String(score) ? "selected" : ""}>${score}+ / 10</option>`).join("")}</select></label>
@@ -1055,12 +1052,11 @@ function discoverView() {
     ? emptyState("No matches in this search", "Try another title, character, studio, or spelling.")
     : "";
   const filter = ["anime", "manga"].includes(state.searchType) ? filterPanel(type) : "";
-  const searchBar = `<div class="discover-search"><label for="discover-query">Search the catalog</label><form class="discover-search-form" id="discover-search-form"><input id="discover-query" value="${escapeHtml(state.searchQuery)}" placeholder="Find anime, manga, characters, or studios..." autocomplete="off"><button type="submit" class="button button-primary button-small">${icon("search")} Search</button></form></div>`;
   const toolbar = `<div class="catalog-toolbar"><span>${state.searchLoading ? "Searching catalog…" : state.searchResults ? `${state.searchType === "all" ? `${activeCount} search ${activeCount === 1 ? "result" : "results"}` : `${activeCount} ${activeCount === 1 ? "result" : "results"}`}` : `${filtered.length} titles in this catalog`}</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div>`;
   const catalogContent = !state.catalogReady && !state.searchResults ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : results;
   const canLoadMore = ["anime", "manga"].includes(state.searchType) && (!state.searchResults || state.searchHasMore[state.searchType]);
   const loadMore = canLoadMore ? `<div class="catalog-load-more"><button class="button button-secondary" type="button" data-action="load-more-catalog" ${state.catalogLoadingMore ? "disabled" : ""}>${state.catalogLoadingMore ? "Loading more…" : "Load more titles"}</button></div>` : "";
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>Find a story to love.</h1><p>${desc}</p></div><button class="button button-secondary button-small" type="button" data-route="anime-manga">Browse full catalog ↗</button></div>${searchBar}${tabs}${filter}${toolbar}${state.searchLoading ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : catalogContent}${loadMore}${noResults}`;
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>Find a story to love.</h1><p>${desc}</p></div></div>${tabs}${filter}${toolbar}${state.searchLoading ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : catalogContent}${loadMore}${noResults}`;
 }
 
 function catalogView() {
@@ -1070,7 +1066,7 @@ function catalogView() {
   const desc = state.catalogFailed
     ? "Offline title index only — metadata and current discovery data need a connection."
     : manga ? "Find a new world between the covers." : "A handpicked starting point for your next watch.";
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> DISCOVERY DATABASE</div><h1>${manga ? "Stories worth turning pages for." : "Find your next anime."}</h1><p>${desc}</p></div><button class="button button-secondary button-small" type="button" data-route="discover">Search characters &amp; studios ↗</button></div>${tabs}${filterPanel(manga ? "manga" : "anime")}<div class="catalog-toolbar"><span>${filteredCatalog(items, manga ? "manga" : "anime").length} titles loaded</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div><div class="catalog-grid" id="catalog-grid">${cards(filteredCatalog(items, manga ? "manga" : "anime"))}</div><div class="catalog-load-more"><button class="button button-secondary" type="button" data-action="load-more-catalog" ${state.catalogLoadingMore ? "disabled" : ""}>${state.catalogLoadingMore ? "Loading more…" : "Load more titles"}</button></div>`;
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> DISCOVERY DATABASE</div><h1>${manga ? "Find your next manga." : "Find your next anime."}</h1><p>${desc}</p></div><button class="button button-secondary button-small" type="button" data-route="discover">Search characters &amp; studios ↗</button></div>${tabs}${filterPanel(manga ? "manga" : "anime")}<div class="catalog-toolbar"><span>${filteredCatalog(items, manga ? "manga" : "anime").length} titles loaded</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div><div class="catalog-grid" id="catalog-grid">${cards(filteredCatalog(items, manga ? "manga" : "anime"))}</div><div class="catalog-load-more"><button class="button button-secondary" type="button" data-action="load-more-catalog" ${state.catalogLoadingMore ? "disabled" : ""}>${state.catalogLoadingMore ? "Loading more…" : "Load more titles"}</button></div>`;
 }
 
 function recommendationResultsMarkup() {
@@ -1089,9 +1085,9 @@ function recommendationResultsMarkup() {
   state.recommendationItems = scored.slice(0, 24);
   const dna = buildRecommendationTasteDNA(state.library, readStorage("animeverse-ratings", {}));
   const status = !state.catalogReady && !state.recommendationItems.length
-    ? "Your cached catalog is loading. Your preferences are saved on this device."
+    ? "Your picks are loading. Your preferences are saved on this device."
     : state.recommendationItems.length
-      ? `${state.recommendationItems.length} matches ranked locally from your cached catalog. No extra catalog requests.`
+      ? `${state.recommendationItems.length} titles matched your taste and watch mood.`
       : "No titles match every active filter yet. Try easing one filter.";
   return `<div class="recommendation-results-head"><div><h2>Your matches</h2><p class="recommend-status">${status}</p></div><span class="recommendation-count">${state.recommendationItems.length} PICKS</span></div>
     ${state.recommendationItems.length ? `<div class="catalog-grid recommendation-grid">${cards(state.recommendationItems, { recommendation: true })}</div>` : `<div class="inline-state">${escapeHtml(status)}</div>`}`;
@@ -1113,14 +1109,14 @@ function recommendationsView() {
   const filters = state.recommendationFilters;
   const slider = (key, label, left, right, value) => `<label class="dial-control"><span class="dial-control-title">${label}<output data-dial-value="${key}">${value}</output></span><span class="dial-endpoints"><span>${left}</span><span>${right}</span></span><input type="range" min="0" max="100" step="1" value="${value}" data-rec-dial="${key}" aria-label="${label}" /></label>`;
   const filterButton = (key, label, detail) => `<button type="button" class="recommend-filter ${filters[key] ? "is-active" : ""}" data-rec-filter="${key}" aria-pressed="${filters[key]}"><span>${label}</span><small>${detail}</small></button>`;
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR TASTE, YOUR RULES</div><h1>Your next favorite, found.</h1><p>A local recommendation engine shaped by what you finish, rate and feel like watching.</p></div></div>
-    <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>The Dial</h2><p>Set the kind of story you want. Changes recalculate instantly from your cached catalog.</p></div></div>
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MORE YOU</div><h1>Your next favorite, found.</h1><p>Picks shaped by the shows you finish, rate, and feel like watching.</p></div></div>
+    <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>The Dial</h2><p>Set the kind of story you want. Your matches update as you adjust the dial.</p></div></div>
       <div class="recommend-dial-grid">${slider("tone","Story tone","Lighthearted","Psychological / Dark",dial.tone)}${slider("pacing","Pacing","Slow burn","Instant hook",dial.pacing)}${slider("stakes","Stakes","Low stakes","Betrayal",dial.stakes)}</div>
       <div class="recommend-subhead"><h3>Quick moods</h3></div><div class="mood-options" data-glide-group aria-label="Choose a mood">${moodControls}</div><div class="genre-options" data-glide-group>${controls}</div>
-      <div class="recommend-subhead"><h3>Filters</h3><p>Applied locally before ranking.</p></div><div class="recommend-filter-grid">${filterButton("completedOnly","Completed only","Finished stories")}${filterButton("weekendBinge","Weekend binge","12 episodes or fewer")}${filterButton("noFiller","No filler","Exclude filler-tagged titles")}</div>
-      <div class="recommend-actions"><button class="button button-secondary" data-action="surprise-me">Surprise me</button><button class="button button-primary" data-action="recommend">${icon("spark")} Refresh my matches</button><span class="local-note">Runs on your device · No extra Jikan requests</span></div>
+      <div class="recommend-subhead"><h3>Filters</h3><p>Your filters shape the picks below.</p></div><div class="recommend-filter-grid">${filterButton("completedOnly","Completed only","Finished stories")}${filterButton("weekendBinge","Weekend binge","12 episodes or fewer")}${filterButton("noFiller","No filler","Exclude filler-tagged titles")}</div>
+      <div class="recommend-actions"><button class="button button-secondary" data-action="surprise-me">Surprise me</button><button class="button button-primary" data-action="recommend">${icon("spark")} Refresh my matches</button><span class="local-note">Your preferences stay on this device</span></div>
     </section>
-    <section class="taste-dna-panel"><div class="recommend-subhead"><div><h2>Taste DNA</h2><p>Completions and high personal ratings carry more weight. Dropped shows never become negative genre votes.</p></div><span class="taste-dna-count">${dna.meaningfulEntries} SIGNALS</span></div><div class="taste-dna-chips">${dnaMarkup}</div></section>
+    <section class="taste-dna-panel"><div class="recommend-subhead"><div><h2>Taste DNA</h2><p>Completions and high personal ratings carry more weight. Dropped shows never become negative genre votes.</p></div><span class="taste-dna-count">${dna.meaningfulEntries} ${dna.meaningfulEntries === 1 ? "SIGNAL" : "SIGNALS"}</span></div><div class="taste-dna-chips">${dnaMarkup}</div></section>
     <section class="result-section" id="recommendation-results" aria-live="polite">${recommendationResultsMarkup()}</section>`;
 }
 function loadPersonalizedRecommendations() {
@@ -1281,7 +1277,7 @@ async function commitMalImport(button) {
 
 function libraryView() {
   if (!window.AVSync?.state?.user) {
-    return '<section class="av-profile-panel av-profile-guest"><span class="av-panel-kicker">YOUR LIBRARY</span><h1>Your collection starts with you.</h1><p>Sign in to keep your anime and manga progress private, synced, and ready on your devices.</p><button class="button button-primary" type="button" data-auth-open>Sign in to open your library</button><small>Guest browsing stays open. Your private collection appears after sign-in.</small></section>';
+    return '<section class="av-profile-panel av-profile-guest"><span class="av-panel-kicker">YOUR LIBRARY</span><h1>Your collection starts with you.</h1><p>Sign in to keep your anime and manga progress private, synced, and ready on your devices.</p><button class="button button-primary" type="button" data-auth-open>Sign in to open your library</button><small>Guest browsing stays open. Your private collection appears after sign-in.</small><div class="av-guest-library-preview" aria-label="Library features"><article><span>01 / TRACK</span><strong>Every episode, in order.</strong><p>Keep your watch and reading progress together.</p></article><article><span>02 / ORGANIZE</span><strong>One shelf. Your rules.</strong><p>Sort what you love, paused, finished or saved for later.</p></article><article><span>03 / REFLECT</span><strong>Your taste, over time.</strong><p>Ratings and personal stats make your collection yours.</p></article></div></section>';
   }
   const filters = ["all", "plan to watch", "watching", "plan to read", "reading", "on hold", "completed", "dropped"];
   const filtered = state.libraryFilter === "all" ? state.library : state.library.filter((entry) => entry.libraryStatus === state.libraryFilter);
@@ -1316,7 +1312,7 @@ function libraryView() {
     ${filtered.length ? `<div class="catalog-grid">${cards(filtered, { library: true })}</div>` : emptyState(state.library.length ? "Nothing in this shelf yet" : "Your story starts with a save", state.library.length ? "Move a title here from its details, or explore something new." : "Save the anime and manga that catch your eye and they’ll find a place here.", "discover", "Explore the catalog")}`;
 }
 function communityView() {
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> FIND YOUR PEOPLE</div><h1>Stories are better shared.</h1><p>A welcoming space for anime fans is on the way.</p></div></div>
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> SOCIALS</div><h1>Stories are better shared.</h1><p>A welcoming space for anime fans is on the way.</p></div></div>
     <section class="community-banner community-coming-soon"><span class="feature-icon">${icon("users")}</span><h2>The community rooms are getting ready.</h2><p>Public discussions are not open yet. You can already meet other fans, add friends, browse their collections, and chat privately with accepted friends.</p><button class="button button-primary" data-route="friends">${icon("users")} Find your people ${icon("arrow")}</button></section>
     <section class="section-block"><div class="section-heading"><div><h2>What you can do today</h2><p>Start building your corner of ANIMEVERSE while community discussions are being prepared.</p></div></div>
     <div class="community-grid"><article class="community-card"><span class="topic-label">YOUR CIRCLE</span><h3>Find anime friends</h3><p>Search by username, send requests, and grow your circle.</p><button class="section-link" data-route="friends">Open Socials →</button></article><article class="community-card"><span class="topic-label">SHARED TASTE</span><h3>Explore collections</h3><p>See what your friends are watching and reading.</p><button class="section-link" data-route="friends">Browse friends →</button></article><article class="community-card"><span class="topic-label">DIRECT MESSAGES</span><h3>Keep the conversation going</h3><p>Chat privately with people who have accepted your friend request.</p><button class="section-link" data-route="friends">Open messages →</button></article></div></section>`;
@@ -1355,17 +1351,17 @@ function leaderboardView() {
     const href = titlePath(resource, sourceId(item), titleOf(item));
     const title = titleOf(item);
     return `<a class="rank-row rank-row-premium" href="${escapeHtml(href)}" aria-label="Open ${escapeHtml(title)} details">
-      <div class="rank-number rank-position rank-position-${index+1}">${index < 3 ? ["①","②","③"][index] : String(index+1).padStart(2,"0")}</div>
-      <div class="rank-poster">${animeImage(item, "small") ? `<img loading="lazy" src="${escapeHtml(animeImage(item, "small"))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
+      <div class="rank-number rank-position rank-position-${index+1}">${index < 3 ? ["01","02","03"][index] : String(index+1).padStart(2,"0")}</div>
+      <div class="rank-poster">${animeImage(item, "medium") ? `<img ${index < 10 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} src="${escapeHtml(animeImage(item, "medium"))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
       <div class="rank-copy"><div class="rank-title">${escapeHtml(title)}</div><div class="rank-meta">${escapeHtml([item.type || (manga ? "Manga" : "Anime"),item.year || item.published?.prop?.from?.year].filter(Boolean).join(" · ") || animeGenres(item).slice(0,2).join(" · "))}</div></div>
       <div class="rank-score"><strong>${Number(item.score).toFixed(2)}</strong><small>/ 10</small></div>
       <span class="rank-open" aria-hidden="true">↗</span>
     </a>`;
   }).join("");
   const empty = state.catalogFailed ? emptyState("Rankings need a live catalog","Source scores aren’t included in the offline title index.") : emptyState("Rankings are unavailable","The catalog hasn’t supplied scores for these titles yet.");
-  return `<div class="page-intro leaderboard-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> SOURCE CATALOG RANKINGS</div><h1>Worlds worth your time.</h1><p>Explore the highest-rated stories supplied by the catalog, then save your next favorite.</p></div></div>
+  return `<div class="page-intro leaderboard-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> THE COMMUNITY SCOREBOARD</div><h1>The highest-rated stories.</h1><p>See what fans rate highest, then find your next favorite.</p></div></div>
     <div class="leaderboard-switch ${manga ? "is-manga" : ""}" role="group" aria-label="Leaderboard category"><button type="button" data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.catalogReady ? state.topRated.length : "—"}</span></button><button type="button" data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${state.catalogReady ? ranked.length : "—"}</span></button></div>
-    <div class="leaderboard-summary ${state.catalogReady ? "" : "is-loading"}"><div><span>RANKED TITLES</span><strong>${state.catalogReady ? ranked.length : "—"}</strong></div><div><span>TOP SCORE</span><strong>${state.catalogReady && ranked[0] ? Number(ranked[0].score).toFixed(2) : "—"}</strong></div><div><span>CATEGORY</span><strong>${state.catalogReady ? (manga?"MANGA":"ANIME") : "—"}</strong></div></div>
+    
     <div class="rank-list">${state.catalogReady ? rows || empty : leaderboardSkeletonRows(8)}</div>${state.catalogReady && source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
 }
 
@@ -1397,8 +1393,8 @@ function settingsView() {
   return `
     <div class="settings-hero">
       <div class="settings-hero-glow"></div>
-      <div class="settings-hero-copy"><span class="settings-overline">ANIMEVERSE CONTROL ROOM</span><h1>Make yourself <em>at home.</em></h1><p>Your space, your taste, your rules. Fine-tune how ANIMEVERSE looks and feels.</p></div>
-      <div class="settings-hero-mark" aria-hidden="true">A<span>V</span></div>
+      <div class="settings-hero-copy"><span class="settings-overline">PREFERENCES</span><h1>Make it feel <em>like yours.</em></h1><p>Choose how ANIMEVERSE looks, moves and keeps your data.</p></div>
+      
       <div class="settings-hero-foot"><span><i></i> PREFERENCES SAVED ON THIS DEVICE</span><span>PERSONAL SETTINGS</span></div>
     </div>
     <div class="settings-dashboard">
@@ -1411,12 +1407,12 @@ function settingsView() {
       </aside>
       <div class="settings-main">
         <section class="settings-panel" id="settings-profile">
-          <div class="settings-panel-heading"><div><span class="settings-overline">IDENTITY</span><h2>Your profile</h2><p>Set how you show up around your universe.</p></div><span class="settings-panel-icon">${icon("user")}</span></div>
+          <div class="settings-panel-heading"><div><span class="settings-overline">IDENTITY</span><h2>Your profile</h2><p>Choose what people see on your profile.</p></div><span class="settings-panel-icon">${icon("user")}</span></div>
           <div class="settings-profile-card"><div class="settings-profile-avatar" id="settings-avatar">${escapeHtml((name || "A").charAt(0).toUpperCase())}</div><div class="settings-profile-copy"><strong>${escapeHtml(name)}</strong><span>ANIMEVERSE MEMBER</span></div><span class="settings-local-pill">LOCAL PROFILE</span></div>
           <label class="settings-field"><span><strong>Display name</strong><small>Personalize the name shown in your app header on this device.</small></span><input class="text-input" id="display-name" maxlength="24" value="${escapeHtml(name)}" aria-label="Display name" placeholder="Your display name"></label>
         </section>
         <section class="settings-panel" id="settings-appearance">
-          <div class="settings-panel-heading"><div><span class="settings-overline">LOOK & FEEL</span><h2>Appearance</h2><p>Give your interface the right atmosphere.</p></div><span class="settings-panel-icon">${icon("settings")}</span></div>
+          <div class="settings-panel-heading"><div><span class="settings-overline">LOOK & FEEL</span><h2>Appearance</h2><p>Give your interface the right atmosphere.</p></div><span class="settings-panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.4-3.4 1.8 1.8 0 0 1 1.3-3.1H18a3 3 0 0 0 3-3c0-4.7-4-8.5-9-8.5Z"/><path d="M7.5 11h.01M10 7.5h.01M15 7.5h.01M17 11h.01"/></svg></span></div>
           <div class="settings-setting-block"><div class="settings-setting-title"><strong>Color theme</strong><small>Choose the mood for your next session.</small></div><div class="settings-theme-options" role="group" aria-label="Color theme">
             <button type="button" class="settings-theme-option ${theme === "dark" ? "active" : ""}" data-setting-theme="dark" aria-pressed="${theme === "dark"}"><span class="settings-theme-preview theme-preview-dark"><i></i><i></i><i></i></span><strong>Midnight</strong><small>Dark mode</small></button>
             <button type="button" class="settings-theme-option ${theme === "light" ? "active" : ""}" data-setting-theme="light" aria-pressed="${theme === "light"}"><span class="settings-theme-preview theme-preview-light"><i></i><i></i><i></i></span><strong>Daylight</strong><small>Light mode</small></button>
@@ -1426,24 +1422,24 @@ function settingsView() {
           </div></div>
         </section>
         <section class="settings-panel" id="settings-experience">
-          <div class="settings-panel-heading"><div><span class="settings-overline">YOUR WORKFLOW</span><h2>Experience</h2><p>Small details that make the app feel right.</p></div><span class="settings-panel-icon">${icon("settings")}</span></div>
+          <div class="settings-panel-heading"><div><span class="settings-overline">YOUR WORKFLOW</span><h2>Experience</h2><p>Small details that make the app feel right.</p></div><span class="settings-panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></span></div>
           <div class="settings-preference-list">
             <div class="settings-preference"><div class="settings-preference-icon">${icon("play")}</div><div class="settings-preference-copy"><strong>Cinematic intro</strong><small>Show the ANIMEVERSE reveal on the home page once per session.</small></div><button class="toggle" type="button" role="switch" aria-checked="${introEnabled}" data-setting="intro" aria-label="Cinematic intro"></button></div>
-            <div class="settings-preference"><div class="settings-preference-icon">${icon("close")}</div><div class="settings-preference-copy"><strong>Hide ecchi titles</strong><small>Optional filter. Mainstream anime stays visible by default.</small></div><button class="toggle" type="button" role="switch" aria-checked="${hideEcchi}" data-setting="hide-ecchi" aria-label="Hide ecchi titles"></button></div>
+            <div class="settings-preference"><div class="settings-preference-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c5 0 8.5 4.5 9 7-.2 1-1 2.2-2.2 3.4M6.2 6.2C3.9 7.7 2.3 10 2 12c.5 2.5 4 7 10 7 1 0 1.9-.2 2.8-.5"/></svg></div><div class="settings-preference-copy"><strong>Hide ecchi titles</strong><small>Optional filter. Mainstream anime stays visible by default.</small></div><button class="toggle" type="button" role="switch" aria-checked="${hideEcchi}" data-setting="hide-ecchi" aria-label="Hide ecchi titles"></button></div>
             <div class="settings-preference"><div class="settings-preference-icon">${icon("grid")}</div><div class="settings-preference-copy"><strong>Compact layout</strong><small>Fit more titles and information on screen.</small></div><button class="toggle" type="button" role="switch" aria-checked="${compact}" data-setting="compact" aria-label="Compact layout"></button></div>
-            <div class="settings-preference"><div class="settings-preference-icon">${icon("clock")}</div><div class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit animated transitions and movement.</small></div><button class="toggle" type="button" role="switch" aria-checked="${reducedMotion}" data-setting="reduced-motion" aria-label="Reduce motion"></button></div>
+            <div class="settings-preference"><div class="settings-preference-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 7v7m0 0-5 7m5-7 5 7"/></svg></div><div class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit animated transitions and movement.</small></div><button class="toggle" type="button" role="switch" aria-checked="${reducedMotion}" data-setting="reduced-motion" aria-label="Reduce motion"></button></div>
           </div>
-          <div class="settings-install-card"><div class="settings-install-art"><span>AV</span><i></i><i></i><i></i></div><div class="settings-install-copy"><strong>Take your universe with you</strong><small>Install ANIMEVERSE on your home screen for a clean, app-like experience.</small></div><button class="button button-secondary button-small" type="button" data-action="install-app">${state.installAvailable ? "Install app" : "How to install"}</button></div>
+          <div class="settings-install-card"><div class="settings-install-art"><span>AV</span><i></i><i></i><i></i></div><div class="settings-install-copy"><strong>ANIMEVERSE on your home screen</strong><small>Install ANIMEVERSE on your home screen for a clean, app-like experience.</small></div><button class="button button-secondary button-small" type="button" data-action="install-app">${state.installAvailable ? "Install app" : "How to install"}</button></div>
         </section>
         <section class="settings-panel" id="settings-data">
-          <div class="settings-panel-heading"><div><span class="settings-overline">YOUR COLLECTION</span><h2>Data & privacy</h2><p>Your saved titles stay yours. Keep a backup or move your data.</p></div><span class="settings-panel-icon">${icon("book")}</span></div>
+          <div class="settings-panel-heading"><div><span class="settings-overline">YOUR COLLECTION</span><h2>Data & privacy</h2><p>Your saved titles stay yours. Keep a backup or move your data.</p></div><span class="settings-panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-4.8"/></svg></span></div>
           <div class="settings-data-summary"><div><strong>${visibleLibrary.length}</strong><span>${visibleLibrary.length === 1 ? "Saved title" : "Saved titles"}</span></div><div><strong>${totalAnime}</strong><span>Anime</span></div><div><strong>${totalManga}</strong><span>Manga</span></div></div>
-          <div class="settings-data-actions"><button class="settings-data-action" type="button" data-action="export-library"><span>${icon("arrow")}</span><strong>Export backup</strong><small>Download your library and ratings as JSON.</small></button><label class="settings-data-action" for="settings-import-file"><span>${icon("plus")}</span><strong>Import backup</strong><small>Restore an ANIMEVERSE JSON backup.</small><input id="settings-import-file" type="file" accept="application/json,.json" hidden></label></div>
+          <div class="settings-data-actions"><button class="settings-data-action" type="button" data-action="export-library"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg></span><strong>Export backup</strong><small>Download your library and ratings as JSON.</small></button><label class="settings-data-action" for="settings-import-file"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m-5 5 5-5 5 5M4 7V4h16v3"/></svg></span><strong>Import backup</strong><small>Restore an ANIMEVERSE JSON backup.</small><input id="settings-import-file" type="file" accept="application/json,.json" hidden></label></div>
           <div class="settings-inline-note"><span>${icon("check")}</span><p>Backups are created in your browser. Never share a backup file publicly; it may contain personal library data.</p></div>
           <div class="settings-danger-action"><div><strong>Clear this device's library</strong><small>Remove saved anime and manga from this browser.</small></div><button class="button button-danger button-small" type="button" data-action="clear-library" data-hold-delete title="Hold to clear this device library">Clear library</button></div>
         </section>
         <section class="settings-panel" id="settings-account">
-          <div class="settings-panel-heading"><div><span class="settings-overline">ACCOUNT SECURITY</span><h2>Account</h2><p>Manage your sign-in and connected account.</p></div><span class="settings-panel-icon">${icon("settings")}</span></div>
+          <div class="settings-panel-heading"><div><span class="settings-overline">ACCOUNT SECURITY</span><h2>Account</h2><p>Manage your sign-in and connected account.</p></div><span class="settings-panel-icon">${icon("lock")}</span></div>
           ${signedInUser ? `<div class="settings-preference"><div class="settings-preference-icon">${icon("arrow")}</div><div class="settings-preference-copy"><strong>Sign out</strong><small>Sign out of this device. Your account stays intact.</small></div><button class="button button-secondary button-small" type="button" data-auth-signout>Sign out</button></div><div class="settings-danger-action settings-account-delete"><div><strong>Delete account</strong><small>Permanently remove your account and cloud profile. This cannot be undone.</small></div><button class="button button-danger button-small" type="button" data-action="delete-account">Delete account</button></div>` : `<div class="settings-inline-note"><span>${icon("user")}</span><p>You’re exploring as a guest. <button type="button" class="settings-signin-link" data-auth-open>Sign in or create an account</button> to manage account security and cloud data.</p></div>`}
         </section>
         <div class="settings-footer"><span>ANIMEVERSE · CTRL/⌘ K SEARCH · / QUICK SEARCH · ESC CLOSE</span><button type="button" data-action="reset-preferences">Reset preferences</button></div>
@@ -1465,7 +1461,7 @@ function render(force = false) {
     library: libraryView,
     "custom-lists": () => window.AVLists?.view() || `<section class="av-lists-page">Loading your lists…</section>`,
     community: communityView,
-    friends: () => window.AVFriends?.view() || (!window.AVSync?.state?.user ? `<section class="av-friends-page av-friends-guest"><div class="av-friends-section-head"><div><span class="av-friends-kicker">THE ANIMEVERSE COMMUNITY</span><h2>Your people. Your universe.</h2><p>Sign in to find friends, share collections and chat about anime.</p><button class="button button-primary" type="button" data-auth-open>Sign in to connect</button></div></div></section>` : `<section class="av-friends-page av-friends-loading" aria-label="Loading friends"><div class="av-friends-section-head"><div><span class="av-friends-kicker">YOUR PEOPLE</span><h2>Gathering your circle…</h2><p>Getting your friends and invitations ready.</p></div></div><div class="av-friends-skeleton-grid">${Array.from({length:4},()=>`<article class="av-friend-card av-friend-skeleton"><span></span><i></i><i></i><b></b></article>`).join("")}</div></section>`),
+    friends: () => window.AVFriends?.view() || (!window.AVSync?.state?.user ? `<section class="av-friends-page av-friends-guest"><div class="av-friends-section-head"><div><span class="av-friends-kicker">THE ANIMEVERSE COMMUNITY</span><h2>Find your corner of the fandom.</h2><p>Sign in to find friends, share collections and chat about anime.</p><button class="button button-primary" type="button" data-auth-open>Sign in to connect</button></div></div></section>` : `<section class="av-friends-page av-friends-loading" aria-label="Loading friends"><div class="av-friends-section-head"><div><span class="av-friends-kicker">YOUR PEOPLE</span><h2>Gathering your circle…</h2><p>Getting your friends and invitations ready.</p></div></div><div class="av-friends-skeleton-grid">${Array.from({length:4},()=>`<article class="av-friend-card av-friend-skeleton"><span></span><i></i><i></i><b></b></article>`).join("")}</div></section>`),
     leaderboards: leaderboardView,
     profile: () => window.profileView?.() || profileView(),
     settings: settingsView,
@@ -1714,6 +1710,15 @@ async function loadCatalog() {
       if (key === "completed" && !state.completed.length) state.completed = fallbackCatalog.filter((item) => item.status === "Finished Airing");
       if (key === "manga" && !state.manga.length) state.manga = fallbackManga;
       if (key === "topMangaRated" && !state.topMangaRated.length) state.topMangaRated = state.manga.length ? state.manga : fallbackManga;
+    }
+    if (key === "anime" && !state.catalogReady) {
+      // Release the Home hero as soon as its primary catalog request settles;
+      // the remaining shelves continue hydrating in the background.
+      state.catalogReady = true;
+      state.catalogFailed = loaded === 0;
+      state.homePicks = shuffleItems(newGenAnime(state.anime.length ? state.anime : fallbackCatalog)).slice(0, 8);
+      const initialFeaturedPool = featuredPool();
+      state.featuredIndex = initialFeaturedPool.length ? Math.floor(Math.random() * initialFeaturedPool.length) : 0;
     }
     render();
   }

@@ -1,14 +1,14 @@
-const CACHE_NAME = "animeverse-shell-v97";
+const CACHE_NAME = "animeverse-shell-v101";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/canonical.js?v=20261227-pr93-v1",
   "/auth.js?v=20261227-pr93-v1",
   "/manga-bridge.js?v=20261227-pr93-v1",
-  "/styles.css?v=20261230-pr106-v1",
-  "/app.js?v=20261230-pr106-v1",
+  "/styles.css?v=20261230-pr108-v3",
+  "/app.js?v=20261230-pr108-v4",
   "/sync.js?v=20261227-pr98-v1",
-  "/profile.js?v=20261230-pr102-v1",
+  "/profile.js?v=20261230-pr108-v1",
   "/profile-showcase.js?v=20261227-pr93-v1",
   "/profile-showcase.css?v=20261227-pr93-v1",
   "/friends.js?v=20261227-pr93-v1",

@@ -38,6 +38,14 @@ const path = require("node:path");
     await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
     await page.waitForSelector(".mobile-nav", { state: "visible" });
     await page.waitForFunction(() => !!window.AVApp, undefined, { timeout: 10000 });
+    await page.evaluate(() => document.fonts.ready);
+    const headingStyle = await page.locator(".home-hero h1").evaluate(element => ({
+      family: getComputedStyle(element).fontFamily,
+      tracking: parseFloat(getComputedStyle(element).letterSpacing)
+    }));
+    if (!headingStyle.family.includes("Space Grotesk") || headingStyle.tracking < -2) {
+      throw new Error("Home display heading is not using the intended Space Grotesk typography: " + JSON.stringify(headingStyle));
+    }
 
     const navCount = await page.locator(".mobile-nav a").count();
     if (navCount !== 5) throw new Error(`Expected five mobile nav items, received ${navCount}.`);
@@ -64,7 +72,46 @@ const path = require("node:path");
     if (await page.locator('.mobile-nav [data-route="community"]').count()) {
       throw new Error("Unfinished Community navigation is still visible on mobile.");
     }
-    console.log("PASS: mobile bottom navigation, clean routes, and horizontal overflow checks.");
+
+    // Authenticated-profile visual fixture; it does not call Supabase or persist account data.
+    await page.evaluate(() => {
+      window.AVSync = {
+        state: { authResolved:true, user:{ id:"visual-fixture", email:"layout@example.invalid" } },
+        profile: { display_name:"Layout Test", username:"layout_test", bio:"Profile layout fixture.", is_public:true,
+          preferences:{ format:"both", length:"medium", audio:"sub", vibes:["Plot Twists"], genres:["Mystery"] } }
+      };
+      localStorage.setItem("animeverse-library","[]");
+      setRoute("profile");
+    });
+    await page.locator('[data-action="toggle-profile-editor"]').first().click();
+    const editor = page.locator("#av-profile-editor:not([hidden])");
+    await editor.waitFor({state:"visible"});
+    const bounds = await editor.evaluate(node => {
+      const r=node.getBoundingClientRect(), s=getComputedStyle(node);
+      const ancestors=[];
+      for(let p=node.parentElement;p;p=p.parentElement){
+        const a=getComputedStyle(p), ar=p.getBoundingClientRect();
+        ancestors.push({tag:p.tagName,id:p.id,className:String(p.className||""),rect:{top:ar.top,bottom:ar.bottom,height:ar.height},position:a.position,top:a.top,bottom:a.bottom,marginTop:a.marginTop,marginBottom:a.marginBottom,transform:a.transform,filter:a.filter,perspective:a.perspective,animation:a.animationName,overflowY:a.overflowY,maxHeight:a.maxHeight});
+      }
+      return {
+        rect:{top:r.top,bottom:r.bottom,height:r.height,left:r.left,right:r.right,width:r.width},
+        viewport:{innerHeight,visualViewport:visualViewport?.height},
+        computed:{position:s.position,top:s.top,right:s.right,bottom:s.bottom,left:s.left,margin:s.margin,marginTop:s.marginTop,marginBottom:s.marginBottom,transform:s.transform,animationName:s.animationName,animationDuration:s.animationDuration,height:s.height,minHeight:s.minHeight,maxHeight:s.maxHeight,boxSizing:s.boxSizing,paddingTop:s.paddingTop,paddingBottom:s.paddingBottom,borderTopWidth:s.borderTopWidth,borderBottomWidth:s.borderBottomWidth,overflowY:s.overflowY},
+        ancestors
+      };
+    });
+    console.log("EDIT PROFILE BOX DIAGNOSTICS: "+JSON.stringify(bounds));
+    if (bounds.left < -1 || bounds.right > 391 || bounds.width > 391 || bounds.top < -1 || bounds.bottom > 845) throw new Error("Edit Profile exceeds 390x844 viewport: "+JSON.stringify(bounds));
+    const nameInput = page.locator('#av-profile-editor input[name="display_name"]');
+    await nameInput.focus();
+    await page.waitForTimeout(120);
+    const field = await nameInput.evaluate(node => { const r=node.getBoundingClientRect(); return {top:r.top,bottom:r.bottom,viewport:innerHeight}; });
+    if (field.top < -1 || field.bottom > field.viewport + 1) throw new Error("Focused Edit Profile field is not visible: "+JSON.stringify(field));
+    await page.locator('[data-editor-tab="taste"]').click();
+    if (!(await page.locator('[data-editor-panel="taste"]').isVisible())) throw new Error("Taste tab did not open.");
+    await page.locator('[data-editor-tab="look"]').click();
+    if (!(await page.locator('[data-editor-panel="look"]').isVisible())) throw new Error("Banner & Avatar tab did not open.");
+    console.log("PASS: 390x844 navigation, overflow, profile editor fixture, tabs, and focused-field visibility.");
   } finally {
     await browser.close();
     if (server) await new Promise(resolve => server.close(resolve));
