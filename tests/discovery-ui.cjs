@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const app = fs.readFileSync("app.js", "utf8");
 const chat = fs.readFileSync("chat.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const headers = fs.readFileSync("_headers", "utf8");
 const css = fs.readFileSync("styles.css", "utf8");
 const pagesBuild = fs.readFileSync("scripts/build-pages.sh", "utf8");
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
@@ -809,4 +810,4 @@ assert.doesNotMatch(app, /Every story opens a new world\. Explore the title/, "f
 
 assert.doesNotMatch(app, /home-discover-cta/, "Home has one primary action in the featured-title hero");
 
-assert.doesNotMatch(html, /fonts\.googleapis\.com/, "editorial headings do not depend on a CSP-blocked external stylesheet");
+assert.match(headers, /style-src[^\n]*https:\/\/fonts\.googleapis\.com/, "CSP explicitly permits the Space Grotesk stylesheet");
