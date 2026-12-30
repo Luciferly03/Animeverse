@@ -2099,7 +2099,7 @@ button:disabled { cursor: not-allowed; opacity: .62; }
 .section-link{font-size:10px}
 .card-row{grid-auto-columns:minmax(150px,17%);gap:15px;padding:3px 2px 12px}
 .anime-card{min-width:0}
-.anime-card .poster-wrap{overflow:hidden;border-radius:12px;background:#191720;box-shadow:0 10px 26px rgba(0,0,0,.2)}
+.anime-card .poster-wrap{overflow:hidden;border-radius:12px;background:#191720;border:1px solid rgba(255,255,255,.07);box-shadow:none}
 .anime-card .poster-wrap img{transition:transform .35s ease,filter .35s ease}
 .anime-card:hover .poster-wrap img{transform:scale(1.045);filter:saturate(1.08)}
 .anime-card .card-title{margin-top:9px;font-size:11px;line-height:1.4}
@@ -2505,9 +2505,9 @@ body { background: radial-gradient(ellipse at 72% -15%,rgba(255,71,87,.055),tran
 .section-link:hover { color: #ffc0c5; }
 .card-row { grid-auto-columns: 164px; gap: 15px; padding-bottom: 12px; scroll-snap-type: x proximity; }
 .anime-card { scroll-snap-align: start; }
-.poster-wrap { border-radius: 11px; border-color: rgba(255,255,255,.09); background: #17171e; box-shadow: 0 7px 22px rgba(0,0,0,.13); }
+.poster-wrap { border-radius: 11px; border: 1px solid rgba(255,255,255,.07); background: #17171e; box-shadow: none; }
 .poster-wrap img { background: #17171e; }
-.anime-card:hover .poster-wrap { border-color: rgba(255,71,87,.38); box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+.anime-card:hover .poster-wrap, .anime-card:focus-within .poster-wrap { border-color: rgba(255,71,87,.38); box-shadow: 0 8px 22px rgba(0,0,0,.22); }
 .card-title { margin-top: 10px; font-size: 11px; color: #f0edf3; }
 .card-meta { font-size: 9px; color: #918b99; }
 .card-save { opacity: 1; width: 29px; height: 29px; border-radius: 8px; background: rgba(10,10,14,.72); }
@@ -4498,6 +4498,6 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
 
 /* Dense poster rows: keep hover depth without paying for a heavy shadow on every card. */
 @media (max-width: 760px) {
-  .anime-card .poster-wrap { box-shadow: 0 5px 14px rgba(0,0,0,.16); }
+  .anime-card .poster-wrap { box-shadow: none; }
   .rank-row-premium .rank-poster { box-shadow: none; }
 }
