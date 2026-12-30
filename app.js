@@ -884,7 +884,7 @@ function homeView() {
       ${section("Manga worth turning the page for", "Manga to add to your reading list.", state.manga, "anime-manga")}`;
   return `<section class="home-welcome">
       <div><div class="eyebrow"><span class="eyebrow-dot"></span> FOR THE STORIES THAT STAY WITH YOU</div><h1>Stories worth staying up for.</h1><p>Find your next watch, keep your progress, and share the stories that stay with you.</p></div>
-      <button class="button button-primary home-discover-cta" type="button" data-route="discover">${icon("compass")} Explore anime ${icon("arrow")}</button>
+      
     </section>
     <div class="hero home-hero">
       <div class="hero-image is-loading" role="img" aria-label="Featured anime artwork"></div><div class="hero-content">
