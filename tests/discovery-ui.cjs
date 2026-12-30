@@ -788,7 +788,7 @@ assert.match(css, /\.taste-dna-panel/, "Taste DNA has a dedicated visual section
 const sitemap = fs.readFileSync("sitemap.xml", "utf8");
 const llms = fs.readFileSync("llms.txt", "utf8");
 assert.ok(html.includes("<h1>Find your next favorite.</h1>"), "static home shell exposes the first-visit heading before app hydration");
-assert.ok(css.includes("fonts.gstatic.com/s/spacegrotesk"), "Space Grotesk font files load directly from the allowed font host");
+assert.ok(html.includes("fonts.googleapis.com/css2?family=Space+Grotesk"), "Space Grotesk stylesheet is explicitly loaded");
 assert.match(css, /font-size:max\(12px,1em\)/, "home secondary labels retain a readable 12px minimum");
 assert.ok(html.includes("<h1>Find your next favorite.</h1>"), "static home shell exposes the first-visit heading before app hydration");
 assert.ok(app.includes("The conversation keeps going after the episode."), "home community copy uses a more human fan voice");
