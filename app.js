@@ -2814,9 +2814,7 @@ function toast(message) {
 function syncSearchFields(value, sourceId = "") {
   const text = String(value ?? "");
   const globalInput = document.querySelector("#search-input");
-  const discoverInput = document.querySelector("#discover-query");
-  if (globalInput && sourceId !== "search-input") globalInput.value = text;
-  if (discoverInput && sourceId !== "discover-query") discoverInput.value = text;
+  if (globalInput) globalInput.value = text;
   const clearButton = document.querySelector("#global-clear-search");
   if (clearButton) clearButton.hidden = !text.trim();
 }
@@ -2830,7 +2828,7 @@ async function runSearch(query) {
   history.pushState({ route: "discover" }, "", "/discover");
   state.searchQuery = trimmed;
   syncSearchFields(trimmed);
-  if (document.activeElement?.matches("#search-input, #discover-query")) document.activeElement.blur();
+  if (document.activeElement?.matches("#search-input")) document.activeElement.blur();
   state.searchResults = null;
   state.searchPages = { anime: 1, manga: 1 };
   state.searchHasMore = { anime: true, manga: true };
@@ -3570,7 +3568,6 @@ document.querySelector("#search-form").addEventListener("submit", (event) => {
   runSearch(document.querySelector("#search-input").value);
 });
 document.querySelector("#page-content").addEventListener("input", (event) => {
-  if (event.target.id === "discover-query") syncSearchFields(event.target.value, "discover-query");
   if (event.target.matches("[data-rec-dial]")) {
     const key = event.target.dataset.recDial;
     const value = Math.max(0, Math.min(100, Number(event.target.value) || 0));
@@ -3581,12 +3578,6 @@ document.querySelector("#page-content").addEventListener("input", (event) => {
       if (output) output.value = value;
       refreshRecommendationResults();
     }
-  }
-});
-document.querySelector("#page-content").addEventListener("submit", (event) => {
-  if (event.target.id === "discover-search-form") {
-    event.preventDefault();
-    runSearch(document.querySelector("#discover-query").value);
   }
 });
 document.querySelector("#modal-root").addEventListener("submit", (event) => {
