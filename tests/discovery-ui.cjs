@@ -37,6 +37,10 @@ assert.doesNotMatch(cssWithoutDetailBackdrop, /(?<!backdrop-)filter:\s*blur\(/, 
 assert.ok(css.includes(".title-hero::before{filter:blur(14px)"), "detail poster ambience is blurred in its isolated backdrop layer");
 assert.ok((css.match(/backdrop-filter\s*:/g) || []).length <= 15, "frequently repainted UI uses a reduced backdrop-filter budget");
 assert.match(css, /home-discovery-preview \.card-row::-webkit-scrollbar/, "home trending rail hides its horizontal scrollbar");
+assert.match(css, /\.home-hero \.hero-content h1\{[^}]*font-size:clamp\(40px,4\.5vw,64px\)/, "flagship Home hero keeps its display scale");
+assert.match(app, /settings-panel-icon">\$\{icon\("lock"\)\}/, "Account uses a distinct lock icon");
+assert.match(css, /#settings-experience \.settings-setting-block\{border:0/, "Experience removes an unnecessary nested bordered layer");
+assert.match(css, /\.rank-poster:before\{content:""/, "leaderboard poster slots show a paint placeholder");
 assert.match(pagesBuild, /esbuild@0\.25\.0 app\.js[\s\S]*--minify/, "Pages build minifies app.js");
 assert.match(pagesBuild, /esbuild@0\.25\.0 styles\.css[\s\S]*--minify/, "Pages build minifies styles.css");
 assert.doesNotMatch(app, /isAttackOnTitanQuery|ensureAttackOnTitanMain|prioritizeAnimeSearch|snickers|attack on skytree/, "anime search ranking contains no title-specific hacks");
