@@ -454,7 +454,7 @@ assert.match(app, /function scoreRecommendationCandidates\(candidates, library, 
 assert.match(app, /const mediaType = String\(item\.media_type \|\| item\.mediaType \|\| ""\)\.toLowerCase\(\)/, "hard exclusions require explicit anime media type before scoring");
 assert.match(app, /filterRecommendationCandidates\(\(Array\.isArray\(candidates\) \? candidates : \[\]\)\.filter/, "hard exclusions are applied before recommendation scoring");
 assert.match(app, /function buildRecommendationTasteDNA\(library, ratings = \{\}\)/, "Taste DNA is derived locally from library signals and ratings");
-assert.match(app, /item\.libraryStatus === "dropped"\) continue/, "dropped titles never become negative Taste DNA votes");
+assert.match(app, /String\(item\.libraryStatus \|\| ""\)\.toLowerCase\(\) === "dropped"\) continue/, "dropped titles never become negative Taste DNA votes regardless of status casing");
 assert.match(app, /function recommendationResultsMarkup\(\)/, "recommendation results are built from cached catalog data");
 assert.match(app, /No extra catalog requests/, "the recommendation UI communicates its zero-extra-request behavior");
 assert.match(app, /visibleLibraryCount = window\.AVSync\?\.state\?\.user \? state\.library\.length : 0/, "guest sidebar library badge is always zero");
