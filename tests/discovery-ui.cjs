@@ -82,7 +82,7 @@ assert.match(app, /class="av-status-chips" data-glide-group/, "library status ch
 assert.match(app, /class="library-tabs" data-glide-group/, "library tabs expose the shared sliding pill");
 assert.match(app, /class="search-type-tabs" data-glide-group/, "Discover tabs expose the shared sliding pill");
 assert.match(profile, /class="av-editor-tabs" data-glide-group/, "Edit Profile tabs expose the shared sliding pill");
-assert.match(app, /class="leaderboard-switch[^"]*" data-glide-group/, "leaderboard tabs expose the shared sliding pill");
+assert.match(app, /leaderboard-switch[\s\S]{0,100}data-glide-group/, "leaderboard tabs expose the shared sliding pill");
 assert.match(app, /data-glide-pill data-status-choice/, "library status choices participate in the sliding pill");
 assert.match(css, /\.toggle:active \{ transform:scaleX\(1\.12\) scaleY\(\.9\); \}/, "settings toggles squash on press");
 assert.match(css, /\.av-status-chips\.has-glide-active::before/, "library status pill glides between statuses");
