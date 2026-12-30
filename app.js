@@ -345,9 +345,14 @@ function displaySeason(item) {
   return season ? season.charAt(0).toUpperCase() + season.slice(1).toLowerCase() + (item?.year ? " " + item.year : "") : "";
 }
 
-function animeImage(item) {
-  const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || item.images?.webp?.image_url || item.images?.jpg?.image_url || "";
-  return safeExternalUrl(image);
+function animeImage(item, size = "large") {
+  const format = item.images?.webp || item.images?.jpg || {};
+  const image = size === "small"
+    ? format.small_image_url || format.image_url || format.large_image_url
+    : size === "card"
+      ? format.image_url || format.large_image_url || format.small_image_url
+      : format.large_image_url || format.image_url || format.small_image_url;
+  return safeExternalUrl(image || "");
 }
 
 function animeGenres(item) {
@@ -492,7 +497,7 @@ function libraryProgressMarkup(item, key) {
 
 function card(item, { library = false, recommendation = false } = {}) {
   const key = escapeHtml(animeKey(item));
-  const image = animeImage(item);
+  const image = animeImage(item, "card");
   const rating = ratingOf(item);
   const cleanFormat = value => String(value || "Anime").replace(/\b(TV|Manga)(?:\s+\1)+\b/gi, "$1").replace(/\s+/g, " ").trim();
   const format = cleanFormat(item.type);
@@ -1363,7 +1368,7 @@ function leaderboardView() {
     const title = titleOf(item);
     return `<a class="rank-row rank-row-premium" href="${escapeHtml(href)}" aria-label="Open ${escapeHtml(title)} details">
       <div class="rank-number rank-position rank-position-${index+1}">${index < 3 ? ["①","②","③"][index] : String(index+1).padStart(2,"0")}</div>
-      <div class="rank-poster">${animeImage(item) ? `<img loading="lazy" src="${escapeHtml(animeImage(item))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
+      <div class="rank-poster">${animeImage(item, "small") ? `<img loading="lazy" src="${escapeHtml(animeImage(item, "small"))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
       <div class="rank-copy"><div class="rank-title">${escapeHtml(title)}</div><div class="rank-meta">${escapeHtml([item.type || (manga ? "Manga" : "Anime"),item.year || item.published?.prop?.from?.year].filter(Boolean).join(" · ") || animeGenres(item).slice(0,2).join(" · "))}</div></div>
       <div class="rank-score"><strong>${Number(item.score).toFixed(2)}</strong><small>/ 10</small></div>
       <span class="rank-open" aria-hidden="true">↗</span>
