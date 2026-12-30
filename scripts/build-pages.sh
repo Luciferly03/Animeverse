@@ -14,7 +14,8 @@ cp index.html legal.html canonical.js auth.js manga-bridge.js app.js sync.js pro
   manifest.json manifest.webmanifest robots.txt sitemap.xml llms.txt sw.js _headers dist/
 
 # Minify every shipped JavaScript module and the stylesheet without changing source files.
-for asset in canonical.js auth.js manga-bridge.js app.js sync.js profile.js profile-showcase.js friends.js chat.js custom-lists.js motion.js sw-update.js; do
+npx --yes esbuild@0.25.0 app.js --outfile=dist/app.js --minify --target=es2020
+for asset in canonical.js auth.js manga-bridge.js sync.js profile.js profile-showcase.js friends.js chat.js custom-lists.js motion.js sw-update.js; do
   npx --yes esbuild@0.25.0 "$asset" --outfile="dist/$asset" --minify --target=es2020
 done
 npx --yes esbuild@0.25.0 styles.css --outfile=dist/styles.css --minify
