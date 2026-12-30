@@ -4728,3 +4728,21 @@ h1,h2{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;l
 /* The profile editor is a viewport-level sheet; the page entrance transform
    must not become its fixed-position containing block. */
 #page-content:has(.av-profile-editor:not([hidden])){animation:none;transform:none}
+
+
+/* PR #108: keep the mobile profile editor inside the exact visual viewport. */
+@media (max-width: 640px) {
+  .av-profile-editor:not([hidden]) {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-radius: 0 !important;
+  }
+}
