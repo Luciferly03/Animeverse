@@ -1052,12 +1052,11 @@ function discoverView() {
     ? emptyState("No matches in this search", "Try another title, character, studio, or spelling.")
     : "";
   const filter = ["anime", "manga"].includes(state.searchType) ? filterPanel(type) : "";
-  const searchBar = `<div class="discover-search"><label for="discover-query">Search the catalog</label><form class="discover-search-form" id="discover-search-form"><input id="discover-query" value="${escapeHtml(state.searchQuery)}" placeholder="Find anime, manga, characters, or studios..." autocomplete="off"><button type="submit" class="button button-primary button-small">${icon("search")} Search</button></form></div>`;
   const toolbar = `<div class="catalog-toolbar"><span>${state.searchLoading ? "Searching catalog…" : state.searchResults ? `${state.searchType === "all" ? `${activeCount} search ${activeCount === 1 ? "result" : "results"}` : `${activeCount} ${activeCount === 1 ? "result" : "results"}`}` : `${filtered.length} titles in this catalog`}</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div>`;
   const catalogContent = !state.catalogReady && !state.searchResults ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : results;
   const canLoadMore = ["anime", "manga"].includes(state.searchType) && (!state.searchResults || state.searchHasMore[state.searchType]);
   const loadMore = canLoadMore ? `<div class="catalog-load-more"><button class="button button-secondary" type="button" data-action="load-more-catalog" ${state.catalogLoadingMore ? "disabled" : ""}>${state.catalogLoadingMore ? "Loading more…" : "Load more titles"}</button></div>` : "";
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>Find a story to love.</h1><p>${desc}</p></div></div>${searchBar}${tabs}${filter}${toolbar}${state.searchLoading ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : catalogContent}${loadMore}${noResults}`;
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER</div><h1>Find a story to love.</h1><p>${desc}</p></div></div>${tabs}${filter}${toolbar}${state.searchLoading ? `<div class="catalog-grid">${skeletonCards(8)}</div>` : catalogContent}${loadMore}${noResults}`;
 }
 
 function catalogView() {
