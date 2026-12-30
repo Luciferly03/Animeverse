@@ -786,7 +786,6 @@ assert.match(css, /\.taste-dna-panel/, "Taste DNA has a dedicated visual section
 const sitemap = fs.readFileSync("sitemap.xml", "utf8");
 const llms = fs.readFileSync("llms.txt", "utf8");
 assert.match(html, /<h1>Stories worth staying up for\.<\/h1>/, "static home shell exposes the editorial first-visit heading before app hydration");
-assert.match(html, /fonts\.googleapis\.com\/css2\?family=Space\+Grotesk/, "home display typeface is loaded explicitly");
 assert.match(css, /font-family:ui-sans-serif,system-ui,sans-serif/, "home headings use a CSP-safe system display stack");
 assert.match(css, /font-size:max\(12px,1em\)/, "home secondary labels retain a readable 12px minimum");
 assert.match(app, /Stories worth staying up for\./, "home hero uses a distinct editorial voice");
@@ -802,3 +801,5 @@ assert.doesNotMatch(app, /class="home-shortcuts"/, "Home does not repeat primary
 assert.doesNotMatch(app, /Every story opens a new world\. Explore the title/, "featured copy does not invent a generic synopsis when source text is missing");
 
 assert.doesNotMatch(app, /home-discover-cta/, "Home has one primary action in the featured-title hero");
+
+assert.doesNotMatch(html, /fonts\.googleapis\.com/, "editorial headings do not depend on a CSP-blocked external stylesheet");
