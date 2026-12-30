@@ -3162,6 +3162,8 @@ input,select,textarea { accent-color: var(--accent); }
   #modal-root:has(.av-library-backdrop) .av-library-backdrop {
     position: fixed !important;
     inset: 0 !important;
+    animation: none !important;
+    transform: none !important;
     display: flex !important;
     align-items: flex-end !important;
     justify-content: center !important;
