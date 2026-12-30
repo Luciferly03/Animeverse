@@ -720,6 +720,11 @@ assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserve
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
 assert.ok(html.includes('src="/app.js?v=20261230-pr108-v2"') && serviceWorker.includes('/app.js?v=20261230-pr108-v2'), "HTML and offline shell reference the current application bundle");
+assert.doesNotMatch(app, /class="poster-rating"/, "anime cards show their rating only once in metadata");
+assert.doesNotMatch(app, /class="home-welcome"/, "Home has one featured hero rather than stacked banners");
+assert.match(css, /h1,h2\{font-family:"Space Grotesk"/, "all headings use the brand typeface");
+assert.match(css, /\.card-row\{scrollbar-width:none/, "all poster shelves hide native scrollbars");
+assert.match(css, /\.select-field\{appearance:none/, "catalog selects use consistent custom chevrons");
 
 const profileShowcase = fs.readFileSync("profile-showcase.js", "utf8");
 const profileShowcaseCss = fs.readFileSync("profile-showcase.css", "utf8");
