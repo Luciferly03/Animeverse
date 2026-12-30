@@ -101,6 +101,8 @@ assert.match(lists, /draggable="true" data-list-item-index/, "custom list entrie
 assert.match(lists, /data-hold-delete title="Hold to delete this list"/, "custom list deletion requires a hold");
 assert.match(lists, /AVMotion\?\.start\(saveButton\)/, "saving a custom list morphs into progress feedback");
 assert.match(profile, /data-progress-target="avatar"/, "avatar upload has a progress target");
+assert.match(profile, /AVMotion\?\.start\(button\)/, "Edit Profile save begins button progress feedback");
+assert.match(profile, /AVMotion\?\.finish\(button, true\)/, "Edit Profile save holds its success state before rerender");
 assert.match(css, /av-liquid-heart/, "favorite hearts use a liquid spring animation");
 assert.match(css, /av-skeleton-handoff/, "skeleton handoff uses opacity and transform");
 assert.match(css, /av-button-progress/, "async action buttons morph into progress indicators");

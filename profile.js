@@ -240,6 +240,7 @@ window.profileView = function() {
     const textError = window.AVSync.validateProfileText?.(displayName, "Display name") || window.AVSync.validateProfileText?.(username, "Username");
     if (textError) { message.textContent = textError; return; }
     button.disabled = true; button.textContent = "Saving…"; message.textContent = "";
+    window.AVMotion?.start(button);
     try {
       await window.AVSync.updateProfile({
         display_name: data.get("display_name"),
@@ -249,9 +250,11 @@ window.profileView = function() {
         preferences: { format:data.get("pref_format") || "both", length:data.get("pref_length") || "medium", audio:data.get("pref_audio") || "sub", vibes:data.getAll("vibe"), avatar_preset:window.AVSync.profile?.preferences?.avatar_preset || "", banner_preset:data.get("banner_preset") || window.AVSync.profile?.preferences?.banner_preset || "crimson", top4:top4Keys }
       });
       window.dispatchEvent(new Event("animeverse:profile-updated"));
-      window.render?.();
-      window.toast?.("Profile updated!");
+      button.textContent = "Saved";
+      window.AVMotion?.finish(button, true);
+      window.setTimeout(() => { window.render?.(); window.toast?.("Profile updated!"); }, 500);
     } catch (error) {
+      window.AVMotion?.finish(button, false);
       message.textContent = error.message || "Could not save your profile.";
       button.disabled = false; button.textContent = "Save profile";
     }
