@@ -1241,7 +1241,7 @@ html[data-theme="light"] .page-content .hero h3 {
 .button, .section-link, .card-save, .icon-button, .pill, .provider-row {
   transition-timing-function: cubic-bezier(.2,.85,.25,1.2);
 }
-.button-primary, .section-link { transform: translate3d(var(--mag-x,0px),var(--mag-y,0px),0); will-change: transform; }
+.button-primary, .section-link { transform: translate3d(var(--mag-x,0px),var(--mag-y,0px),0); }
 .button-primary:active { transform: translate3d(var(--mag-x,0px),var(--mag-y,0px),0) scale(.965); }
 .card-save { transform: scale(.88); }
 .card-save:hover, .card-save:focus-visible { transform: scale(1); }
@@ -4493,4 +4493,11 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
 }
 #auth-gate .auth-mode-switch::before {
   border-radius:999px;
+}
+
+
+/* Dense poster rows: keep hover depth without paying for a heavy shadow on every card. */
+@media (max-width: 760px) {
+  .anime-card .poster-wrap { box-shadow: 0 5px 14px rgba(0,0,0,.16); }
+  .rank-row-premium .rank-poster { box-shadow: none; }
 }

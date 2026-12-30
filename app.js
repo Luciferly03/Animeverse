@@ -124,6 +124,48 @@ const state = {
   toastTimer: null,
   installAvailable: false,
 };
+
+// Public catalog snapshot: fast first paint for Home and Leaderboards.
+// Deliberately excludes user library, profile, auth, and other private state.
+const PUBLIC_CATALOG_SNAPSHOT_KEY = "animeverse-public-catalog:v1";
+const PUBLIC_CATALOG_SNAPSHOT_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+function readPublicCatalogSnapshot() {
+  try {
+    const snapshot = JSON.parse(localStorage.getItem(PUBLIC_CATALOG_SNAPSHOT_KEY) || "null");
+    if (!snapshot || snapshot.version !== 1 || !Number.isFinite(snapshot.savedAt)
+      || Date.now() - snapshot.savedAt > PUBLIC_CATALOG_SNAPSHOT_MAX_AGE
+      || !snapshot.data || typeof snapshot.data !== "object") return null;
+    return snapshot.data;
+  } catch { return null; }
+}
+function hydratePublicCatalogSnapshot() {
+  const snapshot = readPublicCatalogSnapshot();
+  if (!snapshot) return false;
+  const keys = ["anime","topRated","topMangaRated","airing","airingExtra","trending","seasonNow","completed","upcoming","upcomingNextYear","manga","hiddenGems","hiddenGemsExtra"];
+  let hydrated = false;
+  for (const key of keys) {
+    if (Array.isArray(snapshot[key]) && snapshot[key].length) {
+      state[key] = snapshot[key].slice(0, 40);
+      hydrated = true;
+    }
+  }
+  if (!hydrated) return false;
+  state.catalogReady = true;
+  state.catalogFailed = false;
+  state.homePicks = shuffleItems(newGenAnime(state.anime.length ? state.anime : fallbackCatalog)).slice(0, 8);
+  const pool = featuredPool();
+  state.featuredIndex = pool.length ? Math.floor(Math.random() * pool.length) : 0;
+  return true;
+}
+function persistPublicCatalogSnapshot() {
+  const keys = ["anime","topRated","topMangaRated","airing","airingExtra","trending","seasonNow","completed","upcoming","upcomingNextYear","manga","hiddenGems","hiddenGemsExtra"];
+  const data = {};
+  for (const key of keys) data[key] = (Array.isArray(state[key]) ? state[key] : []).slice(0, 40);
+  try {
+    const serialized = JSON.stringify({ version:1, savedAt:Date.now(), data });
+    if (serialized.length <= 1_500_000) localStorage.setItem(PUBLIC_CATALOG_SNAPSHOT_KEY, serialized);
+  } catch (error) { console.warn("Public catalog snapshot could not be saved:", error.message); }
+}
 const catalogInflight = new Map();
 const catalogRefreshCallbacks = new Map();
 let deferredInstallPrompt = null;
@@ -158,6 +200,9 @@ function applyUserPreferences() {
   document.documentElement.style.setProperty("--accent-wash", `color-mix(in srgb, ${accent} 14%, transparent)`);
 }
 applyUserPreferences();
+
+// Hydrate immediately before the first page render; the network refresh still runs.
+hydratePublicCatalogSnapshot();
 
 function openTitleId(key, resource = "anime", pushHistory = true) {
   const item = { mal_id: key, title: "Loading title…", type: resource === "manga" ? "Manga" : "TV" };
@@ -300,9 +345,14 @@ function displaySeason(item) {
   return season ? season.charAt(0).toUpperCase() + season.slice(1).toLowerCase() + (item?.year ? " " + item.year : "") : "";
 }
 
-function animeImage(item) {
-  const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || item.images?.webp?.image_url || item.images?.jpg?.image_url || "";
-  return safeExternalUrl(image);
+function animeImage(item, size = "large") {
+  const format = item.images?.webp || item.images?.jpg || {};
+  const image = size === "small"
+    ? format.small_image_url || format.image_url || format.large_image_url
+    : size === "card"
+      ? format.image_url || format.large_image_url || format.small_image_url
+      : format.large_image_url || format.image_url || format.small_image_url;
+  return safeExternalUrl(image || "");
 }
 
 function animeGenres(item) {
@@ -447,7 +497,7 @@ function libraryProgressMarkup(item, key) {
 
 function card(item, { library = false, recommendation = false } = {}) {
   const key = escapeHtml(animeKey(item));
-  const image = animeImage(item);
+  const image = animeImage(item, "card");
   const rating = ratingOf(item);
   const cleanFormat = value => String(value || "Anime").replace(/\b(TV|Manga)(?:\s+\1)+\b/gi, "$1").replace(/\s+/g, " ").trim();
   const format = cleanFormat(item.type);
@@ -1318,7 +1368,7 @@ function leaderboardView() {
     const title = titleOf(item);
     return `<a class="rank-row rank-row-premium" href="${escapeHtml(href)}" aria-label="Open ${escapeHtml(title)} details">
       <div class="rank-number rank-position rank-position-${index+1}">${index < 3 ? ["①","②","③"][index] : String(index+1).padStart(2,"0")}</div>
-      <div class="rank-poster">${animeImage(item) ? `<img loading="lazy" src="${escapeHtml(animeImage(item))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
+      <div class="rank-poster">${animeImage(item, "small") ? `<img loading="lazy" src="${escapeHtml(animeImage(item, "small"))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
       <div class="rank-copy"><div class="rank-title">${escapeHtml(title)}</div><div class="rank-meta">${escapeHtml([item.type || (manga ? "Manga" : "Anime"),item.year || item.published?.prop?.from?.year].filter(Boolean).join(" · ") || animeGenres(item).slice(0,2).join(" · "))}</div></div>
       <div class="rank-score"><strong>${Number(item.score).toFixed(2)}</strong><small>/ 10</small></div>
       <span class="rank-open" aria-hidden="true">↗</span>
@@ -1691,6 +1741,7 @@ async function loadCatalog() {
     state.manga = state.manga.length ? state.manga : fallbackManga;
     toast("Live catalog unavailable — showing cached titles.");
   }
+  persistPublicCatalogSnapshot();
   render();
 }
 
