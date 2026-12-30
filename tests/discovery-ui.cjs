@@ -88,6 +88,7 @@ assert.match(css, /\.toggle:active \{ transform:scaleX\(1\.12\) scaleY\(\.9\); \
 assert.match(css, /\.av-status-chips\.has-glide-active::before/, "library status pill glides between statuses");
 assert.doesNotMatch(css, /button\[data-action="favorite"\] svg,\.av-heart-toggle svg \{[^}]*transition:fill/i, "favorite heart motion avoids layout/paint property transitions");
 assert.match(motion, /data-chat-share-open/, "share and message popovers anchor to their trigger");
+assert.match(chat, /aria-haspopup="true" aria-expanded="false"/, "chat action menu exposes its trigger relationship to assistive technology");
 assert.doesNotMatch(motion, /gsap|framer-motion|anime\.js|lottie/i, "motion runtime has no animation-library dependency");
 assert.match(app, /data-progress-quick/, "library offers an optimistic +1 episode or chapter action");
 assert.match(app, /async function quickProgress/, "quick progress sync can roll back on cloud failure");
