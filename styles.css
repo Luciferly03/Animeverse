@@ -4557,3 +4557,57 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
 .home-discovery-preview .anime-card,.home-popular-preview .anime-card{background:transparent;border-color:transparent;box-shadow:none;}
 .home-discovery-preview .anime-card:hover,.home-popular-preview .anime-card:hover{background:transparent;border-color:transparent;box-shadow:none;}
 .home-discovery-preview .poster-wrap,.home-popular-preview .poster-wrap{border-radius:10px;overflow:hidden;}
+
+
+/* Editorial cleanup — one clear lead, less interface chrome. */
+.home-welcome{align-items:flex-end;gap:24px;padding:26px 0 30px}
+.home-welcome .eyebrow,.home-hero .eyebrow,.home-kicker{font-size:12px;letter-spacing:.11em}
+.home-welcome h1{max-width:760px;font-size:clamp(36px,5vw,58px);line-height:1.02;text-wrap:balance}
+.home-welcome p{max-width:54ch;margin-top:13px;color:#b8b3bf;font-size:15px;line-height:1.7;text-wrap:pretty}
+.home-hero{min-height:clamp(390px,43vw,520px);margin-bottom:52px;border:1px solid rgba(255,255,255,.09);border-radius:16px;box-shadow:0 24px 72px rgba(0,0,0,.28)}
+.home-hero .hero-content{max-width:700px;padding:52px}
+.home-hero .hero-content h2{max-width:12ch;font-size:clamp(38px,5vw,64px);line-height:1.02;letter-spacing:-.055em;text-wrap:balance}
+.home-hero .hero-subtitle{max-width:48ch;font-size:15px;line-height:1.75;text-wrap:pretty}
+.home-hero .hero-meta{font-size:13px}
+.home-hero .hero-actions{gap:12px;margin-top:22px}
+.home-hero .button,.button{min-height:44px;font-size:13px}
+.home-hero .button{padding-inline:18px}
+.section-block{margin-bottom:56px}
+.section-heading{align-items:end;margin-bottom:20px}
+.section-heading h2{font-size:clamp(22px,2.2vw,28px);line-height:1.12;letter-spacing:-.04em;text-wrap:balance}
+.section-heading p{max-width:58ch;margin-top:8px;color:#a9a4b0;font-size:13px;line-height:1.55;text-wrap:pretty}
+.card-row{gap:17px}
+.poster-wrap{border-color:rgba(255,255,255,.045);border-radius:7px}
+.anime-card .card-title{font-size:13px;line-height:1.35}
+.anime-card .card-meta,.anime-card .card-score{font-size:12px}
+.side-label{color:#85808d;font-size:10px;letter-spacing:.13em}
+.side-nav a{min-height:44px;font-size:13px}
+.sidebar{background:#0d0d12}
+.topbar{background:rgba(13,13,18,.94)}
+.breadcrumb strong{font-size:11px;letter-spacing:.1em}
+.section-link{font-size:13px}
+.home-welcome h1,.home-hero .hero-content h2,.section-heading h2{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif}
+@media(max-width:760px){
+ .home-welcome{display:block;padding:12px 0 24px}
+ .home-welcome h1{max-width:12ch;font-size:clamp(34px,10vw,44px);line-height:1.02}
+ .home-welcome p{max-width:34ch;font-size:15px}
+ .home-discover-cta{margin-top:18px;min-height:46px}
+ .home-hero{min-height:430px;margin-bottom:42px;border-radius:12px}
+ .home-hero .hero-content{padding:30px 20px}
+ .home-hero .hero-content h2{max-width:11ch;font-size:clamp(36px,10vw,48px)}
+ .home-hero .hero-subtitle{max-width:32ch;font-size:14px;line-height:1.65}
+ .home-hero .hero-actions{flex-wrap:wrap}
+ .home-hero .button{min-height:46px}
+ .section-block{margin-bottom:44px}
+ .section-heading{align-items:flex-start;gap:10px}
+ .section-heading h2{font-size:23px}
+ .section-heading p{font-size:13px}
+ .card-row{grid-auto-columns:132px;gap:14px}
+ .anime-card .card-title{font-size:13px}
+ .anime-card .card-meta,.anime-card .card-score{font-size:12px}
+}
+@media(max-width:390px){
+ .home-hero{min-height:410px}
+ .home-hero .hero-content{padding-inline:17px}
+ .home-hero .hero-actions .button{flex:1 1 100%;justify-content:center}
+}
