@@ -4716,3 +4716,11 @@ h1,h2{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;l
 .main-shell>#global-site-footer{padding-bottom:max(22px,env(safe-area-inset-bottom))!important;min-height:72px;align-items:center}
 .main-shell{min-height:100svh}
 @media(max-width:640px){.main-shell>.page-content{min-height:0;padding-bottom:32px}.av-social-guest-preview,.av-guest-library-preview{grid-template-columns:1fr;gap:10px}.av-social-guest-preview article,.av-guest-library-preview article{padding:14px}.av-friends-guest .av-friends-hero{min-height:220px}}
+
+/* PR #108 final spacing correction: guest routes should end with their content, not a tall empty stage. */
+.av-friends-page.av-friends-guest{min-height:0!important;padding-bottom:18px!important}
+.av-friends-page.av-friends-guest .av-friends-section-head{min-height:0!important;padding-bottom:0!important}
+.av-profile-panel.av-profile-guest{min-height:0!important;padding-bottom:18px!important}
+.main-shell{min-height:100svh;height:auto}
+.main-shell>.page-content{flex:1 0 auto;min-height:0}
+#global-site-footer{min-height:0!important;padding-top:18px!important;padding-bottom:max(18px,env(safe-area-inset-bottom))!important}
