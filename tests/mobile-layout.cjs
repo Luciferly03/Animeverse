@@ -72,7 +72,32 @@ const path = require("node:path");
     if (await page.locator('.mobile-nav [data-route="community"]').count()) {
       throw new Error("Unfinished Community navigation is still visible on mobile.");
     }
-    console.log("PASS: mobile bottom navigation, clean routes, and horizontal overflow checks.");
+
+    // Authenticated-profile visual fixture; it does not call Supabase or persist account data.
+    await page.evaluate(() => {
+      window.AVSync = {
+        state: { authResolved:true, user:{ id:"visual-fixture", email:"layout@example.invalid" } },
+        profile: { display_name:"Layout Test", username:"layout_test", bio:"Profile layout fixture.", is_public:true,
+          preferences:{ format:"both", length:"medium", audio:"sub", vibes:["Plot Twists"], genres:["Mystery"] } }
+      };
+      localStorage.setItem("animeverse-library","[]");
+      setRoute("profile");
+    });
+    await page.locator('[data-action="toggle-profile-editor"]').first().click();
+    const editor = page.locator("#av-profile-editor:not([hidden])");
+    await editor.waitFor({state:"visible"});
+    const bounds = await editor.evaluate(node => { const r=node.getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width}; });
+    if (bounds.left < -1 || bounds.right > 391 || bounds.width > 391) throw new Error("Edit Profile exceeds 390px viewport: "+JSON.stringify(bounds));
+    const nameInput = page.locator('#av-profile-editor input[name="display_name"]');
+    await nameInput.focus();
+    await page.waitForTimeout(120);
+    const field = await nameInput.evaluate(node => { const r=node.getBoundingClientRect(); return {top:r.top,bottom:r.bottom,viewport:innerHeight}; });
+    if (field.top < -1 || field.bottom > field.viewport + 1) throw new Error("Focused Edit Profile field is not visible: "+JSON.stringify(field));
+    await page.locator('[data-editor-tab="taste"]').click();
+    if (!(await page.locator('[data-editor-panel="taste"]').isVisible())) throw new Error("Taste tab did not open.");
+    await page.locator('[data-editor-tab="look"]').click();
+    if (!(await page.locator('[data-editor-panel="look"]').isVisible())) throw new Error("Banner & Avatar tab did not open.");
+    console.log("PASS: 390x844 navigation, overflow, profile editor fixture, tabs, and focused-field visibility.");
   } finally {
     await browser.close();
     if (server) await new Promise(resolve => server.close(resolve));
