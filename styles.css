@@ -4820,3 +4820,9 @@ body:has(.community-preview-layout) .page-content { min-height: 0; }
 .settings-theme-option.active { border-color: var(--line-strong); background: rgba(255,255,255,.035); }
 .settings-theme-preview { border-color: transparent; box-shadow: none; }
 .settings-theme-option { box-shadow: none; }
+
+
+/* PR #109 final audit: the signed-out Socials preview should end at its content. */
+body:has(.av-social-guest-layout) .main-shell{min-height:0}
+body:has(.av-social-guest-layout) .main-shell>.page-content{flex:0 0 auto;min-height:0;padding-bottom:24px}
+body:has(.av-social-guest-layout) .main-shell>#global-site-footer{margin-top:0}
