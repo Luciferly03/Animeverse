@@ -4675,3 +4675,19 @@ h1,h2{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;l
 .filter-fields .filter-input{padding:0 11px}
 @media(max-width:760px){.filter-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.filter-fields .filter-studio{grid-column:span 2}}
 @media(max-width:390px){.filter-fields{grid-template-columns:1fr}.filter-fields .filter-studio{grid-column:auto}}
+
+/* PR #108 follow-up: responsive poster payloads and calmer Settings grouping. */
+.rank-poster img{display:block;width:100%;height:100%;object-fit:cover}
+.settings-main .settings-profile-card,
+.settings-main .settings-preference-list,
+.settings-main .settings-data-summary,
+.settings-main .settings-data-actions,
+.settings-main .settings-inline-note,
+.settings-main .settings-danger-action{box-shadow:none}
+.settings-main .settings-profile-card{border-color:transparent;background:rgba(255,255,255,.025)}
+.settings-main .settings-preference-list{border:0;background:transparent;padding:0}
+.settings-main .settings-data-actions{border:0;background:transparent;padding:0}
+.main-shell{display:flex;flex-direction:column;min-height:100vh}
+.main-shell>.page-content{flex:1 0 auto}
+.main-shell>#global-site-footer{margin-top:auto}
+@media(max-width:640px){.main-shell>.page-content{min-height:calc(100svh - 145px);padding-bottom:28px}}
