@@ -1712,6 +1712,15 @@ async function loadCatalog() {
       if (key === "manga" && !state.manga.length) state.manga = fallbackManga;
       if (key === "topMangaRated" && !state.topMangaRated.length) state.topMangaRated = state.manga.length ? state.manga : fallbackManga;
     }
+    if (key === "anime" && !state.catalogReady) {
+      // Release the Home hero as soon as its primary catalog request settles;
+      // the remaining shelves continue hydrating in the background.
+      state.catalogReady = true;
+      state.catalogFailed = loaded === 0;
+      state.homePicks = shuffleItems(newGenAnime(state.anime.length ? state.anime : fallbackCatalog)).slice(0, 8);
+      const initialFeaturedPool = featuredPool();
+      state.featuredIndex = initialFeaturedPool.length ? Math.floor(Math.random() * initialFeaturedPool.length) : 0;
+    }
     render();
   }
   state.catalogFailed = loaded === 0;
