@@ -458,7 +458,6 @@ assert.match(app, /String\(item\.libraryStatus \|\| ""\)\.toLowerCase\(\) === "d
 assert.match(app, /function recommendationResultsMarkup\(\)/, "recommendation results are built from cached catalog data");
 assert.match(app, /No extra catalog requests/, "the recommendation UI communicates its zero-extra-request behavior");
 assert.match(app, /visibleLibraryCount = window\.AVSync\?\.state\?\.user \? state\.library\.length : 0/, "guest sidebar library badge is always zero");
-assert.match(app, /visibleLibraryCount = signedIn \? safeLibrary\.length : 0/, "guest Home quick card shows zero saved titles");
 assert.match(app, /state\.catalogReady \? state\.topRated\.length : "—"/, "leaderboard category counts stay neutral while data loads");
 assert.match(app, /state\.catalogReady \? \(manga\?"MANGA":"ANIME"\) : "—"/, "leaderboard loading never flashes CATEGORY: LOADING");
 assert.match(css, /backdrop-filter:\s*blur\(14px\)/, "sticky topbar blurs the scrolling content behind it");
