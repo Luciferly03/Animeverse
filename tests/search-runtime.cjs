@@ -113,6 +113,15 @@ const path = require("node:path");
 
     await page.goto("http://127.0.0.1:4174/discover",{waitUntil:"domcontentloaded"});
     await page.waitForFunction(() => window.AVApp?.getRoute() === "discover", null, {timeout:10000});
+    const discoverState = await page.evaluate(() => ({
+      pathname:location.pathname,
+      route:window.AVApp?.getRoute(),
+      hasPage:!!document.querySelector("#page-content"),
+      pageText:document.querySelector("#page-content")?.innerText.slice(0,500) || "",
+      hasDiscoverQuery:!!document.querySelector("#discover-query"),
+      pageHtml:document.querySelector("#page-content")?.innerHTML.slice(0,1400) || ""
+    }));
+    if (!discoverState.hasDiscoverQuery) throw new Error("Discover route rendered without its search form: "+JSON.stringify(discoverState));
     await page.locator("#discover-query").waitFor({state:"visible",timeout:10000});
     await page.locator("#discover-query").fill("Attack on Titan");
     if (await page.locator("#search-input").inputValue() !== "Attack on Titan") throw new Error("Discover search did not synchronize the header search field.");
