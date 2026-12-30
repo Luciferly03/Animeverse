@@ -800,3 +800,5 @@ assert.doesNotMatch(html, /class="sidebar-note"|class="nav-new"/, "navigation ha
 assert.doesNotMatch(html, /notification-button/, "the shell does not advertise unavailable notifications");
 assert.doesNotMatch(app, /class="home-shortcuts"/, "Home does not repeat primary navigation as shortcut cards");
 assert.doesNotMatch(app, /Every story opens a new world\. Explore the title/, "featured copy does not invent a generic synopsis when source text is missing");
+
+assert.doesNotMatch(app, /home-discover-cta/, "Home has one primary action in the featured-title hero");
