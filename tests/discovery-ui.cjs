@@ -635,7 +635,7 @@ assert.match(css, /\.library-progress\{display:grid;grid-template-columns:minmax
 assert.match(app, /class="library-progress-label"[^>]*>\$\{watched\}\$\{total \? "\/" \+ total : ""\} \$\{unit\}/, "library progress uses compact single-line chapter and episode labels");
 assert.match(css, /#auth-gate \.auth-mode-switch button\.active\{background:transparent;box-shadow:none;border-radius:999px\}/, "auth active tab cannot draw a second pill over the sliding indicator");
 assert.match(css, /#auth-gate \.auth-mode-switch::before\{border-radius:999px\}/, "auth sliding indicator uses rounded pill geometry");
-assert.match(html, /app\.js\?v=20261230-pr108-v3/, "HTML references the visual-craft app bundle version");
+assert.match(html, /app\.js\?v=20261230-pr108-v4/, "HTML references the visual-craft app bundle version");
 assert.match(html, /sync\.js\?v=20261227-pr98-v1/, "HTML references the repaired onboarding bundle version");
 assert.match(serviceWorker, /animeverse-shell-v101/, "visual release bumps the offline shell cache");
 assert.match(serviceWorker, /sync\.js\?v=20261227-pr98-v1/, "offline shell precaches the repaired onboarding bundle");
@@ -723,7 +723,7 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
-assert.ok(html.includes('src="/app.js?v=20261230-pr108-v3"') && serviceWorker.includes('/app.js?v=20261230-pr108-v3'), "HTML and offline shell reference the current application bundle");
+assert.ok(html.includes('src="/app.js?v=20261230-pr108-v4"') && serviceWorker.includes('/app.js?v=20261230-pr108-v4'), "HTML and offline shell reference the current application bundle");
 assert.doesNotMatch(app, /class="poster-rating"/, "anime cards show their rating only once in metadata");
 assert.doesNotMatch(app, /class="home-welcome"/, "Home has one featured hero rather than stacked banners");
 assert.ok(app.includes('<h1>${escapeHtml(titleOf(featured))}</h1>'), "featured Home title is the page h1");
@@ -764,7 +764,7 @@ assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter wh
 assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
 assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
 assert.match(serviceWorker, /animeverse-shell-v101/, "visual release bumps the offline shell cache");
-assert.ok(html.includes("app.js?v=20261230-pr108-v3") && serviceWorker.includes("/app.js?v=20261230-pr108-v3"), "HTML and offline shell use the same editorial app bundle");
+assert.ok(html.includes("app.js?v=20261230-pr108-v4") && serviceWorker.includes("/app.js?v=20261230-pr108-v4"), "HTML and offline shell use the same editorial app bundle");
 
 
 // Deterministic Taste Engine guardrails: hard exclusions precede scoring,
