@@ -115,6 +115,14 @@ const state = {
   recommendationItems: [],
   recommendationsLoading: false,
   recommendationsError: "",
+  recommendationDial: (() => {
+    const value = readStorage("animeverse-rec-dial", {});
+    return { tone: Number(value.tone) || 50, pacing: Number(value.pacing) || 50, stakes: Number(value.stakes) || 50 };
+  })(),
+  recommendationFilters: (() => {
+    const value = readStorage("animeverse-rec-filters", {});
+    return { completedOnly: value.completedOnly === true, weekendBinge: value.weekendBinge === true, noFiller: value.noFiller === true };
+  })(),
   character: null,
   characterError: "",
   filters: { genres: [], year: "", season: "", studio: "", format: "", status: "", score: "", episodes: "", author: "" },
@@ -479,6 +487,89 @@ function filterRecommendationCandidates(items, options = {}) {
   return [...groups.values()].map(entry => entry.item);
 }
 
+
+function buildRecommendationTasteDNA(library, ratings = {}) {
+  const genreWeights = Object.create(null);
+  const toneWeights = Object.create(null);
+  let meaningfulEntries = 0;
+  for (const item of Array.isArray(library) ? library : []) {
+    if (!item || isManga(item) || item.libraryStatus === "dropped") continue;
+    const rating = Math.max(0, Math.min(10, Number(ratings[animeKey(item)] || item.userRating || 0)));
+    const status = String(item.libraryStatus || "").toLowerCase();
+    let weight = status === "completed" ? 2.2 : status === "watching" ? 1.25 : status === "on hold" || status === "on-hold" ? 0.7 : 0.45;
+    if (rating >= 8) weight += Math.min(1.5, (rating - 7) * 0.45);
+    else if (rating > 0 && rating <= 4) weight *= 0.7;
+    weight = Math.max(0.2, weight);
+    meaningfulEntries += 1;
+    for (const genre of animeGenres(item)) genreWeights[genre] = (genreWeights[genre] || 0) + weight;
+    const text = [item.synopsis, item.title, ...(item.themes || []).map(value => value?.name || value)].join(" ").toLowerCase();
+    const signals = {
+      lighthearted: /comedy|wholesome|feel.good|lighthearted|daily life|healing/.test(text),
+      dark: /psychological|thriller|horror|dark fantasy|tragedy|mystery|mind game/.test(text),
+      slowBurn: /slow burn|character driven|slice of life|drama|coming.of.age/.test(text),
+      instantHook: /action|adventure|survival|battle|high stakes|suspense/.test(text),
+      lowStakes: /slice of life|iyashikei|comedy|school life|daily life/.test(text),
+      betrayal: /betrayal|revenge|war|conspiracy|deception|political/.test(text)
+    };
+    for (const [key, matches] of Object.entries(signals)) if (matches) toneWeights[key] = (toneWeights[key] || 0) + weight;
+  }
+  const maxGenre = Math.max(1, ...Object.values(genreWeights));
+  const topGenres = Object.entries(genreWeights).sort((a,b) => b[1]-a[1]).slice(0,5)
+    .map(([name, value]) => ({ name, weight: Math.round(value / maxGenre * 100) }));
+  return { genreWeights, toneWeights, topGenres, meaningfulEntries };
+}
+function recommendationToneFit(item, dial = {}) {
+  const text = [item.synopsis, item.title, ...(item.themes || []).map(value => value?.name || value),
+    ...(item.genres || []).map(value => value?.name || value)].join(" ").toLowerCase();
+  const signal = pattern => pattern.test(text) ? 1 : 0;
+  const tone = Number(dial.tone ?? 50), pacing = Number(dial.pacing ?? 50), stakes = Number(dial.stakes ?? 50);
+  const light = signal(/comedy|wholesome|feel.good|lighthearted|healing|slice of life/);
+  const dark = signal(/psychological|thriller|horror|dark fantasy|tragedy|mind game|mystery/);
+  const slow = signal(/slow burn|character driven|slice of life|drama|coming.of.age/);
+  const fast = signal(/action|adventure|survival|battle|suspense|high stakes/);
+  const low = signal(/slice of life|iyashikei|comedy|school life|daily life/);
+  const high = signal(/betrayal|revenge|war|conspiracy|deception|political|psychological/);
+  const fit = (value, positive, negative) => {
+    const preference = value / 100;
+    const evidence = positive + negative;
+    return evidence ? (preference * positive + (1 - preference) * negative) / evidence : 0.5;
+  };
+  return (fit(tone, light, dark) + fit(pacing, slow, fast) + fit(stakes, low, high)) / 3;
+}
+function scoreRecommendationCandidates(candidates, library, ratings, dial, filters) {
+  const dna = buildRecommendationTasteDNA(library, ratings);
+  const savedKeys = new Set((Array.isArray(library) ? library : []).map(animeKey));
+  const savedFranchises = new Set((Array.isArray(library) ? library : []).filter(item => !isManga(item)).map(recommendationFranchiseKey));
+  // Hard exclusions run before any preference weighting or score calculation.
+  const hardEligible = filterRecommendationCandidates((Array.isArray(candidates) ? candidates : []).filter(item => {
+    if (!item || isManga(item)) return false;
+    const mediaType = String(item.media_type || item.mediaType || "anime").toLowerCase();
+    if (mediaType !== "anime" || savedKeys.has(animeKey(item)) || savedFranchises.has(recommendationFranchiseKey(item))) return false;
+    return true;
+  }));
+  const activeFilters = filters || {};
+  const filtered = hardEligible.filter(item => {
+    if (activeFilters.completedOnly && !/finished airing|completed/i.test(String(item.status || ""))) return false;
+    const episodes = Number(item.episodes || 0);
+    if (activeFilters.weekendBinge && (!episodes || episodes > 12)) return false;
+    const filler = item.filler === true || [...(item.themes || []), ...(item.genres || [])]
+      .some(value => /\bfiller\b/i.test(String(value?.name || value)));
+    if (activeFilters.noFiller && filler) return false;
+    return true;
+  });
+  return filtered.map(item => {
+    const genres = animeGenres(item);
+    const genreTotal = genres.reduce((sum, genre) => sum + (dna.genreWeights[genre] || 0), 0);
+    const genreFit = genres.length ? genreTotal / genres.length : 0;
+    const genreStrength = Math.min(1, genreFit / 3);
+    const toneFit = recommendationToneFit(item, dial);
+    const catalogScore = Math.max(0, Math.min(10, Number(item.score) || 7));
+    const quality = Math.max(0, Math.min(1, (catalogScore - 7) / 3));
+    const popularity = Math.min(1, Math.log10(Math.max(1, Number(item.members) || 1)) / 6);
+    const matchScore = Math.round(genreStrength * 42 + toneFit * 28 + quality * 22 + popularity * 8);
+    return { ...item, recommendationMatchScore: matchScore };
+  }).sort((a,b) => b.recommendationMatchScore - a.recommendationMatchScore || Number(b.score || 0) - Number(a.score || 0));
+}
 
 function fallbackImage(item) {
   const first = titleOf(item).trim().charAt(0).toUpperCase() || "A";
@@ -982,164 +1073,61 @@ function catalogView() {
   return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> DISCOVERY DATABASE</div><h1>${manga ? "Stories worth turning pages for." : "Find your next anime."}</h1><p>${desc}</p></div><button class="button button-secondary button-small" type="button" data-route="discover">Search characters &amp; studios ↗</button></div>${tabs}${filterPanel(manga ? "manga" : "anime")}<div class="catalog-toolbar"><span>${filteredCatalog(items, manga ? "manga" : "anime").length} titles loaded</span><label>Sort by <select class="select-field" id="sort-catalog">${sortOptions()}</select></label></div><div class="catalog-grid" id="catalog-grid">${cards(filteredCatalog(items, manga ? "manga" : "anime"))}</div><div class="catalog-load-more"><button class="button button-secondary" type="button" data-action="load-more-catalog" ${state.catalogLoadingMore ? "disabled" : ""}>${state.catalogLoadingMore ? "Loading more…" : "Load more titles"}</button></div>`;
 }
 
+function recommendationResultsMarkup() {
+  const catalog = uniqueItems([
+    ...state.anime.map(item => ({ ...item, media_type: item.media_type || item.mediaType || "anime" })),
+    ...state.topRated.map(item => ({ ...item, media_type: item.media_type || item.mediaType || "anime" })),
+    ...state.trending.map(item => ({ ...item, media_type: item.media_type || item.mediaType || "anime" })),
+    ...state.airing.map(item => ({ ...item, media_type: item.media_type || item.mediaType || "anime" })),
+    ...state.completed.map(item => ({ ...item, media_type: item.media_type || item.mediaType || "anime" })),
+    ...state.seasonNow.map(item => ({ ...item, media_type: item.media_type || item.mediaType || "anime" })),
+    ...fallbackCatalog.map(item => ({ ...item, media_type: "anime" }))
+  ]);
+  const genreMatches = catalog.filter(item => !state.selectedGenres.size || animeGenres(item).some(genre => state.selectedGenres.has(genre)));
+  const scored = scoreRecommendationCandidates(genreMatches, state.library, readStorage("animeverse-ratings", {}),
+    state.recommendationDial, state.recommendationFilters);
+  state.recommendationItems = scored.slice(0, 24);
+  const dna = buildRecommendationTasteDNA(state.library, readStorage("animeverse-ratings", {}));
+  const status = !state.catalogReady && !state.recommendationItems.length
+    ? "Your cached catalog is loading. Your preferences are saved on this device."
+    : state.recommendationItems.length
+      ? `${state.recommendationItems.length} matches ranked locally from your cached catalog. No extra catalog requests.`
+      : "No titles match every active filter yet. Try easing one filter.";
+  return `<div class="recommendation-results-head"><div><h2>Your matches</h2><p class="recommend-status">${status}</p></div><span class="recommendation-count">${state.recommendationItems.length} PICKS</span></div>
+    ${state.recommendationItems.length ? `<div class="catalog-grid recommendation-grid">${cards(state.recommendationItems, { recommendation: true })}</div>` : `<div class="inline-state">${escapeHtml(status)}</div>`}`;
+}
+function refreshRecommendationResults() {
+  const root = document.querySelector("#recommendation-results");
+  if (root) root.innerHTML = recommendationResultsMarkup();
+}
 function recommendationsView() {
   const selected = state.selectedGenres;
   const moods = [["Cozy", ["Slice of Life", "Comedy"]], ["Hyped", ["Action", "Adventure"]], ["Mind-bending", ["Mystery", "Thriller"]], ["Heartfelt", ["Drama", "Romance"]], ["Epic quest", ["Adventure", "Fantasy"]], ["A little spooky", ["Supernatural", "Thriller"]]];
   const moodControls = moods.map(([mood, genres]) => `<button type="button" class="pill mood-chip" data-glide-pill data-mood="${escapeHtml(mood)}" aria-pressed="${genres.every((genre) => selected.has(genre))}">${escapeHtml(mood)}</button>`).join("");
   const controls = GENRES.map((genre) => `<button class="pill ${selected.has(genre) ? "selected" : ""}" data-glide-pill data-recommend-genre="${escapeHtml(genre)}" aria-pressed="${selected.has(genre)}">${genre}</button>`).join("");
-  const localMatches = filterRecommendationCandidates(safeCatalog(state.anime).filter((item) => !selected.size || animeGenres(item).some((genre) => selected.has(genre))));
-  const signedIn = !!window.AVSync?.state?.user;
-  const hasLivePicks = state.recommendationItems.length > 0 && (signedIn || selected.size > 0);
-  const items = hasLivePicks
-    ? filterRecommendationCandidates(safeCatalog(state.recommendationItems))
-    : [...localMatches].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 8);
-  const libraryCount = signedIn ? state.library.filter((item) => !isManga(item) && item.mal_id && item.libraryStatus !== "dropped").length : 0;
-  const status = state.recommendationsLoading
-    ? "Finding titles based on your library and taste…"
-    : state.recommendationsError
-      ? escapeHtml(state.recommendationsError)
-      : hasLivePicks
-        ? signedIn ? "Updated using your taste and live catalog recommendations." : "Updated using your selected genres and live catalog matches."
-        : state.catalogFailed && items.length
-          ? "Showing offline genre matches while the live catalog is unavailable."
-          : libraryCount
-            ? "Your library is ready. Tap Find my anime to discover related titles."
-            : "Choose genres or save a few titles to make your suggestions more personal.";
-  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MAGIC, A LOT OF TASTE</div><h1>Your next favorite, found.</h1><p>Suggestions improve as you save anime and choose the genres you love.</p></div></div>
-    <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>What are you in the mood for?</h2><p>Pick as many as you like. We’ll combine your choices with related titles from the catalog.</p></div></div><div class="mood-options" data-glide-group aria-label="Choose a mood">${moodControls}</div><div class="genre-options" data-glide-group>${controls}</div><div class="recommend-actions"><button class="button button-secondary" data-action="surprise-me">Surprise me</button><button class="button button-primary" data-action="recommend" ${state.recommendationsLoading ? "disabled" : ""}>${icon("spark")} ${state.recommendationsLoading ? "Finding your picks…" : "Find my anime"}</button><span class="local-note">Your library and genre choices stay on this device.</span></div></section>
-    <div class="result-section"><h2>${hasLivePicks ? signedIn ? "Picked for your taste" : "Your genre matches" : selected.size ? "Your genre matches" : "A few lovely places to start"}</h2><p class="recommend-status">${status}</p>${items.length ? `<div class="catalog-grid recommendation-grid">${cards(items)}</div>` : state.catalogFailed ? `<div class="inline-state">Live recommendations need a connection to the Tenrai catalog.</div>` : state.catalogReady ? `<div class="inline-state">No matches yet. Try another genre or save a title to your library.</div>` : `<div class="catalog-grid recommendation-grid">${skeletonCards(8)}</div>`}</div>`;
+  const dna = buildRecommendationTasteDNA(state.library, readStorage("animeverse-ratings", {}));
+  const dnaMarkup = dna.topGenres.length
+    ? dna.topGenres.map(genre => `<span class="taste-dna-chip">${escapeHtml(genre.name)} <b>${genre.weight}%</b></span>`).join("")
+    : `<span class="taste-dna-empty">Finish a few shows or rate favorites to build your Taste DNA.</span>`;
+  const dial = state.recommendationDial;
+  const filters = state.recommendationFilters;
+  const slider = (key, label, left, right, value) => `<label class="dial-control"><span class="dial-control-title">${label}<output data-dial-value="${key}">${value}</output></span><span class="dial-endpoints"><span>${left}</span><span>${right}</span></span><input type="range" min="0" max="100" step="1" value="${value}" data-rec-dial="${key}" aria-label="${label}" /></label>`;
+  const filterButton = (key, label, detail) => `<button type="button" class="recommend-filter ${filters[key] ? "is-active" : ""}" data-rec-filter="${key}" aria-pressed="${filters[key]}"><span>${label}</span><small>${detail}</small></button>`;
+  return `<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR TASTE, YOUR RULES</div><h1>Your next favorite, found.</h1><p>A local recommendation engine shaped by what you finish, rate and feel like watching.</p></div></div>
+    <section class="recommend-panel"><div class="recommend-panel-head"><span class="feature-icon">${icon("spark")}</span><div><h2>The Dial</h2><p>Set the kind of story you want. Changes recalculate instantly from your cached catalog.</p></div></div>
+      <div class="recommend-dial-grid">${slider("tone","Story tone","Lighthearted","Psychological / Dark",dial.tone)}${slider("pacing","Pacing","Slow burn","Instant hook",dial.pacing)}${slider("stakes","Stakes","Low stakes","Betrayal",dial.stakes)}</div>
+      <div class="recommend-subhead"><h3>Quick moods</h3></div><div class="mood-options" data-glide-group aria-label="Choose a mood">${moodControls}</div><div class="genre-options" data-glide-group>${controls}</div>
+      <div class="recommend-subhead"><h3>Filters</h3><p>Applied locally before ranking.</p></div><div class="recommend-filter-grid">${filterButton("completedOnly","Completed only","Finished stories")}${filterButton("weekendBinge","Weekend binge","12 episodes or fewer")}${filterButton("noFiller","No filler","Exclude filler-tagged titles")}</div>
+      <div class="recommend-actions"><button class="button button-secondary" data-action="surprise-me">Surprise me</button><button class="button button-primary" data-action="recommend">${icon("spark")} Refresh my matches</button><span class="local-note">Runs on your device · No extra Jikan requests</span></div>
+    </section>
+    <section class="taste-dna-panel"><div class="recommend-subhead"><div><h2>Taste DNA</h2><p>Completions and high personal ratings carry more weight. Dropped shows never become negative genre votes.</p></div><span class="taste-dna-count">${dna.meaningfulEntries} SIGNALS</span></div><div class="taste-dna-chips">${dnaMarkup}</div></section>
+    <section class="result-section" id="recommendation-results" aria-live="polite">${recommendationResultsMarkup()}</section>`;
 }
-
-async function loadPersonalizedRecommendations() {
-  if (state.recommendationsLoading) return;
-  state.recommendationsLoading = true;
+function loadPersonalizedRecommendations() {
   state.recommendationsError = "";
-  render();
-  const results = [];
-  const relatedQueue = [];
-  const ratings = readStorage("animeverse-ratings", {});
-  const favorites = new Set(readStorage("animeverse-favorites", []));
-  let usedOfflineMatches = false;
-  const seen = new Set(state.library.map((item) => animeKey(item)));
-  const seenFranchises = new Set(state.library.map(recommendationFranchiseKey));
-  try {
-    const selectedGenreIds = [...state.selectedGenres]
-      .map((genre) => GENRE_IDS[genre])
-      .filter(Boolean);
-    const selectedGenreNames = [...state.selectedGenres].map(genre => genre.toLowerCase());
-    const addRecommendationCandidates = (items, requireGenreMatch = false) => {
-      for (const item of Array.isArray(items) ? items : []) {
-        if (!isRecommendationStandalone(item)) continue;
-        if (requireGenreMatch && selectedGenreNames.length && !animeGenres(item).some(genre => selectedGenreNames.includes(genre.toLowerCase()))) continue;
-        const key = animeKey(item);
-        const franchise = recommendationFranchiseKey(item);
-        if (seen.has(key) || seenFranchises.has(franchise)) continue;
-        seen.add(key);
-        seenFranchises.add(franchise);
-        results.push(item);
-      }
-    };
-    if (selectedGenreIds.length) {
-      let fetchedAny = false;
-      // One page can be dominated by sequels and franchise entries. Walk more
-      // genre-ranked pages until we have a useful entry-point set.
-      for (let page = 1; page <= 4 && results.length < 12; page += 1) {
-        try {
-          const pageQuery = page > 1 ? `&page=${page}` : "";
-          const animeMatches = await fetchJSON(`/anime?genres=${selectedGenreIds.join(",")}&order_by=score&sort=desc&limit=24${pageQuery}`);
-          if (!Array.isArray(animeMatches) || !animeMatches.length) break;
-          fetchedAny = true;
-          addRecommendationCandidates(animeMatches, true);
-        } catch (error) {
-          console.warn("Anime recommendation search unavailable on page " + page + ":", error.message);
-          break;
-        }
-      }
-      if (!fetchedAny) {
-        usedOfflineMatches = true;
-        const offlineMatches = uniqueItems([...state.anime, ...fallbackCatalog])
-          .filter(item => !isManga(item) && animeGenres(item).some(genre => state.selectedGenres.has(genre)));
-        addRecommendationCandidates(offlineMatches, true);
-      }
-    }
-
-    const seeds = (window.AVSync?.state?.user ? state.library : [])
-      .filter((item) => item.mal_id && !isManga(item) && item.libraryStatus !== "dropped" && (!Number(ratings[animeKey(item)]) || Number(ratings[animeKey(item)]) > 4))
-      .sort((a, b) => Number(favorites.has(animeKey(b))) - Number(favorites.has(animeKey(a))) || Number(ratings[animeKey(b)] || 0) - Number(ratings[animeKey(a)] || 0))
-      .filter((item) => favorites.has(animeKey(item)) || Number(ratings[animeKey(item)] || 0) >= 8)
-      .slice(0, 4);
-    for (const seed of seeds) {
-      const resource = isManga(seed) ? "manga" : "anime";
-      try {
-        const related = await fetchJSON(`/${resource}/${encodeURIComponent(seed.mal_id)}/recommendations?limit=10`);
-        for (const recommendation of related) {
-          const entry = recommendation.entry || recommendation;
-          if (!entry?.mal_id) continue;
-          const key = `${resource}:${entry.mal_id}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          const candidate = { ...entry, type: entry.type || (resource === "manga" ? "Manga" : ""), score: Number(entry.score) || 8 };
-          if (!isRecommendationStandalone(candidate)) continue;
-          relatedQueue.push({ entry, resource, source: titleOf(seed) });
-        }
-      } catch (error) {
-        console.warn("Could not load related titles for", titleOf(seed), error.message);
-      }
-    }
-
-    const catalogByKey = new Map();
-    for (const item of [...state.anime, ...state.manga, ...state.topRated, ...state.airing, ...state.trending, ...state.seasonNow, ...state.completed, ...state.upcoming]) {
-      if (item?.mal_id) catalogByKey.set(animeKey(item), item);
-    }
-    for (const pending of relatedQueue.slice(0, 8)) {
-      const id = encodeURIComponent(pending.entry.mal_id);
-      const key = `${pending.resource}:${pending.entry.mal_id}`;
-      let cached = catalogByKey.get(key) || null;
-      let details = null;
-      if (!Number(cached?.score || pending.entry.score)) {
-        try {
-          details = await fetchJSON(`/${pending.resource}/${id}/full`);
-        } catch (error) {
-          console.warn("Could not load recommendation details for", pending.entry.title, error.message);
-        }
-      }
-      const merged = { ...pending.entry, ...(cached || {}), ...(details || {}) };
-      merged.type = details?.type || cached?.type || pending.entry.type || (pending.resource === "manga" ? "Manga" : "");
-      merged.score = Number(details?.score || cached?.score || pending.entry.score) || 0;
-      merged.recommendationSource = pending.source;
-      addRecommendationCandidates([merged], false);
-    }
-
-    // Top-up from the popularity index if the genre pages still yielded too
-    // few valid season-one / entry-point titles. Keep genre matching when chosen.
-    for (let page = 1; page <= 3 && results.length < 12; page += 1) {
-      try {
-        const popular = await fetchJSON(`/top/anime?filter=bypopularity&limit=25&page=${page}`);
-        if (!Array.isArray(popular) || !popular.length) break;
-        addRecommendationCandidates(popular, selectedGenreIds.length > 0);
-      } catch (error) {
-        console.warn("Popular anime recommendation fallback unavailable:", error.message);
-        break;
-      }
-    }
-    state.recommendationItems = filterRecommendationCandidates(results).filter((item) => { const saved = state.library.find((entry) => animeKey(entry) === animeKey(item)); const rating = Number(ratings[animeKey(item)] || 0); return saved?.libraryStatus !== "dropped" && (!rating || rating > 4); }).slice(0, 24);
-    if (!state.recommendationItems.length) {
-      state.recommendationsError = "No matches yet. Try another genre or add a few titles to your library.";
-    } else if (usedOfflineMatches) {
-      state.recommendationsError = "Some live catalog results were unavailable; offline genre matches are included.";
-    }
-  } catch (error) {
-    console.warn("Personalized recommendations unavailable:", error.message);
-    if (!results.length) {
-      results.push(...uniqueItems([...state.anime, ...fallbackCatalog]).filter(item => !isManga(item)).slice(0, 12));
-    }
-    state.recommendationItems = filterRecommendationCandidates(results).filter((item) => { const saved = state.library.find((entry) => animeKey(entry) === animeKey(item)); const rating = Number(ratings[animeKey(item)] || 0); return saved?.libraryStatus !== "dropped" && rating > 4; }).slice(0, 24);
-    state.recommendationsError = "Live recommendations are unavailable right now; showing saved or offline title matches.";
-  } finally {
-    state.recommendationsLoading = false;
-    render();
-  }
+  refreshRecommendationResults();
 }
+
 
 function exportLibraryBackup() {
   const backup = {
@@ -3270,10 +3258,22 @@ async function handleClick(event) {
   if (target.dataset.action === "surprise-me") {
     const genre = GENRES[Math.floor(Math.random() * GENRES.length)];
     state.selectedGenres = new Set([genre]);
-    state.recommendationItems = [];
-    state.recommendationsError = "";
     saveStorage("animeverse-genres", [genre]);
-    loadPersonalizedRecommendations();
+    render();
+    return;
+  }
+  if (target.dataset.recFilter) {
+    const key = target.dataset.recFilter;
+    if (Object.prototype.hasOwnProperty.call(state.recommendationFilters, key)) {
+      state.recommendationFilters[key] = !state.recommendationFilters[key];
+      saveStorage("animeverse-rec-filters", state.recommendationFilters);
+      refreshRecommendationResults();
+      document.querySelectorAll("[data-rec-filter]").forEach(button => {
+        const active = state.recommendationFilters[button.dataset.recFilter] === true;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
     return;
   }
   if (target.dataset.recommendGenre) {
@@ -3565,6 +3565,17 @@ document.querySelector("#search-form").addEventListener("submit", (event) => {
 });
 document.querySelector("#page-content").addEventListener("input", (event) => {
   if (event.target.id === "discover-query") syncSearchFields(event.target.value, "discover-query");
+  if (event.target.matches("[data-rec-dial]")) {
+    const key = event.target.dataset.recDial;
+    const value = Math.max(0, Math.min(100, Number(event.target.value) || 0));
+    if (Object.prototype.hasOwnProperty.call(state.recommendationDial, key)) {
+      state.recommendationDial[key] = value;
+      saveStorage("animeverse-rec-dial", state.recommendationDial);
+      const output = document.querySelector(`[data-dial-value="${key}"]`);
+      if (output) output.value = value;
+      refreshRecommendationResults();
+    }
+  }
 });
 document.querySelector("#page-content").addEventListener("submit", (event) => {
   if (event.target.id === "discover-search-form") {
