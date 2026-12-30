@@ -591,7 +591,7 @@ assert.match(app, /skip-intro-on-load/, "direct title URLs bypass the intro over
 assert.doesNotMatch(html, /history\.replaceState\(null, "", location\.pathname \+ location\.search \+ "#"/, "HTML shell does not rewrite clean routes back to hashes");
 assert.match(worker, /"\/socials": \{/, "Worker has crawlable metadata for Socials");
 
-assert.match(html, /Catalog data via Tenrai API with Jikan fallback/, "catalog provider and fallback are disclosed in the footer");
+assert.doesNotMatch(html, /Catalog data via Tenrai API with Jikan fallback|Tenrai API with Jikan fallback/, "catalog providers are not exposed in the global footer");
 
 assert.match(app, /Array\.isArray\(item\.streaming\)/, "detail pages prefer direct catalog streaming links");
 assert.doesNotMatch(app, /google\.com\/search\?q=/, "watch providers no longer send users to generic Google searches");
