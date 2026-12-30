@@ -541,7 +541,7 @@ assert.match(app, /searchPages: \{ anime: 1, manga: 1 \}/, "search results track
 assert.match(app, /searchHasMore: \{ anime: true, manga: true \}/, "search pagination tracks whether more results are available");
 assert.match(app, /page=\$\{nextSearchPage\}/, "search can fetch additional result pages instead of stopping at the first 24");
 assert.match(app, /data-action="load-more-catalog"/, "catalog exposes a load-more control");
-assert.match(app.slice(app.indexOf("function isRecommendationStandalone"), app.indexOf("\\nfunction filterRecommendationCandidates")), /isMatureTitle\(item\)/, "recommendations filter mature titles before scoring");
+assert.match(app.slice(app.indexOf("function isRecommendationStandalone"), app.indexOf("\nfunction filterRecommendationCandidates")), /isMatureTitle\(item\)/, "recommendations filter mature titles before scoring");
 assert.match(app, /SOURCE CATALOG RANKINGS/, "leaderboards are clearly attributed to source catalog scores");
 
 assert.match(app, /if \(route === "anime-manga"\) return "\/anime-manga"/, "Anime & Manga has its own catalog route");
