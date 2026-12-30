@@ -1544,7 +1544,9 @@ html[data-theme="light"] .page-content .hero h3 {
     box-shadow: 0 0 0 100vmax rgba(5,4,9,.82);
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    animation: av-mobile-sheet-in .22s ease-out both;
+    box-sizing: border-box;
+    animation: none !important;
+    transform: none !important;
   }
 
   @keyframes av-mobile-sheet-in {
