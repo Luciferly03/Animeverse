@@ -412,7 +412,7 @@ assert.ok(serviceWorker.includes("/manga-bridge.js?v=20261227-pr93-v1"), "offlin
 
 assert.match(app, /<a class="rank-row rank-row-premium" href=/, "leaderboard rows are real title links");
 assert.ok(app.includes('alt="${escapeHtml(title)} poster"'), "leaderboard posters have descriptive alt text");
-assert.match(friends, /Make your fandom social/, "signed-out Socials uses a direct community invitation");
+assert.match(friends, /av-social-guest-layout[\\s\\S]*?Find your people[\\s\\S]*?Shared collections[\\s\\S]*?Private chats/, "signed-out Socials uses an asymmetric feature preview");
 assert.match(auth, /data-auth-close/, "auth gate has a visible close action");
 
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
@@ -432,7 +432,8 @@ assert.match(showcase, /icon:"◆",title:"Collector"/, "public Collector achieve
 assert.match(showcase, /title:"Collector"[\s\S]*?viewBox="0 0 24 24"/, "private Collector achievement uses a vector icon instead of a missing font glyph");
 assert.doesNotMatch(app, /frieren-featured-fallback\.svg/, "hero has no orphaned title-specific SVG fallback");
 assert.match(app, /type=tv&order_by=members&sort=desc/, "anime search asks the upstream catalog for popular TV adaptations");
-assert.match(app, /syncSearchFields\(event\.target\.value, "discover-query"\)/, "header and Discover search fields stay synchronized");
+assert.match(html, /id="search-input"/, "Discover uses the persistent topbar search input");
+assert.doesNotMatch(app, /id="discover-query"|id="discover-search-form"/, "Discover does not render a duplicate search form");
 assert.match(app, /const activeCount = state\.searchType === "all"/, "search toolbar derives counts from rendered result lists");
 const localRefs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(match => match[1]).filter(value => !value.startsWith("/") && !value.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/i.test(value));
 assert.deepEqual(localRefs, [], "all local index.html assets and legal links are root-relative for deep routes");
