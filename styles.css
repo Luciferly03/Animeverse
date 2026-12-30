@@ -4593,7 +4593,7 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
  .home-welcome p{max-width:34ch;font-size:16px}
  .home-discover-cta{margin-top:18px;min-height:46px}
  .home-hero{min-height:430px;margin-bottom:42px;border-radius:12px}
- .home-hero .hero-content{padding:30px 20px}
+ .home-hero .hero-content{width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:30px 20px}
  .home-hero .hero-content h2{max-width:11ch;font-size:clamp(36px,10vw,48px)}
  .home-hero .hero-subtitle{max-width:32ch;font-size:16px;line-height:1.65}
  .home-hero .hero-actions{flex-wrap:wrap}
