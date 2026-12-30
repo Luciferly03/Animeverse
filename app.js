@@ -681,7 +681,12 @@ function setHero(item) {
   }
   hero.dataset.featured = animeKey(item);
   hero.querySelector(".hero h2").textContent = titleOf(item);
-  hero.querySelector(".hero-subtitle").textContent = cleanDisplayText(item.synopsis) || "Every story opens a new world. Explore the title to discover its characters, themes, and journey.";
+  const heroSubtitle = hero.querySelector(".hero-subtitle");
+  if (heroSubtitle) {
+    const synopsis = cleanDisplayText(item.synopsis);
+    heroSubtitle.textContent = synopsis;
+    heroSubtitle.hidden = !synopsis;
+  }
   const metadata = [];
   if (item.score) metadata.push(`<span class="rating">★ ${Number(item.score).toFixed(2)}</span>`);
   const releaseYear = item.year || item.aired?.prop?.from?.year;
@@ -885,7 +890,7 @@ function homeView() {
       <div class="hero-image is-loading" role="img" aria-label="Featured anime artwork"></div><div class="hero-content">
         <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "OFFLINE TITLE INDEX" : state.catalogReady ? "FEATURED STORY" : "UPDATING PICKS"}</div>
         <h2>${escapeHtml(titleOf(featured))}</h2>
-        ${cleanDisplayText(featured.synopsis) ? `<p class="hero-subtitle">${escapeHtml(cleanDisplayText(featured.synopsis))}</p>` : ""}
+        <p class="hero-subtitle"${cleanDisplayText(featured.synopsis) ? "" : " hidden"}>${escapeHtml(cleanDisplayText(featured.synopsis))}</p>
         <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
         ${state.catalogReady ? `<div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} View title</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>` : ""}
       </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title" ${state.catalogReady ? "" : "disabled"}>‹</button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title" ${state.catalogReady ? "" : "disabled"}>›</button><button type="button" class="hero-shuffle" data-home-shuffle aria-label="Surprise me with fresh anime" ${state.catalogReady ? "" : "disabled"} title="Surprise me">⤨</button></div>
