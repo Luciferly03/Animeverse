@@ -599,11 +599,11 @@ assert.doesNotMatch(app, /google\.com\/search\?q=/, "watch providers no longer s
 assert.doesNotMatch(html, /data-route="community"/, "unfinished community rooms are not exposed in primary navigation");
 assert.match(app, /data-route="friends">Meet other fans/, "home community teaser leads to live Socials");
 
-assert.match(app, /hero\.querySelector\("\.hero h2"\)/, "featured Home title is a second-level heading, not a duplicate h1");
+assert.match(app, /hero\.querySelector\("\.hero h1"\)/, "featured Home title updates target the page h1");
 assert.match(app, /recommendation-grid/, "recommendation results use a balanced grid");
 assert.match(css, /\.recommendation-grid\{grid-template-columns:repeat\(4/, "recommendation grid uses four columns on desktop");
 
-assert.match(app, /<h2>\$\{escapeHtml\(titleOf\(featured\)\)\}<\/h2>/, "featured Home title is not a second h1");
+assert.ok(app.includes('<h1>${escapeHtml(titleOf(featured))}</h1>'), "featured Home title is the page h1");
 assert.doesNotMatch(app + friends + legal, /favourite/i, "user-facing copy uses consistent American English spelling");
 
 assert.match(proxy, /async function proxy\(request\)/, "Vercel serves title-specific metadata before the SPA shell");
@@ -723,7 +723,7 @@ assert.ok(html.includes('src="/app.js?v=20261230-pr108-v3"') && serviceWorker.in
 assert.doesNotMatch(app, /class="poster-rating"/, "anime cards show their rating only once in metadata");
 assert.doesNotMatch(app, /class="home-welcome"/, "Home has one featured hero rather than stacked banners");
 assert.ok(app.includes('<h1>${escapeHtml(titleOf(featured))}</h1>'), "featured Home title is the page h1");
-assert.match(app, /animeImage\\(item, "small"\\)/, "leaderboard rows request small poster assets");
+assert.ok(app.includes('animeImage(item, "small")'), "leaderboard rows request small poster assets");
 assert.ok(app.includes('loading="eager" fetchpriority="high"'), "first ten leaderboard posters load eagerly");
 assert.doesNotMatch(html, /Catalog data via Tenrai API with Jikan fallback|Tenrai API with Jikan fallback/, "global footer never exposes catalog providers");
 assert.match(css, /h1,h2\{font-family:"Space Grotesk"/, "all headings use the brand typeface");
