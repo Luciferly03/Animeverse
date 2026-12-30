@@ -265,8 +265,10 @@ const recommendationHelpers = bridgeVm.runInNewContext(`
   const cleanDisplayText = value => String(value || "").trim();
   const titleOf = item => item.title_english || item.title || "Untitled";
   const sourceId = item => String(item.mal_id ?? item.id ?? titleOf(item));
+  const animeKey = item => (item.type === "Manga" ? "manga:" : "anime:") + String(item.mal_id ?? item.id ?? item.title);
+  const animeGenres = item => (item.genres || []).map(genre => String(genre.name || genre));
   ${qualitySource}
-  ({ filterRecommendationCandidates, recommendationFranchiseRoot, recommendationFranchiseKey })
+  ({ filterRecommendationCandidates, recommendationFranchiseRoot, recommendationFranchiseKey, buildRecommendationTasteDNA, recommendationToneFit, scoreRecommendationCandidates })
 `);
 const franchiseFixtures = [
   { mal_id: 1, title: "Gintama: The Very Final", type: "Movie", score: 9.0 },
@@ -294,6 +296,28 @@ const franchiseFixtures = [
   { mal_id: 23, title: "A Certain Dark Item", type: "TV", score: 7.49 }
 ];
 const filteredFranchiseFixtures = recommendationHelpers.filterRecommendationCandidates(franchiseFixtures);
+const dnaFixtures = [
+  { mal_id: 701, title: "Completed Action", type: "TV", libraryStatus: "completed", genres: [{ name: "Action" }, { name: "Adventure" }] },
+  { mal_id: 702, title: "Currently Watching Comedy", type: "TV", libraryStatus: "watching", genres: [{ name: "Comedy" }] },
+  { mal_id: 703, title: "Dropped Dark Thriller", type: "TV", libraryStatus: "dropped", genres: [{ name: "Thriller" }, { name: "Psychological" }], synopsis: "betrayal and psychological games" }
+];
+const dnaRatings = { "anime:701": 10, "anime:702": 5, "anime:703": 10 };
+const dna = recommendationHelpers.buildRecommendationTasteDNA(dnaFixtures, dnaRatings);
+assert.ok(dna.genreWeights.Action > dna.genreWeights.Comedy, "completed and highly rated titles carry more Taste DNA weight");
+assert.equal(dna.genreWeights.Thriller, undefined, "a dropped thriller does not create a negative or positive genre vote");
+assert.equal(dna.toneWeights.betrayal, undefined, "a single dropped dark show cannot distort the user's tone profile");
+const scoredFixtures = [
+  { mal_id: 710, title: "Short Action Story", type: "TV", media_type: "anime", score: 8.2, episodes: 12, status: "Finished Airing", genres: [{ name: "Action" }] },
+  { mal_id: 711, title: "Long Action Story", type: "TV", media_type: "anime", score: 8.5, episodes: 24, status: "Finished Airing", genres: [{ name: "Action" }] },
+  { mal_id: 712, title: "Filler Action Story", type: "TV", media_type: "anime", score: 8.1, episodes: 12, status: "Finished Airing", genres: [{ name: "Action" }], themes: [{ name: "Filler" }] },
+  { mal_id: 713, title: "Unfinished Action Story", type: "TV", media_type: "anime", score: 8.4, episodes: 10, status: "Currently Airing", genres: [{ name: "Action" }] },
+  { mal_id: 714, title: "Wrong Media Story", type: "TV", media_type: "manga", score: 9.5, episodes: 10, status: "Finished Airing", genres: [{ name: "Action" }] }
+];
+const localRanked = recommendationHelpers.scoreRecommendationCandidates(scoredFixtures, dnaFixtures, dnaRatings,
+  { tone: 15, pacing: 80, stakes: 20 }, { completedOnly: true, weekendBinge: true, noFiller: true });
+assert.deepEqual(Array.from(localRanked, item => item.mal_id), [710], "local filters run after hard anime exclusions and before ranking");
+assert.ok(localRanked[0].recommendationMatchScore >= 0 && localRanked[0].recommendationMatchScore <= 100, "deterministic match scores stay within 0–100");
+assert.ok(recommendationHelpers.recommendationToneFit({ title: "Psychological betrayal thriller", genres: [{ name: "Thriller" }] }, { tone: 100 }) < recommendationHelpers.recommendationToneFit({ title: "Warm wholesome comedy", genres: [{ name: "Comedy" }] }, { tone: 100 }), "The Dial favors the selected lighthearted end of the tone spectrum");
 const sequelLeakFixtures = [
   { mal_id: 301, title: "Bungo Stray Dogs 5", type: "TV", score: 8.2 },
   { mal_id: 302, title: "Bungo Stray Dogs 4", type: "TV", score: 8.1 },
@@ -426,11 +450,13 @@ assert.ok(updateStyles.includes(".sw-update-refresh"), "the update refresh actio
 assert.match(app, /function recommendationFranchiseRoot\(item\)/, "recommendations derive franchise roots from title variants and normalized sequel markers");
 assert.match(app, /key: "boogiepop", pattern: \/\\bboogiepop\\b\/i/, "Boogiepop entries share one cross-title franchise root");
 assert.match(app, /RECOMMENDATION_MIN_SCORE = 7/, "recommendation lanes enforce a seven-out-of-ten quality floor");
-assert.match(app, /relatedQueue\.slice\(0, 8\)/, "related-title picks are capped before metadata enrichment");
-assert.match(app, /fetchJSON\(\`\/\$\{pending\.resource\}\/\$\{id\}\/full\`\)/, "related-title picks retrieve catalog score and media type before ranking");
-assert.match(app, /merged\.type = details\?\.type \|\| cached\?\.type \|\| pending\.entry\.type/, "related-title media types are preserved instead of being assumed to be TV");
-assert.match(app, /filterRecommendationCandidates\(safeCatalog\(state\.recommendationItems\)\)/, "live recommendation results pass through franchise and quality filtering");
-assert.match(app, /filterRecommendationCandidates\(safeCatalog\(state\.anime\)/, "default guest recommendations use the same franchise and quality filter");
+assert.match(app, /function scoreRecommendationCandidates\(candidates, library, ratings, dial, filters\)/, "recommendation ranking is a deterministic local scoring pass");
+assert.match(app, /const mediaType = String\(item\.media_type \|\| item\.mediaType \|\| ""\)\.toLowerCase\(\)/, "hard exclusions require explicit anime media type before scoring");
+assert.match(app, /filterRecommendationCandidates\(\(Array\.isArray\(candidates\) \? candidates : \[\]\)\.filter/, "hard exclusions are applied before recommendation scoring");
+assert.match(app, /function buildRecommendationTasteDNA\(library, ratings = \{\}\)/, "Taste DNA is derived locally from library signals and ratings");
+assert.match(app, /item\.libraryStatus === "dropped"\) continue/, "dropped titles never become negative Taste DNA votes");
+assert.match(app, /function recommendationResultsMarkup\(\)/, "recommendation results are built from cached catalog data");
+assert.match(app, /No extra catalog requests/, "the recommendation UI communicates its zero-extra-request behavior");
 assert.match(app, /visibleLibraryCount = window\.AVSync\?\.state\?\.user \? state\.library\.length : 0/, "guest sidebar library badge is always zero");
 assert.match(app, /visibleLibraryCount = signedIn \? safeLibrary\.length : 0/, "guest Home quick card shows zero saved titles");
 assert.match(app, /state\.catalogReady \? state\.topRated\.length : "—"/, "leaderboard category counts stay neutral while data loads");
@@ -443,15 +469,17 @@ assert.doesNotMatch(avatarSyncSource, /icon:"[🌙🦊🔥🌸⚔️🐉]/, "ava
 
 
 assert.match(app, /if \(!item \|\| isManga\(item\)/, "Find my anime rejects manga before scoring");
-assert.match(app, /fetchJSON\(\`\/anime\?genres=/, "genre recommendations query the anime catalog only");
-assert.doesNotMatch(app.slice(app.indexOf("async function loadPersonalizedRecommendations"), app.indexOf("\\nfunction exportLibraryBackup")), /fetchJSON\(\`\/manga\?genres=/, "Find my anime does not call the manga endpoint");
+assert.doesNotMatch(app.slice(app.indexOf("function loadPersonalizedRecommendations"), app.indexOf("\\nfunction exportLibraryBackup")), /fetchJSON\(/, "Find my anime performs no additional Jikan or catalog requests");
 assert.match(app, /detailRecommendationPool: \[\]/, "detail recommendations keep a dedicated expanded candidate pool");
-assert.match(app, /genres=7,14,40,41.*limit=40/, "darker recommendations load a broader psychology, mystery, thriller and horror pool");
-assert.match(app, /const darkerTake = eligiblePool\.filter\(candidate => darkScore\(candidate\) > 0 && !usedFranchises\.has\(recommendationFranchiseKey\(candidate\)\)\)/, "Darker / Deeper Take excludes franchise roots already assigned to earlier buckets");
-assert.match(app, /for \(let page = 1; page <= 4 && results\.length < 12; page \+= 1\)/, "Find my anime walks multiple genre pages to fill a complete entry-point set");
-assert.match(app, /for \(let page = 1; page <= 3 && results\.length < 12; page \+= 1\)/, "Find my anime tops up short results from popular anime pages");
-assert.match(app, /!isManga\(item\).*libraryStatus !== "dropped"/, "anime recommendations do not seed from manga library entries");
-assert.match(app, /const seenFranchises = new Set\(state\.library\.map\(recommendationFranchiseKey\)\)/, "recommendation results are deduplicated by franchise, not only catalog ID");
+assert.match(app, /data-rec-dial="tone"/, "The Dial exposes a live tone slider");
+assert.match(app, /data-rec-dial="pacing"/, "The Dial exposes a live pacing slider");
+assert.match(app, /data-rec-dial="stakes"/, "The Dial exposes a live stakes slider");
+assert.match(app, /data-rec-filter="completedOnly"/, "Completed Only is a local recommendation filter");
+assert.match(app, /data-rec-filter="weekendBinge"/, "Weekend Binge is a local 12-episode filter");
+assert.match(app, /data-rec-filter="noFiller"/, "No Filler is a local filter");
+assert.match(app, /saveStorage\("animeverse-rec-dial", state\.recommendationDial\)/, "Dial preferences persist locally");
+assert.match(app, /saveStorage\("animeverse-rec-filters", state\.recommendationFilters\)/, "recommendation filters persist locally");
+assert.match(app, /const savedFranchises = new Set/, "saved franchise roots are excluded before scoring");
 assert.match(app, /a certain dark item/i, "known spin-off entry is excluded from standalone recommendations");
 assert.match(app, /const trendingFranchises = new Set\(trendingItems\.map\(recommendationFranchiseKey\)\)[\s\S]*?const currentlyAiringItems = franchiseUnique\(airingSource, trendingFranchises, 8\)/, "Currently airing excludes franchises already used by Trending now");
 assert.match(app, /const trendingItems = franchiseUnique\(\[\.\.\.recentTrending, \.\.\.safeCatalog\(state\.anime\)\], new Set\(\), 10\)/, "Trending has an independent franchise budget and does not consume seasonal titles");
