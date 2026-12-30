@@ -727,7 +727,7 @@ assert.ok(html.includes('src="/app.js?v=20261230-pr108-v4"') && serviceWorker.in
 assert.doesNotMatch(app, /class="poster-rating"/, "anime cards show their rating only once in metadata");
 assert.doesNotMatch(app, /class="home-welcome"/, "Home has one featured hero rather than stacked banners");
 assert.ok(app.includes('<h1>${escapeHtml(titleOf(featured))}</h1>'), "featured Home title is the page h1");
-assert.ok(app.includes('animeImage(item, "small")'), "leaderboard rows request small poster assets");
+assert.ok(app.includes('animeImage(item, "medium")') && /src="\$\{escapeHtml\(animeImage\(item, "medium"\)\)\}"/.test(app), "leaderboard rows request medium poster assets");
 assert.ok(app.includes('loading="eager" fetchpriority="high"'), "first ten leaderboard posters load eagerly");
 assert.doesNotMatch(html, /Catalog data via Tenrai API with Jikan fallback|Tenrai API with Jikan fallback/, "global footer never exposes catalog providers");
 assert.match(css, /h1,h2\{font-family:"Space Grotesk"/, "all headings use the brand typeface");
