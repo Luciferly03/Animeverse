@@ -4626,7 +4626,7 @@ h1,h2,h3,.hero h2,.page-intro h1,.settings-hero h1,.av-profile-identity h1{font-
 .hero-controls .hero-shuffle svg{width:14px;height:14px}
 .poster-wrap [data-action="favorite"],.poster-wrap [data-action="add-to-library"],.poster-wrap .poster-add{background:rgba(10,10,15,.88)!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 2px 10px rgba(0,0,0,.38)}
 .home-discovery-preview .card-row,.home-popular-preview .card-row{scrollbar-width:none}
-.home-discovery-preview .card-row::-webkit-scrollbar,.home-popular-preview .card-row::-webkit-scrollbar{display:none}
+.home-discovery-preview .card-row::-webkit-scrollbar,.home-popular-preview .card-row::-webkit-scrollbar,.home-discovery-preview .card-row::-webkit-scrollbar{display:none}
 .leaderboard-row img,.leaderboard-item img{image-rendering:auto;object-fit:cover}
 .av-profile-layout:has(#av-profile-editor:not([hidden])) .av-profile-sidebar{display:none}
 .av-profile-editor:not([hidden]){position:fixed;z-index:1200;inset:clamp(12px,4vh,42px) max(16px,calc((100vw - 820px)/2));width:auto;max-width:820px;max-height:92vh;overflow:auto;overscroll-behavior:contain;background:#111117;border:1px solid rgba(255,255,255,.12);border-radius:22px;box-shadow:0 0 0 100vmax rgba(3,3,8,.78),0 24px 90px rgba(0,0,0,.72);padding:28px 30px 0}
