@@ -4550,7 +4550,7 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
 
 
 /* Editorial home typography: clearer hierarchy without changing layout geometry. */
-.home-welcome h1,.home-hero .hero-content h2,.section-heading h2{font-family:"Space Grotesk","Inter",ui-sans-serif,sans-serif;}
+.home-welcome h1,.home-hero .hero-content h2,.section-heading h2{font-family:ui-sans-serif,system-ui,sans-serif;}
 .home-welcome .eyebrow,.home-welcome p,.home-kicker,.home-hero .eyebrow,.home-hero .hero-meta,.home-shortcuts small{font-size:max(12px,1em);}
 .home-welcome .eyebrow,.home-hero .eyebrow{letter-spacing:.12em;}
 .home-welcome{padding-block:clamp(20px,3vw,34px);}
@@ -4586,7 +4586,7 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
 .topbar{background:rgba(13,13,18,.94)}
 .breadcrumb strong{font-size:11px;letter-spacing:.1em}
 .section-link{font-size:13px}
-.home-welcome h1,.home-hero .hero-content h2,.section-heading h2{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif}
+.home-welcome h1,.home-hero .hero-content h2,.section-heading h2{font-family:ui-sans-serif,system-ui,sans-serif}
 @media(max-width:760px){
  .home-welcome{display:block;padding:12px 0 24px}
  .home-welcome h1{max-width:12ch;font-size:clamp(34px,10vw,44px);line-height:1.02}
