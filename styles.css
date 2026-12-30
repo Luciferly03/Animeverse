@@ -958,7 +958,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .av-profile-banner:before{content:"";position:absolute;inset:0;opacity:.28;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:30px 30px;mask-image:linear-gradient(90deg,transparent,#000 30%,#000 80%,transparent)}
 .av-banner-orbit{position:absolute;width:270px;height:270px;right:12%;top:-175px;border:1px solid rgba(255,110,122,.24);border-radius:50%;box-shadow:0 0 0 25px rgba(255,71,87,.025),0 0 0 55px rgba(255,71,87,.02)}
 .av-banner-label{position:absolute;right:22px;bottom:17px;color:rgba(255,255,255,.38);font-size:8px;font-weight:800;letter-spacing:.2em}
-.av-profile-identity{position:relative;display:flex;align-items:flex-end;gap:17px;padding:0 25px 18px}
+.av-profile-identity{position:relative;display:flex;align-items:flex-end;gap:16px;padding:0 25px 18px}
 .av-profile-avatar-large{width:104px;height:104px;min-width:104px;flex:0 0 104px;margin-top:-48px;border:5px solid #121219;border-radius:50%;background:#30202b;color:#ff9aa3;font-size:34px;font-weight:800}
 .av-profile-avatar-large img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .av-profile-identity-copy{min-width:0;flex:1;padding:0 0 2px}
@@ -1083,7 +1083,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .av-delete-icon{display:grid;place-items:center;width:46px;height:46px;margin-bottom:18px;border:1px solid rgba(255,71,87,.38);border-radius:15px;background:rgba(255,71,87,.12);color:#ff6875;font-size:25px;font-weight:800}
 .av-delete-dialog .eyebrow{margin:0 0 8px;color:#ff6875;font-size:10px;font-weight:800;letter-spacing:.16em}
 .av-delete-dialog h2{margin:0 0 12px;font-size:24px;line-height:1.2;letter-spacing:-.04em}
-.av-delete-copy{margin:0 0 22px;color:#bcb4c0;font-size:13px;line-height:1.65}
+.av-delete-copy{margin:0 0 22px;color:#bcb4c0;font-size:16px;line-height:1.65}
 .av-delete-label{display:block;margin-bottom:9px;color:#e8e1e9;font-size:12px}
 .av-delete-label strong{color:#ff7882;letter-spacing:.04em}
 .av-delete-dialog input{width:100%;box-sizing:border-box}
@@ -1922,7 +1922,7 @@ button:disabled { cursor: not-allowed; opacity: .62; }
   padding:25px;
   box-shadow:0 32px 110px rgba(0,0,0,.72),0 0 0 1px rgba(225,29,72,.06),inset 0 1px rgba(255,255,255,.055);
 }
-.av-mal-heading{border-bottom:1px solid rgba(255,255,255,.09);padding-bottom:20px;margin-bottom:20px}
+.av-mal-heading{border-bottom:1px solid rgba(255,255,255,.09);padding-bottom:20px;margin-bottom:16px}
 .av-mal-poster{width:68px;height:92px;flex-basis:68px;border-radius:11px;box-shadow:0 9px 25px rgba(0,0,0,.38)}
 .av-mal-title h2{font-size:20px;letter-spacing:-.035em}
 .av-mal-title p{font-size:12px}
@@ -4557,3 +4557,62 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
 .home-discovery-preview .anime-card,.home-popular-preview .anime-card{background:transparent;border-color:transparent;box-shadow:none;}
 .home-discovery-preview .anime-card:hover,.home-popular-preview .anime-card:hover{background:transparent;border-color:transparent;box-shadow:none;}
 .home-discovery-preview .poster-wrap,.home-popular-preview .poster-wrap{border-radius:10px;overflow:hidden;}
+
+
+/* Editorial cleanup — one clear lead, less interface chrome. */
+.home-welcome{align-items:flex-end;gap:24px;padding:24px 0 32px}
+.home-welcome .eyebrow,.home-hero .eyebrow,.home-kicker{font-size:12px;letter-spacing:.11em}
+.home-welcome h1{max-width:760px;font-size:clamp(36px,5vw,58px);line-height:1.02;text-wrap:balance}
+.home-welcome p{max-width:54ch;margin-top:12px;color:#b8b3bf;font-size:16px;line-height:1.7;text-wrap:pretty}
+.home-hero{min-height:clamp(390px,43vw,520px);margin-bottom:48px;border:1px solid rgba(255,255,255,.09);border-radius:16px;box-shadow:0 24px 72px rgba(0,0,0,.28)}
+.home-hero .hero-content{max-width:700px;padding:52px}
+.home-hero .hero-content h2{max-width:12ch;font-size:clamp(38px,5vw,64px);line-height:1.02;letter-spacing:-.055em;text-wrap:balance}
+.home-hero .hero-subtitle{max-width:48ch;font-size:16px;line-height:1.75;text-wrap:pretty}
+.home-hero .hero-meta{font-size:13px}
+.home-hero .hero-actions{gap:12px;margin-top:22px}
+.home-hero .button,.button{min-height:44px;font-size:13px}
+.home-hero .button{padding-inline:18px}
+.section-block{margin-bottom:56px}
+.section-heading{align-items:end;margin-bottom:16px}
+.section-heading h2{font-size:clamp(22px,2.2vw,28px);line-height:1.12;letter-spacing:-.04em;text-wrap:balance}
+.section-heading p{max-width:58ch;margin-top:8px;color:#a9a4b0;font-size:14px;line-height:1.55;text-wrap:pretty}
+.card-row{gap:16px}
+.poster-wrap{border-color:rgba(255,255,255,.045);border-radius:7px}
+.anime-card .card-title{font-size:14px;line-height:1.35}
+.anime-card .card-meta,.anime-card .card-score{font-size:12px}
+.side-label{color:#85808d;font-size:10px;letter-spacing:.13em}
+.side-nav a{min-height:44px;font-size:13px}
+.sidebar{background:#0d0d12}
+.topbar{background:rgba(13,13,18,.94)}
+.breadcrumb strong{font-size:11px;letter-spacing:.1em}
+.section-link{font-size:13px}
+.home-welcome h1,.home-hero .hero-content h2,.section-heading h2{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif}
+@media(max-width:760px){
+ .home-welcome{display:block;padding:12px 0 24px}
+ .home-welcome h1{max-width:12ch;font-size:clamp(34px,10vw,44px);line-height:1.02}
+ .home-welcome p{max-width:34ch;font-size:16px}
+ .home-discover-cta{margin-top:18px;min-height:46px}
+ .home-hero{min-height:430px;margin-bottom:42px;border-radius:12px}
+ .home-hero .hero-content{width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:30px 20px}
+ .home-hero .hero-content h2{max-width:11ch;font-size:clamp(36px,10vw,48px)}
+ .home-hero .hero-subtitle{max-width:32ch;font-size:16px;line-height:1.65}
+ .home-hero .hero-actions{flex-wrap:wrap}
+ .home-hero .button{min-height:46px}
+ .section-block{margin-bottom:44px}
+ .section-heading{align-items:flex-start;gap:10px}
+ .section-heading h2{font-size:23px}
+ .section-heading p{font-size:14px}
+ .card-row{grid-auto-columns:132px;gap:14px}
+ .anime-card .card-title{font-size:14px}
+ .anime-card .card-meta,.anime-card .card-score{font-size:12px}
+}
+@media(max-width:390px){
+ .home-hero{min-height:410px}
+ .home-hero .hero-content{padding-inline:17px}
+ .home-hero .hero-actions .button{flex:1 1 100%;justify-content:center}
+}
+
+/* Keep the crimson accent focused on actions and the featured moment. */
+.home-welcome .eyebrow,.home-kicker{color:#a9a4b0}
+.button-primary{background:#ff4757;box-shadow:none}
+.button-primary:hover{background:#ff5b69;box-shadow:none}

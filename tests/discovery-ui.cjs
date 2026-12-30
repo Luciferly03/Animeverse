@@ -58,7 +58,7 @@ assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bo
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
 assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes the motion runtime");
-assert.match(serviceWorker, /animeverse-shell-v96/, "motion release bumps the offline shell cache");
+assert.match(serviceWorker, /animeverse-shell-v97/, "motion release bumps the offline shell cache");
 assert.match(serviceWorker, /motion\.js\?v=20261227-pr93-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
@@ -458,7 +458,6 @@ assert.match(app, /String\(item\.libraryStatus \|\| ""\)\.toLowerCase\(\) === "d
 assert.match(app, /function recommendationResultsMarkup\(\)/, "recommendation results are built from cached catalog data");
 assert.match(app, /No extra catalog requests/, "the recommendation UI communicates its zero-extra-request behavior");
 assert.match(app, /visibleLibraryCount = window\.AVSync\?\.state\?\.user \? state\.library\.length : 0/, "guest sidebar library badge is always zero");
-assert.match(app, /visibleLibraryCount = signedIn \? safeLibrary\.length : 0/, "guest Home quick card shows zero saved titles");
 assert.match(app, /state\.catalogReady \? state\.topRated\.length : "—"/, "leaderboard category counts stay neutral while data loads");
 assert.match(app, /state\.catalogReady \? \(manga\?"MANGA":"ANIME"\) : "—"/, "leaderboard loading never flashes CATEGORY: LOADING");
 assert.match(css, /backdrop-filter:\s*blur\(14px\)/, "sticky topbar blurs the scrolling content behind it");
@@ -630,9 +629,9 @@ assert.match(css, /\.library-progress\{display:grid;grid-template-columns:minmax
 assert.match(app, /class="library-progress-label"[^>]*>\$\{watched\}\$\{total \? "\/" \+ total : ""\} \$\{unit\}/, "library progress uses compact single-line chapter and episode labels");
 assert.match(css, /#auth-gate \.auth-mode-switch button\.active\{background:transparent;box-shadow:none;border-radius:999px\}/, "auth active tab cannot draw a second pill over the sliding indicator");
 assert.match(css, /#auth-gate \.auth-mode-switch::before\{border-radius:999px\}/, "auth sliding indicator uses rounded pill geometry");
-assert.match(html, /app\.js\?v=20261230-pr102-v1/, "HTML references the new app bundle version");
+assert.match(html, /app\.js\?v=20261230-pr106-v1/, "HTML references the editorial app bundle version");
 assert.match(html, /sync\.js\?v=20261227-pr98-v1/, "HTML references the repaired onboarding bundle version");
-assert.match(serviceWorker, /animeverse-shell-v96/, "service worker cache advances for the Android repair release");
+assert.match(serviceWorker, /animeverse-shell-v97/, "service worker cache advances for the Android repair release");
 assert.match(serviceWorker, /sync\.js\?v=20261227-pr98-v1/, "offline shell precaches the repaired onboarding bundle");
 
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
@@ -718,7 +717,7 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
-assert.ok(html.includes('src="/app.js?v=20261230-pr102-v1"') && serviceWorker.includes('/app.js?v=20261230-pr102-v1'), "HTML and offline shell reference the current application bundle");
+assert.ok(html.includes('src="/app.js?v=20261230-pr106-v1"') && serviceWorker.includes('/app.js?v=20261230-pr106-v1'), "HTML and offline shell reference the current application bundle");
 
 const profileShowcase = fs.readFileSync("profile-showcase.js", "utf8");
 const profileShowcaseCss = fs.readFileSync("profile-showcase.css", "utf8");
@@ -749,8 +748,8 @@ assert.match(app, /const showSeparateNextYear = nextYearItems\.length >= 4/, "Ne
 assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter when next-year titles are available");
 assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
 assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
-assert.match(serviceWorker, /animeverse-shell-v96/, "service worker shell cache increments for the Home shelf release");
-assert.ok(html.includes("app.js?v=20261230-pr102-v1") && serviceWorker.includes("/app.js?v=20261230-pr102-v1"), "HTML and offline shell use the same v95 app bundle");
+assert.match(serviceWorker, /animeverse-shell-v97/, "service worker shell cache increments for the Home shelf release");
+assert.ok(html.includes("app.js?v=20261230-pr106-v1") && serviceWorker.includes("/app.js?v=20261230-pr106-v1"), "HTML and offline shell use the same editorial app bundle");
 
 
 // Deterministic Taste Engine guardrails: hard exclusions precede scoring,
@@ -786,13 +785,20 @@ assert.match(css, /\.taste-dna-panel/, "Taste DNA has a dedicated visual section
 
 const sitemap = fs.readFileSync("sitemap.xml", "utf8");
 const llms = fs.readFileSync("llms.txt", "utf8");
-assert.match(html, /<h1>Discover anime\. Track your watchlist\. Find your people\.<\/h1>/, "static home shell exposes a semantic first-visit heading before app hydration");
+assert.match(html, /<h1>Stories worth staying up for\.<\/h1>/, "static home shell exposes the editorial first-visit heading before app hydration");
 assert.match(html, /fonts\.googleapis\.com\/css2\?family=Space\+Grotesk/, "home display typeface is loaded explicitly");
 assert.match(css, /font-family:"Space Grotesk","Inter"/, "home headings use the display typeface with Inter body fallback");
 assert.match(css, /font-size:max\(12px,1em\)/, "home secondary labels retain a readable 12px minimum");
-assert.match(app, /A better place to follow anime\./, "home hero copy avoids generic obsession language");
+assert.match(app, /Stories worth staying up for\./, "home hero uses a distinct editorial voice");
 assert.match(app, /The best part starts after the episode\./, "home community copy uses a more human fan voice");
 assert.match(pagesBuild, /robots\.txt sitemap\.xml llms\.txt sw\.js/, "Pages output publishes llms.txt");
 assert.match(llms, /ANIMEVERSE is an anime and manga discovery, tracking, and community platform/, "llms.txt describes the product accurately");
 assert.equal((sitemap.match(/<loc>https:\/\/www\.animeverse\.aclclouds\.online/g) || []).length, 6, "all six sitemap URLs use the canonical www host");
-assert.match(serviceWorker, /animeverse-shell-v96/, "home first-impression release invalidates the v95 shell cache");
+assert.match(serviceWorker, /animeverse-shell-v97/, "home first-impression release invalidates the v96 shell cache");
+
+assert.doesNotMatch(html, /class="sidebar-note"|class="nav-new"/, "navigation has no filler promo panel or decorative NEW badges");
+assert.doesNotMatch(html, /notification-button/, "the shell does not advertise unavailable notifications");
+assert.doesNotMatch(app, /class="home-shortcuts"/, "Home does not repeat primary navigation as shortcut cards");
+assert.doesNotMatch(app, /Every story opens a new world\. Explore the title/, "featured copy does not invent a generic synopsis when source text is missing");
+
+assert.doesNotMatch(app, /home-discover-cta/, "Home has one primary action in the featured-title hero");
