@@ -4501,3 +4501,49 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
   .anime-card .poster-wrap { box-shadow: none; }
   .rank-row-premium .rank-poster { box-shadow: none; }
 }
+
+
+/* Deterministic Taste Engine — compact, mobile-first recommendation controls. */
+.recommend-dial-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 22px}
+.dial-control{display:grid;gap:9px;min-width:0;padding:13px;border:1px solid rgba(255,255,255,.075);border-radius:11px;background:rgba(255,255,255,.025)}
+.dial-control-title{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#e8e4ed;font-size:11px;font-weight:650}
+.dial-control-title output{min-width:30px;padding:3px 6px;border:1px solid rgba(255,71,87,.22);border-radius:6px;color:#ff8992;background:rgba(255,71,87,.08);font-size:10px;text-align:center;font-variant-numeric:tabular-nums}
+.dial-endpoints{display:flex;justify-content:space-between;gap:8px;color:#827d89;font-size:9px}
+.dial-endpoints span:last-child{text-align:right}
+.dial-control input[type=range]{width:100%;height:5px;margin:2px 0 4px;accent-color:#ff4757;cursor:pointer}
+.recommend-subhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:18px 0 10px}
+.recommend-subhead h2,.recommend-subhead h3{margin:0;color:#f1edf5;font:650 13px "Plus Jakarta Sans","Inter",sans-serif}
+.recommend-subhead p{margin:4px 0 0;color:#8d8794;font-size:10px;line-height:1.5}
+.recommend-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:10px}
+.recommend-filter{display:grid;gap:5px;min-width:0;min-height:61px;padding:11px 12px;border:1px solid rgba(255,255,255,.09);border-radius:9px;color:#c9c4d0;background:rgba(255,255,255,.025);text-align:left;cursor:pointer;transition:border-color .18s,background .18s,color .18s}
+.recommend-filter span{font-size:10px;font-weight:650}
+.recommend-filter small{color:#85808c;font-size:9px;line-height:1.35}
+.recommend-filter:hover{border-color:rgba(255,71,87,.35)}
+.recommend-filter.is-active{border-color:rgba(255,71,87,.58);color:#fff;background:rgba(255,71,87,.11);box-shadow:inset 0 0 0 1px rgba(255,71,87,.08)}
+.recommend-filter.is-active small{color:#ff9aa2}
+.taste-dna-panel{margin:0 0 25px;padding:17px 19px;border:1px solid rgba(255,255,255,.075);border-radius:12px;background:linear-gradient(120deg,rgba(255,71,87,.07),rgba(255,255,255,.018) 65%)}
+.taste-dna-count{flex:0 0 auto;color:#ff8992;font-size:9px;font-weight:750;letter-spacing:.1em}
+.taste-dna-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.taste-dna-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid rgba(255,71,87,.17);border-radius:999px;color:#e6dfe8;background:rgba(255,71,87,.06);font-size:10px}
+.taste-dna-chip b{color:#ff8992;font-size:9px}
+.taste-dna-empty{color:#8d8794;font-size:10px;line-height:1.5}
+.recommendation-results-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:25px 0 14px}
+.recommendation-results-head h2{margin:0 0 5px;font:650 17px "Plus Jakarta Sans","Inter",sans-serif}
+.recommendation-results-head .recommend-status{margin:0;color:#8e8995;font-size:10px;line-height:1.5}
+.recommendation-count{flex:0 0 auto;padding:5px 8px;border:1px solid rgba(255,71,87,.2);border-radius:6px;color:#ff8992;background:rgba(255,71,87,.07);font-size:8px;font-weight:750;letter-spacing:.08em}
+.recommendation-grid .recommendation-reason{color:#ff8992}
+@media(max-width:760px){
+ .recommend-dial-grid{grid-template-columns:1fr;gap:8px}
+ .dial-control{padding:11px 12px;gap:7px}
+ .recommend-filter-grid{grid-template-columns:1fr}
+ .recommend-filter{min-height:52px}
+ .taste-dna-panel{padding:14px}
+ .recommendation-results-head{align-items:flex-start}
+ .recommend-panel{padding:15px}
+ .recommend-actions{align-items:stretch}
+ .recommend-actions .button{flex:1 1 100%;min-height:42px}
+ .recommend-actions .local-note{width:100%;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){
+ .recommend-filter{transition:none}
+}
