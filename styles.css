@@ -4611,3 +4611,8 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
  .home-hero .hero-content{padding-inline:17px}
  .home-hero .hero-actions .button{flex:1 1 100%;justify-content:center}
 }
+
+/* Keep the crimson accent focused on actions and the featured moment. */
+.home-welcome .eyebrow,.home-kicker{color:#a9a4b0}
+.button-primary{background:#ff4757;box-shadow:none}
+.button-primary:hover{background:#ff5b69;box-shadow:none}
