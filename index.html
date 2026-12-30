@@ -51,18 +51,18 @@
     <link rel="icon" type="image/svg+xml" href="/icons/animeverse.svg" />
     <link rel="apple-touch-icon" href="/icons/animeverse.svg" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="/styles.css?v=20261230-pr108-v3" />
+    <link rel="stylesheet" href="/styles.css?v=20261230-pr109-v2" />
     <link rel="stylesheet" href="/custom-lists.css?v=20261227-pr94-v1" />
     <link rel="stylesheet" href="/profile-showcase.css?v=20261227-pr93-v1" />
     <link rel="stylesheet" href="/sw-update.css?v=20261227-pr93-v1" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" defer></script>
     <script src="/auth.js?v=20261227-pr93-v1" defer></script>
     <script src="/manga-bridge.js?v=20261227-pr93-v1" defer></script>
-    <script src="/app.js?v=20261230-pr108-v4" defer></script>
+    <script src="/app.js?v=20261230-pr109-v2" defer></script>
     <script src="/sync.js?v=20261227-pr98-v1" defer></script>
     <script src="/profile.js?v=20261230-pr108-v1" defer></script>
     <script src="/profile-showcase.js?v=20261227-pr93-v1" defer></script>
-    <script src="/friends.js?v=20261227-pr93-v1" defer></script>
+    <script src="/friends.js?v=20261230-pr109-v2" defer></script>
     <script src="/chat.js?v=20261227-pr93-v1" defer></script>
     <script src="/sw-update.js?v=20261227-pr93-v1" defer></script>
     <script src="/custom-lists.js?v=20261227-pr94-v1" defer></script>
@@ -90,6 +90,8 @@
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3" /><path d="M1 14h6m2-6h6m2 8h6" /></symbol>
+      <symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12-3" /></symbol>
     </svg>
 
     <div class="intro" id="intro" aria-hidden="true" hidden>
@@ -118,7 +120,7 @@
         <nav class="side-nav" aria-label="Main navigation">
           <a href="#home" data-route="home"><svg><use href="#i-home" /></svg><span>Home</span></a>
           <a href="#discover" data-route="discover"><svg><use href="#i-compass" /></svg><span>Discover</span></a>
-          <a href="#recommendations" data-route="recommendations"><svg><use href="#i-spark" /></svg><span>Recommendations</span></a>
+          <a href="#recommendations" data-route="recommendations"><svg><use href="#i-compass" /></svg><span>Recommendations</span></a>
           <a href="#library" data-route="library"><svg><use href="#i-book" /></svg><span>My library</span><span class="library-count" id="library-count">0</span></a>
           <a href="#custom-lists" data-route="custom-lists"><svg><use href="#i-grid" /></svg><span>Custom lists</span></a>
         </nav>
@@ -133,7 +135,7 @@
             <a href="#profile" data-route="profile"><svg><use href="#i-user" /></svg><span>Profile</span></a>
             
           </nav>
-          <div class="sidebar-foot">MADE FOR THE LOVE OF ANIME <span>✦</span></div>
+          <div class="sidebar-foot">MADE FOR ANIME FANS</div>
         </div>
       </aside>
 
@@ -162,12 +164,12 @@
           </div>
         </header>
         <div class="page-content" id="page-content" tabindex="-1"><section class="home-welcome home-static-fallback"><div><h1>Find your next favorite.</h1><p>Find your next watch, keep your progress, and share the stories that stay with you.</p></div></section></div>
-        <footer class="site-footer" id="global-site-footer"><span>ANIMEVERSE</span><span>Discover. Track. Connect.</span><span class="site-footer-legal"><a href="/legal.html#terms">Terms</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#copyright">Copyright</a><a href="/legal.html#about">About &amp; Contact</a></span><span>Catalog information is provided for discovery · Artwork © respective creators</span><span class="site-creator-credit">Created by <strong>Lucifer.ly</strong></span></footer>
+        <footer class="site-footer" id="global-site-footer"><span>ANIMEVERSE</span><span class="site-footer-legal"><a href="/legal.html#terms">Terms</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#copyright">Copyright</a><a href="/legal.html#about">About &amp; Contact</a></span><span>Catalog information is provided for discovery · Artwork © respective creators</span><span class="site-creator-credit">Created by <strong>Lucifer.ly</strong></span></footer>
       </main>
     </div>
 
     <div class="mobile-more-menu" id="mobile-more-menu" aria-label="More navigation" aria-hidden="true">
-      <button type="button" data-route="recommendations"><svg><use href="#i-spark" /></svg>Recommendations</button>
+      <button type="button" data-route="recommendations"><svg><use href="#i-compass" /></svg>Recommendations</button>
       <button type="button" data-route="leaderboards"><svg><use href="#i-trophy" /></svg>Leaderboards</button>
       <button type="button" data-route="custom-lists"><svg><use href="#i-grid" /></svg>Custom lists</button>
       <button type="button" data-route="settings"><svg><use href="#i-settings" /></svg>Settings</button>

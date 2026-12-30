@@ -94,8 +94,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     assert.equal(mangaRows, rankedCount, "Manga ranked-title summary must match visible rows");
 
     await page.goto(new URL("/socials", baseUrl).toString(), { waitUntil: "domcontentloaded" });
-    await page.locator(".av-guest-social-preview").waitFor({ state: "visible", timeout: 20000 });
-    for (const feature of ["Friends’ Taste Match", "Shared Watchlists", "Direct Chat"]) {
+    await page.locator(".av-social-guest-layout").waitFor({ state: "visible", timeout: 20000 });
+    for (const feature of ["Find your people", "Shared collections", "Private chats"]) {
       assert.ok(await page.getByText(feature, { exact: true }).isVisible(), "signed-out Socials must preview " + feature);
     }
     await page.getByRole("button", { name: "Sign in or create account", exact: true }).click();
@@ -119,8 +119,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await page.locator('[data-action="close-modal"]').first().click();
 
     await page.goto(new URL("/discover", baseUrl).toString(), { waitUntil: "domcontentloaded" });
-    await page.locator("#discover-query").fill("Demon Slayer");
-    await page.locator("#discover-search-form").evaluate(form => form.requestSubmit());
+    await page.locator("#search-input").fill("Demon Slayer");
+    await page.locator("#search-form").evaluate(form => form.requestSubmit());
     const discoverFirstLink = page.locator(".catalog-grid .anime-card .anime-card-poster-link").first();
     await discoverFirstLink.waitFor({ state: "visible", timeout: 45000 });
     assert.match(await discoverFirstLink.getAttribute("href") || "", /^\/(anime|manga)\/\d+\//, "discover poster results must be real detail links");
