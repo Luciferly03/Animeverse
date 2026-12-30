@@ -878,7 +878,7 @@ function homeView() {
       ${state.recentlyViewed.length ? section("Recently explored", "Jump back into a title you were checking out.", state.recentlyViewed.slice(0, 8)) : ""}
       ${section("Manga worth turning the page for", "Your next great read could be one scroll away.", state.manga, "anime-manga")}`;
   return `<section class="home-welcome">
-      <div><div class="eyebrow"><span class="eyebrow-dot"></span> WELCOME TO YOUR ANIMEVERSE</div><h1>Find your next <span>obsession.</span></h1><p>Discover stories, follow every episode, and make this universe yours.</p></div>
+      <div><div class="eyebrow"><span class="eyebrow-dot"></span> WELCOME TO YOUR ANIMEVERSE</div><h1>A better place to follow anime.</h1><p>Find something worth watching, keep your progress, and talk about it with other fans.</p></div>
       <button class="button button-primary home-discover-cta" type="button" data-route="discover">${icon("compass")} Explore the catalog ${icon("arrow")}</button>
     </section>
     <div class="home-shortcuts" aria-label="Quick links">
@@ -900,7 +900,7 @@ function homeView() {
     ${weeklyRecap}
     ${collectionSections}
     <section class="section-block home-community">
-      <div class="section-heading"><div><span class="home-kicker">MORE THAN WATCHING</span><h2>Stories are better shared.</h2><p>Bring your opinions, theories and recommendations into the conversation.</p></div><button class="section-link" type="button" data-route="friends">Meet your people ${icon("arrow")}</button></div>
+      <div class="section-heading"><div><span class="home-kicker">MORE THAN WATCHING</span><h2>The best part starts after the episode.</h2><p>Trade theories, defend your favourites, and find fans who get it.</p></div><button class="section-link" type="button" data-route="friends">Meet your people ${icon("arrow")}</button></div>
       <div class="community-grid"><article class="community-card"><span class="topic-label">THE BIG QUESTION</span><h3>What anime would you watch again for the first time?</h3><p>Every fan has that one unforgettable story.</p></article><article class="community-card"><span class="topic-label">HOT TAKES</span><h3>Which character deserved a better ending?</h3><p>Make your case and hear what other fans think.</p></article><article class="community-card"><span class="topic-label">YOUR WATCHLIST</span><h3>Build your perfect weekend lineup.</h3><p>One comfort pick, one epic adventure, one wildcard.</p></article></div>
     </section>
 <footer class="site-footer home-site-footer"><span>ANIMEVERSE</span><span>Discover. Track. Connect.</span><span class="site-footer-legal"><a href="/legal.html#terms">Terms</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#copyright">Copyright</a><a href="/legal.html#about">About &amp; Contact</a></span><span>Catalog data via Tenrai API with Jikan fallback · Artwork © respective creators</span><span class="site-creator-credit">Created by <strong>Lucifer.ly</strong></span></footer>`;
