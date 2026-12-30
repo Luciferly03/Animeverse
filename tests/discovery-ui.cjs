@@ -783,3 +783,16 @@ assert.match(app, /data-rec-filter/, "recommendation filters expose local toggle
 assert.match(css, /\.recommend-dial-grid/, "Taste Engine controls have responsive styling");
 assert.match(css, /@media\(max-width:760px\)[\s\S]*\.recommend-filter-grid\{grid-template-columns:1fr\}/, "recommendation controls stack cleanly on mobile");
 assert.match(css, /\.taste-dna-panel/, "Taste DNA has a dedicated visual section");
+
+const sitemap = fs.readFileSync("sitemap.xml", "utf8");
+const llms = fs.readFileSync("llms.txt", "utf8");
+assert.match(html, /<h1>Discover anime\. Track your watchlist\. Find your people\.<\/h1>/, "static home shell exposes a semantic first-visit heading before app hydration");
+assert.match(html, /fonts\.googleapis\.com\/css2\?family=Space\+Grotesk/, "home display typeface is loaded explicitly");
+assert.match(css, /font-family:"Space Grotesk","Inter"/, "home headings use the display typeface with Inter body fallback");
+assert.match(css, /font-size:max\(12px,1em\)/, "home secondary labels retain a readable 12px minimum");
+assert.match(app, /A better place to follow anime\./, "home hero copy avoids generic obsession language");
+assert.match(app, /The best part starts after the episode\./, "home community copy uses a more human fan voice");
+assert.match(pagesBuild, /robots\.txt sitemap\.xml llms\.txt sw\.js/, "Pages output publishes llms.txt");
+assert.match(llms, /ANIMEVERSE is an anime and manga discovery, tracking, and community platform/, "llms.txt describes the product accurately");
+assert.equal((sitemap.match(/<loc>https:\/\/www\\.animeverse\\.aclclouds\\.online/g) || []).length, 6, "all six sitemap URLs use the canonical www host");
+assert.match(serviceWorker, /animeverse-shell-v96/, "home first-impression release invalidates the v95 shell cache");
