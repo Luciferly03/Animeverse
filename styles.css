@@ -4752,7 +4752,7 @@ h1,h2,h3,.hero h2,.page-intro h1,.settings-hero h1,.av-profile-identity h1{font-
 .av-friends-guest .av-friends-hero{min-height:260px}
 .main-shell>#global-site-footer{padding-bottom:max(22px,env(safe-area-inset-bottom))!important;min-height:72px;align-items:center}
 .main-shell{min-height:100svh}
-@media(max-width:640px){.main-shell>.page-content{min-height:0;padding-bottom:32px}.av-social-guest-preview,.av-guest-library-preview{grid-template-columns:1fr;gap:10px}.av-social-guest-preview article,.av-guest-library-preview article{padding:14px}.av-friends-guest .av-friends-hero{min-height:220px}}
+@media(max-width:640px){.main-shell>.page-content{min-height:0;padding-bottom:32px}.av-friends-guest .av-friends-hero{min-height:220px}}
 
 /* PR #108 final spacing correction: guest routes should end with their content, not a tall empty stage. */
 .av-friends-page.av-friends-guest{min-height:0!important;padding-bottom:18px!important}
@@ -4800,3 +4800,6 @@ h1,h2,h3,.hero h2,.page-intro h1,.settings-hero h1,.av-profile-identity h1{font-
 .settings-profile-card{padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
 .settings-panel-icon{border:0;background:transparent}
 .settings-hero-copy h1 em{font-style:normal}
+
+.settings-install-card{padding:16px 0 0;margin-top:16px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+.settings-install-art{border:0;border-radius:0;box-shadow:none;background:var(--surface-raised)}
