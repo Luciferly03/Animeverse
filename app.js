@@ -124,6 +124,48 @@ const state = {
   toastTimer: null,
   installAvailable: false,
 };
+
+// Public catalog snapshot: fast first paint for Home and Leaderboards.
+// Deliberately excludes user library, profile, auth, and other private state.
+const PUBLIC_CATALOG_SNAPSHOT_KEY = "animeverse-public-catalog:v1";
+const PUBLIC_CATALOG_SNAPSHOT_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+function readPublicCatalogSnapshot() {
+  try {
+    const snapshot = JSON.parse(localStorage.getItem(PUBLIC_CATALOG_SNAPSHOT_KEY) || "null");
+    if (!snapshot || snapshot.version !== 1 || !Number.isFinite(snapshot.savedAt)
+      || Date.now() - snapshot.savedAt > PUBLIC_CATALOG_SNAPSHOT_MAX_AGE
+      || !snapshot.data || typeof snapshot.data !== "object") return null;
+    return snapshot.data;
+  } catch { return null; }
+}
+function hydratePublicCatalogSnapshot() {
+  const snapshot = readPublicCatalogSnapshot();
+  if (!snapshot) return false;
+  const keys = ["anime","topRated","topMangaRated","airing","airingExtra","trending","seasonNow","completed","upcoming","upcomingNextYear","manga","hiddenGems","hiddenGemsExtra"];
+  let hydrated = false;
+  for (const key of keys) {
+    if (Array.isArray(snapshot[key]) && snapshot[key].length) {
+      state[key] = snapshot[key].slice(0, 40);
+      hydrated = true;
+    }
+  }
+  if (!hydrated) return false;
+  state.catalogReady = true;
+  state.catalogFailed = false;
+  state.homePicks = shuffleItems(newGenAnime(state.anime.length ? state.anime : fallbackCatalog)).slice(0, 8);
+  const pool = featuredPool();
+  state.featuredIndex = pool.length ? Math.floor(Math.random() * pool.length) : 0;
+  return true;
+}
+function persistPublicCatalogSnapshot() {
+  const keys = ["anime","topRated","topMangaRated","airing","airingExtra","trending","seasonNow","completed","upcoming","upcomingNextYear","manga","hiddenGems","hiddenGemsExtra"];
+  const data = {};
+  for (const key of keys) data[key] = (Array.isArray(state[key]) ? state[key] : []).slice(0, 40);
+  try {
+    const serialized = JSON.stringify({ version:1, savedAt:Date.now(), data });
+    if (serialized.length <= 1_500_000) localStorage.setItem(PUBLIC_CATALOG_SNAPSHOT_KEY, serialized);
+  } catch (error) { console.warn("Public catalog snapshot could not be saved:", error.message); }
+}
 const catalogInflight = new Map();
 const catalogRefreshCallbacks = new Map();
 let deferredInstallPrompt = null;
@@ -158,6 +200,9 @@ function applyUserPreferences() {
   document.documentElement.style.setProperty("--accent-wash", `color-mix(in srgb, ${accent} 14%, transparent)`);
 }
 applyUserPreferences();
+
+// Hydrate immediately before the first page render; the network refresh still runs.
+hydratePublicCatalogSnapshot();
 
 function openTitleId(key, resource = "anime", pushHistory = true) {
   const item = { mal_id: key, title: "Loading title…", type: resource === "manga" ? "Manga" : "TV" };
@@ -1691,6 +1736,7 @@ async function loadCatalog() {
     state.manga = state.manga.length ? state.manga : fallbackManga;
     toast("Live catalog unavailable — showing cached titles.");
   }
+  persistPublicCatalogSnapshot();
   render();
 }
 
