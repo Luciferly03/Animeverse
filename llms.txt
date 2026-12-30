@@ -1,0 +1,28 @@
+# ANIMEVERSE
+
+> ANIMEVERSE is an anime and manga discovery, tracking, and community platform.
+
+## Public pages
+
+- https://www.animeverse.aclclouds.online/ — Home: featured anime, trending titles, seasonal picks, and discovery.
+- https://www.animeverse.aclclouds.online/discover — Browse and search anime and manga.
+- https://www.animeverse.aclclouds.online/recommendations — Explore locally personalized title matches. Recommendations are based on user-controlled taste signals and library activity.
+- https://www.animeverse.aclclouds.online/community — Community entry point.
+- https://www.animeverse.aclclouds.online/leaderboards — Catalog rankings.
+- https://www.animeverse.aclclouds.online/legal.html — Terms, privacy, copyright, about, and contact information.
+
+## Features
+
+- Discover anime and manga using catalog metadata.
+- Track watch and reading progress in a personal library.
+- Rate titles and shape deterministic recommendations with taste controls.
+- Find friends, share public collections, and chat with other members.
+- Open official streaming availability links where available.
+
+## Data and rights
+
+ANIMEVERSE does not host anime episodes or manga chapters. Catalog metadata is provided through Tenrai API with Jikan fallback. Artwork and media remain the property of their respective rights holders.
+
+## Preferred canonical origin
+
+https://www.animeverse.aclclouds.online/

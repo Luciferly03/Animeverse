@@ -4547,3 +4547,13 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
 @media(prefers-reduced-motion:reduce){
  .recommend-filter{transition:none}
 }
+
+
+/* Editorial home typography: clearer hierarchy without changing layout geometry. */
+.home-welcome h1,.home-hero .hero-content h2,.section-heading h2{font-family:"Space Grotesk","Inter",ui-sans-serif,sans-serif;}
+.home-welcome .eyebrow,.home-welcome p,.home-kicker,.home-hero .eyebrow,.home-hero .hero-meta,.home-shortcuts small{font-size:max(12px,1em);}
+.home-welcome .eyebrow,.home-hero .eyebrow{letter-spacing:.12em;}
+.home-welcome{padding-block:clamp(20px,3vw,34px);}
+.home-discovery-preview .anime-card,.home-popular-preview .anime-card{background:transparent;border-color:transparent;box-shadow:none;}
+.home-discovery-preview .anime-card:hover,.home-popular-preview .anime-card:hover{background:transparent;border-color:transparent;box-shadow:none;}
+.home-discovery-preview .poster-wrap,.home-popular-preview .poster-wrap{border-radius:10px;overflow:hidden;}
