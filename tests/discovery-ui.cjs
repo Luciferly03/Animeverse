@@ -750,3 +750,35 @@ assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching pr
 assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
 assert.match(serviceWorker, /animeverse-shell-v95/, "service worker shell cache increments for the Home shelf release");
 assert.ok(html.includes("app.js?v=20261230-pr101-v1") && serviceWorker.includes("/app.js?v=20261230-pr101-v1"), "HTML and offline shell use the same v95 app bundle");
+
+
+// Deterministic Taste Engine guardrails: hard exclusions precede scoring,
+// interactions use the already-hydrated catalog, and dropped entries are neutral.
+const standaloneStart = app.indexOf("function isRecommendationStandalone(item)");
+const standaloneEnd = app.indexOf("\nfunction filterRecommendationCandidates", standaloneStart);
+const standaloneSource = app.slice(standaloneStart, standaloneEnd);
+assert.match(app, /const RECOMMENDATION_MIN_SCORE = 7;/, "recommendations enforce a 7.0 catalog-score floor");
+assert.match(standaloneSource, /score < RECOMMENDATION_MIN_SCORE/, "sub-7 titles are rejected before recommendation ranking");
+assert.match(standaloneSource, /numericInstallment/, "bare-number sequel titles are excluded");
+assert.match(standaloneSource, /\\b\\(\?:ii\|iii\|iv\|v\|vi\|vii\|viii\|ix\|x\)/, "Roman-numeral sequel titles are excluded");
+assert.match(standaloneSource, /knownSubtitleSequel/, "known subtitle sequels are excluded");
+const scoreStart = app.indexOf("function scoreRecommendationCandidates");
+const scoreEnd = app.indexOf("\nfunction fallbackImage", scoreStart);
+const scoreSource = app.slice(scoreStart, scoreEnd);
+assert.ok(scoreSource.indexOf("mediaType !== \"anime\"") < scoreSource.indexOf("recommendationMatchScore"), "only anime candidates pass hard exclusions before scoring");
+assert.match(scoreSource, /filterRecommendationCandidates/, "franchise-root deduplication and sequel filtering happen before scoring");
+assert.match(scoreSource, /savedFranchises\.has\(recommendationFranchiseKey\(item\)\)/, "already-saved franchises are excluded");
+assert.match(scoreSource, /episodes > 12/, "weekend binge filter caps results at 12 episodes");
+assert.match(scoreSource, /activeFilters\.completedOnly/, "completed-only filter is applied locally");
+assert.match(scoreSource, /activeFilters\.noFiller/, "no-filler filter is applied locally");
+assert.match(app, /String\(item\.libraryStatus \|\| \"\"\)\.toLowerCase\(\) === \"dropped\"/, "dropped titles are excluded case-insensitively from positive Taste DNA signals");
+const localLoaderStart = app.indexOf("function loadPersonalizedRecommendations()");
+const localLoaderEnd = app.indexOf("\n}", localLoaderStart) + 2;
+const localLoaderSource = app.slice(localLoaderStart, localLoaderEnd);
+assert.doesNotMatch(localLoaderSource, /fetchJSON|fetch\(|jikan\.moe|api\.tenrai/i, "Find my anime recalculates without issuing catalog network requests");
+assert.match(app, /animeverse-public-catalog:v1/, "recommendations reuse the versioned local catalog snapshot");
+assert.match(app, /data-rec-dial/, "The Dial exposes instant local slider controls");
+assert.match(app, /data-rec-filter/, "recommendation filters expose local toggle controls");
+assert.match(css, /\.recommend-dial-grid/, "Taste Engine controls have responsive styling");
+assert.match(css, /@media\(max-width:760px\)[\s\S]*\.recommend-filter-grid\{grid-template-columns:1fr\}/, "recommendation controls stack cleanly on mobile");
+assert.match(css, /\.taste-dna-panel/, "Taste DNA has a dedicated visual section");
