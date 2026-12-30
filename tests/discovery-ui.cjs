@@ -834,3 +834,10 @@ assert.doesNotMatch(app, /Every story opens a new world\. Explore the title/, "f
 assert.doesNotMatch(app, /home-discover-cta/, "Home has one primary action in the featured-title hero");
 
 assert.match(headers, /style-src[^\n]*https:\/\/fonts\.googleapis\.com/, "CSP explicitly permits the Space Grotesk stylesheet");
+
+assert.match(html, /<symbol id="i-sliders"/, "recommendation sliders icon exists in the shared SVG sprite");
+assert.match(html, /<symbol id="i-refresh-cw"/, "recommendation refresh icon exists in the shared SVG sprite");
+assert.doesNotMatch(app, /Explore all\s*→/, "Trending now link has no literal arrow glyph");
+assert.match(app, /Trending now[\s\S]{0,220}Explore all/, "Trending now retains its Discover link");
+assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell\{min-height:0\}/, "signed-out Socials shell collapses to its content height");
+assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell>#global-site-footer\{margin-top:0\}/, "signed-out Socials footer follows the preview instead of filling the viewport gap");
