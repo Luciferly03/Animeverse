@@ -4685,6 +4685,7 @@ h1,h2{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;l
 .settings-main .settings-inline-note,
 .settings-main .settings-danger-action{box-shadow:none}
 .settings-main .settings-profile-card{border-color:transparent;background:rgba(255,255,255,.025)}
+.settings-main .settings-data-summary,.settings-main .settings-inline-note,.settings-main .settings-danger-action,.settings-main .settings-setting-block{border-color:transparent;box-shadow:none}
 .settings-main .settings-preference-list{border:0;background:transparent;padding:0}
 .settings-main .settings-data-actions{border:0;background:transparent;padding:0}
 .main-shell{display:flex;flex-direction:column;min-height:100vh}
