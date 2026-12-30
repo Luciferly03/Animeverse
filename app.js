@@ -3245,7 +3245,7 @@ async function handleClick(event) {
     return;
   }
   if (target.dataset.mood) {
-    const moods = [["Cozy", ["Slice of Life", "Comedy"]], ["Hyped", ["Action", "Adventure"]], ["Mind-bending", ["Mystery", "Thriller"]], ["Heartfelt", ["Drama", "Romance"]], ["Epic quest", ["Adventure", "Fantasy"]], ["A little spooky", ["Supernatural", "Thriller"]]];
+    const moods = [["Need comfort", ["Slice of Life", "Comedy"]], ["Want a rush", ["Action", "Adventure"]], ["Can’t sleep", ["Mystery", "Thriller"]], ["Want to cry", ["Drama", "Romance"]], ["Epic escape", ["Adventure", "Fantasy"]], ["Weekend binge", ["Supernatural", "Thriller"]]];
     const mood = moods.find(([name]) => name === target.dataset.mood);
     if (mood) {
       const genres = mood[1];

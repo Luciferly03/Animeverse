@@ -10,7 +10,6 @@ const serviceWorker = fs.readFileSync("sw.js", "utf8");
 const mangaBridgeSource = fs.readFileSync("manga-bridge.js", "utf8");
 const showcase = fs.readFileSync("profile-showcase.js", "utf8");
 const friends = fs.readFileSync("friends.js", "utf8");
-const profile = fs.readFileSync("profile.js", "utf8");
 const auth = fs.readFileSync("auth.js", "utf8");
 const motion = fs.readFileSync("motion.js", "utf8");
 const lists = fs.readFileSync("custom-lists.js", "utf8");
@@ -848,8 +847,8 @@ assert.match(html, /<symbol id="i-sliders"/, "recommendation sliders icon exists
 assert.match(html, /<symbol id="i-refresh-cw"/, "recommendation refresh icon exists in the shared SVG sprite");
 assert.doesNotMatch(app, /Explore all\s*→/, "Trending now link has no literal arrow glyph");
 assert.match(app, /Trending now[\s\S]{0,220}Explore all/, "Trending now retains its Discover link");
-assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell\{min-height:0\}/, "signed-out Socials shell collapses to its content height");
-assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell>#global-site-footer\{margin-top:0\}/, "signed-out Socials footer follows the preview instead of filling the viewport gap");
+assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell>\.page-content\{display:flex;flex:1 1 auto;align-items:center/, "signed-out Socials content is vertically balanced");
+assert.match(css, /\.main-shell>#global-site-footer\{margin-top:auto\}/, "shared footer remains docked below the page content");
 
 const declaredSymbols = new Set(Array.from(html.matchAll(/<symbol\\s+id="i-([^"]+)"/g), match => match[1]));
 const usedSymbols = new Set([
@@ -858,6 +857,7 @@ const usedSymbols = new Set([
 ]);
 for (const symbol of usedSymbols) assert.ok(declaredSymbols.has(symbol), "SVG symbol exists: #i-" + symbol);
 assert.match(html, /<symbol id="i-lock"/, "Account card lock icon exists in the shared sprite");
+assert.match(html, /<symbol id="i-star"/, "rating star icon exists in the shared sprite");
 assert.doesNotMatch(html, /<symbol id="i-spark"/, "unused sparkle symbol is removed");
 assert.doesNotMatch(html, /Discover\\. Track\\. Connect\\./, "stale social tagline is absent from metadata");
 assert.match(css, /\.main-shell\{display:flex;flex:1 1 auto;flex-direction:column;min-height:100dvh/, "main shell fills the viewport as a flex column");
