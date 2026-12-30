@@ -469,7 +469,7 @@ assert.doesNotMatch(avatarSyncSource, /icon:"[🌙🦊🔥🌸⚔️🐉]/, "ava
 
 
 assert.match(app, /if \(!item \|\| isManga\(item\)/, "Find my anime rejects manga before scoring");
-assert.doesNotMatch(app.slice(app.indexOf("function loadPersonalizedRecommendations"), app.indexOf("\\nfunction exportLibraryBackup")), /fetchJSON\(/, "Find my anime performs no additional Jikan or catalog requests");
+const findAnimeLoader = app.match(/function loadPersonalizedRecommendations\(\) \{[\s\S]*?\n\}/)?.[0] || "";\nassert.doesNotMatch(findAnimeLoader, /fetchJSON\(/, "Find my anime performs no additional Jikan or catalog requests");
 assert.match(app, /detailRecommendationPool: \[\]/, "detail recommendations keep a dedicated expanded candidate pool");
 assert.match(app, /data-rec-dial="tone"/, "The Dial exposes a live tone slider");
 assert.match(app, /data-rec-dial="pacing"/, "The Dial exposes a live pacing slider");
