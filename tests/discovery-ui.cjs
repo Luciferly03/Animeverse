@@ -629,7 +629,7 @@ assert.match(css, /\.library-progress\{display:grid;grid-template-columns:minmax
 assert.match(app, /class="library-progress-label"[^>]*>\$\{watched\}\$\{total \? "\/" \+ total : ""\} \$\{unit\}/, "library progress uses compact single-line chapter and episode labels");
 assert.match(css, /#auth-gate \.auth-mode-switch button\.active\{background:transparent;box-shadow:none;border-radius:999px\}/, "auth active tab cannot draw a second pill over the sliding indicator");
 assert.match(css, /#auth-gate \.auth-mode-switch::before\{border-radius:999px\}/, "auth sliding indicator uses rounded pill geometry");
-assert.match(html, /app\.js\?v=20261230-pr102-v1/, "HTML references the new app bundle version");
+assert.match(html, /app\.js\?v=20261230-pr106-v1/, "HTML references the editorial app bundle version");
 assert.match(html, /sync\.js\?v=20261227-pr98-v1/, "HTML references the repaired onboarding bundle version");
 assert.match(serviceWorker, /animeverse-shell-v97/, "service worker cache advances for the Android repair release");
 assert.match(serviceWorker, /sync\.js\?v=20261227-pr98-v1/, "offline shell precaches the repaired onboarding bundle");
@@ -749,7 +749,7 @@ assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter wh
 assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
 assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
 assert.match(serviceWorker, /animeverse-shell-v97/, "service worker shell cache increments for the Home shelf release");
-assert.ok(html.includes("app.js?v=20261230-pr102-v1") && serviceWorker.includes("/app.js?v=20261230-pr102-v1"), "HTML and offline shell use the same v95 app bundle");
+assert.ok(html.includes("app.js?v=20261230-pr106-v1") && serviceWorker.includes("/app.js?v=20261230-pr106-v1"), "HTML and offline shell use the same editorial app bundle");
 
 
 // Deterministic Taste Engine guardrails: hard exclusions precede scoring,
@@ -785,11 +785,11 @@ assert.match(css, /\.taste-dna-panel/, "Taste DNA has a dedicated visual section
 
 const sitemap = fs.readFileSync("sitemap.xml", "utf8");
 const llms = fs.readFileSync("llms.txt", "utf8");
-assert.match(html, /<h1>Stories worth staying up for\\.<\\/h1>/, "static home shell exposes the editorial first-visit heading before app hydration");
+assert.match(html, /<h1>Stories worth staying up for\.<\/h1>/, "static home shell exposes the editorial first-visit heading before app hydration");
 assert.match(html, /fonts\.googleapis\.com\/css2\?family=Space\+Grotesk/, "home display typeface is loaded explicitly");
 assert.match(css, /font-family:"Space Grotesk","Inter"/, "home headings use the display typeface with Inter body fallback");
 assert.match(css, /font-size:max\(12px,1em\)/, "home secondary labels retain a readable 12px minimum");
-assert.match(app, /Stories worth staying up for\\./, "home hero uses a distinct editorial voice");
+assert.match(app, /Stories worth staying up for\./, "home hero uses a distinct editorial voice");
 assert.match(app, /The best part starts after the episode\./, "home community copy uses a more human fan voice");
 assert.match(pagesBuild, /robots\.txt sitemap\.xml llms\.txt sw\.js/, "Pages output publishes llms.txt");
 assert.match(llms, /ANIMEVERSE is an anime and manga discovery, tracking, and community platform/, "llms.txt describes the product accurately");
@@ -799,4 +799,4 @@ assert.match(serviceWorker, /animeverse-shell-v97/, "home first-impression relea
 assert.doesNotMatch(html, /class="sidebar-note"|class="nav-new"/, "navigation has no filler promo panel or decorative NEW badges");
 assert.doesNotMatch(html, /notification-button/, "the shell does not advertise unavailable notifications");
 assert.doesNotMatch(app, /class="home-shortcuts"/, "Home does not repeat primary navigation as shortcut cards");
-assert.doesNotMatch(app, /Every story opens a new world\\. Explore the title/, "featured copy does not invent a generic synopsis when source text is missing");
+assert.doesNotMatch(app, /Every story opens a new world\. Explore the title/, "featured copy does not invent a generic synopsis when source text is missing");
