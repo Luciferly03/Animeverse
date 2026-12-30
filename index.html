@@ -50,14 +50,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=20261230-pr102-v1" />
+    <link rel="stylesheet" href="/styles.css?v=20261230-pr106-v1" />
     <link rel="stylesheet" href="/custom-lists.css?v=20261227-pr94-v1" />
     <link rel="stylesheet" href="/profile-showcase.css?v=20261227-pr93-v1" />
     <link rel="stylesheet" href="/sw-update.css?v=20261227-pr93-v1" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" defer></script>
     <script src="/auth.js?v=20261227-pr93-v1" defer></script>
     <script src="/manga-bridge.js?v=20261227-pr93-v1" defer></script>
-    <script src="/app.js?v=20261230-pr102-v1" defer></script>
+    <script src="/app.js?v=20261230-pr106-v1" defer></script>
     <script src="/sync.js?v=20261227-pr98-v1" defer></script>
     <script src="/profile.js?v=20261230-pr102-v1" defer></script>
     <script src="/profile-showcase.js?v=20261227-pr93-v1" defer></script>
@@ -113,30 +113,25 @@
           <span class="brand-mark"><img src="/assets/animeverse-mark.svg" alt="" /></span>
           <span class="brand-name">ANIME<span>VERSE</span></span>
         </a>
-        <div class="side-label">MENU</div>
+        <div class="side-label">EXPLORE</div>
         <nav class="side-nav" aria-label="Main navigation">
           <a href="#home" data-route="home"><svg><use href="#i-home" /></svg><span>Home</span></a>
           <a href="#discover" data-route="discover"><svg><use href="#i-compass" /></svg><span>Discover</span></a>
-          <a href="#recommendations" data-route="recommendations"><svg><use href="#i-spark" /></svg><span>Recommendations</span><span class="nav-new">NEW</span></a>
+          <a href="#recommendations" data-route="recommendations"><svg><use href="#i-spark" /></svg><span>Recommendations</span></a>
           <a href="#library" data-route="library"><svg><use href="#i-book" /></svg><span>My library</span><span class="library-count" id="library-count">0</span></a>
           <a href="#custom-lists" data-route="custom-lists"><svg><use href="#i-grid" /></svg><span>Custom lists</span></a>
         </nav>
-        <div class="side-label community-label">YOUR SPACE</div>
+        <div class="side-label community-label">YOUR PEOPLE</div>
         <nav class="side-nav" aria-label="Your space">
-          <a href="#friends" data-route="friends"><svg><use href="#i-users" /></svg><span>Socials</span><span class="nav-new">NEW</span></a>
+          <a href="#friends" data-route="friends"><svg><use href="#i-users" /></svg><span>Socials</span></a>
           <a href="#leaderboards" data-route="leaderboards"><svg><use href="#i-trophy" /></svg><span>Leaderboards</span></a>
         </nav>
         <div class="sidebar-bottom">
-          <div class="side-label">PERSONAL</div>
+          <div class="side-label">ACCOUNT</div>
           <nav class="side-nav" aria-label="Personal">
             <a href="#profile" data-route="profile"><svg><use href="#i-user" /></svg><span>Profile</span></a>
             
           </nav>
-          <div class="sidebar-note">
-            <span class="note-orb"><svg><use href="#i-spark" /></svg></span>
-            <div><strong>Your next favorite is out there.</strong><span>Let’s find it together.</span></div>
-            <button type="button" class="note-arrow" data-route="discover" aria-label="Explore anime"><svg><use href="#i-arrow" /></svg></button>
-          </div>
           <div class="sidebar-foot">MADE FOR THE LOVE OF ANIME <span>✦</span></div>
         </div>
       </aside>
@@ -146,7 +141,7 @@
           <button type="button" class="mobile-brand" data-route="home" aria-label="Animeverse home">
             <span class="brand-mark"><img src="/assets/animeverse-mark.svg" alt="" /></span><span class="brand-name">ANIME<span>VERSE</span></span>
           </button>
-          <div class="breadcrumb"><span>ANIMEVERSE</span><i>/</i><strong id="current-section" aria-live="polite" aria-atomic="true">HOME</strong></div>
+          <div class="breadcrumb"><strong id="current-section" aria-live="polite" aria-atomic="true">HOME</strong></div>
           <div class="topbar-actions">
             <button type="button" class="mobile-search-toggle" data-action="mobile-search-toggle" aria-label="Open search" aria-expanded="false"><svg><use href="#i-search" /></svg></button>
             <form class="global-search" id="search-form" role="search">
@@ -158,9 +153,6 @@
             </form>
             <button type="button" class="icon-button mobile-more-toggle" data-action="mobile-more" aria-label="More navigation" aria-expanded="false"><svg><use href="#i-menu" /></svg></button>
             <button type="button" class="topbar-settings" data-route="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="M19.4 13.5a7.8 7.8 0 0 0 0-3l1.7-1.3-1.7-3-2 .8a7.8 7.8 0 0 0-2.6-1.5L14.5 3h-5l-.3 2.5a7.8 7.8 0 0 0-2.6 1.5l-2-.8-1.7 3 1.7 1.3a7.8 7.8 0 0 0 0 3l-1.7 1.3 1.7 3 2-.8a7.8 7.8 0 0 0 2.6 1.5l.3 2.5h5l.3-2.5a7.8 7.8 0 0 0 2.6-1.5l2 .8 1.7-3-1.7-1.3Z"/></svg><span>Settings</span></button>
-            <button type="button" class="icon-button notification-button" aria-label="Notifications" title="Notifications coming soon">
-              <svg><use href="#i-bell" /></svg>
-            </button>
             <span class="top-auth-skeleton" id="top-auth-skeleton" aria-label="Checking sign-in status" role="status"><i></i><b></b></span>
             <button class="button button-primary top-signin" id="top-signin" type="button" data-auth-open hidden>Sign In</button>
             <button class="profile-button" id="top-profile-button" data-route="profile" type="button" hidden>
@@ -168,7 +160,7 @@
             </button>
           </div>
         </header>
-        <div class="page-content" id="page-content" tabindex="-1"><section class="home-welcome home-static-fallback"><div><h1>Discover anime. Track your watchlist. Find your people.</h1><p>Explore anime and manga, keep your progress in one place, and connect with fans.</p></div></section></div>
+        <div class="page-content" id="page-content" tabindex="-1"><section class="home-welcome home-static-fallback"><div><h1>Stories worth staying up for.</h1><p>Find your next watch, keep your progress, and share the stories that stay with you.</p></div></section></div>
         <footer class="site-footer" id="global-site-footer"><span>ANIMEVERSE</span><span>Discover. Track. Connect.</span><span class="site-footer-legal"><a href="/legal.html#terms">Terms</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#copyright">Copyright</a><a href="/legal.html#about">About &amp; Contact</a></span><span>Catalog data via Tenrai API with Jikan fallback · Artwork © respective creators</span><span class="site-creator-credit">Created by <strong>Lucifer.ly</strong></span></footer>
       </main>
     </div>
