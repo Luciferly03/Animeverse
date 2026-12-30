@@ -645,7 +645,7 @@ assert.match(css, /body:has\(\.community-preview-layout\) \.page-content \{ min-
 assert.match(css, /\.hero-poster \{ aspect-ratio: 0\.708/, "Home hero poster reserves the artwork's natural aspect ratio");
 assert.doesNotMatch(html, /#i-spark/, "recommendation navigation no longer references the sparkle symbol");
 assert.match(app, /icon\("sliders"\).*The Dial/s, "The Dial uses a controls icon instead of a sparkle");
-assert.match(app, /icon\("refresh-cw"\) Refresh my matches/, "Refresh my matches uses a refresh icon instead of a sparkle");
+assert.match(app, /icon\("refresh-cw"\)\} Refresh my matches/, "Refresh my matches uses a refresh icon instead of a sparkle");
 assert.match(css, /\.settings-profile-card \{ border-color: transparent/, "Settings profile callout is flattened into the parent panel");
 assert.match(css, /\.settings-theme-preview \{ border-color: transparent/, "Settings appearance preview removes the third nested border");
 assert.equal((css.match(/:root\s*\{/g) || []).length, 1, "styles.css has one canonical :root token block");
