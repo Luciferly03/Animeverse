@@ -472,12 +472,12 @@ assert.match(app, /if \(!item \|\| isManga\(item\)/, "Find my anime rejects mang
 const findAnimeLoader = app.match(/function loadPersonalizedRecommendations\(\) \{[\s\S]*?\n\}/)?.[0] || "";
 assert.doesNotMatch(findAnimeLoader, /fetchJSON\(/, "Find my anime performs no additional Jikan or catalog requests");
 assert.match(app, /detailRecommendationPool: \[\]/, "detail recommendations keep a dedicated expanded candidate pool");
-assert.match(app, /data-rec-dial="tone"/, "The Dial exposes a live tone slider");
-assert.match(app, /data-rec-dial="pacing"/, "The Dial exposes a live pacing slider");
-assert.match(app, /data-rec-dial="stakes"/, "The Dial exposes a live stakes slider");
-assert.match(app, /data-rec-filter="completedOnly"/, "Completed Only is a local recommendation filter");
-assert.match(app, /data-rec-filter="weekendBinge"/, "Weekend Binge is a local 12-episode filter");
-assert.match(app, /data-rec-filter="noFiller"/, "No Filler is a local filter");
+assert.match(app, /slider\("tone","Story tone"/, "The Dial exposes a live tone slider");
+assert.match(app, /slider\("pacing","Pacing"/, "The Dial exposes a live pacing slider");
+assert.match(app, /slider\("stakes","Stakes"/, "The Dial exposes a live stakes slider");
+assert.match(app, /filterButton\("completedOnly","Completed only"/, "Completed Only is a local recommendation filter");
+assert.match(app, /filterButton\("weekendBinge","Weekend binge"/, "Weekend Binge is a local 12-episode filter");
+assert.match(app, /filterButton\("noFiller","No filler"/, "No Filler is a local filter");
 assert.match(app, /saveStorage\("animeverse-rec-dial", state\.recommendationDial\)/, "Dial preferences persist locally");
 assert.match(app, /saveStorage\("animeverse-rec-filters", state\.recommendationFilters\)/, "recommendation filters persist locally");
 assert.match(app, /const savedFranchises = new Set/, "saved franchise roots are excluded before scoring");
