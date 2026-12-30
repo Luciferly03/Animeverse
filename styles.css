@@ -417,11 +417,11 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .mobile-more-menu { display: none; }
 
 @media (min-width: 1500px) {
-  :root { --sidebar-width: 262px; }
+  html { --sidebar-width: 262px; }
   .page-content { padding-right: 55px; padding-left: 55px; }
 }
 @media (max-width: 1180px) {
-  :root { --sidebar-width: 220px; }
+  html { --sidebar-width: 220px; }
   .sidebar { padding-right: 13px; padding-left: 13px; }
   .side-nav a.active::before { left: -13px; }
   .topbar { padding-right: 29px; padding-left: 29px; }
@@ -430,7 +430,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .site-footer { padding-right: 29px; padding-left: 29px; }
 }
 @media (max-width: 900px) {
-  :root { --sidebar-width: 72px; }
+  html { --sidebar-width: 72px; }
   .sidebar { align-items: center; padding: 23px 10px 14px; }
   .brand { margin: 0 0 34px; padding: 0; }
   .brand-name,.side-label,.side-nav a span,.sidebar-note,.sidebar-foot { display: none; }
@@ -449,7 +449,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .title-layout { grid-template-columns: minmax(0,1fr) 220px; gap: 16px; }
 }
 @media (max-width: 640px) {
-  :root { --sidebar-width: 0px; }
+  html { --sidebar-width: 0px; }
   .sidebar { display: none; }
   .main-shell { margin-left: 0; padding-bottom: 70px; }
   .topbar { height: 58px; padding: 0 17px; }
@@ -2479,7 +2479,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motio
 }
 
 /* ANIMEVERSE — professional visual refinement */
-:root {
+html {
   --bg: #0D0D12;
   --surface: #121218;
   --surface-raised: #191920;
@@ -4641,7 +4641,7 @@ html[data-motion="reduce"] [data-hold-delete]::before { transition:none!importan
 .button-primary:hover{background:#ff5b69;box-shadow:none}
 
 /* PR #108 — typography, editor and surface restraint */
-:root{--av-heading-font:'Space Grotesk',ui-sans-serif,system-ui,sans-serif}
+html {--av-heading-font:'Space Grotesk',ui-sans-serif,system-ui,sans-serif}
 h1,h2,h3,.hero h2,.page-intro h1,.settings-hero h1,.av-profile-identity h1{font-family:var(--font-sans);letter-spacing:-.025em}
 .home-hero .hero h2,.page-intro h1,.leaderboard-intro h1{letter-spacing:-.02em}
 .hero-controls>button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -4803,3 +4803,17 @@ h1,h2,h3,.hero h2,.page-intro h1,.settings-hero h1,.av-profile-identity h1{font-
 
 .settings-install-card{padding:16px 0 0;margin-top:16px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
 .settings-install-art{border:0;border-radius:0;box-shadow:none;background:var(--surface-raised)}
+
+
+/* PR #109 audit fixes — spacing, hierarchy and icon restraint */
+.av-library-guest-intro > .button { display: table; width: fit-content; max-width: 100%; margin: 18px 0 0; }
+.av-library-guest-intro > small { display: block; max-width: 42ch; margin-top: 12px; line-height: 1.6; }
+.av-preview-label { display: none; }
+body:has(.community-preview-layout) .page-content { min-height: 0; }
+.community-preview-layout { margin-bottom: 0; }
+.hero-poster { aspect-ratio: 0.708; height: calc(100% - 36px); width: auto; object-fit: contain; }
+.settings-hero-glow { display: none; }
+.settings-hero-foot i { display: none; }
+.settings-profile-card { border-color: transparent; background: transparent; box-shadow: none; padding-inline: 0; }
+.settings-theme-preview { border-color: transparent; box-shadow: none; }
+.settings-theme-option { box-shadow: none; }
