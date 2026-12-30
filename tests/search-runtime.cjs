@@ -117,15 +117,13 @@ const path = require("node:path");
       pathname:location.pathname,
       route:window.AVApp?.getRoute(),
       hasPage:!!document.querySelector("#page-content"),
-      pageText:document.querySelector("#page-content")?.innerText.slice(0,500) || "",
-      hasDiscoverQuery:!!document.querySelector("#discover-query"),
-      pageHtml:document.querySelector("#page-content")?.innerHTML.slice(0,1400) || ""
+      hasTopbarSearch:!!document.querySelector("#search-form #search-input"),
+      hasDuplicateDiscoverSearch:!!document.querySelector("#discover-search-form, #discover-query")
     }));
-    if (!discoverState.hasDiscoverQuery) throw new Error("Discover route rendered without its search form: "+JSON.stringify(discoverState));
-    await page.locator("#discover-query").waitFor({state:"visible",timeout:10000});
-    await page.locator("#discover-query").fill("Attack on Titan");
-    if (await page.locator("#search-input").inputValue() !== "Attack on Titan") throw new Error("Discover search did not synchronize the header search field.");
-    await page.locator("#discover-search-form button[type=\"submit\"]").click();
+    if (!discoverState.hasTopbarSearch || discoverState.hasDuplicateDiscoverSearch) throw new Error("Discover route must use the persistent topbar search without rendering a duplicate search form: "+JSON.stringify(discoverState));
+    await page.locator("#search-input").waitFor({state:"visible",timeout:10000});
+    await page.locator("#search-input").fill("Attack on Titan");
+    await page.locator("#search-form").evaluate(form => form.requestSubmit());
     await page.locator('[data-anime-key="anime:16498"]').waitFor({state:"visible",timeout:15000});
     if (!(await page.getByText("Attack on Titan",{exact:true}).count())) throw new Error("Attack on Titan TV entry (MAL 16498) did not render through safeCatalog().");
     const titanTitles = await page.locator(".anime-card .card-title").allTextContents();
