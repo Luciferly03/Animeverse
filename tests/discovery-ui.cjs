@@ -4,7 +4,6 @@ const fs = require("node:fs");
 const app = fs.readFileSync("app.js", "utf8");
 const chat = fs.readFileSync("chat.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
-const headers = fs.readFileSync("_headers", "utf8");
 const css = fs.readFileSync("styles.css", "utf8");
 const pagesBuild = fs.readFileSync("scripts/build-pages.sh", "utf8");
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
