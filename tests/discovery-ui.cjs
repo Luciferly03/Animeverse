@@ -62,24 +62,37 @@ assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bo
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
 assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes the motion runtime");
-assert.match(serviceWorker, /animeverse-shell-v103/, "visual release bumps the offline shell cache");
-assert.match(serviceWorker, /motion\.js\?v=20261227-pr93-v1/, "motion runtime is precached by the service worker");
+assert.match(serviceWorker, /animeverse-shell-v104/, "visual release bumps the offline shell cache");
+assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
 assert.match(motion, /document\.documentElement\.dataset\.motion === "reduce"/, "motion runtime respects the in-app Reduce motion switch");
 assert.match(css, /html\[data-motion="reduce"\]/, "in-app Reduce motion disables the CSS animation layer");
 assert.match(motion, /data-hold-delete/, "destructive actions require a completed hold gesture on pointer devices");
+assert.match(motion, /1600\);/, "success confirmation remains visible 500ms longer");
+assert.match(motion, /av-shelf-stretch/, "horizontal poster shelves use restrained edge resistance");
 assert.match(motion, /av-content-handoff/, "skeleton replacement triggers a content handoff");
 assert.match(motion, /av-route-enter/, "route changes use a lightweight transition");
-assert.match(motion, /av-tilt-active/, "desktop poster tilt is transform-only");
+assert.doesNotMatch(motion, /av-tilt-active|pointer tilt/i, "poster hover remains restrained without tilt gimmicks");
+assert.match(css, /\.anime-card:hover \.poster-wrap img\{transform:scale\(1\.03\)\}/, "poster hover uses a restrained 1.03 scale");
+assert.match(css, /\.rank-meta\s*\{\s*display:flex;[^}]*gap:6px/, "leaderboard type and year metadata have visible separation");
+assert.match(css, /\.hero-meta\s*\{[^}]*ui-monospace[^}]*font-variant-numeric:\s*tabular-nums/, "home hero metadata uses tabular monospace numerals");
+assert.doesNotMatch(css, /\.anime-card:hover \.poster-wrap,\s*\.anime-card:focus-within \.poster-wrap\s*\{[^}]*box-shadow:\s*0 8px 22px[^}]*\}/, "poster hover has no legacy glow");
+assert.match(css, /animation:intro-enter-in \.38s/, "intro entrance animation stays under 400ms");
+assert.match(css, /\.anime-card:hover \.card-title[^\{]*\{text-decoration:underline/, "poster title underlines on hover");
 assert.match(motion, /touchmove/, "mobile sheets use a rubber-band pull gesture");
 assert.match(motion, /data-glide-group/, "recommendation filter groups use a shared sliding pill");
 assert.match(app, /class="av-status-chips" data-glide-group/, "library status chips expose the shared sliding pill");
+assert.match(app, /class="library-tabs" data-glide-group/, "library tabs expose the shared sliding pill");
+assert.match(app, /class="search-type-tabs" data-glide-group/, "Discover tabs expose the shared sliding pill");
+assert.match(profile, /class="av-editor-tabs" data-glide-group/, "Edit Profile tabs expose the shared sliding pill");
+assert.match(app, /leaderboard-switch[\s\S]{0,100}data-glide-group/, "leaderboard tabs expose the shared sliding pill");
 assert.match(app, /data-glide-pill data-status-choice/, "library status choices participate in the sliding pill");
 assert.match(css, /\.toggle:active \{ transform:scaleX\(1\.12\) scaleY\(\.9\); \}/, "settings toggles squash on press");
 assert.match(css, /\.av-status-chips\.has-glide-active::before/, "library status pill glides between statuses");
 assert.doesNotMatch(css, /button\[data-action="favorite"\] svg,\.av-heart-toggle svg \{[^}]*transition:fill/i, "favorite heart motion avoids layout/paint property transitions");
 assert.match(motion, /data-chat-share-open/, "share and message popovers anchor to their trigger");
+assert.match(chat, /aria-haspopup="true" aria-expanded="false"/, "chat action menu exposes its trigger relationship to assistive technology");
 assert.doesNotMatch(motion, /gsap|framer-motion|anime\.js|lottie/i, "motion runtime has no animation-library dependency");
 assert.match(app, /data-progress-quick/, "library offers an optimistic +1 episode or chapter action");
 assert.match(app, /async function quickProgress/, "quick progress sync can roll back on cloud failure");
@@ -92,6 +105,8 @@ assert.match(lists, /draggable="true" data-list-item-index/, "custom list entrie
 assert.match(lists, /data-hold-delete title="Hold to delete this list"/, "custom list deletion requires a hold");
 assert.match(lists, /AVMotion\?\.start\(saveButton\)/, "saving a custom list morphs into progress feedback");
 assert.match(profile, /data-progress-target="avatar"/, "avatar upload has a progress target");
+assert.match(profile, /AVMotion\?\.start\(button\)/, "Edit Profile save begins button progress feedback");
+assert.match(profile, /AVMotion\?\.finish\(button, true\)/, "Edit Profile save holds its success state before rerender");
 assert.match(css, /av-liquid-heart/, "favorite hearts use a liquid spring animation");
 assert.match(css, /av-skeleton-handoff/, "skeleton handoff uses opacity and transform");
 assert.match(css, /av-button-progress/, "async action buttons morph into progress indicators");
@@ -417,7 +432,7 @@ assert.match(auth, /data-auth-close/, "auth gate has a visible close action");
 
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
 assert.match(app, /const compactMeta =/, "card metadata uses a compact, readable line");
-assert.match(app, /recommendation \? "Year unknown"/, "recommendation cards never silently strip unavailable year metadata");
+assert.match(app, /Year unknown/, "recommendation cards visibly label unavailable year metadata");
 assert.match(app, /cards\(bucket\.items, \{ recommendation: true \}\)/, "recommendation cards explicitly render score, year and episode metadata fields");
 assert.doesNotMatch(app, /author\.type \?/, "author type metadata is not appended to displayed author names");
 for (const asset of ["canonical.js", "auth.js", "manga-bridge.js", "app.js", "profile.js", "friends.js", "chat.js", "styles.css"]) {
@@ -651,9 +666,9 @@ assert.match(css, /\.settings-theme-preview \{ border-color: transparent/, "Sett
 assert.equal((css.match(/:root\s*\{/g) || []).length, 1, "styles.css has one canonical :root token block");
 assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no !important overrides");
 
-assert.match(html, /app\.js\?v=20261230-pr109-v2/, "HTML references the visual-craft app bundle version");
+assert.ok(html.includes("app.js?v=20261230-pr110-v1"), "HTML references the updated motion-pass app bundle version");
 assert.match(html, /sync\.js\?v=20261227-pr98-v1/, "HTML references the repaired onboarding bundle version");
-assert.match(serviceWorker, /animeverse-shell-v103/, "visual release bumps the offline shell cache");
+assert.match(serviceWorker, /animeverse-shell-v104/, "visual release bumps the offline shell cache");
 assert.match(serviceWorker, /sync\.js\?v=20261227-pr98-v1/, "offline shell precaches the repaired onboarding bundle");
 
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
@@ -739,7 +754,7 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
-assert.ok(html.includes('src="/app.js?v=20261230-pr109-v2"') && serviceWorker.includes('/app.js?v=20261230-pr109-v2'), "HTML and offline shell reference the current application bundle");
+assert.ok(html.includes('src="/app.js?v=20261230-pr110-v1"') && serviceWorker.includes('/app.js?v=20261230-pr110-v1'), "HTML and offline shell reference the current application bundle");
 assert.doesNotMatch(app, /class="poster-rating"/, "anime cards show their rating only once in metadata");
 assert.doesNotMatch(app, /class="home-welcome"/, "Home has one featured hero rather than stacked banners");
 assert.ok(app.includes('<h1>${escapeHtml(titleOf(featured))}</h1>'), "featured Home title is the page h1");
@@ -779,8 +794,8 @@ assert.match(app, /const showSeparateNextYear = nextYearItems\.length >= 4/, "Ne
 assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter when next-year titles are available");
 assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
 assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
-assert.match(serviceWorker, /animeverse-shell-v103/, "visual release bumps the offline shell cache");
-assert.ok(html.includes("app.js?v=20261230-pr109-v2") && serviceWorker.includes("/app.js?v=20261230-pr109-v2"), "HTML and offline shell use the same editorial app bundle");
+assert.match(serviceWorker, /animeverse-shell-v104/, "visual release bumps the offline shell cache");
+assert.ok(html.includes("app.js?v=20261230-pr110-v1") && serviceWorker.includes("/app.js?v=20261230-pr110-v1"), "HTML and offline shell use the same editorial app bundle");
 
 
 // Deterministic Taste Engine guardrails: hard exclusions precede scoring,
@@ -824,7 +839,7 @@ assert.ok(app.includes("The conversation keeps going after the episode."), "home
 assert.match(pagesBuild, /robots\.txt sitemap\.xml llms\.txt sw\.js/, "Pages output publishes llms.txt");
 assert.match(llms, /ANIMEVERSE is an anime and manga discovery, tracking, and community platform/, "llms.txt describes the product accurately");
 assert.equal((sitemap.match(/<loc>https:\/\/www\.animeverse\.aclclouds\.online/g) || []).length, 6, "all six sitemap URLs use the canonical www host");
-assert.match(serviceWorker, /animeverse-shell-v103/, "visual release bumps the offline shell cache");
+assert.match(serviceWorker, /animeverse-shell-v104/, "visual release bumps the offline shell cache");
 
 assert.doesNotMatch(html, /class="sidebar-note"|class="nav-new"/, "navigation has no filler promo panel or decorative NEW badges");
 assert.doesNotMatch(html, /notification-button/, "the shell does not advertise unavailable notifications");
@@ -839,5 +854,25 @@ assert.match(html, /<symbol id="i-sliders"/, "recommendation sliders icon exists
 assert.match(html, /<symbol id="i-refresh-cw"/, "recommendation refresh icon exists in the shared SVG sprite");
 assert.doesNotMatch(app, /Explore all\s*→/, "Trending now link has no literal arrow glyph");
 assert.match(app, /Trending now[\s\S]{0,220}Explore all/, "Trending now retains its Discover link");
-assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell\{min-height:0\}/, "signed-out Socials shell collapses to its content height");
-assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell>#global-site-footer\{margin-top:0\}/, "signed-out Socials footer follows the preview instead of filling the viewport gap");
+assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell>\.page-content\{display:flex;flex:1 1 auto;align-items:center/, "signed-out Socials content is vertically balanced");
+assert.match(css, /\.main-shell>#global-site-footer\{margin-top:auto\}/, "shared footer remains docked below the page content");
+
+const declaredSymbols = new Set(Array.from(html.matchAll(/<symbol\s+id="i-([^"]+)"/g), match => match[1]));
+const usedSymbols = new Set([
+  ...Array.from(html.matchAll(/<use[^>]+href="#i-([^"]+)"/g), match => match[1]),
+  ...Array.from(app.matchAll(/icon\("([^"]+)"\)/g), match => match[1])
+]);
+for (const symbol of usedSymbols) assert.ok(declaredSymbols.has(symbol), "SVG symbol exists: #i-" + symbol);
+assert.match(html, /<symbol id="i-lock"/, "Account card lock icon exists in the shared sprite");
+assert.match(html, /<symbol id="i-star"/, "rating star icon exists in the shared sprite");
+assert.doesNotMatch(html, /<symbol id="i-spark"/, "unused sparkle symbol is removed");
+assert.ok(!html.includes("Discover. Track. Connect."), "stale social tagline is absent from metadata");
+assert.match(css, /\.main-shell\{display:flex;flex:1 1 auto;flex-direction:column;min-height:100dvh/, "main shell fills the viewport as a flex column");
+assert.match(css, /\.main-shell>#global-site-footer\{margin-top:auto\}/, "global footer is docked to the bottom of the app shell");
+assert.match(css, /body:has\(\.av-social-guest-layout\) \.main-shell>\.page-content\{display:flex;flex:1 1 auto;align-items:center/, "signed-out Socials content is vertically balanced");
+assert.doesNotMatch(css, /body:has\(\.av-social-guest-layout\) \.main-shell\{min-height:0\}/, "Socials no longer collapses the app shell and floats the footer");
+assert.match(app, /Can’t sleep/, "recommendation mood labels use human language");
+assert.match(app, /icon\("star"\)/, "rating action uses the star icon instead of the removed sparkle symbol");
+assert.doesNotMatch(css, /\.title-cover\.av-tilt-active/, "poster tilt styles are removed");
+assert.match(app, /\["Quick watch", \["Supernatural", "Thriller"\]\]/, "quick mood label does not duplicate the Weekend binge filter");
+assert.doesNotMatch(app, /\["Weekend binge", \["Supernatural", "Thriller"\]\]/, "Weekend binge appears only as the dedicated duration filter");

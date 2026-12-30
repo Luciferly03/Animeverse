@@ -600,10 +600,10 @@ function card(item, { library = false, recommendation = false } = {}) {
   const unreleased = /not yet aired|upcoming|to be announced/i.test(String(item.status || "")) || (releaseDate && Number.isFinite(Date.parse(releaseDate)) && Date.parse(releaseDate) > Date.now());
   const episodes = unreleased ? "Upcoming" : episodeCount > 0 ? episodeCount + (episodeCount === 1 ? " ep" : " eps") : "";
   const compactMeta = [
-    rating ? "★ " + rating : recommendation ? "Unrated" : "",
-    releaseYear ? String(releaseYear) : recommendation ? "Year unknown" : "",
-    episodes || (recommendation ? "Episodes unknown" : "")
-  ].filter(Boolean).join(" · ") || format;
+    rating ? `<span class="meta-score">★ ${escapeHtml(rating)}</span>` : recommendation ? `<span>Unrated</span>` : "",
+    releaseYear ? `<span class="meta-year">${escapeHtml(releaseYear)}</span>` : recommendation ? `<span>Year unknown</span>` : "",
+    episodes ? `<span class="meta-count">${escapeHtml(episodes)}</span>` : recommendation ? `<span>Episodes unknown</span>` : ""
+  ].filter(Boolean).join("") || `<span>${escapeHtml(format)}</span>`;
   const saved = isSaved(item);
   const detailHref = titlePath(isManga(item) ? "manga" : "anime", sourceId(item), titleOf(item));
   const imageMarkup = image
@@ -617,7 +617,7 @@ function card(item, { library = false, recommendation = false } = {}) {
       ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
     </div>
     <h3 class="card-title"><a class="anime-card-copy-link" href="${escapeHtml(detailHref)}">${escapeHtml(titleOf(item))}</a></h3>
-    <div class="card-meta" aria-label="Title metadata">${escapeHtml(compactMeta)}</div>
+    <div class="card-meta" aria-label="Title metadata">${compactMeta}</div>
     ${window.AVSync?.state?.user && item.recommendationSource ? `<p class="recommendation-reason">Because you liked ${escapeHtml(item.recommendationSource)}</p>` : ""}
     ${library ? libraryProgressMarkup(item, key) : ""}
   </article>`;
@@ -902,7 +902,7 @@ function homeView() {
 <footer class="site-footer home-site-footer"><span>ANIMEVERSE</span><span class="site-footer-legal"><a href="/legal.html#terms">Terms</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#copyright">Copyright</a><a href="/legal.html#about">About &amp; Contact</a></span><span>Catalog information is provided for discovery · Artwork © respective creators</span><span class="site-creator-credit">Created by <strong>Lucifer.ly</strong></span></footer>`;
 }
 function emptyState(title, message, action = "discover", label = "Explore anime") {
-  return `<div class="empty-state"><span class="empty-symbol">${icon("spark")}</span><h2>${title}</h2><p>${message}</p><button class="button button-primary button-small" data-route="${action}">${label} ${icon("arrow")}</button></div>`;
+  return `<div class="empty-state"><span class="empty-symbol">${icon("star")}</span><h2>${title}</h2><p>${message}</p><button class="button button-primary button-small" data-route="${action}">${label} ${icon("arrow")}</button></div>`;
 }
 
 function listingView(title, desc, items, options = {}) {
@@ -1031,7 +1031,7 @@ function discoverView() {
     : state.catalogFailed
       ? "Only a small title index is available offline. Connect to load the full catalog and apply metadata filters."
       : "Search or refine the catalog using the filters below.";
-  const tabs = `<div class="search-type-tabs">${["anime", "manga", "characters", "studios", "all"].map((value) => `<button type="button" class="${state.searchType === value ? "active" : ""}" data-search-type="${value}">${value === "all" ? "All results" : value[0].toUpperCase() + value.slice(1)}</button>`).join("")}</div>`;
+  const tabs = `<div class="search-type-tabs" data-glide-group>${["anime", "manga", "characters", "studios", "all"].map((value) => `<button type="button" class="${state.searchType === value ? "active" : ""}" data-glide-pill data-search-type="${value}">${value === "all" ? "All results" : value[0].toUpperCase() + value.slice(1)}</button>`).join("")}</div>`;
   const results = state.searchType === "characters"
     ? (state.searchResults?.characters || []).map(characterCard).join("")
     : state.searchType === "studios"
@@ -1061,7 +1061,7 @@ function discoverView() {
 function catalogView() {
   const manga = state.catalogType === "manga";
   const items = state.filteredResults || (manga ? state.manga : state.anime);
-  const tabs = `<div class="search-type-tabs"><button type="button" class="${!manga ? "active" : ""}" data-catalog-type="anime">Anime</button><button type="button" class="${manga ? "active" : ""}" data-catalog-type="manga">Manga</button></div>`;
+  const tabs = `<div class="search-type-tabs" data-glide-group><button type="button" class="${!manga ? "active" : ""}" data-glide-pill data-catalog-type="anime">Anime</button><button type="button" class="${manga ? "active" : ""}" data-glide-pill data-catalog-type="manga">Manga</button></div>`;
   const desc = state.catalogFailed
     ? "Offline title index only — metadata and current discovery data need a connection."
     : manga ? "Find a new world between the covers." : "A handpicked starting point for your next watch.";
@@ -1097,7 +1097,7 @@ function refreshRecommendationResults() {
 }
 function recommendationsView() {
   const selected = state.selectedGenres;
-  const moods = [["Cozy", ["Slice of Life", "Comedy"]], ["Hyped", ["Action", "Adventure"]], ["Mind-bending", ["Mystery", "Thriller"]], ["Heartfelt", ["Drama", "Romance"]], ["Epic quest", ["Adventure", "Fantasy"]], ["A little spooky", ["Supernatural", "Thriller"]]];
+  const moods = [["Need comfort", ["Slice of Life", "Comedy"]], ["Want a rush", ["Action", "Adventure"]], ["Can’t sleep", ["Mystery", "Thriller"]], ["Want to cry", ["Drama", "Romance"]], ["Epic escape", ["Adventure", "Fantasy"]], ["Quick watch", ["Supernatural", "Thriller"]]];
   const moodControls = moods.map(([mood, genres]) => `<button type="button" class="pill mood-chip" data-glide-pill data-mood="${escapeHtml(mood)}" aria-pressed="${genres.every((genre) => selected.has(genre))}">${escapeHtml(mood)}</button>`).join("");
   const controls = GENRES.map((genre) => `<button class="pill ${selected.has(genre) ? "selected" : ""}" data-glide-pill data-recommend-genre="${escapeHtml(genre)}" aria-pressed="${selected.has(genre)}">${genre}</button>`).join("");
   const dna = buildRecommendationTasteDNA(state.library, readStorage("animeverse-ratings", {}));
@@ -1298,7 +1298,7 @@ function libraryView() {
     ["Planning", count("plan to watch") + count("plan to read"), "Up next"],
     ["On hold", count("on hold"), "Paused"],
   ];
-  const tabs = `<div class="library-tabs" role="group" aria-label="Filter library by status">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" aria-pressed="${state.libraryFilter === filter}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : count(filter)})</span></button>`).join("")}</div>`;
+  const tabs = `<div class="library-tabs" data-glide-group role="group" aria-label="Filter library by status">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" data-glide-pill aria-pressed="${state.libraryFilter === filter}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : count(filter)})</span></button>`).join("")}</div>`;
   const progressCard = (label, progress, unit) => `<div class="library-progress-card"><div class="library-progress-card-top"><span>${label}</span><strong>${progress.percent}%</strong></div><div class="library-overview-track" role="progressbar" aria-label="${label} tracked progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}"><i style="width:${progress.percent}%"></i></div><small>${progress.current.toLocaleString()} ${unit} tracked${progress.total ? ` of ${progress.total.toLocaleString()}` : ""}</small></div>`;
   const overview = `<section class="library-overview" aria-label="Library overview">
     <div class="library-overview-heading"><div><h2>Your journey so far</h2><p>A live snapshot of the stories you’re following.</p></div><div class="library-overview-actions"><span class="library-average"><strong>${average}</strong><small>AVG. SCORE</small></span><button type="button" class="button button-secondary button-small" data-action="export-library"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg> Backup library</button><button type="button" class="button button-secondary button-small" data-action="import-mal-xml">Import MAL XML</button></div></div>
@@ -1353,14 +1353,14 @@ function leaderboardView() {
     return `<a class="rank-row rank-row-premium" href="${escapeHtml(href)}" aria-label="Open ${escapeHtml(title)} details">
       <div class="rank-number rank-position rank-position-${index+1}">${index < 3 ? ["01","02","03"][index] : String(index+1).padStart(2,"0")}</div>
       <div class="rank-poster">${animeImage(item, "medium") ? `<img ${index < 10 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} src="${escapeHtml(animeImage(item, "medium"))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
-      <div class="rank-copy"><div class="rank-title">${escapeHtml(title)}</div><div class="rank-meta">${escapeHtml([item.type || (manga ? "Manga" : "Anime"),item.year || item.published?.prop?.from?.year].filter(Boolean).join(" · ") || animeGenres(item).slice(0,2).join(" · "))}</div></div>
+      <div class="rank-copy"><div class="rank-title">${escapeHtml(title)}</div><div class="rank-meta"><span class="rank-kind">${escapeHtml(item.type || (manga ? "Manga" : "Anime"))}</span>${(item.year || item.published?.prop?.from?.year) ? `<span class="rank-year">${escapeHtml(item.year || item.published?.prop?.from?.year)}</span>` : ""}</div></div>
       <div class="rank-score"><strong>${Number(item.score).toFixed(2)}</strong><small>/ 10</small></div>
       
     </a>`;
   }).join("");
   const empty = state.catalogFailed ? emptyState("Rankings need a live catalog","Source scores aren’t included in the offline title index.") : emptyState("Rankings are unavailable","The catalog hasn’t supplied scores for these titles yet.");
   return `<div class="page-intro leaderboard-intro"><div><h1>The highest-rated stories.</h1><p>See what fans rate highest, then find your next favorite.</p></div></div>
-    <div class="leaderboard-switch ${manga ? "is-manga" : ""}" role="group" aria-label="Leaderboard category"><button type="button" data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.catalogReady ? state.topRated.length : "—"}</span></button><button type="button" data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${state.catalogReady ? ranked.length : "—"}</span></button></div>
+    <div class="leaderboard-switch ${manga ? "is-manga" : ""}" data-glide-group role="group" aria-label="Leaderboard category"><button type="button" data-glide-pill data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.catalogReady ? state.topRated.length : "—"}</span></button><button type="button" data-glide-pill data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${state.catalogReady ? ranked.length : "—"}</span></button></div>
     
     <div class="rank-list">${state.catalogReady ? rows || empty : leaderboardSkeletonRows(8)}</div>${state.catalogReady && source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
 }
@@ -2022,6 +2022,7 @@ async function openLibraryEditor(sourceItem) {
   });
   form.addEventListener("submit", event => {
     event.preventDefault();
+    const saveButton = form.querySelector('button[type="submit"]');
     const selectedStatus = form.elements.entryStatus.value;
     const completed = selectedStatus === "completed";
     const nextStart = form.elements.startDate.value || null;
@@ -2035,6 +2036,7 @@ async function openLibraryEditor(sourceItem) {
     const finalStart = ((selectedStatus === "watching" || selectedStatus === "reading") && !nextStart) ? today : nextStart;
     if (finalStart && nextEnd && nextEnd < finalStart) { toast("Finish date cannot be before the start date."); return; }
     const scoreValue = form.elements.score.value;
+    window.AVMotion?.start(saveButton);
     const entryPayload = {
       media_id: String(id),
       media_type: manga ? "manga" : "anime",
@@ -2085,9 +2087,8 @@ async function openLibraryEditor(sourceItem) {
     window.dispatchEvent(new CustomEvent("animeverse:library-entry-saved", { detail: entryPayload }));
     window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason: "library-save", entry: entryPayload } }));
     void cacheSavedTitlesOffline();
-    closeModal();
-    render();
-    toast(existing ? "Library entry updated." : "Saved to your library.");
+    window.AVMotion?.finish(saveButton, true);
+    window.setTimeout(() => { closeModal(); render(); toast(existing ? "Library entry updated." : "Saved to your library."); }, 500);
   });
   form.querySelector('[name="entryStatus"]').focus();
 }
@@ -2519,7 +2520,7 @@ function detailPageView() {
       <div class="title-hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> ${isManga(item) ? "MANGA" : "ANIME"} DETAIL</span>
       <h1>${escapeHtml(titleOf(item))}</h1>${aliases.length ? `<p class="title-aliases">${aliases.map(escapeHtml).join(" · ")}</p>` : ""}
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
-      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}"><span class="av-heart-wrap">${icon("heart")}<svg class="av-heart-liquid" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span> ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("spark")} Rate</button>${supportsFirstImpression(item) ? `<button class="button button-secondary" data-action="first-impression">${icon("spark")} ${firstImpression ? "Edit first look" : "First impression"}</button>` : ""}<button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
+      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}"><span class="av-heart-wrap">${icon("heart")}<svg class="av-heart-liquid" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span> ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("star")} Rate</button>${supportsFirstImpression(item) ? `<button class="button button-secondary" data-action="first-impression">${icon("star")} ${firstImpression ? "Edit first look" : "First impression"}</button>` : ""}<button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
       <div class="title-cover">${image ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
@@ -3245,7 +3246,7 @@ async function handleClick(event) {
     return;
   }
   if (target.dataset.mood) {
-    const moods = [["Cozy", ["Slice of Life", "Comedy"]], ["Hyped", ["Action", "Adventure"]], ["Mind-bending", ["Mystery", "Thriller"]], ["Heartfelt", ["Drama", "Romance"]], ["Epic quest", ["Adventure", "Fantasy"]], ["A little spooky", ["Supernatural", "Thriller"]]];
+    const moods = [["Need comfort", ["Slice of Life", "Comedy"]], ["Want a rush", ["Action", "Adventure"]], ["Can’t sleep", ["Mystery", "Thriller"]], ["Want to cry", ["Drama", "Romance"]], ["Epic escape", ["Adventure", "Fantasy"]], ["Quick watch", ["Supernatural", "Thriller"]]];
     const mood = moods.find(([name]) => name === target.dataset.mood);
     if (mood) {
       const genres = mood[1];
@@ -3322,7 +3323,9 @@ async function handleClick(event) {
     return;
   }
   if (target.dataset.action === "export-library") {
-    exportLibraryBackup();
+    window.AVMotion?.start(target);
+    try { exportLibraryBackup(); window.AVMotion?.finish(target, true); }
+    catch (error) { window.AVMotion?.finish(target, false); toast(error.message || "Could not export your backup."); }
     return;
   }
   if (target.dataset.libraryFilter) {

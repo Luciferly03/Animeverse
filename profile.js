@@ -154,7 +154,7 @@ window.profileView = function() {
         '<main class="av-profile-main">' + top4Section +
           '<section class="av-profile-panel av-profile-collection"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">YOUR ANIMEVERSE</span><h2>My collection</h2><p>Your personal shelf, all in one place.</p></div><button class="section-link" data-route="library">View all →</button></div>' + collection + '</section>' +
           '<section class="av-profile-editor av-profile-panel" id="av-profile-editor" hidden><div class="av-profile-panel-head"><div><span class="av-panel-kicker">PROFILE SETTINGS</span><h2>Edit profile</h2><p>Update the details people see.</p></div></div>' +
-          '<form id="av-profile-form" class="av-profile-form"><div class="av-editor-tabs" role="tablist" aria-label="Profile editor sections"><button type="button" class="is-active" data-editor-tab="basics" role="tab" aria-selected="true">Profile</button><button type="button" data-editor-tab="taste" role="tab" aria-selected="false">Taste</button><button type="button" data-editor-tab="look" role="tab" aria-selected="false">Banner &amp; Avatar</button></div><div class="av-editor-panel" data-editor-panel="basics"><label>Display name<input name="display_name" maxlength="32" required value="' + esc(name) + '"></label><label>Username<input name="username" maxlength="20"  value="' + esc(username) + '" placeholder="your_handle" required ' + (usernameLocked ? 'readonly aria-describedby="av-username-hint"' : '') + '><small class="av-field-hint" id="av-username-hint">' + esc(usernameHint) + '</small><small class="av-field-hint" id="av-username-availability" aria-live="polite"></small></label><label>About you<textarea name="bio" maxlength="240" rows="3" placeholder="Tell the community about your anime taste">' + esc(profile.bio || "") + '</textarea></label>' +
+          '<form id="av-profile-form" class="av-profile-form"><div class="av-editor-tabs" data-glide-group role="tablist" aria-label="Profile editor sections"><button type="button" class="is-active" data-glide-pill data-editor-tab="basics" role="tab" aria-selected="true">Profile</button><button type="button" data-glide-pill data-editor-tab="taste" role="tab" aria-selected="false">Taste</button><button type="button" data-glide-pill data-editor-tab="look" role="tab" aria-selected="false">Banner &amp; Avatar</button></div><div class="av-editor-panel" data-editor-panel="basics"><label>Display name<input name="display_name" maxlength="32" required value="' + esc(name) + '"></label><label>Username<input name="username" maxlength="20"  value="' + esc(username) + '" placeholder="your_handle" required ' + (usernameLocked ? 'readonly aria-describedby="av-username-hint"' : '') + '><small class="av-field-hint" id="av-username-hint">' + esc(usernameHint) + '</small><small class="av-field-hint" id="av-username-availability" aria-live="polite"></small></label><label>About you<textarea name="bio" maxlength="240" rows="3" placeholder="Tell the community about your anime taste">' + esc(profile.bio || "") + '</textarea></label>' +
           '</div><div class="av-editor-panel" data-editor-panel="taste"><div class="av-editor-group"><h3>Favorite genres</h3><div class="av-profile-genres">' + genres.map(g => '<label><input type="checkbox" name="genre" value="' + g + '"' + (selected.includes(g) ? ' checked' : '') + '><span>' + g + '</span></label>').join("") + '</div></div>' +
           '<div class="av-preference-grid">' +
             '<div class="av-editor-group"><h3>What do you enjoy?</h3><div class="av-profile-genres">' + [{v:"anime",t:"Anime"},{v:"manga",t:"Manga"},{v:"both",t:"Both"}].map(x=>'<label><input type="radio" name="pref_format" value="'+x.v+'"'+(preferences.format===x.v?' checked':'')+'><span>'+x.t+'</span></label>').join("") + '</div></div>' +
@@ -240,6 +240,7 @@ window.profileView = function() {
     const textError = window.AVSync.validateProfileText?.(displayName, "Display name") || window.AVSync.validateProfileText?.(username, "Username");
     if (textError) { message.textContent = textError; return; }
     button.disabled = true; button.textContent = "Saving…"; message.textContent = "";
+    window.AVMotion?.start(button);
     try {
       await window.AVSync.updateProfile({
         display_name: data.get("display_name"),
@@ -249,9 +250,11 @@ window.profileView = function() {
         preferences: { format:data.get("pref_format") || "both", length:data.get("pref_length") || "medium", audio:data.get("pref_audio") || "sub", vibes:data.getAll("vibe"), avatar_preset:window.AVSync.profile?.preferences?.avatar_preset || "", banner_preset:data.get("banner_preset") || window.AVSync.profile?.preferences?.banner_preset || "crimson", top4:top4Keys }
       });
       window.dispatchEvent(new Event("animeverse:profile-updated"));
-      window.render?.();
-      window.toast?.("Profile updated!");
+      button.textContent = "Saved";
+      window.AVMotion?.finish(button, true);
+      window.setTimeout(() => { window.render?.(); window.toast?.("Profile updated!"); }, 500);
     } catch (error) {
+      window.AVMotion?.finish(button, false);
       message.textContent = error.message || "Could not save your profile.";
       button.disabled = false; button.textContent = "Save profile";
     }
@@ -335,7 +338,7 @@ window.profileView = function() {
         if (!closing) {
           const form = editor.querySelector("#av-profile-form");
           if (form) form.dataset.editorSnapshot = profileFormSnapshot(form);
-          editor.querySelector('[data-editor-tab="basics"]')?.click();
+          editor.querySelector('[data-glide-pill data-editor-tab="basics"]')?.click();
         }
         document.querySelectorAll("[data-action='toggle-profile-editor']").forEach(button => {
           button.setAttribute("aria-expanded", String(!editor.hidden));
