@@ -86,7 +86,21 @@ const path = require("node:path");
     await page.locator('[data-action="toggle-profile-editor"]').first().click();
     const editor = page.locator("#av-profile-editor:not([hidden])");
     await editor.waitFor({state:"visible"});
-    const bounds = await editor.evaluate(node => { const r=node.getBoundingClientRect(); const ancestors=[]; for(let p=node.parentElement;p;p=p.parentElement){const s=getComputedStyle(p);ancestors.push({tag:p.tagName,id:p.id,className:String(p.className||""),transform:s.transform,filter:s.filter,perspective:s.perspective,animation:s.animationName});} return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,viewport:innerHeight,visualViewport:visualViewport?.height,ancestors}; });
+    const bounds = await editor.evaluate(node => {
+      const r=node.getBoundingClientRect(), s=getComputedStyle(node);
+      const ancestors=[];
+      for(let p=node.parentElement;p;p=p.parentElement){
+        const a=getComputedStyle(p), ar=p.getBoundingClientRect();
+        ancestors.push({tag:p.tagName,id:p.id,className:String(p.className||""),rect:{top:ar.top,bottom:ar.bottom,height:ar.height},position:a.position,top:a.top,bottom:a.bottom,marginTop:a.marginTop,marginBottom:a.marginBottom,transform:a.transform,filter:a.filter,perspective:a.perspective,animation:a.animationName,overflowY:a.overflowY,maxHeight:a.maxHeight});
+      }
+      return {
+        rect:{top:r.top,bottom:r.bottom,height:r.height,left:r.left,right:r.right,width:r.width},
+        viewport:{innerHeight,visualViewport:visualViewport?.height},
+        computed:{position:s.position,top:s.top,right:s.right,bottom:s.bottom,left:s.left,margin:s.margin,marginTop:s.marginTop,marginBottom:s.marginBottom,transform:s.transform,animationName:s.animationName,animationDuration:s.animationDuration,height:s.height,minHeight:s.minHeight,maxHeight:s.maxHeight,boxSizing:s.boxSizing,paddingTop:s.paddingTop,paddingBottom:s.paddingBottom,borderTopWidth:s.borderTopWidth,borderBottomWidth:s.borderBottomWidth,overflowY:s.overflowY},
+        ancestors
+      };
+    });
+    console.log("EDIT PROFILE BOX DIAGNOSTICS: "+JSON.stringify(bounds));
     if (bounds.left < -1 || bounds.right > 391 || bounds.width > 391 || bounds.top < -1 || bounds.bottom > 845) throw new Error("Edit Profile exceeds 390x844 viewport: "+JSON.stringify(bounds));
     const nameInput = page.locator('#av-profile-editor input[name="display_name"]');
     await nameInput.focus();
