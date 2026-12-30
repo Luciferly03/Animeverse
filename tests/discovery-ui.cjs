@@ -39,7 +39,7 @@ assert.ok((css.match(/backdrop-filter\s*:/g) || []).length <= 15, "frequently re
 assert.match(css, /home-discovery-preview \.card-row::-webkit-scrollbar/, "home trending rail hides its horizontal scrollbar");
 assert.match(css, /\.home-hero \.hero-content h1\{[^}]*font-size:clamp\(40px,4\.5vw,64px\)/, "flagship Home hero keeps its display scale");
 assert.match(app, /settings-panel-icon">\$\{icon\("lock"\)\}/, "Account uses a distinct lock icon");
-assert.match(css, /#settings-experience \.settings-setting-block\{border:0/, "Experience removes an unnecessary nested bordered layer");
+assert.match(css, /\.settings-preference-list\{border:0/, "Experience uses a flat preference list with hairline row dividers");
 assert.match(css, /\.rank-poster:before\{content:""/, "leaderboard poster slots show a paint placeholder");
 assert.match(pagesBuild, /esbuild@0\.25\.0 app\.js[\s\S]*--minify/, "Pages build minifies app.js");
 assert.match(pagesBuild, /esbuild@0\.25\.0 styles\.css[\s\S]*--minify/, "Pages build minifies styles.css");
@@ -412,7 +412,7 @@ assert.ok(serviceWorker.includes("/manga-bridge.js?v=20261227-pr93-v1"), "offlin
 
 assert.match(app, /<a class="rank-row rank-row-premium" href=/, "leaderboard rows are real title links");
 assert.ok(app.includes('alt="${escapeHtml(title)} poster"'), "leaderboard posters have descriptive alt text");
-assert.match(friends, /av-social-guest-layout[\\s\\S]*?Find your people[\\s\\S]*?Shared collections[\\s\\S]*?Private chats/, "signed-out Socials uses an asymmetric feature preview");
+assert.match(friends, /av-social-guest-layout[\s\S]*?Find your people[\s\S]*?Shared collections[\s\S]*?Private chats/, "signed-out Socials uses an asymmetric feature preview");
 assert.match(auth, /data-auth-close/, "auth gate has a visible close action");
 
 assert.match(css, /\.mobile-chat-unread/, "mobile unread badge is styled");
@@ -433,7 +433,7 @@ assert.match(showcase, /title:"Collector"[\s\S]*?viewBox="0 0 24 24"/, "private 
 assert.doesNotMatch(app, /frieren-featured-fallback\.svg/, "hero has no orphaned title-specific SVG fallback");
 assert.match(app, /type=tv&order_by=members&sort=desc/, "anime search asks the upstream catalog for popular TV adaptations");
 assert.match(html, /id="search-input"/, "Discover uses the persistent topbar search input");
-assert.doesNotMatch(app, /id="discover-query"|id="discover-search-form"/, "Discover does not render a duplicate search form");
+assert.doesNotMatch(app, /discover-query|discover-search-form/, "Discover does not render or bind a duplicate search form");
 assert.match(app, /const activeCount = state\.searchType === "all"/, "search toolbar derives counts from rendered result lists");
 const localRefs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(match => match[1]).filter(value => !value.startsWith("/") && !value.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/i.test(value));
 assert.deepEqual(localRefs, [], "all local index.html assets and legal links are root-relative for deep routes");
