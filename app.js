@@ -611,7 +611,6 @@ function card(item, { library = false, recommendation = false } = {}) {
   return `<article class="anime-card ${library ? "library-card" : ""}" data-anime-key="${key}" tabindex="0" role="button" aria-label="View ${escapeHtml(titleOf(item))}">
     <div class="poster-wrap">
       ${linkedImageMarkup}
-      ${rating ? `<span class="poster-rating">${icon("spark")} ${rating}</span>` : ""}
       <button type="button" class="card-save ${saved ? "is-saved" : ""}" data-save="${key}" aria-label="${saved ? "Remove from" : "Add to"} library">${icon(saved ? "check" : "plus")}</button>
       ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
     </div>
@@ -882,11 +881,7 @@ function homeView() {
       ${section("Top-rated anime", "Highly rated stories across the catalog, from modern releases to enduring fan favorites.", fillRow(safeCatalog(state.topRated), [state.anime, state.completed]).filter(item => Number(item.score) >= 7.5))}
       ${state.recentlyViewed.length ? section("Recently explored", "Jump back into a title you were checking out.", state.recentlyViewed.slice(0, 8)) : ""}
       ${section("Manga worth turning the page for", "Manga to add to your reading list.", state.manga, "anime-manga")}`;
-  return `<section class="home-welcome">
-      <div><div class="eyebrow"><span class="eyebrow-dot"></span> FOR THE STORIES THAT STAY WITH YOU</div><h1>Stories worth staying up for.</h1><p>Find your next watch, keep your progress, and share the stories that stay with you.</p></div>
-      
-    </section>
-    <div class="hero home-hero">
+  return `<div class="hero home-hero">
       <div class="hero-image is-loading" role="img" aria-label="Featured anime artwork"></div><div class="hero-content">
         <div class="eyebrow"><span class="eyebrow-dot"></span> ${state.catalogFailed ? "AVAILABLE OFFLINE" : state.catalogReady ? "TONIGHT’S PICK" : "FINDING A PICK"}</div>
         <h2>${escapeHtml(titleOf(featured))}</h2>
