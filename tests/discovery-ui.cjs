@@ -760,7 +760,7 @@ const standaloneSource = app.slice(standaloneStart, standaloneEnd);
 assert.match(app, /const RECOMMENDATION_MIN_SCORE = 7;/, "recommendations enforce a 7.0 catalog-score floor");
 assert.match(standaloneSource, /score < RECOMMENDATION_MIN_SCORE/, "sub-7 titles are rejected before recommendation ranking");
 assert.match(standaloneSource, /numericInstallment/, "bare-number sequel titles are excluded");
-assert.match(standaloneSource, /\\b\\(\?:ii\|iii\|iv\|v\|vi\|vii\|viii\|ix\|x\)/, "Roman-numeral sequel titles are excluded");
+assert.match(standaloneSource, /\\b\(\?:ii\|iii\|iv\|v\|vi\|vii\|viii\|ix\|x\)/, "Roman-numeral sequel titles are excluded");
 assert.match(standaloneSource, /knownSubtitleSequel/, "known subtitle sequels are excluded");
 const scoreStart = app.indexOf("function scoreRecommendationCandidates");
 const scoreEnd = app.indexOf("\nfunction fallbackImage", scoreStart);
