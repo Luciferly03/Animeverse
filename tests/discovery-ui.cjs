@@ -597,7 +597,7 @@ assert.match(app, /Array\.isArray\(item\.streaming\)/, "detail pages prefer dire
 assert.doesNotMatch(app, /google\.com\/search\?q=/, "watch providers no longer send users to generic Google searches");
 
 assert.doesNotMatch(html, /data-route="community"/, "unfinished community rooms are not exposed in primary navigation");
-assert.match(app, /data-route="friends">Meet your people/, "home community teaser leads to live Socials");
+assert.match(app, /data-route="friends">Meet other fans/, "home community teaser leads to live Socials");
 
 assert.match(app, /hero\.querySelector\("\.hero h2"\)/, "featured Home title is a second-level heading, not a duplicate h1");
 assert.match(app, /recommendation-grid/, "recommendation results use a balanced grid");
