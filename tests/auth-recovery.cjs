@@ -180,7 +180,15 @@ async function newPage(browser, base, route = "/") {
     assert.equal(await signupPage.locator(".auth-strength-meter i").count(), 3, "password meter has three steps");
     await signupPage.locator('input[name="password"]').fill("StrongPass9");
     await signupPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
-    await signupPage.waitForFunction(() => { const button = document.querySelector("#auth-form .auth-submit"); return button && !button.disabled; });
+    const passwordUiState = await signupPage.evaluate(() => ({
+      password: document.querySelector('input[name="password"]')?.value,
+      confirmation: document.querySelector('input[name="passwordConfirm"]')?.value,
+      strength: document.querySelector(".auth-password-strength")?.dataset.strength,
+      strengthLabel: document.querySelector("[data-strength-label]")?.textContent,
+      buttonDisabled: document.querySelector("#auth-form .auth-submit")?.disabled,
+      buttonText: document.querySelector("#auth-form .auth-submit")?.textContent
+    }));
+    assert.equal(passwordUiState.buttonDisabled, false, "valid password and confirmation enable submit: " + JSON.stringify(passwordUiState));
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await signupPage.waitForFunction(() => window.__authCalls.updateUser === 1, { timeout: 10000 });
     const signupPasswordState = await signupPage.evaluate(() => ({
