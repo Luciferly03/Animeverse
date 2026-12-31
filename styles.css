@@ -4984,5 +4984,5 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
   #auth-gate .auth-mobile-brand { margin-bottom:12px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  #auth-gate .auth-clean-shell *,#auth-gate .auth-clean-shell *:before,#auth-gate .auth-clean-shell *:after { animation:none!important; transition:none!important; }
+  #auth-gate .auth-clean-shell *,#auth-gate .auth-clean-shell *:before,#auth-gate .auth-clean-shell *:after { animation:none; transition:none; }
 }
