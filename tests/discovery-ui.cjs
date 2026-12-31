@@ -539,6 +539,14 @@ assert.match(app, /const visibleLibrary = signedInUser \? state\.library : \[\]/
 assert.match(css, /\.toggle\[aria-checked="true"\] \{ background: var\(--accent\); \}/, "active settings toggle follows selected accent");
 assert.match(css, /\.auth-mode-switch \{ position:relative; overflow:hidden/, "auth sliding pill is clipped to its rounded track");
 assert.match(css, /\.auth-clean-card \{\s*position:relative/, "auth close control is anchored to its card");
+assert.match(css, /\.auth-mode-switch\{min-height:52px;flex-shrink:0/, "mobile auth switch keeps a stable touch target");
+assert.match(css, /\.auth-visual-panel\{display:none!important\}/, "desktop auth art panel is hidden on mobile");
+assert.match(css, /\.settings-rail\{display:flex;flex-wrap:nowrap/, "Settings tabs remain horizontally scrollable on mobile");
+assert.match(css, /\.av-profile-form>\.av-editor-tabs\{align-self:start/, "Edit Profile tabs do not stretch vertically");
+assert.match(css, /-webkit-box-shadow:0 0 0 1000px #121218 inset!important/, "Chrome autofill retains the dark auth field surface");
+assert.match(showcase, /av-profile-mini-stats/, "profile highlights retain the stats row");
+assert.doesNotMatch(showcase, /Profile strength/, "profile highlights remove the duplicate progress meter");
+assert.match(auth, /You already have an account with this email/, "duplicate signup uses plain-English recovery copy");
 assert.match(lists, /av-list-skeleton/, "Custom Lists loading uses card-shaped skeletons");
 assert.match(app, /state\.catalogReady && source\.length >=/, "leaderboard pagination waits until initial catalog loading completes");
 
