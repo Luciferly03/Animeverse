@@ -1,0 +1,234 @@
+/* ==========================================================================
+   ANIMEVERSE — Phase 1: Premium Anti-SaaS Editorial Design Layer
+   Single canonical token refinements + visual hierarchy pass across
+   Home, Discover, Anime & Manga, Recommendations, Library, Leaderboards,
+   Socials, and Settings. Respects Space Grotesk, dark palette, red accent,
+   and prefers-reduced-motion.
+   ========================================================================== */
+
+:root {
+  --av-surface-editorial: #121218;
+  --av-surface-subtle: rgba(255, 255, 255, 0.03);
+  --av-border-hairline: rgba(255, 255, 255, 0.075);
+  --av-border-focus: rgba(255, 255, 255, 0.16);
+  --av-shadow-elevated: 0 20px 56px rgba(0, 0, 0, 0.34);
+  --av-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --av-scrim-hero: linear-gradient(
+    95deg,
+    rgba(13, 13, 18, 0.96) 0%,
+    rgba(13, 13, 18, 0.86) 44%,
+    rgba(13, 13, 18, 0.38) 76%,
+    rgba(13, 13, 18, 0.22) 100%
+  );
+}
+
+/* 1. Typography: keep Space Grotesk consistent across display headings & metadata */
+.home-welcome h1,
+.home-hero .hero-content h1,
+.home-hero .hero-content h2,
+.section-heading h2,
+.page-intro h1,
+.settings-hero-copy h1,
+.av-library-guest-intro h1,
+.av-social-guest-primary h1,
+.av-profile-guest h1 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.028em;
+}
+
+.home-hero .hero-meta {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2. Home Hero: razor-sharp synopsis legibility over softened ambient backdrop */
+.home-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--av-scrim-hero);
+}
+
+.home-hero .hero-content {
+  position: relative;
+  z-index: 3;
+}
+
+.home-hero .hero-image::before {
+  filter: brightness(0.42) saturate(0.92) blur(14px);
+  opacity: 0.72;
+}
+
+/* 3. Horizontal shelves: smooth right-edge fade instead of hard clipping */
+.card-row {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(100% - 44px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(100% - 44px),
+    transparent 100%
+  );
+  padding-right: 44px;
+}
+
+/* 4. Discover & Catalog: compact editorial filter bar (no oversized enterprise box) */
+.filter-panel {
+  padding: 12px 16px;
+  border: 1px solid var(--av-border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--av-surface-editorial);
+}
+
+.filter-panel[open] {
+  padding-bottom: 16px;
+}
+
+/* 5. Recommendations: replace purple-to-coral gradient glow with crisp editorial surface */
+.recommend-panel {
+  padding: 22px;
+  margin: 0 0 28px;
+  border: 1px solid var(--av-border-hairline);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgba(255, 71, 87, 0.045), transparent 180px),
+    var(--av-surface-editorial);
+}
+
+.taste-dna-panel {
+  border-color: var(--av-border-hairline);
+  background: var(--av-surface-editorial);
+}
+
+/* 6. Leaderboards: crisp 4-column editorial rows, clean posters, no phantom 5th column */
+.rank-row-premium {
+  grid-template-columns: 42px 52px minmax(0, 1fr) auto !important;
+  border: 0;
+  border-bottom: 1px solid var(--av-border-hairline);
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+
+.rank-row-premium:hover {
+  background: var(--av-surface-subtle);
+  border-color: var(--av-border-focus);
+}
+
+.rank-poster,
+.rank-poster img {
+  border-radius: 6px;
+}
+
+.rank-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+/* 7. Settings: quiet native header, strict 50/50 theme cards, brand hexagon install badge */
+.settings-hero {
+  min-height: 0 !important;
+  padding: 8px 0 20px !important;
+  border: 0;
+  border-bottom: 1px solid var(--av-border-hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.settings-hero-foot {
+  display: none;
+}
+
+.settings-theme-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.settings-theme-option {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--av-border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--av-surface-editorial);
+}
+
+.settings-theme-option.active {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.settings-install-art {
+  border-radius: 12px;
+  color: var(--accent);
+  background: var(--accent-wash);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.settings-install-art img {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+
+/* 8. Responsive mobile polish (390x844 tested layout targets) */
+@media (max-width: 760px) {
+  .home-hero::after {
+    background: linear-gradient(
+      180deg,
+      rgba(13, 13, 18, 0.35) 0%,
+      rgba(13, 13, 18, 0.86) 52%,
+      rgba(13, 13, 18, 0.97) 100%
+    );
+  }
+
+  .card-row {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+    padding-right: 28px;
+  }
+
+  .rank-row-premium {
+    grid-template-columns: 32px 44px minmax(0, 1fr) auto !important;
+    gap: 10px !important;
+  }
+
+  .settings-theme-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* 9. Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .anime-card:hover .poster-wrap img,
+  .card-row.av-shelf-stretch {
+    transition: none;
+    transform: none;
+  }
+
+  .rank-poster::before {
+    animation: none;
+  }
+}
