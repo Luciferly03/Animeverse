@@ -712,6 +712,10 @@ assert.match(css, /\.card-save\{width:36px;height:36px;min-width:36px;min-height
 assert.match(css, /\.card-save\{width:44px;height:44px;min-width:44px;min-height:44px[^}]*\}/, "Quick-add targets are at least 44px on touch layouts");
 assert.match(css, /rgba\(255,255,255,\.85\)/, "Hero active controls have high-contrast indicators");
 assert.match(css, /\.breadcrumb\.is-home #current-section\{display:none\}/, "Desktop hides the redundant Home breadcrumb label");
+assert.match(app, /socialProfile = state\.route === "friends" \? window\.AVFriends\?\.getProfile/, "Public friend profiles contribute a nested Socials breadcrumb");
+assert.match(friends, /getProfile:\(\) => state\.profile/, "Friends exposes its active public profile for breadcrumb rendering");
+assert.ok(html.includes("friends.js?v=20270101-p4b-core-v1") && serviceWorker.includes("/friends.js?v=20270101-p4b-core-v1"), "Friends breadcrumb asset cache key is synchronized");
+
 assert.match(css, /\.av-mal-date-row input[^}]*box-sizing:border-box/, "Library date inputs stay within their row");
 
 assert.match(app, /expanded \? "Read less" : "Read more"/, "expanded reviews can be collapsed again");
