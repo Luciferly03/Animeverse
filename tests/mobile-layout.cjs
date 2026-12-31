@@ -47,6 +47,16 @@ const path = require("node:path");
       throw new Error("Home display heading is not using the intended Space Grotesk typography: " + JSON.stringify(headingStyle));
     }
 
+    const heroLayout=await page.evaluate(()=>{
+      const top=document.querySelector(".home-hero-topline"),copy=document.querySelector(".home-hero-copy"),poster=document.querySelector(".hero-poster-slot"),hero=document.querySelector(".home-hero");
+      if(!top||!copy||!poster||!hero)return null;
+      const a=copy.getBoundingClientRect(),b=poster.getBoundingClientRect(),h=hero.getBoundingClientRect();
+      return {copy:{left:a.left,right:a.right,top:a.top,bottom:a.bottom},poster:{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height},hero:{left:h.left,right:h.right,bottom:h.bottom}};
+    });
+    if(!heroLayout||heroLayout.poster.width<90||heroLayout.poster.height<130||heroLayout.copy.right>heroLayout.poster.left+1||heroLayout.poster.right>heroLayout.hero.right+1) {
+      throw new Error("Mobile Home hero poster and title do not occupy separate, contained columns: "+JSON.stringify(heroLayout));
+    }
+
     const navCount = await page.locator(".mobile-nav a").count();
     if (navCount !== 5) throw new Error(`Expected five mobile nav items, received ${navCount}.`);
     const initialWidth = await page.evaluate(() => ({
@@ -61,6 +71,13 @@ const path = require("node:path");
     await page.waitForFunction(() => location.pathname === "/socials" && window.AVApp?.getRoute() === "friends");
     await page.locator('.mobile-nav a[data-route="discover"]').click();
     await page.waitForFunction(() => location.pathname === "/discover" && window.AVApp?.getRoute() === "discover");
+
+    const filterDetails=page.locator(".discover-filter-details");
+    if(await filterDetails.count()!==1||!await filterDetails.isVisible()) throw new Error("Discover Filters disclosure is not visible.");
+    if(await filterDetails.evaluate(node=>node.open)) throw new Error("Discover filters should be collapsed by default.");
+    if(!await page.locator(".discover-genre-strip").isVisible()) throw new Error("Horizontal genre pills should remain visible above the fold.");
+    await filterDetails.locator("summary").click();
+    if(!await filterDetails.evaluate(node=>node.open)) throw new Error("Discover Filters disclosure did not open.");
 
     const finalWidth = await page.evaluate(() => ({
       viewport: window.innerWidth,
