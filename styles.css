@@ -5087,9 +5087,9 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 .leaderboard-podium-card.podium-2 .podium-rank{color:#c4c9d4}
 .leaderboard-podium-card.podium-3{border-color:rgba(177,117,83,.38)}
 .leaderboard-podium-card.podium-3 .podium-rank{color:#c48b68}
-.catalog-grid,.rank-list,.if-liked-bucket,.review-card{border:0!important;box-shadow:none!important}
-.if-liked-bucket{padding:0!important;background:transparent!important}
-.review-card{padding:14px 0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;border-radius:0!important;background:transparent!important}
+.title-page .if-liked-bucket{padding:0;border:0;background:transparent;box-shadow:none}
+.title-page .review-card{padding:14px 0;border:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:0;background:transparent;box-shadow:none}
+.catalog-grid,.rank-list{border:0;box-shadow:none}
 .av-mal-date-row{width:100%;min-width:0;flex-wrap:nowrap;align-items:center;gap:6px}
 .av-mal-date-row input,.av-mal-date-row .text-input{width:100%;min-width:0;max-width:100%;flex:1 1 0%;box-sizing:border-box}
 .av-mal-date-row button{width:auto;min-width:0;flex:0 0 auto;height:34px;padding:0 9px;white-space:nowrap}
@@ -5123,3 +5123,10 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
  .breadcrumb-parent{display:none}
 }
 @media(prefers-reduced-motion:reduce){.trailer-thumbnail>img{transition:none}}
+
+.av-list-starter-templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:16px}
+.av-list-starter-templates button{display:flex;min-width:0;min-height:76px;flex-direction:column;justify-content:center;gap:5px;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#eeeaf1;background:rgba(255,255,255,.025);text-align:left;cursor:pointer}
+.av-list-starter-templates button:hover{border-color:rgba(255,71,87,.35);background:rgba(255,71,87,.05)}
+.av-list-starter-templates strong{font-size:10px}
+.av-list-starter-templates small{color:#918b99;font-size:9px;line-height:1.45}
+@media(max-width:540px){.av-list-starter-templates{grid-template-columns:1fr}.av-list-starter-templates button{min-height:58px}}
