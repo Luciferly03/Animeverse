@@ -283,7 +283,7 @@ async function newPage(browser, base, route = "/") {
     assert.match(css, /auth-mobile-brand/);
     assert.ok(sw.includes("animeverse-shell-v109"));
     assert.match(css, /\.auth-mode-switch\{min-height:52px;flex-shrink:0/);
-    assert.match(css, /\.auth-visual-panel\{display:none!important\}/);
+    assert.match(css, /#auth-gate \.auth-visual-panel\{display:none\}/);
     assert.match(css, /\.settings-rail\{display:flex;flex-wrap:nowrap/);
     assert.match(css, /\.av-profile-form>\.av-editor-tabs\{align-self:start/);
     assert.match(css, /-webkit-box-shadow:0 0 0 1000px #121218 inset/);
