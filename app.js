@@ -608,7 +608,7 @@ function card(item, { library = false, recommendation = false } = {}) {
   ].filter(Boolean).join("") || `<span>${escapeHtml(format)}</span>`;
   const saved = isSaved(item);
   const signedIn = !!window.AVSync?.state?.user;
-  const saveLabel = signedIn ? (saved ? "Remove from library" : "Add to library") : "Sign in to save to your library";
+  const saveLabel = signedIn ? (saved ? "Edit library entry" : "Add to library") : "Sign in to save to your library";
   const detailHref = titlePath(isManga(item) ? "manga" : "anime", sourceId(item), titleOf(item));
   const imageMarkup = image
     ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" onerror="this.onerror=null;this.parentElement.dataset.imageFailed=true;this.remove()">`
@@ -2568,7 +2568,7 @@ function detailPageView() {
       <div class="title-hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> ${isManga(item) ? "MANGA" : "ANIME"} DETAIL</span>
       <h1>${escapeHtml(titleOf(item))}</h1>${aliases.length ? `<p class="title-aliases">${aliases.map(escapeHtml).join(" · ")}</p>` : ""}
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
-      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}"><span class="av-heart-wrap">${icon("heart")}<svg class="av-heart-liquid" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span> ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("star")} Rate</button>${supportsFirstImpression(item) ? `<button class="button button-secondary" data-action="first-impression">${icon("star")} ${firstImpression ? "Edit first look" : "First impression"}</button>` : ""}<button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
+      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}" title="${window.AVSync?.state?.user ? (saved ? "Edit library entry" : "Add to library") : "Sign in to save to your library"}" aria-label="${window.AVSync?.state?.user ? (saved ? "Edit library entry" : "Add to library") : "Sign in to save to your library"}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}"><span class="av-heart-wrap">${icon("heart")}<svg class="av-heart-liquid" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span> ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("star")} Rate</button>${supportsFirstImpression(item) ? `<button class="button button-secondary" data-action="first-impression">${icon("star")} ${firstImpression ? "Edit first look" : "First impression"}</button>` : ""}<button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
       <div class="title-cover">${image ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
@@ -3212,6 +3212,7 @@ async function handleClick(event) {
     return;
   }
   if (target.dataset.action === "detail-save") {
+    if (!window.AVSync?.state?.user) { window.dispatchEvent(new CustomEvent("animeverse:auth-context", { detail: { message: "Sign in to save this title to your library." } })); document.querySelector("#top-signin")?.click(); return; }
     const item = (state.detail && animeKey(state.detail) === target.dataset.key)
       ? state.detail
       : findItem(target.dataset.key);
