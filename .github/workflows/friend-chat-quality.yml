@@ -6,6 +6,10 @@ on:
       - "chat.js"
       - "tests/chat-ui.cjs"
       - "tests/friends-ui.cjs"
+      - "tests/socials-ui.cjs"
+      - "styles.css"
+      - "index.html"
+      - "sw.js"
       - "tests/friend-chat-db.sql"
       - "tests/friend-chat-db-setup.sql"
       - "friends.js"
@@ -73,6 +77,8 @@ jobs:
         run: node tests/chat-ui.cjs
       - name: Test friend removal modal interactions
         run: node tests/friends-ui.cjs
+      - name: Test Socials discovery, requests, presence and invite QR
+        run: node tests/socials-ui.cjs
 
   database:
     runs-on: ubuntu-latest
