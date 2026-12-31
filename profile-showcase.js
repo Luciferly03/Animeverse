@@ -34,8 +34,6 @@
     const genres = new Set([...(Array.isArray(profile.favorite_genres) ? profile.favorite_genres : []), ...library.flatMap(item => (Array.isArray(item.genres) ? item.genres : []).map(g => typeof g === "string" ? g : g?.name).filter(Boolean))]);
     const progress = new Set(library.flatMap(item => Array.isArray(item.progressDates) ? item.progressDates : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)));
     const bio = String(profile.bio || "").trim();
-    const completenessFields = [!!profile.display_name, !!profile.username, !!profile.avatar_url || !!profile.preferences?.avatar_preset, !!bio, (profile.favorite_genres || []).length > 0, !!profile.preferences?.banner_preset];
-    const completeness = Math.round(completenessFields.filter(Boolean).length / completenessFields.length * 100);
     const badges = [
       { icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5zM5 4.5v14A2.5 2.5 0 0 1 7.5 16H20"/></svg>', title:"Collector", detail:"Save 10 titles", earned:library.length >= 10, progress:Math.min(library.length,10)+"/10" },
       { icon:"★", title:"Critic", detail:"Rate 5 titles", earned:rated >= 5, progress:Math.min(rated,5)+"/5" },
