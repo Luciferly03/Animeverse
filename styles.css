@@ -5002,7 +5002,7 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
   transition:background-color 9999s ease-out 0s;
 }
 @media(max-width:767px){
-  #auth-gate .auth-visual-panel{display:none!important}
+  #auth-gate .auth-visual-panel{display:none}
   #auth-gate .auth-clean-shell{width:100%;max-width:480px}
   #auth-gate .auth-clean-card{width:100%;margin-inline:auto}
 }
