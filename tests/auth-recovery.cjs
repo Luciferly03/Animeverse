@@ -150,6 +150,9 @@ async function newPage(browser, base, route = "/") {
     await signupPage.locator('input[name="email"]').fill("newfan@example.com");
     assert.equal(await signupPage.locator('input[name="username"]').count(), 0, "username is reserved for onboarding");
     assert.equal(await signupPage.locator(".auth-password-strength").count(), 1, "signup shows live password strength");
+    const modeSwitch = await signupPage.locator(".auth-mode-switch").boundingBox();
+    assert.ok(modeSwitch.height >= 52, "mobile auth mode switch retains a full-height touch target");
+    assert.ok(await signupPage.getByRole("button", { name: "Create account" }).isVisible(), "Create account remains visible on narrow mobile");
     await signupPage.locator('input[name="password"]').fill("StrongPass9");
     await signupPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
     assert.equal(await signupPage.locator(".auth-submit").isEnabled(), true);
@@ -184,7 +187,7 @@ async function newPage(browser, base, route = "/") {
     await duplicatePage.locator('input[name="password"]').fill("StrongPass9");
     await duplicatePage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
     await duplicatePage.locator("#auth-form").evaluate(form => form.requestSubmit());
-    await duplicatePage.getByText(/We couldn’t start signup with that email/).waitFor();
+    await duplicatePage.getByText(/You already have an account with this email/).waitFor();
     assert.equal(await duplicatePage.locator("[data-signup-recovery-mode]").count(), 3, "duplicate signup offers sign in, reset and pending-signup recovery");
     await duplicatePage.getByRole("button", { name: "Resend verification code" }).click();
     await duplicatePage.locator("#auth-otp-token").waitFor();
@@ -201,7 +204,7 @@ async function newPage(browser, base, route = "/") {
     await duplicateSignInPage.locator('input[name="password"]').fill("StrongPass9");
     await duplicateSignInPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
     await duplicateSignInPage.locator("#auth-form").evaluate(form => form.requestSubmit());
-    await duplicateSignInPage.getByText(/We couldn’t start signup with that email/).waitFor();
+    await duplicateSignInPage.getByText(/You already have an account with this email/).waitFor();
     await duplicateSignInPage.getByRole("button", { name: "Sign in" }).last().click();
     assert.equal(await duplicateSignInPage.locator('input[name="email"]').inputValue(), "existing@example.com");
     await duplicateSignInPage.close();
@@ -225,6 +228,8 @@ async function newPage(browser, base, route = "/") {
     await signOutPage.waitForSelector("#auth-signout-confirm", { state: "detached" });
     assert.equal(await signOutPage.evaluate(() => window.__authCalls.signOut), 1);
     assert.equal(await signOutPage.locator("#auth-signout-confirm").count(), 0);
+    const signoutOrder = await signOutPage.locator(".auth-signout-actions button").allTextContents();
+    assert.deepEqual(signoutOrder, ["Sign out & keep data", "Sign out & clear data", "Cancel"]);
     await signOutPage.close();
 
     // OAuth-first order, Google account picker, and remembered email method.
@@ -274,7 +279,13 @@ async function newPage(browser, base, route = "/") {
     assert.match(auth, /showSignupRecoveryMessage/);
     assert.match(css, /auth-visual-panel/);
     assert.match(css, /auth-mobile-brand/);
-    assert.ok(sw.includes("animeverse-shell-v108"));
+    assert.ok(sw.includes("animeverse-shell-v109"));
+    assert.match(css, /\.auth-mode-switch\{min-height:52px;flex-shrink:0/);
+    assert.match(css, /\.auth-visual-panel\{display:none!important\}/);
+    assert.match(css, /\.settings-rail\{display:flex;flex-wrap:nowrap/);
+    assert.match(css, /\.av-profile-form>\.av-editor-tabs\{align-self:start/);
+    assert.match(css, /-webkit-box-shadow:0 0 0 1000px #121218 inset!important/);
+    assert.match(auth, /You already have an account with this email/);
     assert.ok(auth.includes('verifyOtp({ email:pendingSignupEmail, token, type:"signup" })'));
     assert.match(auth, /Back to sign in/);
     assert.ok(auth.includes("Create account"), "signup uses explicit action label");
