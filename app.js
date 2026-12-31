@@ -2547,9 +2547,9 @@ function detailPageView() {
     { name:"Kindle Store", href:"https://www.amazon.com/s?k=" + encodeURIComponent(titleOf(item) + " manga"), note:"Search ebook editions" },
   ];
   const readLinks = `<div class="provider-pill-list">${readPlatforms.map((platform) => `<a class="provider-pill" href="${platform.href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${escapeHtml(platform.name.slice(0,2).toUpperCase())}</span>${escapeHtml(platform.name)} ${icon("arrow")}</a>`).join("")}</div>`;
-  const visibleProviders = state.detailProvidersExpanded ? providerList : providerList.slice(0,9);
+  const visibleProviders = state.detailProvidersExpanded ? providerList : providerList.slice(0,6);
   const streams = `<div class="provider-pill-list ${state.detailProvidersExpanded ? "is-expanded" : ""}">${visibleProviders.join("")}</div>`;
-  const providerToggle = providerList.length > 9 ? `<button class="provider-more-toggle" type="button" data-action="toggle-providers">${state.detailProvidersExpanded ? "Show fewer services" : `Show ${providerList.length - 9} more services`}</button>` : "";
+  const providerToggle = providerList.length > 9 ? `<button class="provider-more-toggle" type="button" data-action="toggle-providers">${state.detailProvidersExpanded ? "Show fewer services" : `Show ${providerList.length - 6} more services`}</button>` : "";
   const localReviews = readStorage("animeverse-reviews", {})[key] || [];
   const allReviews = [...localReviews.map((review) => ({ user: { username: readStorage("animeverse-name", "Anime fan") }, review: review.text, score: review.score, local: true })), ...(state.detailReviews || [])];
   const visibleReviews = allReviews.slice(0, state.detailReviewLimit);
