@@ -13,7 +13,7 @@ const server = http.createServer((req, res) => {
 async function installMock(page, initialSession = null) {
   await page.evaluate(session => {
     window.__mockSession = session;
-    window.__authCalls = { setSession: 0, exchangeCodeForSession: 0, updateUser: 0, signOut: 0, reset: null, signUp: null, verifyOtp: null, resend: 0 };
+    window.__authCalls = { setSession: 0, exchangeCodeForSession: 0, updateUser: 0, signOut: 0, reset: null, signUp: null, verifyOtp: null, resend: 0, oauth: null };
     window.__authCallback = null;
     window.confirm = () => { throw new Error("Native confirm must not be used"); };
     window.supabase = {
@@ -55,7 +55,7 @@ async function installMock(page, initialSession = null) {
             return { error: null };
           },
           async signInWithPassword() { return { data: {}, error: null }; },
-          async signInWithOAuth() { return { data: {}, error: null }; },
+          async signInWithOAuth(args) { window.__authCalls.oauth = args; return { data: {}, error: null }; },
           async signUp({ email, password, options }) { window.__authCalls.signUp = { email, hasTemporaryPassword: !!password, options }; return { data: { user: { id: "signup-user", identities: [{}], user_metadata: options?.data || {} } }, error: null }; },
           async verifyOtp({ email, token, type }) {
             window.__authCalls.verifyOtp = { email, token, type };
@@ -90,11 +90,12 @@ async function newPage(browser, base, route = "/") {
     const hashPage = await newPage(browser, base, "/#access_token=access&refresh_token=refresh&type=recovery");
     await installMock(hashPage);
     await hashPage.getByRole("heading", { name: "Create your password" }).waitFor();
-    assert.equal(await hashPage.locator(".auth-submit").isEnabled(), true);
+    assert.equal(await hashPage.locator(".auth-submit").isEnabled(), false, "password update stays disabled until requirements and confirmation pass");
     const cardBox = await hashPage.locator(".auth-clean-card").boundingBox();
     assert.ok(cardBox.x >= 0 && cardBox.x + cardBox.width <= 320, "auth modal stays within a 320px viewport");
     await hashPage.locator('input[name="password"]').fill("StrongPass9");
     await hashPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
+    assert.equal(await hashPage.locator(".auth-submit").isEnabled(), true, "valid password and confirmation enable submit");
     await hashPage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await hashPage.getByRole("heading", { name: "Welcome to ANIMEVERSE" }).waitFor();
     assert.equal(await hashPage.evaluate(() => window.__authCalls.setSession), 1);
@@ -147,9 +148,12 @@ async function newPage(browser, base, route = "/") {
     await signupPage.getByRole("button", { name: "Sign in" }).click();
     await signupPage.getByRole("button", { name: "Create account" }).click();
     await signupPage.locator('input[name="email"]').fill("newfan@example.com");
+    await signupPage.locator('input[name="username"]').fill("new_fan16");
+    assert.equal(await signupPage.locator(".auth-submit").isEnabled(), true, "valid email and username enable signup");
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await signupPage.locator("#auth-otp-token").waitFor();
     assert.equal(await signupPage.locator("#auth-otp-token").getAttribute("maxlength"), "10");
+    assert.equal(await signupPage.locator('input[name="username"]').count(), 0, "username is not retained in the OTP step");
     assert.match(await signupPage.locator(".auth-otp-help").textContent(), /Spam\/Junk/);
     assert.match(await signupPage.locator("[data-resend-code]").textContent(), /60s/);
     assert.equal(await signupPage.locator("[data-resend-code]").isDisabled(), true, "resend is rate-limited for the first 60 seconds");
@@ -169,11 +173,22 @@ async function newPage(browser, base, route = "/") {
     await signupPage.getByRole("heading", { name: "Create your password" }).waitFor();
     const signupCalls = await signupPage.evaluate(() => ({ signUp:window.__authCalls.signUp, verifyOtp:window.__authCalls.verifyOtp }));
     assert.equal(signupCalls.signUp.email, "newfan@example.com");
+    assert.equal(signupCalls.signUp.options.data.username, "new_fan16", "signup username is carried into existing profile metadata");
     assert.equal(signupCalls.signUp.options.emailRedirectTo, undefined, "signup does not send a magic-link redirect");
     assert.deepEqual(signupCalls.verifyOtp, { email:"newfan@example.com", token:"61082434", type:"signup" });
+    assert.equal(await signupPage.locator(".auth-password-strength").count(), 1, "password setup shows live strength feedback");
+    assert.equal(await signupPage.locator(".auth-strength-meter i").count(), 3, "password meter has three steps");
     await signupPage.locator('input[name="password"]').fill("StrongPass9");
     await signupPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
-    await signupPage.waitForFunction(() => { const button = document.querySelector("#auth-form .auth-submit"); return button && !button.disabled; });
+    const passwordUiState = await signupPage.evaluate(() => ({
+      password: document.querySelector('input[name="password"]')?.value,
+      confirmation: document.querySelector('input[name="passwordConfirm"]')?.value,
+      strength: document.querySelector(".auth-password-strength")?.dataset.strength,
+      strengthLabel: document.querySelector("[data-strength-label]")?.textContent,
+      buttonDisabled: document.querySelector("#auth-form .auth-submit")?.disabled,
+      buttonText: document.querySelector("#auth-form .auth-submit")?.textContent
+    }));
+    assert.equal(passwordUiState.buttonDisabled, false, "valid password and confirmation enable submit: " + JSON.stringify(passwordUiState));
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await signupPage.waitForFunction(() => window.__authCalls.updateUser === 1, { timeout: 10000 });
     const signupPasswordState = await signupPage.evaluate(() => ({
@@ -196,6 +211,33 @@ async function newPage(browser, base, route = "/") {
     assert.equal(await signOutPage.evaluate(() => window.__authCalls.signOut), 1);
     assert.equal(await signOutPage.locator("#auth-signout-confirm").count(), 0);
     await signOutPage.close();
+
+    // OAuth-first order, Google account picker, and remembered email method.
+    const oauthPage = await newPage(browser, base);
+    await installMock(oauthPage);
+    await oauthPage.waitForSelector("#auth-gate", { state: "detached" });
+    await oauthPage.locator("[data-auth-open]").click();
+    const oauthMarkup = await oauthPage.locator("#auth-gate").innerHTML();
+    assert.ok(oauthMarkup.indexOf('class="oauth-stack"') < oauthMarkup.indexOf('id="auth-form"'), "OAuth buttons appear before email/password");
+    await oauthPage.getByRole("button", { name: "Continue with Google" }).click();
+    const googleArgs = await oauthPage.evaluate(() => window.__authCalls.oauth);
+    assert.equal(googleArgs.options.queryParams.prompt, "select_account", "Google opens the account chooser");
+    assert.equal(await oauthPage.evaluate(() => localStorage.getItem("animeverse-pending-auth-method")), "google");
+    await oauthPage.close();
+
+    const rememberedPage = await newPage(browser, base);
+    await installMock(rememberedPage);
+    await rememberedPage.waitForSelector("#auth-gate", { state: "detached" });
+    await rememberedPage.locator("[data-auth-open]").click();
+    await rememberedPage.locator('input[name="email"]').fill("fan@example.com");
+    await rememberedPage.locator('input[name="password"]').fill("StrongPass9");
+    await rememberedPage.locator("#auth-form").evaluate(form => form.requestSubmit());
+    await rememberedPage.waitForFunction(() => localStorage.getItem("animeverse-last-auth-method") === "email");
+    await rememberedPage.locator("[data-auth-guest]").click();
+    await rememberedPage.waitForSelector("#auth-gate", { state: "detached" });
+    await rememberedPage.locator("[data-auth-open]").click();
+    await rememberedPage.getByText("Last used").waitFor();
+    await rememberedPage.close();
 
     // Static guards for the two remaining mobile dialog surfaces and profile copy.
     const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
