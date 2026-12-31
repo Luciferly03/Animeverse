@@ -174,7 +174,7 @@
         if (!email) throw new Error("Enter your email address.");
         if (!/^[a-zA-Z0-9_.]{3,16}$/.test(username)) throw new Error("Choose a username with 3–16 letters, numbers, underscores, or dots.");
         const temporaryPassword = "Av9K" + Array.from(crypto.getRandomValues(new Uint8Array(28)), b => b.toString(16).padStart(2, "0")).join("");
-        result = await client.auth.signUp({ email, password: temporaryPassword, options: { data: { password_setup_required: true, username, display_name: username } } });
+        result = await client.auth.signUp({ email, password: temporaryPassword, options: { data: { password_setup_required: true, username } } });
         if (result.error) throw result.error;
         if (result.data.session) { await client.auth.signOut({ scope:"local" }); throw new Error("Email confirmation is disabled in Supabase. Enable email confirmations to use OTP signup."); }
         if (Array.isArray(result.data.user?.identities) && result.data.user.identities.length === 0) {
