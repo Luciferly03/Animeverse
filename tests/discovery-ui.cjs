@@ -75,7 +75,7 @@ assert.match(chat, /av-chat-reaction-chip/, "chat reactions show grouped counts"
 assert.match(chat, /messagesRequest/, "stale chat requests are ignored after conversation switches");
 assert.match(chat, /RECONNECTING · SYNC ACTIVE/, "chat reports when realtime falls back to polling");
 assert.match(serviceWorker, /auth\.js\?v=20261231-p4-auth-v1/, "auth UI is precached with the current release version");
-assert.match(serviceWorker, /styles\.css\?v=20261231-p4-auth-v1/, "Phase 4 styles are precached with the current release version");
+assert.match(serviceWorker, /styles\.css\?v=20261231-p4-social-v1/, "Phase 4 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
