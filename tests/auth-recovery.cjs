@@ -185,9 +185,26 @@ async function newPage(browser, base, route = "/") {
     await duplicatePage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
     await duplicatePage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await duplicatePage.getByText(/We couldn’t start signup with that email/).waitFor();
-    await duplicatePage.getByRole("button", { name: "Sign in" }).last().click();
-    assert.equal(await duplicatePage.locator('input[name="email"]').inputValue(), "existing@example.com");
+    assert.equal(await duplicatePage.locator("[data-signup-recovery-mode]").count(), 3, "duplicate signup offers sign in, reset and pending-signup recovery");
+    await duplicatePage.getByRole("button", { name: "Resend verification code" }).click();
+    await duplicatePage.locator("#auth-otp-token").waitFor();
+    assert.equal(await duplicatePage.evaluate(() => window.__authCalls.resend), 1, "abandoned signup can request a fresh OTP");
+    assert.match(await duplicatePage.locator("#auth-message").textContent(), /If a signup is awaiting verification/);
     await duplicatePage.close();
+
+    const duplicateSignInPage = await newPage(browser, base);
+    await installMock(duplicateSignInPage);
+    await duplicateSignInPage.evaluate(() => { window.__signupDuplicate = true; });
+    await duplicateSignInPage.locator("[data-auth-open]").click();
+    await duplicateSignInPage.getByRole("button", { name: "Create account" }).click();
+    await duplicateSignInPage.locator('input[name="email"]').fill("existing@example.com");
+    await duplicateSignInPage.locator('input[name="password"]').fill("StrongPass9");
+    await duplicateSignInPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
+    await duplicateSignInPage.locator("#auth-form").evaluate(form => form.requestSubmit());
+    await duplicateSignInPage.getByText(/We couldn’t start signup with that email/).waitFor();
+    await duplicateSignInPage.getByRole("button", { name: "Sign in" }).last().click();
+    assert.equal(await duplicateSignInPage.locator('input[name="email"]').inputValue(), "existing@example.com");
+    await duplicateSignInPage.close();
 
     const visualPage = await newPage(browser, base);
     await installMock(visualPage);
