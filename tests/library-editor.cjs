@@ -51,7 +51,14 @@ const today = () => {
     if(await dialog.locator('[name="episodesWatched"]').inputValue()!=="1") throw new Error("Horizontal episode wheel selection failed.");
     if(await dialog.locator('[name="seasonNumber"]').count()!==0) throw new Error("Anime season field should be removed.");
     const scoreWheel=dialog.locator('[data-number-wheel="score"]');
+    await scoreWheel.locator('[data-wheel-number="5"]').click();
+    if(await dialog.locator("[data-rating-caption]").innerText()!=="Average") throw new Error("Score 5 label should be Average.");
+    await scoreWheel.locator('[data-wheel-number="8"]').click();
+    if(await dialog.locator("[data-rating-caption]").innerText()!=="Very Good") throw new Error("Score 8 label should be Very Good.");
+    await scoreWheel.locator('[data-wheel-number="9"]').click();
+    if(await dialog.locator("[data-rating-caption]").innerText()!=="Great") throw new Error("Score 9 label should be Great.");
     await scoreWheel.locator('[data-wheel-number="10"]').click();
+    if(await dialog.locator("[data-rating-caption]").innerText()!=="Masterpiece") throw new Error("Score 10 label should be Masterpiece.");
     if(await dialog.locator('[name="score"]').inputValue()!=="10") throw new Error("Score wheel selection failed.");
     await wheel.evaluate(el=>el.scrollTo({left:el.scrollWidth,behavior:"instant"}));
     await page.waitForFunction(()=>Number(document.querySelector('[name="episodesWatched"]')?.value)>1,{timeout:2000});
@@ -59,9 +66,18 @@ const today = () => {
     await page.waitForFunction(()=>Number(document.querySelector('[name="episodesWatched"]')?.value)===0,{timeout:2000});
     await dialog.locator('[name="entryStatus"]').selectOption("watching");
     if(await dialog.locator('[name="startDate"]').inputValue()!==today()) throw new Error("Watching did not auto-fill today's start date.");
+    await dialog.locator('[data-today="finishDate"]').click();
+    if(await dialog.locator('[name="endDate"]').inputValue()!==today()) throw new Error("Finish date Today action failed.");
+    await dialog.locator('[name="endDate"]').fill("");
+    await dialog.locator('[data-today="startDate"]').click();
+    if(await dialog.locator('[name="startDate"]').inputValue()!==today()) throw new Error("Start date Today action failed.");
     if(!await dialog.locator('[data-action="mark-completed"]').isVisible()) throw new Error("One-tap Completed button is missing.");
     await dialog.locator('[data-action="mark-completed"]').click();
     await page.waitForFunction(()=>!document.querySelector(".av-mal-editor"));
+    if (!(await page.locator(".av-completion-overlay").count())) throw new Error("Completed status did not trigger its CSS animation.");
+    await page.evaluate(() => { document.documentElement.dataset.motion = "reduce"; window.dispatchEvent(new CustomEvent("animeverse:library-complete", { detail: { title: "Jujutsu Kaisen", mal_id: 40748 } })); });
+    if (await page.locator(".av-completion-overlay").count()) throw new Error("In-app reduced motion must skip completion animations.");
+    await page.evaluate(() => { delete document.documentElement.dataset.motion; });
     if(await page.evaluate(()=>JSON.parse(localStorage.getItem("animeverse-library")).find(x=>x.mal_id===101)?.libraryStatus)!=="completed") throw new Error("One-tap Completed did not save the completed status.");
     if(await dialog.locator('[name="episodesWatched"]').count()!==0) throw new Error("Completed action did not close the editor.");
     await page.locator('[data-edit-library="anime:101"]').click();
@@ -83,6 +99,8 @@ const today = () => {
     await removeButton.dispatchEvent("pointerdown", { pointerId: 1, button: 0, clientX: 12, clientY: 12 });
     await page.waitForTimeout(820);
     if(await page.evaluate(()=>JSON.parse(localStorage.getItem("animeverse-library")).some(x=>x.mal_id===101))) throw new Error("Remove from Library did not delete the entry.");
+    await page.locator("[data-toast-undo]").click();
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem("animeverse-library")).some(x=>x.mal_id===101));
 
     await page.locator('[data-edit-library="manga:202"]').click();
     await dialog.waitFor();

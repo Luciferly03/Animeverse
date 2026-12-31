@@ -14,6 +14,8 @@ const auth = fs.readFileSync("auth.js", "utf8");
 const motion = fs.readFileSync("motion.js", "utf8");
 const lists = fs.readFileSync("custom-lists.js", "utf8");
 const profile = fs.readFileSync("profile.js", "utf8");
+const libraryUx = fs.readFileSync("library-ux.js", "utf8");
+const libraryUxCss = fs.readFileSync("library-ux.css", "utf8");
 
 assert.match(app, /function shuffleItems\(items\)/, "home picks are shuffled per visit");
 assert.match(app, /state\.homePicks = shuffleItems/, "home visit picks are refreshed after catalog load");
@@ -900,3 +902,20 @@ assert.ok(profile.includes("publicBanner"), "public profiles render the saved ba
 assert.ok(html.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is loaded in the app shell");
 assert.ok(html.includes("styles.css?v=20261231-p3-avatar-v1") && serviceWorker.includes("/styles.css?v=20261231-p3-avatar-v1"), "Phase 3 stylesheet cache key is synchronized");
 assert.ok(serviceWorker.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is cached in the PWA shell");
+
+// Phase 3.5 library UX regression guards.
+new vm.Script(libraryUx);
+assert.match(app, /data-library-type="anime"/, "library has an Anime/Manga instant switcher");
+assert.match(app, /libraryStreak\(\)/, "watch streak derives from existing progress history");
+assert.match(app, /data-toast-undo/, "library toast exposes an actionable Undo control");
+assert.match(app, /restoreLibrarySnapshot/, "Undo restores the exact prior library snapshot");
+assert.match(app, /data-progress-level="\$\{progressLevel\(percent\)\}"/, "progress bars expose milestone levels");
+assert.match(app, /animeverse:library-complete/, "completion state emits an animation event");
+assert.match(libraryUx, /prefers-reduced-motion: reduce/, "completion animation respects system reduced motion");
+assert.match(libraryUx, /dataset\.motion==="reduce"/, "completion animation respects in-app reduced motion");
+assert.match(libraryUxCss, /motif-jjk[\s\S]*motif-opm[\s\S]*motif-demon-slayer/, "signature completion motifs are included");
+assert.match(html, /library-ux\.js\?v=20261231-p3-5-library-v1/, "library UX JS is loaded");
+assert.match(html, /library-ux\.css\?v=20261231-p3-5-library-v1/, "library UX CSS is loaded");
+assert.match(serviceWorker, /animeverse-shell-v107/, "library UX bumps app shell to v107");
+assert.ok(serviceWorker.includes("library-ux.js?v=20261231-p3-5-library-v1") && serviceWorker.includes("library-ux.css?v=20261231-p3-5-library-v1"), "library UX assets are cached");
+assert.ok(pagesBuild.includes("library-ux.js") && pagesBuild.includes("library-ux.css"), "Pages build copies, minifies and verifies library UX assets");

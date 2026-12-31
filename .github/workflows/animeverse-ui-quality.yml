@@ -73,6 +73,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check library-ux.js
           node --check auth.js
           node --check sync.js
           node --check chat.js

@@ -5,10 +5,10 @@ const fs = require("node:fs/promises");
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: "block" });
   await context.addInitScript(() => {
-    window.AVSync = { state: { user: { id: "library-ui-test-user", email: "library-ui@example.test" } } };
+    window.AVSync = { state: { user: { id: "library-ui-test-user", email: "library-ui@example.test" }, syncNow: async () => ({}) } };
     localStorage.setItem("animeverse-intro", "false");
     localStorage.setItem("animeverse-library", JSON.stringify([
-      { mal_id: 101, title: "Test Anime", type: "TV", episodes: 12, episodesWatched: 4, libraryStatus: "watching", libraryEntry: { score: 8 } },
+      { mal_id: 101, title: "Test Anime", type: "TV", episodes: 12, episodesWatched: 4, libraryStatus: "watching", progressDates: [new Date().toISOString().slice(0,10)], libraryEntry: { score: 8 } },
       { mal_id: 202, title: "Test Manga", type: "Manga", chapters: 50, chaptersRead: 10, libraryStatus: "reading", libraryEntry: { score: 9 } },
       { mal_id: 303, title: "Planned Manga", type: "Manga", chapters: 20, chaptersRead: 0, libraryStatus: "plan to read", libraryEntry: { score: null } }
     ]));
@@ -29,6 +29,9 @@ const fs = require("node:fs/promises");
     if (average.trim() !== "8.5") throw new Error("Average score should be 8.5, received " + average);
     const progress = await page.locator(".library-overview-track").evaluateAll(nodes => nodes.map(node => Number(node.getAttribute("aria-valuenow"))));
     if (JSON.stringify(progress) !== JSON.stringify([33, 14])) throw new Error("Anime/manga progress calculation is incorrect: " + JSON.stringify(progress));
+    if (!(await page.locator(".av-watch-streak").textContent()).includes("1-day streak")) throw new Error("Library streak did not use recent progress history.");
+    if (await page.locator('.library-progress-track[data-progress-level="amber"]').count() !== 1) throw new Error("33% progress should use the amber milestone.");
+    await page.locator('[data-library-type="manga"]').click();
     await page.locator('[data-library-filter="reading"]').click();
     if (await page.locator(".library-card").count() !== 1 || !(await page.locator(".library-card").first().innerText()).includes("Test Manga")) {
       throw new Error("Reading shelf did not filter manga entries correctly.");
@@ -38,6 +41,12 @@ const fs = require("node:fs/promises");
       throw new Error("Plan to read shelf did not filter manga entries correctly.");
     }
     await page.locator('[data-library-filter="all"]').click();
+    await page.locator('[data-library-type="anime"]').click();
+    await page.locator('[data-progress-quick="anime:101"]').click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").find(item => item.mal_id === 101)?.episodesWatched === 5);
+    await page.locator("[data-toast-undo]").click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("animeverse-library") || "[]").find(item => item.mal_id === 101)?.episodesWatched === 4);
+    if (await page.locator("[data-toast-undo]").count()) throw new Error("Undo toast did not close after restoring progress.");
 
     const animeCard = page.locator(".library-card").filter({ hasText: "Test Anime" }).first();
     await animeCard.locator("[data-edit-library]").click();
