@@ -4,6 +4,7 @@
   const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: "pkce" } });
   window.animeverseSupabase = client;
   let mode = "login";
+  let pendingAuthContext = "";
   let pendingSignupEmail = "";
   let otpResendSeconds = 0;
   let otpResendInterval = null;
@@ -164,7 +165,15 @@
     if (!document.body.contains(gate)) document.body.append(gate);
     render();
     gate.style.visibility = "visible";
+    if (pendingAuthContext) { showMessage(pendingAuthContext); pendingAuthContext = ""; }
   }
+  window.addEventListener("animeverse:auth-context", event => {
+    const message = String(event.detail?.message || "").trim().slice(0,180);
+    if (!message) return;
+    if (gate.isConnected && gate.style.visibility === "visible") showMessage(message);
+    else pendingAuthContext = message;
+  });
+
   async function submit(form) {
     if (!client || busy) { showMessage("Authentication is unavailable. Refresh and try again.", true); return; }
     const data = new FormData(form);

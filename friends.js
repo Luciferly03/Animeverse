@@ -348,7 +348,7 @@
       window.AVApp.openTitle(target.dataset.friendRate,target.dataset.friendType || "anime");
     }
   });
-  window.AVFriends = { view, refresh, openProfile, getFriends:() => state.center?.friends || [], presenceFor };
+  window.AVFriends = { view, refresh, openProfile, getFriends:() => state.center?.friends || [], getProfile:() => state.profile, presenceFor };
   window.addEventListener("animeverse:route", event => {
     if (event.detail === "friends") { state.profile = null; void refresh(); }
   });

@@ -607,6 +607,8 @@ function card(item, { library = false, recommendation = false } = {}) {
     episodes ? `<span class="meta-count">${escapeHtml(episodes)}</span>` : recommendation ? `<span>Episodes unknown</span>` : ""
   ].filter(Boolean).join("") || `<span>${escapeHtml(format)}</span>`;
   const saved = isSaved(item);
+  const signedIn = !!window.AVSync?.state?.user;
+  const saveLabel = signedIn ? (saved ? "Edit library entry" : "Add to library") : "Sign in to save to your library";
   const detailHref = titlePath(isManga(item) ? "manga" : "anime", sourceId(item), titleOf(item));
   const imageMarkup = image
     ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art" onerror="this.onerror=null;this.parentElement.dataset.imageFailed=true;this.remove()">`
@@ -615,7 +617,8 @@ function card(item, { library = false, recommendation = false } = {}) {
   return `<article class="anime-card ${library ? "library-card" : ""}" data-anime-key="${key}" tabindex="0" role="button" aria-label="View ${escapeHtml(titleOf(item))}">
     <div class="poster-wrap">
       ${linkedImageMarkup}
-      <button type="button" class="card-save ${saved ? "is-saved" : ""}" data-save="${key}" aria-label="${saved ? "Remove from" : "Add to"} library">${icon(saved ? "check" : "plus")}</button>
+      ${rating ? `<span class="poster-score" aria-label="Catalog score ${escapeHtml(rating)} out of 10">★ ${escapeHtml(rating)}</span>` : ""}
+      <button type="button" class="card-save ${saved ? "is-saved" : ""}" data-save="${key}" aria-label="${escapeHtml(saveLabel)}" title="${escapeHtml(saveLabel)}">${icon(saved ? "check" : "plus")}</button>
       ${library ? `<span class="library-status">${escapeHtml(item.libraryStatus || "plan to watch")}</span>` : ""}
     </div>
     <h3 class="card-title"><a class="anime-card-copy-link" href="${escapeHtml(detailHref)}">${escapeHtml(titleOf(item))}</a></h3>
@@ -656,10 +659,12 @@ function setHero(item) {
   const image = animeImage(item);
   const background = image ? `url("${image.replace(/["\\]/g, "")}")` : "radial-gradient(ellipse at 75% 30%,rgba(255,71,87,.28),transparent 35%),linear-gradient(115deg,#171116,#29171e 60%,#111015)";
   const heroArt = hero.querySelector(".hero-image");
+  const posterSlot = hero.querySelector(".hero-poster-slot");
   heroArt.style.setProperty("--hero-art", background);
   heroArt.setAttribute("aria-label", `${titleOf(item)} artwork`);
   heroArt.classList.add("is-loading");
   heroArt.replaceChildren();
+  posterSlot?.replaceChildren();
   if (image) {
     const skeleton = document.createElement("span");
     skeleton.className = "hero-poster-skeleton";
@@ -677,7 +682,7 @@ function setHero(item) {
     poster.addEventListener("load", finishPosterLoad, { once: true });
     poster.addEventListener("error", () => { finishPosterLoad(); poster.remove(); }, { once: true });
     poster.src = image;
-    heroArt.append(poster);
+    (posterSlot || heroArt).append(poster);
     if (poster.complete && poster.naturalWidth) finishPosterLoad();
   } else {
     heroArt.classList.remove("is-loading");
@@ -699,6 +704,8 @@ function setHero(item) {
   hero.querySelector('[data-hero="details"]').dataset.key = animeKey(item);
   hero.querySelector('[data-hero="save"]').dataset.key = animeKey(item);
   updateSaveButton(hero.querySelector('[data-hero="save"]'), item);
+  const heroSave = hero.querySelector('[data-hero="save"]');
+  if (heroSave && !window.AVSync?.state?.user) { heroSave.title = "Sign in to save to your library"; heroSave.setAttribute("aria-label", "Sign in to save to your library"); }
   const indicators = hero.querySelector(".hero-indicator");
   if (indicators) indicators.innerHTML = featuredPool().map((entry, index) => `<button type="button" data-hero-step="${index}" aria-label="Show featured title ${index + 1}" aria-pressed="${animeKey(entry) === animeKey(item)}"></button>`).join("");
 }
@@ -887,10 +894,10 @@ function homeView() {
       ${section("Manga worth turning the page for", "Manga to add to your reading list.", state.manga, "anime-manga")}`;
   return `<div class="hero home-hero">
       <div class="hero-image is-loading" role="img" aria-label="Featured anime artwork"></div><div class="hero-content">
-        <h1>${escapeHtml(titleOf(featured))}</h1>
+        <div class="home-hero-topline"><div class="home-hero-copy"><h1>${escapeHtml(titleOf(featured))}</h1>
+        <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div></div><div class="hero-poster-slot" aria-hidden="true"></div></div>
         <p class="hero-subtitle"${cleanDisplayText(featured.synopsis) ? "" : " hidden"}>${escapeHtml(cleanDisplayText(featured.synopsis))}</p>
-        <div class="hero-meta">${featured.score ? `<span class="rating">★ ${Number(featured.score).toFixed(2)}</span><span class="meta-dot">·</span>` : ""}${featured.year ? `${featured.year}<span class="meta-dot">·</span>` : ""}${escapeHtml(featured.type || "Anime")}</div>
-        ${state.catalogReady ? `<div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} View title</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}">${icon("plus")} Add to library</button></div>` : ""}
+        ${state.catalogReady ? `<div class="hero-actions"><button class="button button-primary" data-hero="details" data-key="${escapeHtml(animeKey(featured))}">${icon("play")} View title</button><button class="button button-secondary" data-hero="save" data-key="${escapeHtml(animeKey(featured))}" title="${window.AVSync?.state?.user ? "Add to library" : "Sign in to save to your library"}" aria-label="${window.AVSync?.state?.user ? "Add to library" : "Sign in to save to your library"}">${icon("plus")} Add to library</button></div>` : ""}
       </div><div class="hero-controls" aria-label="Featured titles"><button type="button" data-hero-step="-1" aria-label="Previous featured title" ${state.catalogReady ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="hero-indicator" aria-label="Choose featured title"></div><button type="button" data-hero-step="next" aria-label="Next featured title" ${state.catalogReady ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="hero-shuffle" data-home-shuffle aria-label="Surprise me with fresh anime" ${state.catalogReady ? "" : "disabled"} title="Surprise me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l8 10h4m-4-4 4 4-4 4M4 17h4L16 7h4m-4-4 4 4-4 4"/></svg></button></div>
     </div>
     ${discoveryPreview}
@@ -931,8 +938,8 @@ function filterGenres() {
 function filterPanel(type = "anime") {
   const manga = type === "manga";
   const years = Array.from({ length: new Date().getFullYear() - 1940 + 1 }, (_, index) => new Date().getFullYear() - index);
-  return `<details class="filter-panel" open><summary>Refine your search <span>Multiple filters work together</span></summary>
-    <div class="filter-fields"><fieldset class="filter-genres"><legend>Genre</legend><div class="pill-row">${filterGenres()}</div></fieldset>
+  return `<div class="discover-filter-controls"><div class="discover-genre-strip" aria-label="Filter by genre"><span>Genres</span><div class="pill-row">${filterGenres()}</div></div><details class="filter-panel discover-filter-details"><summary><span>Filters</span><span>Year, format, status and more</span></summary>
+    <div class="filter-fields">
       <label>${manga ? "Publication year" : "Release year"}<select class="select-field" data-filter="year"><option value="">Any year</option>${years.map((year) => `<option value="${year}" ${state.filters.year === String(year) ? "selected" : ""}>${year}</option>`).join("")}</select></label>
       ${!manga ? `<label>Season<select class="select-field" data-filter="season"><option value="">Any season</option>${["winter", "spring", "summer", "fall"].map((season) => `<option value="${season}" ${state.filters.season === season ? "selected" : ""}>${season[0].toUpperCase()}${season.slice(1)}</option>`).join("")}</select></label>
       <label class="filter-studio">Studio<input class="filter-input" data-filter="studio" placeholder="Studio name" value="${escapeHtml(state.filters.studio)}"></label>` : `<label>Author<input class="filter-input" data-filter="author" placeholder="Author name" value="${escapeHtml(state.filters.author)}"></label>`}
@@ -941,7 +948,7 @@ function filterPanel(type = "anime") {
       <label>Minimum rating<select class="select-field" data-filter="score"><option value="">Any rating</option>${[9, 8, 7, 6, 5].map((score) => `<option value="${score}" ${state.filters.score === String(score) ? "selected" : ""}>${score}+ / 10</option>`).join("")}</select></label>
       ${manga ? "" : `<label>Minimum episodes<select class="select-field" data-filter="episodes"><option value="">Any length</option>${[[1,"1+ episodes"],[13,"13+ episodes"],[26,"26+ episodes"],[50,"50+ episodes"]].map(([value,label]) => `<option value="${value}" ${state.filters.episodes === String(value) ? "selected" : ""}>${label}</option>`).join("")}</select></label>`}
     </div><div class="filter-actions"><button class="button button-primary button-small" type="button" data-action="apply-filters">Apply filters</button><button class="button button-secondary button-small" type="button" data-action="clear-filters">Clear all</button></div>
-  </details>`;
+  </details></div>`;
 }
 
 function normalizeSearchText(value) {
@@ -1367,23 +1374,25 @@ function leaderboardView() {
   const manga = state.leaderboardType === "manga";
   const source = safeCatalog(manga ? (state.topMangaRated.length ? state.topMangaRated : state.manga) : state.topRated);
   const ranked = [...source].filter(item => Number(item.score) > 0 && Number.isInteger(Number(sourceId(item))) && Number(sourceId(item)) > 0 && titleOf(item).trim()).sort((a,b) => Number(b.score) - Number(a.score)).slice(0,20);
-  const rows = ranked.map((item,index) => {
+  const rows = ranked.slice(3).map((item,index) => {
+    const rank = index + 4;
     const resource = manga ? "manga" : "anime";
     const href = titlePath(resource, sourceId(item), titleOf(item));
     const title = titleOf(item);
     return `<a class="rank-row rank-row-premium" href="${escapeHtml(href)}" aria-label="Open ${escapeHtml(title)} details">
-      <div class="rank-number rank-position rank-position-${index+1}">${index < 3 ? ["01","02","03"][index] : String(index+1).padStart(2,"0")}</div>
-      <div class="rank-poster">${animeImage(item, "medium") ? `<img ${index < 10 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} src="${escapeHtml(animeImage(item, "medium"))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
+      <div class="rank-number rank-position rank-position-${rank}">${String(rank).padStart(2,"0")}</div>
+      <div class="rank-poster">${animeImage(item, "medium") ? `<img ${index < 7 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} src="${escapeHtml(animeImage(item, "medium"))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
       <div class="rank-copy"><div class="rank-title">${escapeHtml(title)}</div><div class="rank-meta"><span class="rank-kind">${escapeHtml(item.type || (manga ? "Manga" : "Anime"))}</span>${(item.year || item.published?.prop?.from?.year) ? `<span class="rank-year">${escapeHtml(item.year || item.published?.prop?.from?.year)}</span>` : ""}</div></div>
       <div class="rank-score"><strong>${Number(item.score).toFixed(2)}</strong><small>/ 10</small></div>
       
     </a>`;
   }).join("");
+  const podium = ranked.slice(0,3).map((item,index) => `<a class="leaderboard-podium-card podium-${index+1}" href="${escapeHtml(titlePath(manga ? "manga" : "anime",sourceId(item),titleOf(item)))}" aria-label="Rank ${index+1}: ${escapeHtml(titleOf(item))}"><span class="podium-rank">#${index+1}</span><span class="podium-poster">${animeImage(item,"large") ? `<img loading="eager" src="${escapeHtml(animeImage(item,"large"))}" alt="${escapeHtml(titleOf(item))} poster">` : ""}</span><strong>${escapeHtml(titleOf(item))}</strong><span class="podium-score">★ ${Number(item.score).toFixed(2)}</span></a>`).join("");
   const empty = state.catalogFailed ? emptyState("Rankings need a live catalog","Source scores aren’t included in the offline title index.") : emptyState("Rankings are unavailable","The catalog hasn’t supplied scores for these titles yet.");
   return `<div class="page-intro leaderboard-intro"><div><h1>The highest-rated stories.</h1><p>See what fans rate highest, then find your next favorite.</p></div></div>
     <div class="leaderboard-switch ${manga ? "is-manga" : ""}" data-glide-group role="group" aria-label="Leaderboard category"><button type="button" data-glide-pill data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.catalogReady ? state.topRated.length : "—"}</span></button><button type="button" data-glide-pill data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${state.catalogReady ? ranked.length : "—"}</span></button></div>
     
-    <div class="rank-list">${state.catalogReady ? rows || empty : leaderboardSkeletonRows(8)}</div>${state.catalogReady && source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
+    ${state.catalogReady && ranked.length ? `<div class="leaderboard-podium" aria-label="Top three titles">${podium}</div>` : ""}<div class="rank-list">${state.catalogReady ? rows || (ranked.length ? "" : empty) : leaderboardSkeletonRows(8)}</div>${state.catalogReady && source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
 }
 
 function profileView() {
@@ -1493,7 +1502,16 @@ function render(force = false) {
   const globalFooter = document.querySelector("#global-site-footer");
   if (globalFooter) globalFooter.hidden = state.route === "home";
   content.scrollTop = 0;
-  document.querySelector("#current-section").textContent = PAGE_NAMES[state.route] || (state.route === "character-detail" ? "CHARACTER" : "TITLE DETAILS");
+  const breadcrumb = document.querySelector(".breadcrumb");
+  const currentSection = document.querySelector("#current-section");
+  const socialProfile = state.route === "friends" ? window.AVFriends?.getProfile?.() : null;
+  const socialUsername = socialProfile?.profile?.username || socialProfile?.username || "";
+  const nestedTitle = state.route === "anime-detail" ? titleOf(state.detail || {}) : state.route === "character-detail" ? (state.character?.name || "Character") : socialUsername ? "@" + socialUsername : "";
+  const routeLabel = PAGE_NAMES[state.route] || (state.route === "character-detail" ? "Character" : "Title details");
+  if (currentSection) currentSection.textContent = nestedTitle || routeLabel;
+  breadcrumb?.classList.toggle("is-home", state.route === "home");
+  breadcrumb?.classList.toggle("has-parent", !!nestedTitle);
+  if (breadcrumb) { let parent = breadcrumb.querySelector("[data-breadcrumb-parent]"); if (nestedTitle && !parent) { parent = document.createElement("span"); parent.dataset.breadcrumbParent = ""; parent.className = "breadcrumb-parent"; breadcrumb.prepend(parent); } if (parent) { parent.hidden = !nestedTitle; parent.textContent = nestedTitle ? (socialUsername ? "Socials" : state.route === "character-detail" ? "Discover / Characters" : "Discover") : ""; } }
   document.querySelectorAll("[data-route]").forEach((element) => {
     const active = element.dataset.route === state.route;
     element.classList.toggle("active", active);
@@ -1804,7 +1822,11 @@ function updateSaveButton(button, item) {
   if (!button || !item) return;
   const saved = isSaved(item);
   button.classList.toggle("is-saved", saved);
-  button.innerHTML = `${icon(saved ? "check" : "plus")} ${saved ? "In your library" : "Add to library"}`;
+  const signedIn = !!window.AVSync?.state?.user;
+  const label = signedIn ? (saved ? "In your library" : "Add to library") : "Sign in to save to your library";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.innerHTML = `${icon(saved ? "check" : "plus")} ${signedIn && saved ? "In your library" : "Add to library"}`;
 }
 
 const SAVED_TITLES_CACHE_KEY = new URL("/__animeverse_saved_titles__", location.origin).toString();
@@ -1931,7 +1953,7 @@ async function openLibraryEditor(sourceItem) {
   const clamp = (value, max) => Math.max(0, Math.min(max || Number.MAX_SAFE_INTEGER, Number(value) || 0));
   const stepper = (name, label, value, max, suffix, optional = false) => {
     const maxAttr = max ? ' max="' + max + '"' : "";
-    return '<div class="av-mal-field"><label for="av-' + name + '">' + label + '</label><div class="av-mal-stepper"><button type="button" data-step="' + name + '" data-delta="-1" aria-label="Decrease ' + label + '">−</button><input id="av-' + name + '" name="' + name + '" type="number" inputmode="numeric" min="0"' + maxAttr + ' step="1" value="' + clamp(value,max) + '"' + (optional ? ' placeholder="—"' : "") + '><button type="button" data-step="' + name + '" data-delta="1" aria-label="Increase ' + label + '">+</button></div><small>' + (max ? ' / ' + max + ' ' + suffix : ' / ? ' + suffix) + '</small></div>';
+    return '<div class="av-mal-field"><label for="av-' + name + '">' + label + '</label><div class="av-mal-stepper"><button type="button" data-step="' + name + '" data-delta="-1" aria-label="Decrease ' + label + '">−</button><span class="av-mal-stepper-value"><input id="av-' + name + '" name="' + name + '" type="number" inputmode="numeric" min="0" data-max="' + (max || "") + '"' + maxAttr + ' step="1" value="' + clamp(value,max) + '"' + (optional ? ' placeholder="—"' : "") + '><b>' + (max || "?") + '</b></span><button type="button" data-step="' + name + '" data-delta="1" aria-label="Increase ' + label + '">+</button></div><small>' + suffix + '</small></div>';
   };
   root.innerHTML = '<div class="av-library-backdrop" data-library-backdrop><section class="av-library-editor av-mal-editor" role="dialog" aria-modal="true" aria-labelledby="av-library-title">' +
     '<button class="modal-close" type="button" data-action="close-modal" aria-label="Close">' + icon("close") + '</button>' +
@@ -1941,14 +1963,14 @@ async function openLibraryEditor(sourceItem) {
     '<div class="av-mal-progress-grid">' +
     (manga
       ? stepper("chaptersRead","Chapters Read",progress,totalChapters,"chapters") + stepper("volumesRead","Volumes Read",volumesRead,totalVolumes,"volumes")
-      : libraryProgressPicker("episodesWatched",progress,totalEpisodes,"Episodes Watched","episodes")) +
+      : stepper("episodesWatched","Episodes Watched",progress,totalEpisodes,"episodes")) +
     '</div>' +
     '<div class="av-mal-date-grid">' +
     '<label class="av-mal-label">Start Date<div class="av-mal-date-row"><input class="text-input" type="date" name="startDate" value="' + escapeHtml(startDate) + '"><button type="button" data-today="startDate">Today</button></div></label>' +
     '<label class="av-mal-label">Finish Date<div class="av-mal-date-row"><input class="text-input" type="date" name="endDate" value="' + escapeHtml(endDate) + '"><button type="button" data-today="endDate">Today</button></div></label>' +
     '</div>' +
     '<p class="av-mal-note">' + (manga ? (totalChapters ? 'Catalog total: ' + totalChapters + ' chapters.' : 'Chapter total is not listed; enter your progress manually.') + ' ' + (totalVolumes ? 'Volume total: ' + totalVolumes + '.' : 'Volume total is unknown.') : (totalEpisodes ? 'Catalog total: ' + totalEpisodes + ' episodes.' : 'Episode total is not listed; enter your progress manually.')) + (catalogReferenceDate ? ' Catalog ' + (manga ? 'publishing' : 'airing') + ' reference: ' + escapeHtml(catalogReferenceDate) + '.' : '') + '</p>' +
-    '<footer class="av-mal-actions">' + (existing ? '<button class="av-mal-remove" type="button" data-action="remove-library-entry" data-hold-delete title="Hold to remove this title">Remove from Library</button>' : '<span></span>') + '<div>' + (manga ? '' : '<button class="button button-secondary av-mark-completed" type="button" data-action="mark-completed">✓ Completed</button>') + '<button class="button button-secondary" type="button" data-action="close-modal">Cancel</button><button class="button button-primary" type="submit">Save to Library</button></div></footer>' +
+    '<footer class="av-mal-actions">' + (existing ? '<button class="av-mal-remove" type="button" data-action="remove-library-entry" data-hold-delete title="Hold to remove this title">Remove from Library</button>' : '<span></span>') + '<div>' + '<button class="button button-secondary" type="button" data-action="close-modal">Cancel</button><button class="button button-primary" type="submit">Save to Library</button></div></footer>' +
     '</form></section></div>';
 
   const form = root.querySelector("#library-editor-form");
@@ -1990,7 +2012,7 @@ async function openLibraryEditor(sourceItem) {
     if (stepButton) {
       const input = form.elements[stepButton.dataset.step];
       if (!input) return;
-      const max = stepButton.dataset.step === "chaptersRead" ? totalChapters : totalVolumes;
+      const max = stepButton.dataset.step === "chaptersRead" ? totalChapters : stepButton.dataset.step === "volumesRead" ? totalVolumes : totalEpisodes;
       input.value = String(clamp(Number(input.value) + Number(stepButton.dataset.delta),max));
       return;
     }
@@ -2476,6 +2498,8 @@ function detailPageView() {
   const favorite = readStorage("animeverse-favorites", []).includes(animeKey(item));
   const trailerUrl = safeExternalUrl(item.trailer?.url);
   const embedUrl = safeTrailerEmbed(item.trailer?.embed_url);
+  const trailerId = embedUrl?.match(/embed\/([A-Za-z0-9_-]{6,})/)?.[1] || "";
+  const trailerCard = trailerId ? `<a class="trailer-thumbnail" href="${escapeHtml(embedUrl)}?autoplay=1" target="_blank" rel="noopener noreferrer" aria-label="Play official trailer for ${escapeHtml(titleOf(item))}"><img loading="lazy" src="https://img.youtube.com/vi/${trailerId}/hqdefault.jpg" alt="${escapeHtml(titleOf(item))} official trailer thumbnail"><span class="trailer-play" aria-hidden="true">${icon("play")}</span><span class="trailer-caption">Watch trailer on YouTube</span></a>` : trailerUrl ? `<a class="trailer-thumbnail trailer-thumbnail-fallback" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer"><span class="trailer-play" aria-hidden="true">${icon("play")}</span><span class="trailer-caption">Watch official trailer</span></a>` : "";
   const related = safeCatalog(state.detailRelated.map((entry) => {
     const target = entry.entry || entry;
     const resource = isManga(item) ? "manga" : "anime";
@@ -2516,18 +2540,18 @@ function detailPageView() {
   const regionLabel = regionCodes[regionKey] ? regionName : "India";
   const availabilityUrl = "https://www.justwatch.com/" + regionCode + "/search?q=" + encodeURIComponent(titleOf(item));
   const providerList = officialStreams.length
-    ? officialStreams.map((platform) => `<a class="provider-row" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark provider-brand-${platform.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")}" aria-hidden="true"><span>${escapeHtml(platform.name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase())}</span></span><span><strong>${escapeHtml(platform.name)}</strong><small>Catalog-listed streaming link · verify regional availability</small></span>${icon("arrow")}</a>`)
-    : [`<a class="provider-row" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>JW</span></span><span><strong>Check legal streaming availability</strong><small>Search this title on JustWatch · ${escapeHtml(regionLabel)}</small></span>${icon("arrow")}</a>`];
+    ? officialStreams.map((platform) => `<a class="provider-pill" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark provider-brand-${platform.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")}" aria-hidden="true"><span>${escapeHtml(platform.name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase())}</span></span><span class="provider-pill-name">${escapeHtml(platform.name)}</span> ${icon("arrow")}</a>`)
+    : [`<a class="provider-pill" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>JW</span></span><span class="provider-pill-name">Check legal availability · ${escapeHtml(regionLabel)}</span> ${icon("arrow")}</a>`];
   const readPlatforms = [
     { name:"MANGA Plus", href:"https://mangaplus.shueisha.co.jp/titles", note:"Browse official Shueisha releases" },
     { name:"VIZ", href:"https://www.viz.com/search?search=" + encodeURIComponent(titleOf(item)), note:"Search the VIZ catalog" },
     { name:"BookWalker", href:"https://global.bookwalker.jp/search/?q=" + encodeURIComponent(titleOf(item)), note:"Search digital manga editions" },
     { name:"Kindle Store", href:"https://www.amazon.com/s?k=" + encodeURIComponent(titleOf(item) + " manga"), note:"Search ebook editions" },
   ];
-  const readLinks = readPlatforms.map((platform) => `<a class="provider-row" href="${platform.href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${escapeHtml(platform.name.slice(0,2).toUpperCase())}</span><span><strong>${escapeHtml(platform.name)}</strong><small>${escapeHtml(platform.note)}</small></span>${icon("arrow")}</a>`).join("");
-  const visibleProviders = providerList;
-  const streams = visibleProviders.join("");
-  const providerToggle = "";
+  const readLinks = `<div class="provider-pill-list">${readPlatforms.map((platform) => `<a class="provider-pill" href="${platform.href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${escapeHtml(platform.name.slice(0,2).toUpperCase())}</span><span class="provider-pill-name">${escapeHtml(platform.name)}</span> ${icon("arrow")}</a>`).join("")}</div>`;
+  const visibleProviders = state.detailProvidersExpanded ? providerList : providerList.slice(0,6);
+  const streams = `<div class="provider-pill-list ${state.detailProvidersExpanded ? "is-expanded" : ""}">${visibleProviders.join("")}</div>`;
+  const providerToggle = providerList.length > 6 ? `<button class="provider-more-toggle" type="button" data-action="toggle-providers">${state.detailProvidersExpanded ? "Show fewer services" : `Show ${providerList.length - 6} more services`}</button>` : "";
   const localReviews = readStorage("animeverse-reviews", {})[key] || [];
   const allReviews = [...localReviews.map((review) => ({ user: { username: readStorage("animeverse-name", "Anime fan") }, review: review.text, score: review.score, local: true })), ...(state.detailReviews || [])];
   const visibleReviews = allReviews.slice(0, state.detailReviewLimit);
@@ -2546,7 +2570,7 @@ function detailPageView() {
       <div class="title-hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> ${isManga(item) ? "MANGA" : "ANIME"} DETAIL</span>
       <h1>${escapeHtml(titleOf(item))}</h1>${aliases.length ? `<p class="title-aliases">${aliases.map(escapeHtml).join(" · ")}</p>` : ""}
       <div class="title-score-row">${score ? `<span class="database-score">★ ${score}<small> MAL score</small></span>` : `<span class="database-score">No source rating</span>`}${item.members ? `<span>${Number(item.members).toLocaleString()} members</span>` : ""}</div>
-      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}"><span class="av-heart-wrap">${icon("heart")}<svg class="av-heart-liquid" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span> ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("star")} Rate</button>${supportsFirstImpression(item) ? `<button class="button button-secondary" data-action="first-impression">${icon("star")} ${firstImpression ? "Edit first look" : "First impression"}</button>` : ""}<button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
+      <div class="title-actions"><button class="button button-primary" data-action="detail-save" data-key="${escapeHtml(key)}" title="${window.AVSync?.state?.user ? (saved ? "Edit library entry" : "Add to library") : "Sign in to save to your library"}" aria-label="${window.AVSync?.state?.user ? (saved ? "Edit library entry" : "Add to library") : "Sign in to save to your library"}">${icon(saved ? "check" : "plus")} ${saved ? "Edit Library" : "Add to My Library"}</button><button class="button button-secondary ${favorite ? "is-saved" : ""}" data-action="favorite" data-key="${escapeHtml(key)}"><span class="av-heart-wrap">${icon("heart")}<svg class="av-heart-liquid" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span> ${favorite ? "Favorited" : "Favorite"}</button><button class="button button-secondary" data-action="rate">${icon("star")} Rate</button>${supportsFirstImpression(item) ? `<button class="button button-secondary" data-action="first-impression">${icon("star")} ${firstImpression ? "Edit first look" : "First impression"}</button>` : ""}<button class="button button-secondary" data-action="review">${icon("book")} Write review</button><button class="button button-secondary" data-action="share">${icon("arrow")} Share</button>${statusPicker}</div>
       </div>
       <div class="title-cover">${image ? `<img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(titleOf(item))} cover art">` : fallbackImage(item)}</div>
     </header>
@@ -2556,7 +2580,7 @@ function detailPageView() {
       ${franchiseTimelineView(item)}
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
       ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Open catalog-listed service links, or check licensed providers in your region. Availability can change.</p>${streams}${providerToggle}<small class="provider-attribution">ANIMEVERSE does not host streams. Check each provider for current title and regional availability.</small></section>`}
-      ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Open the trailer on its original video platform.</p><a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Watch official trailer ${icon("arrow")}</a></section>` : ""}
+      ${trailerCard ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Watch the trailer on its original video platform.</p>${trailerCard}</section>` : ""}
       ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Tenrai.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
       ${isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Related manga &amp; anime</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">No related-title recommendations are available.</div>` : ""}</section>` : franchiseEntries.length ? `<section class="detail-section"><div class="section-heading"><div><h2>Franchise connections</h2><p>Explore the connected entries in this story universe.</p></div></div><div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div></section>` : ""}
       <section class="detail-section"><h2>User reviews</h2>${reviews || `<div class="inline-state">${state.detailLoading ? "Loading source reviews…" : "No source reviews are available yet. You can add a local review above."}</div>`}</section>
@@ -3190,6 +3214,7 @@ async function handleClick(event) {
     return;
   }
   if (target.dataset.action === "detail-save") {
+    if (!window.AVSync?.state?.user) { window.dispatchEvent(new CustomEvent("animeverse:auth-context", { detail: { message: "Sign in to save this title to your library." } })); document.querySelector("#top-signin")?.click(); return; }
     const item = (state.detail && animeKey(state.detail) === target.dataset.key)
       ? state.detail
       : findItem(target.dataset.key);
@@ -3247,6 +3272,7 @@ async function handleClick(event) {
     return;
   }
   if (target.dataset.key && (target.dataset.hero === "save" || target.dataset.save)) {
+    if (!window.AVSync?.state?.user) { window.dispatchEvent(new CustomEvent("animeverse:auth-context", { detail: { message: "Sign in to save this title to your library." } })); document.querySelector("#top-signin")?.click(); return; }
     const item = findItem(target.dataset.key);
     if (item) openLibraryEditor(item);
     return;
@@ -3371,6 +3397,7 @@ async function handleClick(event) {
     return;
   }
   if (target.dataset.save) {
+    if (!window.AVSync?.state?.user) { window.dispatchEvent(new CustomEvent("animeverse:auth-context", { detail: { message: "Sign in to save this title to your library." } })); document.querySelector("#top-signin")?.click(); return; }
     const key = String(target.dataset.save);
     const libraryCard = target.closest(".library-card");
     if (libraryCard) {

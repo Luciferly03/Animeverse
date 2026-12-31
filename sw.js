@@ -1,12 +1,12 @@
-const CACHE_NAME = "animeverse-shell-v109";
+const CACHE_NAME = "animeverse-shell-v111";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/canonical.js?v=20261227-pr93-v1",
-  "/auth.js?v=20270101-p4a-unslop-v1",
+  "/auth.js?v=20270101-p4b-fixes-v2",
   "/manga-bridge.js?v=20261227-pr93-v1",
-  "/styles.css?v=20270101-p4a-unslop-v1",
-  "/app.js?v=20261231-p3-5-library-v1",
+  "/styles.css?v=20270101-p4b-fixes-v2",
+  "/app.js?v=20270101-p4b-fixes-v2",
   "/library-ux.js?v=20261231-p3-5-library-v1",
   "/library-ux.css?v=20261231-p3-5-library-v1",
   "/avatar-studio.js?v=20261231-p3-avatar-v1",
@@ -14,13 +14,13 @@ const APP_SHELL = [
   "/profile.js?v=20261231-p3-avatar-v1",
   "/profile-showcase.js?v=20270101-p4a-unslop-v1",
   "/profile-showcase.css?v=20261227-pr93-v1",
-  "/friends.js?v=20261231-p1-v2",
+  "/friends.js?v=20270101-p4b-fixes-v2",
   "/chat.js?v=20261227-pr93-v1",
   "/manifest.json",
   "/icons/animeverse.svg",
   "/sw-update.js?v=20261227-pr93-v1",
   "/sw-update.css?v=20261227-pr93-v1",
-  "/custom-lists.js?v=20261227-pr94-v1",
+  "/custom-lists.js?v=20270101-p4b-fixes-v2",
   "/motion.js?v=20261230-pr110-v1",
   "/custom-lists.css?v=20261227-pr94-v1"
 ];

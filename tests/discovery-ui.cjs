@@ -21,7 +21,7 @@ assert.match(app, /function shuffleItems\(items\)/, "home picks are shuffled per
 assert.match(app, /state\.homePicks = shuffleItems/, "home visit picks are refreshed after catalog load");
 assert.match(app, /data-home-shuffle/, "home has a one-tap surprise-me control");
 assert.match(app, /topMangaRated/, "manga leaderboard loads a dedicated top-rated source");
-assert.match(app, /const visibleProviders = providerList/, "verified streaming links or one regional availability lookup render by default");
+assert.match(app, /const visibleProviders = state\.detailProvidersExpanded \? providerList : providerList\.slice\(0,6\)/, "provider pills show a compact initial set with an explicit expand option");
 assert.match(app, /featuredIndex: Math\.floor\(Math\.random\(\) \* fallbackCatalog\.length\)/, "featured title is not pinned to a hardcoded default");
 assert.match(app, /function rankAnimeSearch\(items, query\)/, "all anime searches use the shared global ranking function");
 assert.match(app, /\.filter\(item => String\(item\?\.type \|\| ""\)\.toUpperCase\(\) !== "CM"\)/, "commercial entries are excluded from all anime searches");
@@ -37,7 +37,7 @@ assert.match(css, /content-visibility:auto/, "off-screen page sections skip unne
 const cssWithoutDetailBackdrop = css.replace(/\.title-hero::before\s*\{[^}]*\}/g, "");
 assert.doesNotMatch(cssWithoutDetailBackdrop, /(?<!backdrop-)filter:\s*blur\(/, "only the isolated detail backdrop may use a blur filter");
 assert.ok(css.includes(".title-hero::before{filter:blur(14px)"), "detail poster ambience is blurred in its isolated backdrop layer");
-assert.ok((css.match(/backdrop-filter\s*:/g) || []).length <= 15, "frequently repainted UI uses a reduced backdrop-filter budget");
+assert.ok((css.match(/backdrop-filter\s*:/g) || []).length <= 15, "Phase 4B poster and trailer controls preserve the existing backdrop-filter performance budget");
 assert.match(css, /home-discovery-preview \.card-row::-webkit-scrollbar/, "home trending rail hides its horizontal scrollbar");
 assert.match(css, /\.home-hero \.hero-content h1\{[^}]*font-size:clamp\(40px,4\.5vw,64px\)/, "flagship Home hero keeps its display scale");
 assert.match(app, /settings-panel-icon">\$\{icon\("lock"\)\}/, "Account uses a distinct lock icon");
@@ -67,9 +67,9 @@ assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes 
 assert.ok(pagesBuild.includes("cp index.html legal.html") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages copy step publishes avatar-studio.js");
 assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js library-ux.js avatar-studio.js") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages minification loop includes avatar-studio.js");
 assert.ok(pagesBuild.includes("test -s dist/avatar-studio.js"), "Pages artifact asserts avatar-studio.js exists");
-assert.match(serviceWorker, /animeverse-shell-v109/, "Phase 2 auth assets invalidate the offline shell cache");
-assert.match(serviceWorker, /auth\.js\?v=20270101-p4a-unslop-v1/, "auth UI is precached with the current release version");
-assert.match(serviceWorker, /styles\.css\?v=20270101-p4a-unslop-v1/, "Phase 3 styles are precached with the current release version");
+assert.match(serviceWorker, /animeverse-shell-v111/, "Phase 2 auth assets invalidate the offline shell cache");
+assert.match(serviceWorker, /auth\.js\?v=20270101-p4b-fixes-v2/, "auth UI is precached with the current release version");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4b-fixes-v2/, "Phase 3 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
@@ -681,10 +681,14 @@ assert.match(css, /\.settings-theme-preview \{ border-color: transparent/, "Sett
 assert.equal((css.match(/:root\s*\{/g) || []).length, 1, "styles.css has one canonical :root token block");
 assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no !important overrides");
 
-assert.ok(html.includes("app.js?v=20261231-p3-5-library-v1"), "HTML references the updated motion-pass app bundle version");
+assert.ok(html.includes("app.js?v=20270101-p4b-fixes-v2"), "HTML references the Phase 4B follow-up app bundle version");
+assert.ok(html.includes("styles.css?v=20270101-p4b-fixes-v2"), "HTML references the Phase 4B follow-up stylesheet version");
 assert.match(html, /sync\.js\?v=20261231-p3-avatar-v1/, "HTML references the Phase 3 sync bundle version");
 
 assert.match(serviceWorker, /sync\.js\?v=20261231-p3-avatar-v1/, "offline shell precaches the Phase 3 sync bundle");
+assert.match(serviceWorker, /animeverse-shell-v111/, "offline shell cache is bumped for the Phase 4B review fixes");
+assert.match(serviceWorker, /app\.js\?v=20270101-p4b-fixes-v2/, "offline shell precaches the Phase 4B follow-up app bundle");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4b-fixes-v2/, "offline shell precaches the Phase 4B follow-up stylesheet");
 
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
@@ -694,6 +698,31 @@ assert.doesNotMatch(profile, /profile\.preferences\?\./, "public profile renderi
 assert.match(app, /detailReviewLimit/, "detail reviews are paginated");
 assert.match(app, /data-action="load-more-leaderboard"/, "anime and manga leaderboards support pagination");
 assert.match(app, /data-action="expand-review"/, "full review text is inserted only after an explicit Read more action");
+assert.match(app, /home-hero-topline[\s\S]*hero-poster-slot/, "Home hero separates title metadata from the poster for mobile stacking");
+assert.match(app, /discover-genre-strip[\s\S]*discover-filter-details/, "Discover keeps genre pills visible outside the collapsed filter panel");
+assert.match(app, /poster-score/, "Catalog cards show a compact score badge over poster artwork");
+assert.match(app, /Sign in to save to your library/, "Signed-out card and hero save controls explain the required sign-in");
+assert.match(app, /Sign in to save this title to your library/, "Guest save actions request contextual authentication copy");
+assert.match(auth, /animeverse:auth-context/, "Auth gate supports contextual sign-in messages without changing auth flows");
+assert.match(app, /provider-pill-list[\s\S]*provider-pill/, "Where to watch and read services render as compact pill badges");
+assert.match(app, /trailer-thumbnail[\s\S]*img\.youtube\.com/, "Title details use a YouTube trailer thumbnail with a play affordance");
+assert.match(app, /const rows = ranked\.slice\(3\)/, "Leaderboard rows begin at rank four");
+assert.match(app, /const podium = ranked\.slice\(0,3\)/, "Leaderboard podium uses the true top three");
+assert.match(app, /providerList\.length > 6/, "Streaming provider expansion appears whenever more than six services exist");
+assert.match(app, /class="leaderboard-podium"/, "Leaderboard renders a dedicated top-three podium");
+assert.doesNotMatch(app, /av-mark-completed/, "Library editor has no duplicate Completed footer action");
+assert.match(lists, /data-list-template="weekend"[\s\S]*data-list-template="mind"[\s\S]*data-list-template="comfort"/, "Empty custom lists offer three starter templates");
+assert.match(css, /\.home-hero-topline[\s\S]*@media\(max-width:760px\)[\s\S]*\.home-hero \.hero-poster-slot/, "Home hero stacks the poster and copy on mobile");
+assert.match(css, /\.card-save\{width:36px;height:36px;min-width:36px;min-height:36px[^}]*\}/, "Quick-add targets are at least 36px on desktop");
+assert.match(css, /\.card-save\{width:44px;height:44px;min-width:44px;min-height:44px[^}]*\}/, "Quick-add targets are at least 44px on touch layouts");
+assert.match(css, /rgba\(255,255,255,\.85\)/, "Hero active controls have high-contrast indicators");
+assert.match(css, /\.breadcrumb\.is-home #current-section\{display:none\}/, "Desktop hides the redundant Home breadcrumb label");
+assert.match(app, /socialProfile = state\.route === "friends" \? window\.AVFriends\?\.getProfile/, "Public friend profiles contribute a nested Socials breadcrumb");
+assert.match(friends, /getProfile:\(\) => state\.profile/, "Friends exposes its active public profile for breadcrumb rendering");
+assert.ok(html.includes("friends.js?v=20270101-p4b-fixes-v2") && serviceWorker.includes("/friends.js?v=20270101-p4b-fixes-v2"), "Friends breadcrumb asset cache key is synchronized");
+
+assert.match(css, /\.av-mal-date-row input[^}]*box-sizing:border-box/, "Library date inputs stay within their row");
+
 assert.match(app, /expanded \? "Read less" : "Read more"/, "expanded reviews can be collapsed again");
 assert.doesNotMatch(app, /<details class="review-read-more"/, "full review text is not kept in the initial page DOM");
 assert.match(app, /page=101/, "hidden-gems discovery queries beyond the mainstream catalog pages");
@@ -769,7 +798,7 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
-assert.ok(html.includes('src="/app.js?v=20261231-p3-5-library-v1"') && serviceWorker.includes('/app.js?v=20261231-p3-5-library-v1'), "HTML and offline shell reference the current application bundle");
+assert.ok(html.includes('src="/app.js?v=20270101-p4b-fixes-v2"') && serviceWorker.includes('/app.js?v=20270101-p4b-fixes-v2'), "HTML and offline shell reference the current application bundle");
 assert.doesNotMatch(app, /class="poster-rating"/, "anime cards show their rating only once in metadata");
 assert.doesNotMatch(app, /class="home-welcome"/, "Home has one featured hero rather than stacked banners");
 assert.ok(app.includes('<h1>${escapeHtml(titleOf(featured))}</h1>'), "featured Home title is the page h1");
@@ -810,7 +839,7 @@ assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter wh
 assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
 assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
 
-assert.ok(html.includes("app.js?v=20261231-p3-5-library-v1") && serviceWorker.includes("/app.js?v=20261231-p3-5-library-v1"), "HTML and offline shell use the same editorial app bundle");
+assert.ok(html.includes("app.js?v=20270101-p4b-fixes-v2") && serviceWorker.includes("/app.js?v=20270101-p4b-fixes-v2"), "HTML and offline shell use the same editorial app bundle");
 
 
 // Deterministic Taste Engine guardrails: hard exclusions precede scoring,
@@ -908,7 +937,7 @@ assert.ok(profile.includes('data-action="remove-avatar"'), "profile editor expos
 assert.ok(profile.includes("publicAvatarPreset"), "public profiles render the saved avatar preset");
 assert.ok(profile.includes("publicBanner"), "public profiles render the saved banner preset");
 assert.ok(html.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is loaded in the app shell");
-assert.ok(html.includes("styles.css?v=20270101-p4a-unslop-v1") && serviceWorker.includes("/styles.css?v=20270101-p4a-unslop-v1"), "Phase 3 stylesheet cache key is synchronized");
+assert.ok(html.includes("styles.css?v=20270101-p4b-fixes-v2") && serviceWorker.includes("/styles.css?v=20270101-p4b-fixes-v2"), "Phase 3 stylesheet cache key is synchronized");
 assert.ok(serviceWorker.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is cached in the PWA shell");
 
 // Phase 3.5 library UX regression guards.
@@ -924,6 +953,6 @@ assert.match(libraryUx, /dataset\.motion==="reduce"/, "completion animation resp
 assert.match(libraryUxCss, /motif-jjk[\s\S]*motif-opm[\s\S]*motif-demon-slayer/, "signature completion motifs are included");
 assert.match(html, /library-ux\.js\?v=20261231-p3-5-library-v1/, "library UX JS is loaded");
 assert.match(html, /library-ux\.css\?v=20261231-p3-5-library-v1/, "library UX CSS is loaded");
-assert.match(serviceWorker, /animeverse-shell-v109/, "library UX bumps app shell to v107");
+assert.match(serviceWorker, /animeverse-shell-v111/, "library UX bumps app shell to v107");
 assert.ok(serviceWorker.includes("library-ux.js?v=20261231-p3-5-library-v1") && serviceWorker.includes("library-ux.css?v=20261231-p3-5-library-v1"), "library UX assets are cached");
 assert.ok(pagesBuild.includes("library-ux.js") && pagesBuild.includes("library-ux.css"), "Pages build copies, minifies and verifies library UX assets");
