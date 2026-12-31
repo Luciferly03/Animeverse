@@ -225,6 +225,8 @@ async function newPage(browser, base, route = "/") {
     await rememberedPage.locator('input[name="password"]').fill("StrongPass9");
     await rememberedPage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await rememberedPage.waitForFunction(() => localStorage.getItem("animeverse-last-auth-method") === "email");
+    await rememberedPage.locator("[data-auth-guest]").click();
+    await rememberedPage.waitForSelector("#auth-gate", { state: "detached" });
     await rememberedPage.locator("[data-auth-open]").click();
     await rememberedPage.getByText("Last used").waitFor();
     await rememberedPage.close();
