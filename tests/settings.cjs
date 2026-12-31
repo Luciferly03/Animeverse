@@ -22,7 +22,7 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     const url = new URL(baseURL);
     url.hash = "settings";
     await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Make it feel like yours." }).waitFor({ timeout: 15000 });
+    await page.getByRole("heading", { name: "Settings" }).waitFor({ timeout: 15000 });
     await page.waitForFunction(() => window.AVSync?.state?.authResolved === true, null, { timeout: 10000 });
     if (await page.locator(".settings-data-summary strong").first().textContent() !== "0" || await page.locator("#library-count").textContent() !== "0") throw new Error("Guest Settings and sidebar must both hide the local library count.");
 
@@ -60,7 +60,7 @@ const baseURL = process.env.BASE_URL || "https://animeverse.animeeverse.workers.
     await page.waitForFunction(() => document.documentElement.dataset.motion === "reduce");
 
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Make it feel like yours." }).waitFor();
+    await page.getByRole("heading", { name: "Settings" }).waitFor();
     await page.waitForFunction(() => window.AVSync?.state?.authResolved === true, null, { timeout: 10000 });
     await page.evaluate(() => { window.AVSync.state.user = { id: "settings-test-user", email: "settings@example.test" }; window.dispatchEvent(new Event("animeverse:auth-resolved")); });
     await page.waitForFunction(() => document.querySelector(".settings-data-summary strong")?.textContent === "2");
