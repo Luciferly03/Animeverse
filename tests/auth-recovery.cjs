@@ -152,7 +152,7 @@ async function newPage(browser, base, route = "/") {
     assert.equal(await signupPage.locator(".auth-password-strength").count(), 1, "signup shows live password strength");
     const modeSwitch = await signupPage.locator(".auth-mode-switch").boundingBox();
     assert.ok(modeSwitch.height >= 52, "mobile auth mode switch retains a full-height touch target");
-    assert.ok(await signupPage.getByRole("button", { name: "Create account" }).isVisible(), "Create account remains visible on narrow mobile");
+    assert.ok(await signupPage.getByRole("button", { name: "Create account", exact: true }).isVisible(), "Create account remains visible on narrow mobile");
     await signupPage.locator('input[name="password"]').fill("StrongPass9");
     await signupPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
     assert.equal(await signupPage.locator(".auth-submit").isEnabled(), true);
