@@ -1504,12 +1504,14 @@ function render(force = false) {
   content.scrollTop = 0;
   const breadcrumb = document.querySelector(".breadcrumb");
   const currentSection = document.querySelector("#current-section");
-  const nestedTitle = state.route === "anime-detail" ? titleOf(state.detail || {}) : state.route === "character-detail" ? (state.character?.name || "Character") : "";
+  const socialProfile = state.route === "friends" ? window.AVFriends?.getProfile?.() : null;
+  const socialUsername = socialProfile?.profile?.username || socialProfile?.username || "";
+  const nestedTitle = state.route === "anime-detail" ? titleOf(state.detail || {}) : state.route === "character-detail" ? (state.character?.name || "Character") : socialUsername ? "@" + socialUsername : "";
   const routeLabel = PAGE_NAMES[state.route] || (state.route === "character-detail" ? "Character" : "Title details");
   if (currentSection) currentSection.textContent = nestedTitle || routeLabel;
   breadcrumb?.classList.toggle("is-home", state.route === "home");
   breadcrumb?.classList.toggle("has-parent", !!nestedTitle);
-  if (breadcrumb) { let parent = breadcrumb.querySelector("[data-breadcrumb-parent]"); if (nestedTitle && !parent) { parent = document.createElement("span"); parent.dataset.breadcrumbParent = ""; parent.className = "breadcrumb-parent"; breadcrumb.prepend(parent); } if (parent) { parent.hidden = !nestedTitle; parent.textContent = nestedTitle ? (state.route === "character-detail" ? "Discover / Characters" : "Discover") : ""; } }
+  if (breadcrumb) { let parent = breadcrumb.querySelector("[data-breadcrumb-parent]"); if (nestedTitle && !parent) { parent = document.createElement("span"); parent.dataset.breadcrumbParent = ""; parent.className = "breadcrumb-parent"; breadcrumb.prepend(parent); } if (parent) { parent.hidden = !nestedTitle; parent.textContent = nestedTitle ? (socialUsername ? "Socials" : state.route === "character-detail" ? "Discover / Characters" : "Discover") : ""; } }
   document.querySelectorAll("[data-route]").forEach((element) => {
     const active = element.dataset.route === state.route;
     element.classList.toggle("active", active);
