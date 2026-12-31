@@ -64,10 +64,10 @@ assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bo
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
 assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes the motion runtime");
-assert.ok(pagesBuild.includes("cp index.html legal.html") && pagesBuild.includes("app.js avatar-studio.js sync.js"), "Pages copy step publishes avatar-studio.js");
-assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js avatar-studio.js") && pagesBuild.includes("app.js avatar-studio.js sync.js"), "Pages minification loop includes avatar-studio.js");
+assert.ok(pagesBuild.includes("cp index.html legal.html") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages copy step publishes avatar-studio.js");
+assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js library-ux.js avatar-studio.js") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages minification loop includes avatar-studio.js");
 assert.ok(pagesBuild.includes("test -s dist/avatar-studio.js"), "Pages artifact asserts avatar-studio.js exists");
-assert.match(serviceWorker, /animeverse-shell-v106/, "Phase 2 auth assets invalidate the offline shell cache");
+assert.match(serviceWorker, /animeverse-shell-v107/, "Phase 2 auth assets invalidate the offline shell cache");
 assert.match(serviceWorker, /auth\.js\?v=20261231-p2-auth-v1/, "auth UI is precached with the current release version");
 assert.match(serviceWorker, /styles\.css\?v=20261231-p3-avatar-v1/, "Phase 3 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");

@@ -90,7 +90,7 @@ const today = () => {
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("animeverse-library")).find(x=>x.mal_id===101)?.libraryStatus==="plan to watch");
     await page.locator('[data-edit-library="anime:101"]').click();
     await dialog.waitFor();
-    await dialog.locator('[data-wheel-number="10"]').click();
+    await dialog.locator('[data-rating-choice="10"]').click();
     await dialog.locator('[data-today="startDate"]').click();
     await dialog.locator('[data-action="mark-completed"]').click();
     await page.waitForFunction(()=>!document.querySelector(".av-mal-editor"));
