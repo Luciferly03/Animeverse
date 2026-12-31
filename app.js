@@ -2538,7 +2538,7 @@ function detailPageView() {
   const regionLabel = regionCodes[regionKey] ? regionName : "India";
   const availabilityUrl = "https://www.justwatch.com/" + regionCode + "/search?q=" + encodeURIComponent(titleOf(item));
   const providerList = officialStreams.length
-    ? officialStreams.map((platform) => `<a class="provider-pill" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark provider-brand-${platform.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")}" aria-hidden="true"><span>${escapeHtml(platform.name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase())}</span></span>${escapeHtml(platform.name)} ${icon("arrow")}</a>`)
+    ? officialStreams.map((platform) => `<a class="provider-pill" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark provider-brand-${platform.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")}" aria-hidden="true"><span>${escapeHtml(platform.name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase())}</span></span><span class="provider-pill-name">${escapeHtml(platform.name)}</span> ${icon("arrow")}</a>`)
     : [`<a class="provider-pill" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>JW</span></span><span class="provider-pill-name">Check legal availability · ${escapeHtml(regionLabel)}</span> ${icon("arrow")}</a>`];
   const readPlatforms = [
     { name:"MANGA Plus", href:"https://mangaplus.shueisha.co.jp/titles", note:"Browse official Shueisha releases" },
