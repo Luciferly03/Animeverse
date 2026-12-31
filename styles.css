@@ -4928,7 +4928,7 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 
 
 /* Auth Rebuild — cinematic split-panel desktop, purpose-built mobile card. */
-#auth-gate { padding:clamp(14px,3vw,34px); background:rgba(3,3,7,.96); backdrop-filter:blur(18px); }
+#auth-gate { padding:clamp(14px,3vw,34px); background:rgba(3,3,7,.96); }
 #auth-gate .auth-screen-clean { min-height:calc(100dvh - clamp(28px,6vw,68px)); padding:0; display:grid; place-items:center; background:transparent; }
 #auth-gate .auth-screen-clean:before { opacity:.22; }
 #auth-gate .auth-clean-shell { width:min(100%,1040px); max-width:1040px; display:grid; grid-template-columns:minmax(0,1.02fr) minmax(390px,.98fr); align-items:stretch; gap:0; border:1px solid rgba(255,255,255,.1); border-radius:26px; overflow:hidden; background:#101016; box-shadow:0 42px 140px rgba(0,0,0,.68),0 1px 0 rgba(255,255,255,.04) inset; }
