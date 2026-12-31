@@ -673,7 +673,7 @@ assert.match(css, /\.settings-theme-preview \{ border-color: transparent/, "Sett
 assert.equal((css.match(/:root\s*\{/g) || []).length, 1, "styles.css has one canonical :root token block");
 assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no !important overrides");
 
-assert.ok(html.includes("app.js?v=20261230-pr110-v1"), "HTML references the updated motion-pass app bundle version");
+assert.ok(html.includes("app.js?v=20261231-p3-5-library-v1"), "HTML references the updated motion-pass app bundle version");
 assert.match(html, /sync\.js\?v=20261231-p3-avatar-v1/, "HTML references the Phase 3 sync bundle version");
 
 assert.match(serviceWorker, /sync\.js\?v=20261231-p3-avatar-v1/, "offline shell precaches the Phase 3 sync bundle");
