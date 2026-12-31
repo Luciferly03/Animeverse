@@ -1951,7 +1951,7 @@ async function openLibraryEditor(sourceItem) {
   const clamp = (value, max) => Math.max(0, Math.min(max || Number.MAX_SAFE_INTEGER, Number(value) || 0));
   const stepper = (name, label, value, max, suffix, optional = false) => {
     const maxAttr = max ? ' max="' + max + '"' : "";
-    return '<div class="av-mal-field"><label for="av-' + name + '">' + label + '</label><div class="av-mal-stepper"><button type="button" data-step="' + name + '" data-delta="-1" aria-label="Decrease ' + label + '">−</button><input id="av-' + name + '" name="' + name + '" type="number" inputmode="numeric" min="0"' + maxAttr + ' step="1" value="' + clamp(value,max) + '"' + (optional ? ' placeholder="—"' : "") + '><button type="button" data-step="' + name + '" data-delta="1" aria-label="Increase ' + label + '">+</button></div><small>' + (max ? ' / ' + max + ' ' + suffix : ' / ? ' + suffix) + '</small></div>';
+    return '<div class="av-mal-field"><label for="av-' + name + '">' + label + '</label><div class="av-mal-stepper"><button type="button" data-step="' + name + '" data-delta="-1" aria-label="Decrease ' + label + '">−</button><span class="av-mal-stepper-value"><input id="av-' + name + '" name="' + name + '" type="number" inputmode="numeric" min="0"' + maxAttr + ' step="1" value="' + clamp(value,max) + '"' + (optional ? ' placeholder="—"' : "") + '><b>' + (max || "?") + '</b></span><button type="button" data-step="' + name + '" data-delta="1" aria-label="Increase ' + label + '">+</button></div><small>' + suffix + '</small></div>';
   };
   root.innerHTML = '<div class="av-library-backdrop" data-library-backdrop><section class="av-library-editor av-mal-editor" role="dialog" aria-modal="true" aria-labelledby="av-library-title">' +
     '<button class="modal-close" type="button" data-action="close-modal" aria-label="Close">' + icon("close") + '</button>' +
@@ -1961,7 +1961,7 @@ async function openLibraryEditor(sourceItem) {
     '<div class="av-mal-progress-grid">' +
     (manga
       ? stepper("chaptersRead","Chapters Read",progress,totalChapters,"chapters") + stepper("volumesRead","Volumes Read",volumesRead,totalVolumes,"volumes")
-      : libraryProgressPicker("episodesWatched",progress,totalEpisodes,"Episodes Watched","episodes")) +
+      : stepper("episodesWatched","Episodes Watched",progress,totalEpisodes,"episodes")) +
     '</div>' +
     '<div class="av-mal-date-grid">' +
     '<label class="av-mal-label">Start Date<div class="av-mal-date-row"><input class="text-input" type="date" name="startDate" value="' + escapeHtml(startDate) + '"><button type="button" data-today="startDate">Today</button></div></label>' +
