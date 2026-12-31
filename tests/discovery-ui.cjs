@@ -672,9 +672,9 @@ assert.equal((css.match(/:root\s*\{/g) || []).length, 1, "styles.css has one can
 assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no !important overrides");
 
 assert.ok(html.includes("app.js?v=20261230-pr110-v1"), "HTML references the updated motion-pass app bundle version");
-assert.match(html, /sync\.js\?v=20261227-pr98-v1/, "HTML references the repaired onboarding bundle version");
+assert.match(html, /sync\.js\?v=20261231-p3-avatar-v1/, "HTML references the Phase 3 sync bundle version");
 
-assert.match(serviceWorker, /sync\.js\?v=20261227-pr98-v1/, "offline shell precaches the repaired onboarding bundle");
+assert.match(serviceWorker, /sync\.js\?v=20261231-p3-avatar-v1/, "offline shell precaches the Phase 3 sync bundle");
 
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
