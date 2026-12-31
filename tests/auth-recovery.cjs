@@ -90,11 +90,12 @@ async function newPage(browser, base, route = "/") {
     const hashPage = await newPage(browser, base, "/#access_token=access&refresh_token=refresh&type=recovery");
     await installMock(hashPage);
     await hashPage.getByRole("heading", { name: "Create your password" }).waitFor();
-    assert.equal(await hashPage.locator(".auth-submit").isEnabled(), true);
+    assert.equal(await hashPage.locator(".auth-submit").isEnabled(), false, "password update stays disabled until requirements and confirmation pass");
     const cardBox = await hashPage.locator(".auth-clean-card").boundingBox();
     assert.ok(cardBox.x >= 0 && cardBox.x + cardBox.width <= 320, "auth modal stays within a 320px viewport");
     await hashPage.locator('input[name="password"]').fill("StrongPass9");
     await hashPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
+    assert.equal(await hashPage.locator(".auth-submit").isEnabled(), true, "valid password and confirmation enable submit");
     await hashPage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await hashPage.getByRole("heading", { name: "Welcome to ANIMEVERSE" }).waitFor();
     assert.equal(await hashPage.evaluate(() => window.__authCalls.setSession), 1);
