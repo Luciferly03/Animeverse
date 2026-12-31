@@ -7,17 +7,24 @@
     : '<span>' + esc(String(person?.display_name || person?.username || "?").trim().charAt(0).toUpperCase()) + '</span>';
   const empty = (title,copy) => '<div class="av-friends-empty"><span aria-hidden="true"></span><strong>' + esc(title) + '</strong><p>' + esc(copy) + '</p></div>';
   const count = value => Array.isArray(value) ? value.length : 0;
-  const presence = { own:null, channels:new Map(), online:new Set(), known:new Set(), timers:new Map() };
-  const presenceFor = id => presence.online.has(String(id)) ? "online" : "offline";
+  const presence = { own:null, channels:new Map(), online:new Set(), known:new Set(), unavailable:new Set(), timers:new Map() };
+  const presenceFor = id => presence.online.has(String(id)) ? "online" : presence.unavailable.has(String(id)) ? "unavailable" : presence.known.has(String(id)) ? "offline" : "unknown";
   function paintPresence() {
-    document.querySelectorAll(".av-friend-status[data-presence-id]").forEach(node => {
-      const id = node.dataset.presenceId, known = presence.known.has(id), online = presence.online.has(id);
-      node.classList.toggle("is-online", known && online);
-      node.classList.toggle("is-offline", known && !online);
-      node.classList.toggle("is-checking", !known);
-      node.textContent = !known ? "CHECKING" : online ? "ONLINE" : "OFFLINE";
-      node.setAttribute("aria-label", !known ? "Checking online status" : online ? "Online" : "Offline");
+    document.querySelectorAll("[data-presence-id]").forEach(node => {
+      const status = presenceFor(node.dataset.presenceId);
+      node.classList.toggle("is-online", status === "online");
+      node.classList.toggle("is-offline", status === "offline");
+      node.classList.toggle("is-checking", status === "unknown");
+      node.classList.toggle("is-unavailable", status === "unavailable");
+      const label = status === "online" ? "ONLINE" : status === "offline" ? "OFFLINE" : status === "unavailable" ? "UNAVAILABLE" : "CHECKING";
+      if (node.matches(".av-friend-status")) node.textContent = label;
+      else node.textContent = status === "online" ? "Online" : status === "offline" ? "Offline" : status === "unavailable" ? "Status unavailable" : "Checking status";
+      node.setAttribute("aria-label", label === "CHECKING" ? "Checking online status" : label[0] + label.slice(1).toLowerCase());
     });
+    const onlineCount = document.querySelector("#av-online-count");
+    if (onlineCount) onlineCount.textContent = String(presence.online.size);
+    const onlineLabel = onlineCount?.closest(".av-social-online-count");
+    if (onlineLabel) onlineLabel.setAttribute("aria-label", presence.online.size + " friends online");
   }
   function ensureOwnPresence() {
     const api = sync(), client = api?.client, user = api?.state?.user;
@@ -26,8 +33,7 @@
     presence.own = channel;
     channel.subscribe(async status => {
       if (status !== "SUBSCRIBED") return;
-      const profile = api.profile || {};
-      const { error } = await channel.track({ user_id:user.id, username:String(profile.username || user.user_metadata?.username || "").slice(0,20), online:true });
+      const { error } = await channel.track({ online:true });
       if (error) console.warn("ANIMEVERSE presence publish:", error.message);
     });
   }
@@ -38,18 +44,18 @@
     const wanted = new Set((Array.isArray(friends) ? friends : []).map(person => String(person.id || "")).filter(id => id && id !== user.id));
     for (const [id, channel] of presence.channels) {
       if (wanted.has(id)) continue;
-      client.removeChannel(channel); presence.channels.delete(id); presence.online.delete(id); presence.known.delete(id);
+      client.removeChannel(channel); presence.channels.delete(id); presence.online.delete(id); presence.known.delete(id); presence.unavailable.delete(id);
       clearTimeout(presence.timers.get(id)); presence.timers.delete(id);
     }
     wanted.forEach(id => {
       if (presence.channels.has(id)) return;
       const channel = client.channel("animeverse-presence:" + id, { config:{ presence:{ key:user.id } } });
-      const timer=setTimeout(()=>{if(!presence.known.has(id)){presence.known.add(id);presence.online.delete(id);paintPresence();}},2500);
+      const timer=setTimeout(()=>{if(!presence.known.has(id)){presence.unavailable.add(id);paintPresence();}},5000);
       presence.timers.set(id,timer);
       presence.channels.set(id, channel);
       const update = () => {
         const snapshot = channel.presenceState() || {};
-        presence.known.add(id);
+        presence.known.add(id); presence.unavailable.delete(id);
         clearTimeout(presence.timers.get(id)); presence.timers.delete(id);
         if (Object.keys(snapshot).length) presence.online.add(id); else presence.online.delete(id);
         paintPresence();
@@ -61,7 +67,7 @@
         if (status === "SUBSCRIBED") update();
         else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           clearTimeout(presence.timers.get(id)); presence.timers.delete(id);
-          presence.known.add(id); presence.online.delete(id); paintPresence();
+          presence.known.delete(id); presence.online.delete(id); presence.unavailable.add(id); paintPresence();
         }
       });
     });
@@ -73,7 +79,7 @@
       if (presence.own) client.removeChannel(presence.own);
       presence.channels.forEach(channel => client.removeChannel(channel));
     }
-    presence.own = null; presence.channels.clear(); presence.online.clear(); presence.known.clear();
+    presence.own = null; presence.channels.clear(); presence.online.clear(); presence.known.clear(); presence.unavailable.clear();
     presence.timers.forEach(timer=>clearTimeout(timer)); presence.timers.clear();
   }
 
@@ -105,7 +111,7 @@
     return '<div class="av-friends-page">' +
       '<header class="av-friends-hero"><div class="av-social-hero-copy"><h1>Your people.<br><em>Your universe.</em></h1><p>Build your anime circle, trade recommendations, and explore the collections behind every rating.</p><div class="av-social-hero-meta"><span><i></i> YOUR COMMUNITY SPACE</span><span>MADE TO CONNECT</span></div></div><div class="av-friends-orbit"><i></i><b></b><small>AV / SOCIAL</small></div></header>' +
       '<section class="av-chat-launch-strip"><div><span class="av-friends-kicker">PRIVATE FRIEND MESSAGES</span><strong>Keep the conversation going.</strong><small>Chat privately with people in your circle.</small></div><button type="button" class="button button-primary" data-chat-center>Open messages</button></section>' +
-      '<section class="av-social-overview"><div class="av-social-overview-card"><span class="av-social-overview-icon">♧</span><div><strong>' + count(friends) + '</strong><span>YOUR CIRCLE</span></div></div><div class="av-social-overview-card"><span class="av-social-overview-icon">✉</span><div><strong>' + count(incoming) + '</strong><span>TO RESPOND</span></div></div><div class="av-social-overview-card"><span class="av-social-overview-icon">↗</span><div><strong>' + count(outgoing) + '</strong><span>REQUESTS SENT</span></div></div><div class="av-social-overview-note"><span aria-hidden="true"></span><div><strong>Anime is better together.</strong><small>Find fans who love the same stories you do.</small></div></div></section>' +
+      '<section class="av-social-overview"><div class="av-social-overview-card"><span class="av-social-overview-icon">♧</span><div><strong>' + count(friends) + '</strong><span>YOUR CIRCLE</span><small class="av-social-online-count" aria-live="polite" aria-label="0 friends online"><i></i><b id="av-online-count">0</b> ONLINE NOW</small></div></div><div class="av-social-overview-card"><span class="av-social-overview-icon">✉</span><div><strong>' + count(incoming) + '</strong><span>TO RESPOND</span></div></div><div class="av-social-overview-card"><span class="av-social-overview-icon">↗</span><div><strong>' + count(outgoing) + '</strong><span>REQUESTS SENT</span></div></div><div class="av-social-overview-note"><span aria-hidden="true"></span><div><strong>Anime is better together.</strong><small>Find fans who love the same stories you do.</small></div></div></section>' +
       '' +
       '<section class="av-social-discover"><div class="av-friends-section-head"><div><span class="av-friends-kicker">FIND YOUR PEOPLE</span><h2>Find your people</h2><p>Search by username to find and connect with anime fans.</p></div></div><label class="av-social-search"><span>⌕</span><input id="av-social-search-input" type="search" maxlength="20" placeholder="Search by username…" value="' + esc(state.search) + '" autocomplete="off"><button type="button" class="av-social-search-clear" data-social-clear aria-label="Clear search" hidden>×</button></label><div id="av-social-search-results" class="av-social-search-results">' + (state.searching ? '<p class="av-social-search-state">Searching…</p>' : state.results.length ? searchResultsView(center) : '<p class="av-social-search-state">Start typing a username to discover people.</p>') + '</div></section>' +
       '<section class="av-referral-panel"><div class="av-referral-copy"><span class="av-friends-kicker">BRING YOUR CREW</span><h2>Your personal invite link</h2><p>Every account gets its own invite link. Share it with friends so they can find ANIMEVERSE and your profile.</p><div class="av-referral-link-row"><input id="av-referral-link" readonly value="' + esc(referralUrl) + '" placeholder="Your invite link is being prepared"><button type="button" class="button button-primary" data-referral-copy ' + (referralUrl ? "" : "disabled") + '>Copy link</button><button type="button" class="button button-secondary" data-referral-share ' + (referralUrl ? "" : "disabled") + '>Share</button><button type="button" class="button button-secondary av-referral-message" data-referral-message ' + (referralUrl ? "" : "disabled") + '>Copy invite message</button></div></div><div class="av-referral-qr"><span>YOUR PERSONAL QR</span><button type="button" class="av-referral-qr-trigger" data-referral-qr-open ' + (referralUrl ? "" : "disabled") + '><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zm4 4h3v3h-3zm0-4h3"/></svg><span>Show my QR</span><b>↗</b></button></div></section>' +
