@@ -708,8 +708,8 @@ assert.match(app, /class="leaderboard-podium"/, "Leaderboard renders a dedicated
 assert.doesNotMatch(app, /av-mark-completed/, "Library editor has no duplicate Completed footer action");
 assert.match(lists, /data-list-template="weekend"[\s\S]*data-list-template="mind"[\s\S]*data-list-template="comfort"/, "Empty custom lists offer three starter templates");
 assert.match(css, /\.home-hero-topline[\s\S]*@media\(max-width:760px\)[\s\S]*\.home-hero \.hero-poster-slot/, "Home hero stacks the poster and copy on mobile");
-assert.match(css, /\.card-save\{width:36px;height:36px;min-width:36px;min-height:36px\}/, "Quick-add targets are at least 36px on desktop");
-assert.match(css, /\.card-save\{width:44px;height:44px;min-width:44px;min-height:44px\}/, "Quick-add targets are at least 44px on touch layouts");
+assert.match(css, /\.card-save\{width:36px;height:36px;min-width:36px;min-height:36px[^}]*\}/, "Quick-add targets are at least 36px on desktop");
+assert.match(css, /\.card-save\{width:44px;height:44px;min-width:44px;min-height:44px[^}]*\}/, "Quick-add targets are at least 44px on touch layouts");
 assert.match(css, /rgba\(255,255,255,\.85\)/, "Hero active controls have high-contrast indicators");
 assert.match(css, /\.breadcrumb\.is-home #current-section\{display:none\}/, "Desktop hides the redundant Home breadcrumb label");
 assert.match(css, /\.av-mal-date-row input[^}]*box-sizing:border-box/, "Library date inputs stay within their row");
