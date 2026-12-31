@@ -21,7 +21,7 @@ assert.match(app, /function shuffleItems\(items\)/, "home picks are shuffled per
 assert.match(app, /state\.homePicks = shuffleItems/, "home visit picks are refreshed after catalog load");
 assert.match(app, /data-home-shuffle/, "home has a one-tap surprise-me control");
 assert.match(app, /topMangaRated/, "manga leaderboard loads a dedicated top-rated source");
-assert.match(app, /const visibleProviders = providerList/, "verified streaming links or one regional availability lookup render by default");
+assert.match(app, /const visibleProviders = state\.detailProvidersExpanded \? providerList : providerList\.slice\(0,9\)/, "provider pills show a compact initial set with an explicit expand option");
 assert.match(app, /featuredIndex: Math\.floor\(Math\.random\(\) \* fallbackCatalog\.length\)/, "featured title is not pinned to a hardcoded default");
 assert.match(app, /function rankAnimeSearch\(items, query\)/, "all anime searches use the shared global ranking function");
 assert.match(app, /\.filter\(item => String\(item\?\.type \|\| ""\)\.toUpperCase\(\) !== "CM"\)/, "commercial entries are excluded from all anime searches");
