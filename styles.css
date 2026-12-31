@@ -3027,9 +3027,9 @@ input,select,textarea { accent-color: var(--accent); }
   .av-mal-editor .av-mal-stepper input { font-size: 14px; }
   .av-mal-editor .av-mal-date-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 7px; margin: 0; }
   .av-mal-editor .av-mal-date-grid>.av-mal-label { min-width: 0; padding: 8px !important; border-radius: 10px; font-size: 10px; }
-  .av-mal-editor .av-mal-date-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 5px; margin-top: 6px; }
+  .av-mal-editor .av-mal-date-row { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
   .av-mal-editor .av-mal-date-row .text-input { width: 100%; height: 34px; min-height: 34px; padding: 0 5px; font-size: 10px; }
-  .av-mal-editor .av-mal-date-row button { width: 100%; height: 27px; min-height: 27px; }
+  .av-mal-editor .av-mal-date-row button { width: auto; min-width: 0; flex: 0 0 auto; height: 32px; min-height: 32px; white-space: nowrap; }
   .av-mal-editor .av-mal-note { padding: 7px 9px; font-size: 9px; line-height: 1.35; }
   .av-mal-editor .av-mal-actions {
     position: sticky;
@@ -3291,13 +3291,14 @@ input,select,textarea { accent-color: var(--accent); }
     font-size: 10px !important;
   }
   #modal-root:has(.av-library-backdrop) .av-mal-date-row {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
+    display: flex !important;
+    align-items: center !important;
     gap: 4px !important;
     width: 100% !important;
   }
   #modal-root:has(.av-library-backdrop) .av-mal-date-row input {
-    width: 100% !important;
+    width: 0;
+    flex: 1 1 0%;
     min-width: 0 !important;
     max-width: 100% !important;
     min-height: 36px !important;
@@ -3305,8 +3306,11 @@ input,select,textarea { accent-color: var(--accent); }
     font-size: 10px !important;
   }
   #modal-root:has(.av-library-backdrop) .av-mal-date-row button {
-    width: 100% !important;
-    min-height: 28px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    flex: 0 0 auto !important;
+    min-height: 32px !important;
+    white-space: nowrap;
   }
   #modal-root:has(.av-library-backdrop) .av-mal-actions {
     position: sticky !important;
