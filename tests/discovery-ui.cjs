@@ -67,9 +67,9 @@ assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes 
 assert.ok(pagesBuild.includes("cp index.html legal.html") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages copy step publishes avatar-studio.js");
 assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js library-ux.js avatar-studio.js") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages minification loop includes avatar-studio.js");
 assert.ok(pagesBuild.includes("test -s dist/avatar-studio.js"), "Pages artifact asserts avatar-studio.js exists");
-assert.match(serviceWorker, /animeverse-shell-v110/, "Phase 2 auth assets invalidate the offline shell cache");
-assert.match(serviceWorker, /auth\.js\?v=20270101-p4b-core-v1/, "auth UI is precached with the current release version");
-assert.match(serviceWorker, /styles\.css\?v=20270101-p4b-core-v1/, "Phase 3 styles are precached with the current release version");
+assert.match(serviceWorker, /animeverse-shell-v111/, "Phase 2 auth assets invalidate the offline shell cache");
+assert.match(serviceWorker, /auth\.js\?v=20270101-p4b-fixes-v2/, "auth UI is precached with the current release version");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4b-fixes-v2/, "Phase 3 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
@@ -719,7 +719,7 @@ assert.match(css, /rgba\(255,255,255,\.85\)/, "Hero active controls have high-co
 assert.match(css, /\.breadcrumb\.is-home #current-section\{display:none\}/, "Desktop hides the redundant Home breadcrumb label");
 assert.match(app, /socialProfile = state\.route === "friends" \? window\.AVFriends\?\.getProfile/, "Public friend profiles contribute a nested Socials breadcrumb");
 assert.match(friends, /getProfile:\(\) => state\.profile/, "Friends exposes its active public profile for breadcrumb rendering");
-assert.ok(html.includes("friends.js?v=20270101-p4b-core-v1") && serviceWorker.includes("/friends.js?v=20270101-p4b-core-v1"), "Friends breadcrumb asset cache key is synchronized");
+assert.ok(html.includes("friends.js?v=20270101-p4b-fixes-v2") && serviceWorker.includes("/friends.js?v=20270101-p4b-fixes-v2"), "Friends breadcrumb asset cache key is synchronized");
 
 assert.match(css, /\.av-mal-date-row input[^}]*box-sizing:border-box/, "Library date inputs stay within their row");
 
@@ -798,7 +798,7 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
-assert.ok(html.includes('src="/app.js?v=20270101-p4b-core-v1"') && serviceWorker.includes('/app.js?v=20270101-p4b-core-v1'), "HTML and offline shell reference the current application bundle");
+assert.ok(html.includes('src="/app.js?v=20270101-p4b-fixes-v2"') && serviceWorker.includes('/app.js?v=20270101-p4b-fixes-v2'), "HTML and offline shell reference the current application bundle");
 assert.doesNotMatch(app, /class="poster-rating"/, "anime cards show their rating only once in metadata");
 assert.doesNotMatch(app, /class="home-welcome"/, "Home has one featured hero rather than stacked banners");
 assert.ok(app.includes('<h1>${escapeHtml(titleOf(featured))}</h1>'), "featured Home title is the page h1");
@@ -839,7 +839,7 @@ assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter wh
 assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
 assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
 
-assert.ok(html.includes("app.js?v=20270101-p4b-core-v1") && serviceWorker.includes("/app.js?v=20270101-p4b-core-v1"), "HTML and offline shell use the same editorial app bundle");
+assert.ok(html.includes("app.js?v=20270101-p4b-fixes-v2") && serviceWorker.includes("/app.js?v=20270101-p4b-fixes-v2"), "HTML and offline shell use the same editorial app bundle");
 
 
 // Deterministic Taste Engine guardrails: hard exclusions precede scoring,
@@ -937,7 +937,7 @@ assert.ok(profile.includes('data-action="remove-avatar"'), "profile editor expos
 assert.ok(profile.includes("publicAvatarPreset"), "public profiles render the saved avatar preset");
 assert.ok(profile.includes("publicBanner"), "public profiles render the saved banner preset");
 assert.ok(html.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is loaded in the app shell");
-assert.ok(html.includes("styles.css?v=20270101-p4b-core-v1") && serviceWorker.includes("/styles.css?v=20270101-p4b-core-v1"), "Phase 3 stylesheet cache key is synchronized");
+assert.ok(html.includes("styles.css?v=20270101-p4b-fixes-v2") && serviceWorker.includes("/styles.css?v=20270101-p4b-fixes-v2"), "Phase 3 stylesheet cache key is synchronized");
 assert.ok(serviceWorker.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is cached in the PWA shell");
 
 // Phase 3.5 library UX regression guards.
@@ -953,6 +953,6 @@ assert.match(libraryUx, /dataset\.motion==="reduce"/, "completion animation resp
 assert.match(libraryUxCss, /motif-jjk[\s\S]*motif-opm[\s\S]*motif-demon-slayer/, "signature completion motifs are included");
 assert.match(html, /library-ux\.js\?v=20261231-p3-5-library-v1/, "library UX JS is loaded");
 assert.match(html, /library-ux\.css\?v=20261231-p3-5-library-v1/, "library UX CSS is loaded");
-assert.match(serviceWorker, /animeverse-shell-v110/, "library UX bumps app shell to v107");
+assert.match(serviceWorker, /animeverse-shell-v111/, "library UX bumps app shell to v107");
 assert.ok(serviceWorker.includes("library-ux.js?v=20261231-p3-5-library-v1") && serviceWorker.includes("library-ux.css?v=20261231-p3-5-library-v1"), "library UX assets are cached");
 assert.ok(pagesBuild.includes("library-ux.js") && pagesBuild.includes("library-ux.css"), "Pages build copies, minifies and verifies library UX assets");
