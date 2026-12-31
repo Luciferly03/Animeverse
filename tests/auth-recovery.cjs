@@ -224,12 +224,12 @@ async function newPage(browser, base, route = "/") {
     await installMock(signOutPage, { access_token: "existing", refresh_token: "refresh", user: { id: "signed-in", user_metadata: {} } });
     await signOutPage.locator("[data-auth-signout]").click();
     await signOutPage.getByRole("dialog", { name: "Sign out of ANIMEVERSE?" }).waitFor();
+    const signoutOrder = await signOutPage.locator(".auth-signout-actions button").allTextContents();
+    assert.deepEqual(signoutOrder, ["Sign out & keep data", "Sign out & clear data", "Cancel"]);
     await signOutPage.locator("[data-signout-keep]").click();
     await signOutPage.waitForSelector("#auth-signout-confirm", { state: "detached" });
     assert.equal(await signOutPage.evaluate(() => window.__authCalls.signOut), 1);
     assert.equal(await signOutPage.locator("#auth-signout-confirm").count(), 0);
-    const signoutOrder = await signOutPage.locator(".auth-signout-actions button").allTextContents();
-    assert.deepEqual(signoutOrder, ["Sign out & keep data", "Sign out & clear data", "Cancel"]);
     await signOutPage.close();
 
     // OAuth-first order, Google account picker, and remembered email method.
@@ -267,6 +267,8 @@ async function newPage(browser, base, route = "/") {
     const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
     assert.match(css, /\.av-delete-dialog[\s\S]*?max-width:calc\(100vw - 24px\)/);
     assert.match(css, /\.av-onboarding-dialog[\s\S]*?max-height:calc\(100dvh - 24px\)/);
+    assert.match(css, /\.av-delete-backdrop\{display:grid;place-items:center;padding:16px\}/);
+    assert.match(css, /\.av-delete-dialog\{width:min\(100%,460px\);max-width:calc\(100vw - 32px\)/);
     assert.match(app, /<span>Favorite genres<\/span>/);
     assert.ok(recoveryTemplate.includes('href="{{ .ConfirmationURL }}"'), "recovery email uses Supabase ConfirmationURL");
     assert.ok(!recoveryTemplate.includes('href="{{ .SiteURL }}"'), "recovery email does not hardcode the SiteURL destination");
