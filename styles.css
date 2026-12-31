@@ -5011,8 +5011,10 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 .av-profile-form .av-preference-grid .av-editor-group .av-profile-genres{display:flex;align-items:center;align-content:flex-start;flex-wrap:wrap}
 .av-profile-form .av-preference-grid .av-editor-group .av-profile-genres label{flex:0 0 auto;align-self:flex-start;width:auto;min-width:0}
 .av-profile-form .av-preference-grid .av-editor-group .av-profile-genres label span{min-height:34px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
-.auth-signout-backdrop,.auth-delete-backdrop{padding:16px;align-items:center;justify-content:center}
-.auth-signout-dialog,.auth-delete-dialog{width:min(100%,440px);max-width:calc(100vw - 32px);margin:auto}
+.auth-signout-backdrop{padding:16px;align-items:center;justify-content:center}
+.auth-signout-dialog{width:min(100%,440px);max-width:calc(100vw - 32px);margin:auto}
+.av-delete-backdrop{display:grid;place-items:center;padding:16px}
+.av-delete-dialog{width:min(100%,460px);max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);margin:auto;border-radius:18px}
 .auth-signout-actions{display:flex;flex-direction:column;gap:9px}
 .auth-signout-actions [data-signout-keep]{order:1}
 .auth-signout-actions [data-signout-clear]{order:2}
