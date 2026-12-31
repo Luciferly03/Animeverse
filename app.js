@@ -1374,7 +1374,7 @@ function leaderboardView() {
   const manga = state.leaderboardType === "manga";
   const source = safeCatalog(manga ? (state.topMangaRated.length ? state.topMangaRated : state.manga) : state.topRated);
   const ranked = [...source].filter(item => Number(item.score) > 0 && Number.isInteger(Number(sourceId(item))) && Number(sourceId(item)) > 0 && titleOf(item).trim()).sort((a,b) => Number(b.score) - Number(a.score)).slice(0,20);
-  const rows = ranked.map((item,index) => {
+  const rows = ranked.slice(3).map((item,index) => {
     const resource = manga ? "manga" : "anime";
     const href = titlePath(resource, sourceId(item), titleOf(item));
     const title = titleOf(item);
@@ -1386,11 +1386,12 @@ function leaderboardView() {
       
     </a>`;
   }).join("");
+  const podium = ranked.slice(0,3).map((item,index) => `<a class="leaderboard-podium-card podium-${index+1}" href="${escapeHtml(titlePath(manga ? "manga" : "anime",sourceId(item),titleOf(item)))}" aria-label="Rank ${index+1}: ${escapeHtml(titleOf(item))}"><span class="podium-rank">#${index+1}</span><span class="podium-poster">${animeImage(item,"large") ? `<img loading="eager" src="${escapeHtml(animeImage(item,"large"))}" alt="${escapeHtml(titleOf(item))} poster">` : ""}</span><strong>${escapeHtml(titleOf(item))}</strong><span class="podium-score">★ ${Number(item.score).toFixed(2)}</span></a>`).join("");
   const empty = state.catalogFailed ? emptyState("Rankings need a live catalog","Source scores aren’t included in the offline title index.") : emptyState("Rankings are unavailable","The catalog hasn’t supplied scores for these titles yet.");
   return `<div class="page-intro leaderboard-intro"><div><h1>The highest-rated stories.</h1><p>See what fans rate highest, then find your next favorite.</p></div></div>
     <div class="leaderboard-switch ${manga ? "is-manga" : ""}" data-glide-group role="group" aria-label="Leaderboard category"><button type="button" data-glide-pill data-leaderboard-type="anime" class="${!manga?"active":""}" aria-pressed="${!manga}">Anime <span>${state.catalogReady ? state.topRated.length : "—"}</span></button><button type="button" data-glide-pill data-leaderboard-type="manga" class="${manga?"active":""}" aria-pressed="${manga}">Manga <span>${state.catalogReady ? ranked.length : "—"}</span></button></div>
     
-    <div class="rank-list">${state.catalogReady ? rows || empty : leaderboardSkeletonRows(8)}</div>${state.catalogReady && source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
+    ${state.catalogReady && ranked.length ? `<div class="leaderboard-podium" aria-label="Top three titles">${podium}</div>` : ""}<div class="rank-list">${state.catalogReady ? rows || (ranked.length ? "" : empty) : leaderboardSkeletonRows(8)}</div>${state.catalogReady && source.length >= (state.leaderboardPages[manga ? "manga" : "anime"] || 1) * 18 ? `<button type="button" class="button button-secondary button-small" data-action="load-more-leaderboard" ${state.leaderboardLoadingMore ? "disabled" : ""}>${state.leaderboardLoadingMore ? "Loading…" : "Load more rankings"}</button>` : ""}`;
 }
 
 function profileView() {
@@ -1966,7 +1967,7 @@ async function openLibraryEditor(sourceItem) {
     '<label class="av-mal-label">Finish Date<div class="av-mal-date-row"><input class="text-input" type="date" name="endDate" value="' + escapeHtml(endDate) + '"><button type="button" data-today="endDate">Today</button></div></label>' +
     '</div>' +
     '<p class="av-mal-note">' + (manga ? (totalChapters ? 'Catalog total: ' + totalChapters + ' chapters.' : 'Chapter total is not listed; enter your progress manually.') + ' ' + (totalVolumes ? 'Volume total: ' + totalVolumes + '.' : 'Volume total is unknown.') : (totalEpisodes ? 'Catalog total: ' + totalEpisodes + ' episodes.' : 'Episode total is not listed; enter your progress manually.')) + (catalogReferenceDate ? ' Catalog ' + (manga ? 'publishing' : 'airing') + ' reference: ' + escapeHtml(catalogReferenceDate) + '.' : '') + '</p>' +
-    '<footer class="av-mal-actions">' + (existing ? '<button class="av-mal-remove" type="button" data-action="remove-library-entry" data-hold-delete title="Hold to remove this title">Remove from Library</button>' : '<span></span>') + '<div>' + (manga ? '' : '<button class="button button-secondary av-mark-completed" type="button" data-action="mark-completed">✓ Completed</button>') + '<button class="button button-secondary" type="button" data-action="close-modal">Cancel</button><button class="button button-primary" type="submit">Save to Library</button></div></footer>' +
+    '<footer class="av-mal-actions">' + (existing ? '<button class="av-mal-remove" type="button" data-action="remove-library-entry" data-hold-delete title="Hold to remove this title">Remove from Library</button>' : '<span></span>') + '<div>' + '<button class="button button-secondary" type="button" data-action="close-modal">Cancel</button><button class="button button-primary" type="submit">Save to Library</button></div></footer>' +
     '</form></section></div>';
 
   const form = root.querySelector("#library-editor-form");
@@ -2494,6 +2495,8 @@ function detailPageView() {
   const favorite = readStorage("animeverse-favorites", []).includes(animeKey(item));
   const trailerUrl = safeExternalUrl(item.trailer?.url);
   const embedUrl = safeTrailerEmbed(item.trailer?.embed_url);
+  const trailerId = embedUrl?.match(/embed\/([A-Za-z0-9_-]{6,})/)?.[1] || "";
+  const trailerCard = trailerId ? `<a class="trailer-thumbnail" href="${escapeHtml(embedUrl)}?autoplay=1" target="_blank" rel="noopener noreferrer" aria-label="Play official trailer for ${escapeHtml(titleOf(item))}"><img loading="lazy" src="https://img.youtube.com/vi/${trailerId}/hqdefault.jpg" alt="${escapeHtml(titleOf(item))} official trailer thumbnail"><span class="trailer-play" aria-hidden="true">${icon("play")}</span><span class="trailer-caption">Watch trailer on YouTube</span></a>` : trailerUrl ? `<a class="trailer-thumbnail trailer-thumbnail-fallback" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer"><span class="trailer-play" aria-hidden="true">${icon("play")}</span><span class="trailer-caption">Watch official trailer</span></a>` : "";
   const related = safeCatalog(state.detailRelated.map((entry) => {
     const target = entry.entry || entry;
     const resource = isManga(item) ? "manga" : "anime";
@@ -2534,17 +2537,17 @@ function detailPageView() {
   const regionLabel = regionCodes[regionKey] ? regionName : "India";
   const availabilityUrl = "https://www.justwatch.com/" + regionCode + "/search?q=" + encodeURIComponent(titleOf(item));
   const providerList = officialStreams.length
-    ? officialStreams.map((platform) => `<a class="provider-row" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark provider-brand-${platform.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")}" aria-hidden="true"><span>${escapeHtml(platform.name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase())}</span></span><span><strong>${escapeHtml(platform.name)}</strong><small>Catalog-listed streaming link · verify regional availability</small></span>${icon("arrow")}</a>`)
-    : [`<a class="provider-row" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>JW</span></span><span><strong>Check legal streaming availability</strong><small>Search this title on JustWatch · ${escapeHtml(regionLabel)}</small></span>${icon("arrow")}</a>`];
+    ? officialStreams.map((platform) => `<a class="provider-pill" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark provider-brand-${platform.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")}" aria-hidden="true"><span>${escapeHtml(platform.name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase())}</span></span>${escapeHtml(platform.name)} ${icon("arrow")}</a>`)
+    : [`<a class="provider-pill" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>JW</span></span>Check legal availability · ${escapeHtml(regionLabel)} ${icon("arrow")}</a>`];
   const readPlatforms = [
     { name:"MANGA Plus", href:"https://mangaplus.shueisha.co.jp/titles", note:"Browse official Shueisha releases" },
     { name:"VIZ", href:"https://www.viz.com/search?search=" + encodeURIComponent(titleOf(item)), note:"Search the VIZ catalog" },
     { name:"BookWalker", href:"https://global.bookwalker.jp/search/?q=" + encodeURIComponent(titleOf(item)), note:"Search digital manga editions" },
     { name:"Kindle Store", href:"https://www.amazon.com/s?k=" + encodeURIComponent(titleOf(item) + " manga"), note:"Search ebook editions" },
   ];
-  const readLinks = readPlatforms.map((platform) => `<a class="provider-row" href="${platform.href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${escapeHtml(platform.name.slice(0,2).toUpperCase())}</span><span><strong>${escapeHtml(platform.name)}</strong><small>${escapeHtml(platform.note)}</small></span>${icon("arrow")}</a>`).join("");
+  const readLinks = `<div class="provider-pill-list">${readPlatforms.map((platform) => `<a class="provider-pill" href="${platform.href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${escapeHtml(platform.name.slice(0,2).toUpperCase())}</span>${escapeHtml(platform.name)} ${icon("arrow")}</a>`).join("")}</div>`;
   const visibleProviders = providerList;
-  const streams = visibleProviders.join("");
+  const streams = `<div class="provider-pill-list">${visibleProviders.join("")}</div>`;
   const providerToggle = "";
   const localReviews = readStorage("animeverse-reviews", {})[key] || [];
   const allReviews = [...localReviews.map((review) => ({ user: { username: readStorage("animeverse-name", "Anime fan") }, review: review.text, score: review.score, local: true })), ...(state.detailReviews || [])];
@@ -2574,7 +2577,7 @@ function detailPageView() {
       ${franchiseTimelineView(item)}
       <section class="detail-section"><h2>Genres &amp; themes</h2><div class="detail-tags">${[...animeGenres(item), ...themes].map((genre) => `<span>${escapeHtml(genre)}</span>`).join("") || "<span>Not listed</span>"}</div></section>
       ${isManga(item) ? `<section class="detail-section"><h2>Where to read</h2><p class="section-caption">Search official reading and ebook services. Availability depends on title, region, and subscription; these links do not confirm that a title is available.</p>${readLinks}</section>` : `<section class="detail-section"><h2>Where to watch</h2><p class="section-caption">Open catalog-listed service links, or check licensed providers in your region. Availability can change.</p>${streams}${providerToggle}<small class="provider-attribution">ANIMEVERSE does not host streams. Check each provider for current title and regional availability.</small></section>`}
-      ${trailerUrl ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Open the trailer on its original video platform.</p><a class="button button-secondary" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">Watch official trailer ${icon("arrow")}</a></section>` : ""}
+      ${trailerCard ? `<section class="detail-section"><h2>Official trailer</h2><p class="section-caption">Watch the trailer on its original video platform.</p>${trailerCard}</section>` : ""}
       ${!isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Main cast &amp; characters</h2><p>Character and voice credits from Tenrai.</p></div></div>${state.detailLoading && !state.detailCharacters.length ? `<div class="catalog-grid">${skeletonCards(4)}</div>` : state.detailCharacters.length ? `<div class="character-grid">${state.detailCharacters.map(characterCreditCard).join("")}</div>` : `<div class="inline-state">Character credits are not available for this title.</div>`}</section>` : ""}
       ${isManga(item) ? `<section class="detail-section"><div class="section-heading"><div><h2>Related manga &amp; anime</h2><p>Related titles and recommendations supplied by the source catalog.</p></div></div>${franchiseEntries.length ? `<div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div>` : ""}${related.length ? `<div class="card-row">${cards(related)}</div>` : !franchiseEntries.length ? `<div class="inline-state">No related-title recommendations are available.</div>` : ""}</section>` : franchiseEntries.length ? `<section class="detail-section"><div class="section-heading"><div><h2>Franchise connections</h2><p>Explore the connected entries in this story universe.</p></div></div><div class="related-list">${franchiseEntries.map((entry) => `<button class="related-entry" data-action="open-related-title" data-key="${escapeHtml(entry.mal_id)}" data-resource="${entry.type === "Manga" ? "manga" : "anime"}"><span>${escapeHtml(entry.title)}</span><small>${escapeHtml(entry.type)}</small></button>`).join("")}</div></section>` : ""}
       <section class="detail-section"><h2>User reviews</h2>${reviews || `<div class="inline-state">${state.detailLoading ? "Loading source reviews…" : "No source reviews are available yet. You can add a local review above."}</div>`}</section>
