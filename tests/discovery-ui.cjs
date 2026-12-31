@@ -702,7 +702,9 @@ assert.match(app, /Sign in to save this title to your library/, "Guest save acti
 assert.match(auth, /animeverse:auth-context/, "Auth gate supports contextual sign-in messages without changing auth flows");
 assert.match(app, /provider-pill-list[\s\S]*provider-pill/, "Where to watch and read services render as compact pill badges");
 assert.match(app, /trailer-thumbnail[\s\S]*img\.youtube\.com/, "Title details use a YouTube trailer thumbnail with a play affordance");
-assert.match(app, /leaderboard-podium[\s\S]*ranked\.slice\(3\)/, "Leaderboards spotlight the top three and list ranks four onward");
+assert.match(app, /const rows = ranked\.slice\(3\)/, "Leaderboard rows begin at rank four");
+assert.match(app, /const podium = ranked\.slice\(0,3\)/, "Leaderboard podium uses the true top three");
+assert.match(app, /class="leaderboard-podium"/, "Leaderboard renders a dedicated top-three podium");
 assert.doesNotMatch(app, /av-mark-completed/, "Library editor has no duplicate Completed footer action");
 assert.match(lists, /data-list-template="weekend"[\s\S]*data-list-template="mind"[\s\S]*data-list-template="comfort"/, "Empty custom lists offer three starter templates");
 assert.match(css, /\.home-hero-topline[\s\S]*@media\(max-width:760px\)[\s\S]*\.home-hero \.hero-poster-slot/, "Home hero stacks the poster and copy on mobile");
