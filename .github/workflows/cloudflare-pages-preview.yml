@@ -65,6 +65,21 @@ jobs:
           test -n "$page"
           grep -Fq 'motion.js' <<< "$page"
           grep -Fq '20261227-pr93' <<< "$page" || grep -Fq 'motion' <<< "$page"
+
+          # Every supported pathname must rewrite to the SPA shell.
+          for route in /discover /recommendations /library /socials /friends /community /leaderboards /profile /settings /anime-manga /lists /lists/smoke-test /anime/1 /manga/1 /character/1; do
+            status="$(curl --silent --show-error --max-time 30 --output /tmp/av-route.html --write-out '%{http_code}' "$PAGES_PREVIEW_URL$route")"
+            if [ "$status" != "200" ] || ! grep -Fq 'id="page-content"' /tmp/av-route.html; then
+              echo "Expected SPA HTTP 200 for $route, got $status"
+              exit 1
+            fi
+          done
+
+          # Unknown paths must keep the branded 404 response.
+          unknown_status="$(curl --silent --show-error --max-time 30 --output /tmp/av-unknown.html --write-out '%{http_code}' "$PAGES_PREVIEW_URL/this-page-does-not-exist")"
+          test "$unknown_status" = "404"
+          grep -Fq 'This page wandered off.' /tmp/av-unknown.html
+
           sw="$(curl --fail --silent --show-error --max-time 30 "$PAGES_PREVIEW_URL/sw.js")"
           grep -Eq 'animeverse-shell-v[0-9]+' <<< "$sw"
           echo "Cloudflare Pages preview verified: $PAGES_PREVIEW_URL"
