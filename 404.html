@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0D0D12" />
+  <meta name="robots" content="noindex, follow" />
+  <title>Page not found — ANIMEVERSE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: dark; font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif; background: #0D0D12; color: #f3f1f7; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; min-height: 100dvh; margin: 0; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 38%, rgba(255,71,87,.11), transparent 48%), #0D0D12; }
+    main { width: min(100%, 520px); text-align: center; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 48px; color: #f3f1f7; text-decoration: none; font-size: 13px; font-weight: 700; letter-spacing: .13em; }
+    .brand img { width: 34px; height: 34px; object-fit: contain; }
+    .brand span span { color: #FF6875; }
+    .code { margin: 0; color: #FF6875; font-size: clamp(76px, 19vw, 112px); font-weight: 700; line-height: .95; letter-spacing: -.08em; }
+    h1 { margin: 22px 0 10px; font-size: clamp(22px, 5vw, 30px); letter-spacing: -.04em; }
+    p { margin: 0 auto; max-width: 360px; color: #9692a0; font-size: 14px; line-height: 1.7; }
+    .home { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px; margin-top: 30px; padding: 0 22px; border-radius: 10px; background: #FF4757; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; transition: background .18s ease, transform .18s ease; }
+    .home:hover { background: #ff6875; transform: translateY(-2px); }
+    .home:focus-visible, .brand:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+    @media (prefers-reduced-motion: reduce) { .home { transition: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="brand" href="/" aria-label="ANIMEVERSE home">
+      <img src="/assets/animeverse-mark.svg" alt="" />
+      <span>ANIME<span>VERSE</span></span>
+    </a>
+    <p class="code" aria-label="Error 404">404</p>
+    <h1>This page wandered off.</h1>
+    <p>The page you’re looking for doesn’t exist or may have moved. Let’s get you back to the universe.</p>
+    <a class="home" href="/">Back to Home <span aria-hidden="true">↗</span></a>
+  </main>
+</body>
+</html>
