@@ -879,16 +879,16 @@ assert.doesNotMatch(css, /\.title-cover\.av-tilt-active/, "poster tilt styles ar
 assert.match(app, /\["Quick watch", \["Supernatural", "Thriller"\]\]/, "quick mood label does not duplicate the Weekend binge filter");
 assert.doesNotMatch(app, /\["Weekend binge", \["Supernatural", "Thriller"\]\]/, "Weekend binge appears only as the dedicated duration filter");
 
-\n// Phase 3 avatar regression guards.
+\// Phase 3 avatar regression guards.
 const avatarStudio = fs.readFileSync("avatar-studio.js", "utf8");
-assert.match(avatarStudio, /async function validate\\(file\\)/, "avatar uploads validate image MIME and magic bytes");
-assert.match(avatarStudio, /file\\.size>LIMIT/, "avatar cropper rejects files over 2 MiB");
-assert.match(avatarStudio, /canvas\\.toBlob/, "avatar cropper exports through canvas re-encoding");
-assert.match(avatarStudio, /image\\/webp/, "avatar cropper prefers WebP output");
-assert.match(sync, /removeAvatarObject\\(previousAvatar\\)/, "avatar replacement and removal clean up the old object");
-assert.match(profile, /avatar_url:null, preferences:/, "choosing a preset clears an uploaded photo");
-assert.match(profile, /data-action="remove-avatar"/, "profile editor exposes a remove-photo action");
-assert.match(profile, /publicAvatarPreset/, "public profiles render the saved avatar preset");
-assert.match(profile, /publicBanner/, "public profiles render the saved banner preset");
-assert.match(html, /avatar-studio\\.js\\?v=20261231-p3-avatar-v1/, "avatar crop studio is loaded in the app shell");
-assert.match(serviceWorker, /avatar-studio\\.js\\?v=20261231-p3-avatar-v1/, "avatar crop studio is cached in the PWA shell");
+assert.ok(avatarStudio.includes("async function validate(file)"), "avatar uploads validate image MIME and magic bytes");
+assert.ok(avatarStudio.includes("file.size>LIMIT"), "avatar cropper rejects files over 2 MiB");
+assert.ok(avatarStudio.includes("canvas.toBlob"), "avatar cropper exports through canvas re-encoding");
+assert.ok(avatarStudio.includes('"image/webp"'), "avatar cropper prefers WebP output");
+assert.ok(sync.includes("removeAvatarObject(previousAvatar)"), "avatar replacement and removal clean up the old object");
+assert.ok(profile.includes("avatar_url:null, preferences:"), "choosing a preset clears an uploaded photo");
+assert.ok(profile.includes('data-action="remove-avatar"'), "profile editor exposes a remove-photo action");
+assert.ok(profile.includes("publicAvatarPreset"), "public profiles render the saved avatar preset");
+assert.ok(profile.includes("publicBanner"), "public profiles render the saved banner preset");
+assert.ok(html.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is loaded in the app shell");
+assert.ok(serviceWorker.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is cached in the PWA shell");

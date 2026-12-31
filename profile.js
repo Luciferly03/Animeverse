@@ -112,6 +112,7 @@ window.profileView = function() {
     const tasteDNA = topTasteGenres.length
       ? '<div class="av-taste-dna">' + topTasteGenres.map(([genre,weight]) => '<div class="av-dna-row"><span>' + esc(genre) + '</span><div><i style="width:' + Math.round(weight / maxTasteWeight * 100) + '%"></i></div></div>').join("") + '</div>'
       : '<p class="av-dna-empty">Add titles to your library to reveal your Taste DNA.</p>';
+    const profileCompleteness = Math.round(([profile.display_name, profile.username, profile.bio, profile.avatar_url, (profile.favorite_genres || []).length].filter(Boolean).length / 5) * 100);
     const statsMarkup = '<div class="av-profile-deep-stats">' +
       '<button type="button" data-profile-stat="episodes"><strong>' + episodesWatched.toLocaleString() + '</strong><span>EPISODES</span></button>' +
       '<button type="button" data-profile-stat="hours"><strong>' + (hoursWatched ? hoursWatched.toFixed(1) + 'h' : '—') + '</strong><span>HOURS</span></button>' +
@@ -148,7 +149,7 @@ window.profileView = function() {
           '<button class="av-edit-jump" type="button" data-action="toggle-profile-editor" aria-controls="av-profile-editor" aria-expanded="false">Edit profile <span>↗</span></button>' +
         '</div>' +
         '<div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + watching + '</strong><span>WATCHING</span></div><div><strong>' + completed + '</strong><span>COMPLETED</span></div><div><strong>' + genreCount + '</strong><span>GENRES</span></div></div>' + 
-        '<div class="av-profile-completeness"><div><span>PROFILE COMPLETENESS</span><strong>' + Math.round(([profile.display_name, profile.username, profile.bio, profile.avatar_url, (profile.favorite_genres || []).length].filter(Boolean).length / 5) * 100) + '%</strong></div><div class="av-profile-completeness-track"><i style="width:' + Math.round(([profile.display_name, profile.username, profile.bio, profile.avatar_url, (profile.favorite_genres || []).length].filter(Boolean).length / 5) * 100) + '%"></i></div></div>' +
+        (profileCompleteness < 100 ? '<div class="av-profile-completeness"><div><span>PROFILE COMPLETENESS</span><strong>' + profileCompleteness + '%</strong></div><div class="av-profile-completeness-track"><i style="width:' + profileCompleteness + '%"></i></div></div>' : '') +
         statsMarkup + (username ? '<p class="av-profile-link-row">Public link: <code>/u/' + esc(username) + '</code></p>' : (window.AVSync?.state?.user ? '<p class="av-profile-link-row">Choose a username to create a shareable public link.</p>' : '')) +
       '</section>' +
       '<div class="av-profile-layout">' +
