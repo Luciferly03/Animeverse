@@ -37,7 +37,7 @@ assert.match(css, /content-visibility:auto/, "off-screen page sections skip unne
 const cssWithoutDetailBackdrop = css.replace(/\.title-hero::before\s*\{[^}]*\}/g, "");
 assert.doesNotMatch(cssWithoutDetailBackdrop, /(?<!backdrop-)filter:\s*blur\(/, "only the isolated detail backdrop may use a blur filter");
 assert.ok(css.includes(".title-hero::before{filter:blur(14px)"), "detail poster ambience is blurred in its isolated backdrop layer");
-assert.ok((css.match(/backdrop-filter\s*:/g) || []).length <= 15, "frequently repainted UI uses a reduced backdrop-filter budget");
+assert.ok((css.match(/backdrop-filter\s*:/g) || []).length <= 15, "Phase 4B poster and trailer controls preserve the existing backdrop-filter performance budget");
 assert.match(css, /home-discovery-preview \.card-row::-webkit-scrollbar/, "home trending rail hides its horizontal scrollbar");
 assert.match(css, /\.home-hero \.hero-content h1\{[^}]*font-size:clamp\(40px,4\.5vw,64px\)/, "flagship Home hero keeps its display scale");
 assert.match(app, /settings-panel-icon">\$\{icon\("lock"\)\}/, "Account uses a distinct lock icon");
