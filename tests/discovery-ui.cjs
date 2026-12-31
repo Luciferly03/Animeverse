@@ -879,8 +879,9 @@ assert.doesNotMatch(css, /\.title-cover\.av-tilt-active/, "poster tilt styles ar
 assert.match(app, /\["Quick watch", \["Supernatural", "Thriller"\]\]/, "quick mood label does not duplicate the Weekend binge filter");
 assert.doesNotMatch(app, /\["Weekend binge", \["Supernatural", "Thriller"\]\]/, "Weekend binge appears only as the dedicated duration filter");
 
-\// Phase 3 avatar regression guards.
+// Phase 3 avatar regression guards.
 const avatarStudio = fs.readFileSync("avatar-studio.js", "utf8");
+new vm.Script(avatarStudio);
 assert.ok(avatarStudio.includes("async function validate(file)"), "avatar uploads validate image MIME and magic bytes");
 assert.ok(avatarStudio.includes("file.size>LIMIT"), "avatar cropper rejects files over 2 MiB");
 assert.ok(avatarStudio.includes("canvas.toBlob"), "avatar cropper exports through canvas re-encoding");
