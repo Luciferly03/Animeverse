@@ -88,8 +88,18 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await mangaTab.click();
     await page.locator(".rank-row").first().waitFor({ state: "visible", timeout: 45000 });
     const mangaBadge = Number(await mangaTab.locator("span").textContent());
-    const mangaRows = await page.locator(".rank-row").count();
-    assert.equal(mangaBadge, mangaRows, "Manga tab badge must match the visible ranked-title rows");
+    const mangaEntries = page.locator(".leaderboard-podium-card, .rank-row");
+    const mangaEntryCount = await mangaEntries.count();
+    assert.equal(mangaBadge, mangaEntryCount, "Manga tab badge must match podium plus ranked rows");
+    const mangaEntryIntegrity = await mangaEntries.evaluateAll(entries => entries.map(entry => ({
+      href: entry.getAttribute("href"),
+      posterAlt: entry.querySelector(".podium-poster img[alt], .rank-poster img[alt]")?.getAttribute("alt") || ""
+    })));
+    assert.ok(mangaEntryIntegrity.length > 0, "Manga leaderboard must render ranked entries");
+    for (const entry of mangaEntryIntegrity) {
+      assert.match(entry.href || "", /^\\/(anime|manga)\\/\\d+\\//, "podium and list entries must link to a real title detail page");
+      assert.ok(entry.posterAlt.trim(), "podium and list posters must have descriptive alt text");
+    }
 
     await page.goto(new URL("/socials", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     await page.locator(".av-social-guest-layout").waitFor({ state: "visible", timeout: 20000 });
