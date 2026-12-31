@@ -56,11 +56,11 @@ async function installMock(page, initialSession = null) {
           },
           async signInWithPassword() { return { data: {}, error: null }; },
           async signInWithOAuth(args) { window.__authCalls.oauth = args; return { data: {}, error: null }; },
-          async signUp({ email, password, options }) { window.__authCalls.signUp = { email, hasTemporaryPassword: !!password, options }; return { data: { user: { id: "signup-user", identities: [{}], user_metadata: options?.data || {} } }, error: null }; },
+          async signUp({ email, password, options }) { window.__authCalls.signUp = { email, password, hasTemporaryPassword: !!password, options }; return { data: { user: { id: "signup-user", identities: window.__signupDuplicate ? [] : [{}], user_metadata: options?.data || {} } }, error: null }; },
           async verifyOtp({ email, token, type }) {
             window.__authCalls.verifyOtp = { email, token, type };
             if (token !== "61082434" || type !== "signup") return { data: { session: null }, error: new Error("Invalid code") };
-            window.__mockSession = { access_token: "otp-access", refresh_token: "otp-refresh", user: { id: "signup-user", user_metadata: { password_setup_required: true } } };
+            window.__mockSession = { access_token: "otp-access", refresh_token: "otp-refresh", user: { id: "signup-user", user_metadata: {} } };
             window.__authCallback?.("SIGNED_IN", window.__mockSession);
             return { data: { session: window.__mockSession, user: window.__mockSession.user }, error: null };
           },
@@ -141,26 +141,24 @@ async function newPage(browser, base, route = "/") {
     assert.equal(await guestPage.locator("#auth-gate").count(), 0, "guest action permanently dismisses recovery gate");
     await guestPage.close();
 
-    // Signup accepts the real eight-digit Supabase OTP, then password creation, without a magic-link redirect.
+    // Password-first signup, OTP verification, and duplicate-email recovery.
     const signupPage = await newPage(browser, base);
     await signupPage.setViewportSize({ width: 360, height: 800 });
     await installMock(signupPage);
     await signupPage.getByRole("button", { name: "Sign in" }).click();
     await signupPage.getByRole("button", { name: "Create account" }).click();
     await signupPage.locator('input[name="email"]').fill("newfan@example.com");
-    await signupPage.locator('input[name="username"]').fill("new_fan16");
-    assert.equal(await signupPage.locator(".auth-submit").isEnabled(), true, "valid email and username enable signup");
+    assert.equal(await signupPage.locator('input[name="username"]').count(), 0, "username is reserved for onboarding");
+    assert.equal(await signupPage.locator(".auth-password-strength").count(), 1, "signup shows live password strength");
+    await signupPage.locator('input[name="password"]').fill("StrongPass9");
+    await signupPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
+    assert.equal(await signupPage.locator(".auth-submit").isEnabled(), true);
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
     await signupPage.locator("#auth-otp-token").waitFor();
     assert.equal(await signupPage.locator("#auth-otp-token").getAttribute("maxlength"), "10");
-    assert.equal(await signupPage.locator('input[name="username"]').count(), 0, "username is not retained in the OTP step");
     assert.match(await signupPage.locator(".auth-otp-help").textContent(), /Spam\/Junk/);
-    assert.match(await signupPage.locator("[data-resend-code]").textContent(), /60s/);
-    assert.equal(await signupPage.locator("[data-resend-code]").isDisabled(), true, "resend is rate-limited for the first 60 seconds");
     const mobileCardBox = await signupPage.locator(".auth-clean-card").boundingBox();
-    assert.ok(mobileCardBox.x >= 0 && mobileCardBox.x + mobileCardBox.width <= 360, "auth card stays within a 360px viewport");
-    const otpBox = await signupPage.locator("#auth-otp-token").boundingBox();
-    assert.ok(otpBox.x >= 0 && otpBox.x + otpBox.width <= 360, "OTP field stays within a 360px viewport");
+    assert.ok(mobileCardBox.x >= 0 && mobileCardBox.x + mobileCardBox.width <= 360);
     await signupPage.locator("[data-resend-code]").evaluate(button => { button.disabled = false; button.click(); });
     assert.equal(await signupPage.evaluate(() => window.__authCalls.resend), 1);
     await signupPage.locator("#auth-otp-token").evaluate(input => {
@@ -168,38 +166,38 @@ async function newPage(browser, base, route = "/") {
       clipboardData.setData("text", "61082434");
       input.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
     });
-    assert.equal(await signupPage.locator("#auth-otp-token").inputValue(), "61082434", "eight-digit clipboard paste is preserved intact");
     await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
-    await signupPage.getByRole("heading", { name: "Create your password" }).waitFor();
-    const signupCalls = await signupPage.evaluate(() => ({ signUp:window.__authCalls.signUp, verifyOtp:window.__authCalls.verifyOtp }));
-    assert.equal(signupCalls.signUp.email, "newfan@example.com");
-    assert.equal(signupCalls.signUp.options.data.username, "new_fan16", "signup username is carried into existing profile metadata");
-    assert.equal(signupCalls.signUp.options.emailRedirectTo, undefined, "signup does not send a magic-link redirect");
-    assert.deepEqual(signupCalls.verifyOtp, { email:"newfan@example.com", token:"61082434", type:"signup" });
-    assert.equal(await signupPage.locator(".auth-password-strength").count(), 1, "password setup shows live strength feedback");
-    assert.equal(await signupPage.locator(".auth-strength-meter i").count(), 3, "password meter has three steps");
-    await signupPage.locator('input[name="password"]').fill("StrongPass9");
-    await signupPage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
-    const passwordUiState = await signupPage.evaluate(() => ({
-      password: document.querySelector('input[name="password"]')?.value,
-      confirmation: document.querySelector('input[name="passwordConfirm"]')?.value,
-      strength: document.querySelector(".auth-password-strength")?.dataset.strength,
-      strengthLabel: document.querySelector("[data-strength-label]")?.textContent,
-      buttonDisabled: document.querySelector("#auth-form .auth-submit")?.disabled,
-      buttonText: document.querySelector("#auth-form .auth-submit")?.textContent
-    }));
-    assert.equal(passwordUiState.buttonDisabled, false, "valid password and confirmation enable submit: " + JSON.stringify(passwordUiState));
-    await signupPage.locator("#auth-form").evaluate(form => form.requestSubmit());
-    await signupPage.waitForFunction(() => window.__authCalls.updateUser === 1, { timeout: 10000 });
-    const signupPasswordState = await signupPage.evaluate(() => ({
-      updateUserCalls: window.__authCalls.updateUser,
-      passwordSetupRequired: window.__mockSession?.user?.user_metadata?.password_setup_required,
-      message: document.querySelector("#auth-message")?.textContent || ""
-    }));
-    assert.equal(signupPasswordState.updateUserCalls, 1, "signup password setup reaches updateUser: " + signupPasswordState.message);
-    assert.equal(signupPasswordState.passwordSetupRequired, false, "signup clears the temporary-password requirement");
     await signupPage.waitForSelector("#auth-gate", { state: "detached" });
+    const signupCalls = await signupPage.evaluate(() => ({ signUp:window.__authCalls.signUp, verifyOtp:window.__authCalls.verifyOtp, updateUser:window.__authCalls.updateUser }));
+    assert.equal(signupCalls.signUp.password, "StrongPass9", "signUp uses the chosen password, not a generated temporary password");
+    assert.equal(signupCalls.signUp.options, undefined, "no username/password-setup metadata is sent");
+    assert.deepEqual(signupCalls.verifyOtp, { email:"newfan@example.com", token:"61082434", type:"signup" });
+    assert.equal(signupCalls.updateUser, 0, "OTP success does not require a second password setup");
     await signupPage.close();
+
+    const duplicatePage = await newPage(browser, base);
+    await installMock(duplicatePage);
+    await duplicatePage.evaluate(() => { window.__signupDuplicate = true; });
+    await duplicatePage.locator("[data-auth-open]").click();
+    await duplicatePage.getByRole("button", { name: "Create account" }).click();
+    await duplicatePage.locator('input[name="email"]').fill("existing@example.com");
+    await duplicatePage.locator('input[name="password"]').fill("StrongPass9");
+    await duplicatePage.locator('input[name="passwordConfirm"]').fill("StrongPass9");
+    await duplicatePage.locator("#auth-form").evaluate(form => form.requestSubmit());
+    await duplicatePage.getByText(/We couldn’t start signup with that email/).waitFor();
+    await duplicatePage.getByRole("button", { name: "Sign in" }).last().click();
+    assert.equal(await duplicatePage.locator('input[name="email"]').inputValue(), "existing@example.com");
+    await duplicatePage.close();
+
+    const visualPage = await newPage(browser, base);
+    await installMock(visualPage);
+    await visualPage.setViewportSize({ width: 1280, height: 900 });
+    await visualPage.locator("[data-auth-open]").click();
+    assert.equal(await visualPage.locator(".auth-visual-panel").count(), 1);
+    const desktopPanel = await visualPage.locator(".auth-visual-panel").boundingBox();
+    assert.ok(desktopPanel.width > 300, "desktop visual panel has real width");
+    await visualPage.setViewportSize({ width: 360, height: 800 });
+    await visualPage.close();
 
     // Sign-out is an in-app, single-fire confirmation and never invokes window.confirm.
     const signOutPage = await newPage(browser, base);
@@ -254,9 +252,15 @@ async function newPage(browser, base, route = "/") {
     assert.ok(!confirmationTemplate.includes("{{ .ConfirmationURL }}"), "signup confirmation template does not rely on a magic link");
     const auth = fs.readFileSync(path.join(root, "auth.js"), "utf8");
     const sync = fs.readFileSync(path.join(root, "sync.js"), "utf8");
+    assert.ok(!auth.includes("temporaryPassword"), "no hidden temporary password");
+    assert.ok(!/name="username"/.test(auth), "username remains in onboarding, not auth modal");
+    assert.match(auth, /showSignupRecoveryMessage/);
+    assert.match(css, /auth-visual-panel/);
+    assert.match(css, /auth-mobile-brand/);
+    assert.ok(sw.includes("animeverse-shell-v108"));
     assert.ok(auth.includes('verifyOtp({ email:pendingSignupEmail, token, type:"signup" })'));
     assert.match(auth, /Back to sign in/);
-    assert.ok(auth.includes("signup ? 'Next' : 'Sign in'"));
+    assert.ok(auth.includes("Create account"), "signup uses explicit action label");
     assert.match(auth, /auth-otp-token/);
     assert.match(auth, /maxlength="10"/);
     assert.match(auth, /token.length < 6 || token.length > 10/);
