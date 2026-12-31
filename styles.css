@@ -5142,3 +5142,5 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 .provider-pill-list.is-expanded{max-height:none;overflow:visible}
 .provider-more-toggle{display:inline-flex;align-items:center;min-height:34px;margin-top:8px;padding:0 11px;border:1px solid rgba(255,255,255,.12);border-radius:999px;color:#c9c4ce;background:rgba(255,255,255,.035);font-size:9px;font-weight:650;cursor:pointer}
 .provider-more-toggle:hover{border-color:rgba(255,71,87,.35);color:#fff}
+
+.av-mal-editor .av-mal-progress-grid:has([name="episodesWatched"]){grid-template-columns:minmax(0,1fr)}
