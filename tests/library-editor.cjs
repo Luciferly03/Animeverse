@@ -117,6 +117,7 @@ const today = () => {
     await page.locator("[data-toast-undo]").click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("animeverse-library")).some(x=>x.mal_id===101));
 
+    await page.locator('[data-library-type="manga"]').click();
     await page.locator('[data-edit-library="manga:202"]').click();
     await dialog.waitFor();
     if(await dialog.locator(".av-mal-badge").innerText()!=="MANGA") throw new Error("Manga media badge is incorrect.");
