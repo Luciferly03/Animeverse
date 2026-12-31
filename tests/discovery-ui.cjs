@@ -900,7 +900,7 @@ assert.ok(profile.includes('data-action="remove-avatar"'), "profile editor expos
 assert.ok(profile.includes("publicAvatarPreset"), "public profiles render the saved avatar preset");
 assert.ok(profile.includes("publicBanner"), "public profiles render the saved banner preset");
 assert.ok(html.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is loaded in the app shell");
-assert.ok(html.includes("styles.css?v=20261231-p3-avatar-v1") && serviceWorker.includes("/styles.css?v=20261231-p3-avatar-v1"), "Phase 3 stylesheet cache key is synchronized");
+assert.ok(html.includes("styles.css?v=20261231-p4-auth-v1") && serviceWorker.includes("/styles.css?v=20261231-p4-auth-v1"), "Phase 3 stylesheet cache key is synchronized");
 assert.ok(serviceWorker.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is cached in the PWA shell");
 
 // Phase 3.5 library UX regression guards.
