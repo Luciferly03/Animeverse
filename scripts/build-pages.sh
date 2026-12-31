@@ -27,6 +27,7 @@ for asset in canonical.js auth.js manga-bridge.js app.js sync.js profile.js prof
 done
 test "$(wc -c < dist/styles.css)" -lt "$(wc -c < styles.css)"
 cp -a assets icons dist/
+cp -a functions dist/functions/
 
 test -s dist/index.html
 test -s dist/404.html
