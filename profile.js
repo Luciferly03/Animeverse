@@ -145,7 +145,7 @@ window.profileView = function() {
           '<div class="av-profile-avatar av-profile-avatar-large">' + avatar + '</div>' +
           '<div class="av-profile-identity-copy"><div class="av-profile-name-row"><div><h1>' + esc(name) + '</h1><p class="av-profile-handle">' + (username ? '@' + esc(username) : 'Username not set') + '</p></div><span class="av-rank-badge">✦ ' + esc(rank) + '</span></div>' +
           '<p class="av-profile-bio">' + esc(bio) + '</p></div>' +
-          '<div class="av-profile-sharing"><button type="button" class="av-share-profile" data-action="share-profile" ' + (!username || !isPublic ? 'disabled' : '') + '>Copy profile link · @' + esc(username) + '</button><button type="button" class="av-visibility-toggle" data-action="toggle-public-profile" aria-pressed="' + String(isPublic) + '">' + (isPublic ? 'Public profile' : 'Private profile') + '</button></div>' +
+          '<div class="av-profile-sharing"><button type="button" class="av-share-profile" data-action="share-profile" ' + (!username || !isPublic ? 'disabled' : '') + '>' + (username ? 'Copy profile link · @' + esc(username) : 'Share profile') + '</button><button type="button" class="av-visibility-toggle" data-action="toggle-public-profile" aria-pressed="' + String(isPublic) + '">' + (isPublic ? 'Public profile' : 'Private profile') + '</button></div>' +
           '<button class="av-edit-jump" type="button" data-action="toggle-profile-editor" aria-controls="av-profile-editor" aria-expanded="false">Edit profile <span>↗</span></button>' +
         '</div>' +
         '<div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + watching + '</strong><span>WATCHING</span></div><div><strong>' + completed + '</strong><span>COMPLETED</span></div><div><strong>' + genreCount + '</strong><span>GENRES</span></div></div>' + 
@@ -458,7 +458,10 @@ window.profileView = function() {
     const host = image.closest("#top-avatar,.av-profile-avatar,.av-avatar-preview,.av-friend-avatar,.av-chat-avatar");
     if (!host) return;
     image.dataset.avatarFallback = "true";
-    const name = window.AVSync?.profile?.display_name || host.getAttribute("aria-label") || "Anime fan";
+    const imageName = String(image.alt || "").replace(/\\s+avatar$/i, "").trim();
+    const hostName = String(host.getAttribute("aria-label") || "").trim();
+    const isOwnAvatar = Boolean(image.closest("#top-avatar,.av-profile-avatar,.av-avatar-preview"));
+    const name = imageName || hostName || (isOwnAvatar ? window.AVSync?.profile?.display_name : "") || "Anime fan";
     const fallback = document.createElement("span");
     fallback.className = "av-avatar-monogram";
     fallback.textContent = String(name).trim().charAt(0).toUpperCase() || "A";
