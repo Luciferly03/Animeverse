@@ -16,6 +16,7 @@
     ["Every story has its place.", "Track every episode and chapter"],
     ["The highest-rated stories.", "Top Rated"],
     ["Make your fandom social.", "Socials"],
+    ["Find your corner of the fandom.", "Socials"],
     ["Your story deserves a profile.", "Your Profile"],
     ["Make it feel like yours.", "Settings"],
   ]);
@@ -73,6 +74,24 @@
       const libCta = root.querySelector(".av-library-guest-intro button[data-auth-open]");
       if (libCta && (libCta.textContent || "").trim() === "Open your library") {
         libCta.textContent = "Sign in to start tracking";
+      }
+
+      const libGuestIntro = root.querySelector(".av-profile-guest > .av-library-guest-intro");
+      if (libGuestIntro && !root.querySelector(".av-library-guest-hero")) {
+        const hero = document.createElement("div");
+        hero.className = "av-library-guest-hero";
+        libGuestIntro.parentNode.insertBefore(hero, libGuestIntro);
+        hero.appendChild(libGuestIntro);
+        const importCard = document.createElement("aside");
+        importCard.className = "av-library-import-card";
+        importCard.setAttribute("aria-label", "Import from MyAnimeList");
+        importCard.innerHTML =
+          '<span class="av-preview-label">MIGRATE IN SECONDS</span>' +
+          '<h2>Bring your list from MyAnimeList</h2>' +
+          '<p>Preview an exported MAL XML watchlist now and merge your anime and manga progress without starting over.</p>' +
+          '<button type="button" class="button button-secondary" data-action="import-mal-xml">Import MAL XML</button>' +
+          '<small>Supports anime &amp; manga XML exports · Stays private until you sign in.</small>';
+        hero.appendChild(importCard);
       }
 
       // 4. Upgrade Settings Install App badge to official brand mark

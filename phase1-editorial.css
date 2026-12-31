@@ -232,3 +232,93 @@
     animation: none;
   }
 }
+
+
+/* 10. Phase 1.1 Hotfix: Discover 2-line title clamp & balanced Library guest hero */
+.catalog-grid .anime-card .card-title,
+.card-row .anime-card .card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+  line-height: 1.35;
+  min-height: 2.7em;
+}
+
+.catalog-grid .anime-card .card-title > a,
+.card-row .anime-card .card-title > a {
+  display: inline;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.av-library-guest-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.8fr);
+  gap: clamp(24px, 4vw, 52px);
+  align-items: start;
+  width: 100%;
+}
+
+.av-library-guest-hero .av-library-guest-intro {
+  max-width: none;
+  margin-bottom: 0;
+}
+
+.av-library-import-card {
+  display: grid;
+  gap: 10px;
+  padding: 20px 22px;
+  border: 1px solid var(--av-border-hairline);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(255, 71, 87, 0.04), transparent 140px),
+    var(--av-surface-editorial);
+}
+
+.av-library-import-card .av-preview-label {
+  margin-bottom: 0;
+}
+
+.av-library-import-card h2 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.av-library-import-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.av-library-import-card .button {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+.av-library-import-card small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .av-library-guest-hero {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .catalog-grid .anime-card .card-title,
+  .card-row .anime-card .card-title {
+    line-height: 1.32;
+    min-height: 2.64em;
+  }
+}
