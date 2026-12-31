@@ -30,6 +30,7 @@ on:
       - "tests/settings.cjs"
       - "tests/smoke.cjs"
       - "tests/friend-profile-filters.cjs"
+      - "tests/auth-recovery.cjs"
       - "sw.js"
       - ".github/workflows/library-ui.yml"
   workflow_dispatch:
