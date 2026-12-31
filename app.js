@@ -84,6 +84,8 @@ const state = {
   library: readStorage("animeverse-library", []),
   recentlyViewed: readStorage("animeverse-recently-viewed", []),
   libraryFilter: "all",
+  libraryMediaType: "anime",
+  toastUndoAction: null,
   catalogType: "anime",
   catalogPages: { anime: 1, manga: 1 },
   catalogLoadingMore: false,
@@ -585,7 +587,7 @@ function libraryProgressMarkup(item, key) {
   const unit = manga ? "ch" : "eps";
   const accessibleUnit = manga ? "chapters" : "episodes";
   const percent = total > 0 ? Math.min(100, Math.round((watched / total) * 100)) : 0;
-  return `<div class="library-progress"><div class="library-progress-track" role="progressbar" aria-label="${escapeHtml(titleOf(item))} ${accessibleUnit} progress" aria-valuemin="0" aria-valuemax="${total || 100}" aria-valuenow="${total ? Math.min(watched,total) : percent}"><i style="width:${percent}%"></i></div><span class="library-progress-label" aria-label="${watched}${total ? " of " + total : ""} ${accessibleUnit}">${watched}${total ? "/" + total : ""} ${unit}</span><button type="button" class="av-progress-increment" data-progress-quick="${escapeHtml(key)}" aria-label="Add one ${manga ? "chapter" : "episode"}" title="Sync one more ${manga ? "chapter" : "episode"}">+1 ${manga ? "CH" : "EP"}</button><button type="button" class="av-progress-edit" data-edit-library="${escapeHtml(key)}">Edit progress</button></div>`;
+  return `<div class="library-progress"><div class="library-progress-track" data-progress-level="${progressLevel(percent)}" role="progressbar" aria-label="${escapeHtml(titleOf(item))} ${accessibleUnit} progress" aria-valuemin="0" aria-valuemax="${total || 100}" aria-valuenow="${total ? Math.min(watched,total) : percent}"><i style="width:${percent}%"></i></div><span class="library-progress-label" aria-label="${watched}${total ? " of " + total : ""} ${accessibleUnit}">${watched}${total ? "/" + total : ""} ${unit}</span>${item.libraryStatus === (manga ? "reading" : "watching") ? `<button type="button" class="av-progress-increment" data-progress-quick="${escapeHtml(key)}" aria-label="Add one ${manga ? "chapter" : "episode"}" title="Sync one more ${manga ? "chapter" : "episode"}">+1 ${manga ? "CH" : "EP"}</button>` : ""}<button type="button" class="av-progress-edit" data-edit-library="${escapeHtml(key)}">Edit progress</button></div>`;
 }
 
 function card(item, { library = false, recommendation = false } = {}) {
@@ -1274,15 +1276,32 @@ async function commitMalImport(button) {
   closeModal();
 }
 
+function libraryStreak() {
+  const dates = new Set();
+  state.library.forEach(item => {
+    (Array.isArray(item.progressDates) ? item.progressDates : []).forEach(value => { if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(value))) dates.add(String(value)); });
+    (Array.isArray(item.progressLog) ? item.progressLog : []).forEach(entry => { const value = String(entry?.date || "").slice(0,10); if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) dates.add(value); });
+    [item.updated_at,item.libraryEntry?.updated_at].forEach(value => { const day = String(value || "").slice(0,10); if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day)) dates.add(day); });
+  });
+  const now = new Date(); const cursor = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
+  const key = date => date.toISOString().slice(0,10);
+  if (!dates.has(key(cursor))) cursor.setUTCDate(cursor.getUTCDate()-1);
+  let streak = 0; while (dates.has(key(cursor))) { streak++; cursor.setUTCDate(cursor.getUTCDate()-1); }
+  return streak;
+}
+function progressLevel(percent) { return percent >= 100 ? "complete" : percent >= 75 ? "gold" : percent >= 50 ? "coral" : percent >= 25 ? "amber" : "slate"; }
 function libraryView() {
   if (!window.AVSync?.state?.user) {
     return '<section class="av-profile-panel av-profile-guest"><div class="av-library-guest-intro"><h1>Your collection starts with you.</h1><p>Keep anime and manga progress together, from the first episode to the final chapter.</p><button class="button button-primary" type="button" data-auth-open>Open your library</button><small>Browse freely. Your personal collection stays private until you sign in.</small></div><div class="av-guest-library-preview" aria-label="A preview of your library"><article class="av-library-preview-main"><h2>Every story has its place.</h2><p>Pick up where you left off, keep finished favorites close, and save what you want to read next.</p><div class="av-library-preview-rows"><div><strong>Watching</strong><small>Continue episode progress</small></div><div><strong>Completed</strong><small>Keep your finished stories</small></div><div><strong>Plan to watch</strong><small>Save what comes next</small></div></div></article><aside class="av-library-preview-aside"><div><strong>Anime + manga</strong><p>One collection for everything you follow.</p></div><div><strong>Progress that stays in sync</strong><p>Episodes, chapters and volumes in one place.</p></div><div><strong>Your own ratings</strong><p>See how your taste changes over time.</p></div></aside></div></section>';
   }
-  const filters = ["all", "plan to watch", "watching", "plan to read", "reading", "on hold", "completed", "dropped"];
-  const filtered = state.libraryFilter === "all" ? state.library : state.library.filter((entry) => entry.libraryStatus === state.libraryFilter);
-  const count = (status) => state.library.filter((entry) => entry.libraryStatus === status).length;
   const animeItems = state.library.filter((item) => !isManga(item));
   const mangaItems = state.library.filter(isManga);
+  const activeMedia = state.libraryMediaType === "manga" ? mangaItems : animeItems;
+  const filters = state.libraryMediaType === "manga" ? ["all", "plan to read", "reading", "on hold", "completed", "dropped"] : ["all", "plan to watch", "watching", "on hold", "completed", "dropped"];
+  const filtered = state.libraryFilter === "all" ? activeMedia : activeMedia.filter(entry => entry.libraryStatus === state.libraryFilter);
+  const count = status => activeMedia.filter(entry => entry.libraryStatus === status).length;
+  const countAll = status => state.library.filter(entry => entry.libraryStatus === status).length;
+  const streak = libraryStreak();
   const progressFor = (items, manga) => {
     const current = items.reduce((sum, item) => sum + Math.max(0, Number(manga ? item.chaptersRead : item.episodesWatched) || 0), 0);
     const total = items.reduce((sum, item) => sum + Math.max(0, Number(manga ? item.chapters : item.episodes) || 0), 0);
@@ -1293,13 +1312,14 @@ function libraryView() {
   const rated = state.library.map((item) => Number(item.libraryEntry?.score ?? item.score)).filter((score) => Number.isFinite(score) && score > 0);
   const average = rated.length ? (rated.reduce((sum, score) => sum + score, 0) / rated.length).toFixed(1) : "—";
   const statusStats = [
-    ["In progress", count("watching") + count("reading"), "Watching and reading"],
-    ["Completed", count("completed"), "Finished stories"],
-    ["Planning", count("plan to watch") + count("plan to read"), "Up next"],
-    ["On hold", count("on hold"), "Paused"],
+    ["In progress", countAll("watching") + countAll("reading"), "Watching and reading"],
+    ["Completed", countAll("completed"), "Finished stories"],
+    ["Planning", countAll("plan to watch") + countAll("plan to read"), "Up next"],
+    ["On hold", countAll("on hold"), "Paused"],
   ];
-  const tabs = `<div class="library-tabs" data-glide-group role="group" aria-label="Filter library by status">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" data-glide-pill aria-pressed="${state.libraryFilter === filter}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? state.library.length : count(filter)})</span></button>`).join("")}</div>`;
-  const progressCard = (label, progress, unit) => `<div class="library-progress-card"><div class="library-progress-card-top"><span>${label}</span><strong>${progress.percent}%</strong></div><div class="library-overview-track" role="progressbar" aria-label="${label} tracked progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}"><i style="width:${progress.percent}%"></i></div><small>${progress.current.toLocaleString()} ${unit} tracked${progress.total ? ` of ${progress.total.toLocaleString()}` : ""}</small></div>`;
+  const tabs = `<div class="library-tabs" data-glide-group role="group" aria-label="Filter library by status">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" data-glide-pill aria-pressed="${state.libraryFilter === filter}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? activeMedia.length : count(filter)})</span></button>`).join("")}</div>`;
+  const mediaSwitcher = `<div class="av-library-toolbar"><div class="av-library-media-switch" role="group" aria-label="Choose library media"><button type="button" data-library-type="anime" aria-pressed="${state.libraryMediaType === "anime"}" class="${state.libraryMediaType === "anime" ? "is-active" : ""}">Anime <span>${animeItems.length}</span></button><button type="button" data-library-type="manga" aria-pressed="${state.libraryMediaType === "manga"}" class="${state.libraryMediaType === "manga" ? "is-active" : ""}">Manga <span>${mangaItems.length}</span></button></div><span class="av-library-entry-count" aria-live="polite">${filtered.length} ${filtered.length === 1 ? "entry" : "entries"}</span>${streak ? `<span class="av-watch-streak" title="Consecutive days with library progress">🔥 ${streak}-day streak</span>` : ""}</div>`;
+  const progressCard = (label, progress, unit) => `<div class="library-progress-card"><div class="library-progress-card-top"><span>${label}</span><strong>${progress.percent}%</strong></div><div class="library-overview-track" data-progress-level="${progressLevel(progress.percent)}" role="progressbar" aria-label="${label} tracked progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}"><i style="width:${progress.percent}%"></i></div><small>${progress.current.toLocaleString()} ${unit} tracked${progress.total ? ` of ${progress.total.toLocaleString()}` : ""}</small></div>`;
   const overview = `<section class="library-overview" aria-label="Library overview">
     <div class="library-overview-heading"><div><h2>Your journey so far</h2><p>A live snapshot of the stories you’re following.</p></div><div class="library-overview-actions"><span class="library-average"><strong>${average}</strong><small>AVG. SCORE</small></span><button type="button" class="button button-secondary button-small" data-action="export-library"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg> Backup library</button><button type="button" class="button button-secondary button-small" data-action="import-mal-xml">Import MAL XML</button></div></div>
     <div class="library-stat-grid">${statusStats.map(([label, value, hint]) => `<div class="library-stat"><span>${label}</span><strong>${value}</strong><small>${hint}</small></div>`).join("")}<div class="library-stat"><span>Total titles</span><strong>${state.library.length}</strong><small>${animeItems.length} anime · ${mangaItems.length} manga</small></div></div>
@@ -1307,6 +1327,7 @@ function libraryView() {
   </section>`;
   return `<div class="page-intro"><div><h1>Your library.</h1><p>A home for everything you want to watch, are watching, or can’t stop thinking about.</p></div><button class="button button-secondary button-small" data-route="discover">${icon("plus")} Find something new</button></div>
     ${overview}
+    ${mediaSwitcher}
     ${tabs}
     ${filtered.length ? `<div class="catalog-grid">${cards(filtered, { library: true })}</div>` : emptyState(state.library.length ? "Nothing in this shelf yet" : "Your story starts with a save", state.library.length ? "Move a title here from its details, or explore something new." : "Save the anime and manga that catch your eye and they’ll find a place here.", "discover", "Explore the catalog")}`;
 }
@@ -1813,7 +1834,7 @@ function libraryRatingMarkup(value) {
   return '<div class="av-rating-picker" data-number-wheel="score" role="group" aria-label="Choose your rating">' +
     '<button type="button" class="av-rating-choice av-rating-unrated ' + (!current?'is-selected':'') + '" data-rating-choice="0" data-wheel-number="0" aria-pressed="' + (!current) + '">Unrated</button>' +
     Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" class="av-rating-choice ' + (n===current?'is-selected':'') + '" data-rating-choice="' + n + '" data-wheel-number="' + n + '" aria-pressed="' + (n===current) + '"><strong>' + n + '</strong><small>' + labels[n] + '</small></button>').join("") +
-    '</div><input type="hidden" name="score" value="' + (current||"") + '">';
+    '</div><p class="av-rating-caption" data-rating-caption aria-live="polite">' + labels[current] + '</p><input type="hidden" name="score" value="' + (current||"") + '">';
 }
 function bindRatingPicker(form) {
   if (!form) return;
@@ -1906,6 +1927,7 @@ async function openLibraryEditor(sourceItem) {
     : [["watching","Watching"],["completed","Completed"],["on_hold","On-Hold"],["dropped","Dropped"],["plan_to_watch","Plan to Watch"]];
   const poster = animeImage(item);
   const cover = poster || "";
+  const catalogReferenceDate = manga ? (item.published?.from || item.published?.prop?.from?.string || "") : (item.aired?.from || item.aired?.prop?.from?.string || "");
   const clamp = (value, max) => Math.max(0, Math.min(max || Number.MAX_SAFE_INTEGER, Number(value) || 0));
   const stepper = (name, label, value, max, suffix, optional = false) => {
     const maxAttr = max ? ' max="' + max + '"' : "";
@@ -1925,7 +1947,7 @@ async function openLibraryEditor(sourceItem) {
     '<label class="av-mal-label">Start Date<div class="av-mal-date-row"><input class="text-input" type="date" name="startDate" value="' + escapeHtml(startDate) + '"><button type="button" data-today="startDate">Today</button></div></label>' +
     '<label class="av-mal-label">Finish Date<div class="av-mal-date-row"><input class="text-input" type="date" name="endDate" value="' + escapeHtml(endDate) + '"><button type="button" data-today="endDate">Today</button></div></label>' +
     '</div>' +
-    '<p class="av-mal-note">' + (manga ? (totalChapters ? 'Catalog total: ' + totalChapters + ' chapters.' : 'Chapter total is not listed; enter your progress manually.') + ' ' + (totalVolumes ? 'Volume total: ' + totalVolumes + '.' : 'Volume total is unknown.') : (totalEpisodes ? 'Catalog total: ' + totalEpisodes + ' episodes.' : 'Episode total is not listed; enter your progress manually.')) + '</p>' +
+    '<p class="av-mal-note">' + (manga ? (totalChapters ? 'Catalog total: ' + totalChapters + ' chapters.' : 'Chapter total is not listed; enter your progress manually.') + ' ' + (totalVolumes ? 'Volume total: ' + totalVolumes + '.' : 'Volume total is unknown.') : (totalEpisodes ? 'Catalog total: ' + totalEpisodes + ' episodes.' : 'Episode total is not listed; enter your progress manually.')) + (catalogReferenceDate ? ' Catalog ' + (manga ? 'publishing' : 'airing') + ' reference: ' + escapeHtml(catalogReferenceDate) + '.' : '') + '</p>' +
     '<footer class="av-mal-actions">' + (existing ? '<button class="av-mal-remove" type="button" data-action="remove-library-entry" data-hold-delete title="Hold to remove this title">Remove from Library</button>' : '<span></span>') + '<div>' + (manga ? '' : '<button class="button button-secondary av-mark-completed" type="button" data-action="mark-completed">✓ Completed</button>') + '<button class="button button-secondary" type="button" data-action="close-modal">Cancel</button><button class="button button-primary" type="submit">Save to Library</button></div></footer>' +
     '</form></section></div>';
 
@@ -1985,13 +2007,14 @@ async function openLibraryEditor(sourceItem) {
       const holdConfirmed = removeButton?.dataset.holdConfirmed === "1";
       if (removeButton) delete removeButton.dataset.holdConfirmed;
       if (!holdConfirmed && !window.confirm("Remove this title from your library?")) return;
+      const previousLibrarySnapshot = JSON.parse(JSON.stringify(state.library));
       state.library = state.library.filter(saved => animeKey(saved) !== key);
       saveStorage("animeverse-library", state.library);
       window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason: "library-remove", media_id: String(id), media_type: manga ? "manga" : "anime" } }));
       void cacheSavedTitlesOffline();
       closeModal();
       render();
-      toast("Removed from your library.");
+      toast("Removed from your library", () => restoreLibrarySnapshot(previousLibrarySnapshot));
     }
   });
   root.querySelector("[data-library-backdrop]")?.addEventListener("click", event => {
@@ -2024,6 +2047,8 @@ async function openLibraryEditor(sourceItem) {
     event.preventDefault();
     const saveButton = form.querySelector('button[type="submit"]');
     const selectedStatus = form.elements.entryStatus.value;
+    const previousLibrarySnapshot = JSON.parse(JSON.stringify(state.library));
+    const previousStatus = state.library.find(saved => animeKey(saved) === key)?.libraryStatus || "";
     const completed = selectedStatus === "completed";
     const nextStart = form.elements.startDate.value || null;
     let nextEnd = form.elements.endDate.value || null;
@@ -2086,9 +2111,10 @@ async function openLibraryEditor(sourceItem) {
     }
     window.dispatchEvent(new CustomEvent("animeverse:library-entry-saved", { detail: entryPayload }));
     window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason: "library-save", entry: entryPayload } }));
+    if (completed && previousStatus !== "completed") window.dispatchEvent(new CustomEvent("animeverse:library-complete", { detail: { title: titleOf(item), mal_id: sourceId(item), genres: item.genres || [] } }));
     void cacheSavedTitlesOffline();
     window.AVMotion?.finish(saveButton, true);
-    window.setTimeout(() => { closeModal(); render(); toast(existing ? "Library entry updated." : "Saved to your library."); }, 500);
+    window.setTimeout(() => { closeModal(); render(); if (existing && previousStatus !== selectedStatus) toast("Status updated", () => restoreLibrarySnapshot(previousLibrarySnapshot)); else toast(existing ? "Library entry updated." : "Saved to your library."); }, 500);
   });
   form.querySelector('[name="entryStatus"]').focus();
 }
@@ -2736,6 +2762,7 @@ async function quickProgress(key, button) {
   if (index < 0 || !button) return;
   const item = state.library[index];
   const previous = JSON.parse(JSON.stringify(item));
+  const previousLibrarySnapshot = JSON.parse(JSON.stringify(state.library));
   const manga = isManga(item);
   const field = manga ? "chaptersRead" : "episodesWatched";
   const total = Number(manga ? item.chapters : item.episodes) || 0;
@@ -2746,12 +2773,11 @@ async function quickProgress(key, button) {
   item[field] = next;
   const now = new Date();
   const today = now.toISOString().slice(0,10);
+  const completedNow = total > 0 && next >= total && item.libraryStatus !== "completed";
   item.progressDates = [...new Set([...(Array.isArray(item.progressDates) ? item.progressDates : []), today])].slice(-90);
   item.progressLog = [...(Array.isArray(item.progressLog) ? item.progressLog : []), { date: now.toISOString(), delta: 1 }].slice(-180);
-  if (!manga && item.episodes && next >= item.episodes) {
-    item.libraryStatus = "completed";
-    item.finishDate = item.finishDate || today;
-  } else if (next > 0) item.libraryStatus = manga ? "reading" : "watching";
+  if (completedNow) { item.libraryStatus = "completed"; item.finishDate = item.finishDate || today; }
+  else if (next > 0) item.libraryStatus = manga ? "reading" : "watching";
   const cloudField = manga ? "chapters_read" : "episodes_watched";
   item.libraryEntry = { ...(item.libraryEntry || {}), [cloudField]: next, status: String(item.libraryStatus || (manga ? "reading" : "watching")).replaceAll(" ","_"), end_date: item.finishDate || null, updated_at: now.toISOString() };
   saveStorage("animeverse-library", state.library);
@@ -2760,7 +2786,8 @@ async function quickProgress(key, button) {
   const row = button.closest(".library-progress");
   const bar = row?.querySelector(".library-progress-track i");
   const readout = row?.querySelector("span");
-  if (bar) bar.style.width = (total ? Math.min(100, Math.round(next / total * 100)) : 0) + "%";
+  if (bar) { const percent = total ? Math.min(100, Math.round(next / total * 100)) : 0; bar.style.width = percent + "%"; row?.querySelector(".library-progress-track")?.setAttribute("data-progress-level", progressLevel(percent)); }
+  button.classList.remove("is-progress-bounce"); void button.offsetWidth; button.classList.add("is-progress-bounce");
   if (readout) readout.textContent = next + (total ? " / " + total : "") + " " + (manga ? "chapters" : "episodes");
   try {
     if (!window.AVSync?.state?.user) throw new Error("Sign in to sync your progress.");
@@ -2768,7 +2795,8 @@ async function quickProgress(key, button) {
     if (window.AVSync.state.lastError) throw new Error(window.AVSync.state.lastError);
     button.disabled = false;
     window.AVMotion?.finish(button, true);
-    toast(manga ? "Chapter progress synced." : "Episode progress synced.");
+    if (completedNow) window.dispatchEvent(new CustomEvent("animeverse:library-complete", { detail: { title: titleOf(item), mal_id: sourceId(item), genres: item.genres || [] } }));
+    toast(manga ? `Chapter ${next} logged` : `Episode ${next} logged`, () => restoreLibrarySnapshot(previousLibrarySnapshot));
   } catch (error) {
     state.library[index] = previous;
     saveStorage("animeverse-library", state.library);
@@ -2803,12 +2831,18 @@ function updateProgress(key, delta) {
   render();
 }
 
-function toast(message) {
-  const region = document.querySelector("#toast-region");
-  if (!region) return;
-  region.innerHTML = `<div class="toast">${icon("check")}<span>${escapeHtml(message)}</span></div>`;
-  clearTimeout(state.toastTimer);
-  state.toastTimer = setTimeout(() => { region.innerHTML = ""; }, 2500);
+async function restoreLibrarySnapshot(snapshot) {
+  const current = JSON.parse(JSON.stringify(state.library));
+  state.library = JSON.parse(JSON.stringify(snapshot)); saveStorage("animeverse-library", state.library);
+  window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason: "library-undo" } })); render();
+  try { if (window.AVSync?.state?.user && typeof window.AVSync.syncNow === "function") { await window.AVSync.syncNow(); if (window.AVSync.state.lastError) throw new Error(window.AVSync.state.lastError); } toast("Change undone."); }
+  catch (error) { state.library = current; saveStorage("animeverse-library", state.library); window.dispatchEvent(new CustomEvent("animeverse:local-change", { detail: { reason: "library-undo-rollback" } })); render(); toast("Undo could not sync: " + (error.message || "Please try again.")); }
+}
+function toast(message, undoAction = null) {
+  const region = document.querySelector("#toast-region"); if (!region) return;
+  clearTimeout(state.toastTimer); state.toastUndoAction = typeof undoAction === "function" ? undoAction : null;
+  region.innerHTML = `<div class="toast">${icon("check")}<span>${escapeHtml(message)}</span>${state.toastUndoAction ? '<button type="button" class="av-toast-undo" data-toast-undo>Undo</button>' : ""}</div>`;
+  state.toastTimer = setTimeout(() => { region.innerHTML = ""; state.toastUndoAction = null; }, state.toastUndoAction ? 4000 : 2500);
 }
 
 function syncSearchFields(value, sourceId = "") {
@@ -3014,6 +3048,9 @@ function showIntro() {
 async function handleClick(event) {
   const target = event.target.closest("button,a,[data-anime-key]");
   if (!target) return;
+  if (target.dataset.toastUndo !== undefined) { const undo = state.toastUndoAction; state.toastUndoAction = null; clearTimeout(state.toastTimer); document.querySelector("#toast-region").innerHTML = ""; if (undo) await undo(); return; }
+  if (target.dataset.libraryType) { state.libraryMediaType = target.dataset.libraryType === "manga" ? "manga" : "anime"; state.libraryFilter = "all"; render(); return; }
+  if (target.dataset.libraryFilter) { state.libraryFilter = target.dataset.libraryFilter; render(); return; }
   if (target.dataset.homeYearFilter) {
     event.preventDefault();
     setRoute("discover");
