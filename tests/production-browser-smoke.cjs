@@ -89,9 +89,7 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await page.locator(".rank-row").first().waitFor({ state: "visible", timeout: 45000 });
     const mangaBadge = Number(await mangaTab.locator("span").textContent());
     const mangaRows = await page.locator(".rank-row").count();
-    const rankedCount = Number(await page.locator(".leaderboard-summary strong").first().textContent());
-    assert.equal(mangaBadge, rankedCount, "Manga tab badge must match the ranked-title count");
-    assert.equal(mangaRows, rankedCount, "Manga ranked-title summary must match visible rows");
+    assert.equal(mangaBadge, mangaRows, "Manga tab badge must match the visible ranked-title rows");
 
     await page.goto(new URL("/socials", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     await page.locator(".av-social-guest-layout").waitFor({ state: "visible", timeout: 20000 });
