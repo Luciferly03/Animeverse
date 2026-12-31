@@ -77,7 +77,7 @@
     el.hidden = !value;
     el.classList.toggle("is-error", isError);
   }
-  function showSignupRecoveryMessage(value = "We couldn’t start signup with that email. If you already have an account, you can sign in or reset your password, or resend a verification code for a pending signup.") {
+  function showSignupRecoveryMessage(value = "You already have an account with this email. Sign in or reset your password to continue.") {
     const el = gate.querySelector("#auth-message");
     if (!el) return;
     el.textContent = value;
@@ -484,7 +484,7 @@
     const dialog = document.createElement("div");
     dialog.id = "auth-signout-confirm";
     dialog.className = "auth-signout-backdrop";
-    dialog.innerHTML = '<section class="auth-signout-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-signout-title"><button type="button" class="auth-signout-close" data-signout-cancel aria-label="Cancel">×</button><p class="auth-signout-kicker">ACCOUNT</p><h2 id="auth-signout-title">Sign out of ANIMEVERSE?</h2><p>Your account stays safe. Choose whether to keep this device’s saved library and preferences.</p><div class="auth-signout-actions"><button type="button" class="button button-secondary" data-signout-cancel>Cancel</button><button type="button" class="button button-secondary" data-signout-keep>Sign out &amp; keep data</button><button type="button" class="button button-danger" data-signout-clear>Sign out &amp; clear data</button></div></section>';
+    dialog.innerHTML = '<section class="auth-signout-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-signout-title"><button type="button" class="auth-signout-close" data-signout-cancel aria-label="Cancel">×</button><p class="auth-signout-kicker">ACCOUNT</p><h2 id="auth-signout-title">Sign out of ANIMEVERSE?</h2><p>Your account stays safe. Choose whether to keep this device’s saved library and preferences.</p><div class="auth-signout-actions"><button type="button" class="button button-secondary" data-signout-keep>Sign out &amp; keep data</button><button type="button" class="button button-danger" data-signout-clear>Sign out &amp; clear data</button><button type="button" class="button button-secondary" data-signout-cancel>Cancel</button></div></section>';
     document.body.append(dialog);
     dialog.addEventListener("click", async event => {
       if (event.target === dialog || event.target.closest("[data-signout-cancel]")) { if (!signOutPending) dialog.remove(); return; }

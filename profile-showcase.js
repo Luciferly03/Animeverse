@@ -34,8 +34,6 @@
     const genres = new Set([...(Array.isArray(profile.favorite_genres) ? profile.favorite_genres : []), ...library.flatMap(item => (Array.isArray(item.genres) ? item.genres : []).map(g => typeof g === "string" ? g : g?.name).filter(Boolean))]);
     const progress = new Set(library.flatMap(item => Array.isArray(item.progressDates) ? item.progressDates : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)));
     const bio = String(profile.bio || "").trim();
-    const completenessFields = [!!profile.display_name, !!profile.username, !!profile.avatar_url || !!profile.preferences?.avatar_preset, !!bio, (profile.favorite_genres || []).length > 0, !!profile.preferences?.banner_preset];
-    const completeness = Math.round(completenessFields.filter(Boolean).length / completenessFields.length * 100);
     const badges = [
       { icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5zM5 4.5v14A2.5 2.5 0 0 1 7.5 16H20"/></svg>', title:"Collector", detail:"Save 10 titles", earned:library.length >= 10, progress:Math.min(library.length,10)+"/10" },
       { icon:"★", title:"Critic", detail:"Rate 5 titles", earned:rated >= 5, progress:Math.min(rated,5)+"/5" },
@@ -56,7 +54,6 @@
     const section = '<section class="av-profile-panel av-profile-showcase" aria-label="Profile highlights">' +
       '<div class="av-showcase-top"><div><span class="av-panel-kicker">YOUR JOURNEY, AT A GLANCE</span><h2>Profile highlights</h2><p>Little milestones that make your anime journey yours.</p></div><span class="av-level-chip">LEVEL '+(1+Math.floor((library.length+completed*2+earned*3)/10))+'</span></div>' +
       '<div class="av-showcase-grid">' +
-        '<div class="av-profile-completion"><div class="av-completion-head"><strong>Profile strength</strong><b>'+completeness+'%</b></div><div class="av-completion-track" role="progressbar" aria-label="Profile completeness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+completeness+'"><i style="width:'+completeness+'%"></i></div><small>'+(completeness===100?'Looking sharp. Your profile is complete.':'Add a photo, bio, genres or banner to make your profile stand out.')+'</small></div>' +
         '<div class="av-profile-mini-stats"><div><strong>'+watching+'</strong><span>IN PROGRESS</span></div><div><strong>'+earned+'/'+badges.length+'</strong><span>BADGES EARNED</span></div><div><strong>'+progress.size+'</strong><span>ACTIVE DAYS</span></div></div>' +
       '</div>' +
       '<div class="av-showcase-divider"></div><div class="av-showcase-section-head"><div><h3>Achievements</h3><p>Earn badges as your collection grows.</p></div><span>'+earned+' unlocked</span></div>' +

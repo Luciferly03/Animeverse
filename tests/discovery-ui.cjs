@@ -67,9 +67,9 @@ assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes 
 assert.ok(pagesBuild.includes("cp index.html legal.html") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages copy step publishes avatar-studio.js");
 assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js library-ux.js avatar-studio.js") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages minification loop includes avatar-studio.js");
 assert.ok(pagesBuild.includes("test -s dist/avatar-studio.js"), "Pages artifact asserts avatar-studio.js exists");
-assert.match(serviceWorker, /animeverse-shell-v108/, "Phase 2 auth assets invalidate the offline shell cache");
-assert.match(serviceWorker, /auth\.js\?v=20261231-p4-auth-v1/, "auth UI is precached with the current release version");
-assert.match(serviceWorker, /styles\.css\?v=20261231-p4-auth-v1/, "Phase 3 styles are precached with the current release version");
+assert.match(serviceWorker, /animeverse-shell-v109/, "Phase 2 auth assets invalidate the offline shell cache");
+assert.match(serviceWorker, /auth\.js\?v=20270101-p4a-unslop-v1/, "auth UI is precached with the current release version");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4a-unslop-v1/, "Phase 3 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
@@ -117,7 +117,7 @@ assert.match(profile, /AVMotion\?\.finish\(button, true\)/, "Edit Profile save h
 assert.match(css, /av-liquid-heart/, "favorite hearts use a liquid spring animation");
 assert.match(css, /av-skeleton-handoff/, "skeleton handoff uses opacity and transform");
 assert.match(css, /av-button-progress/, "async action buttons morph into progress indicators");
-assert.ok(serviceWorker.includes("/profile-showcase.js?v=20261227-pr93-v1") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr93-v1"), "offline shell caches profile showcase assets");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20270101-p4a-unslop-v1") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr93-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
 const cacheName = serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1];
@@ -125,7 +125,7 @@ assert.ok(cacheName && cacheName.startsWith("animeverse-shell-"), "service worke
 assert.match(css, /\.title-hero::before\{[^}]*filter:blur\(/, "detail pages use a blurred poster backdrop");
 assert.match(css, /\.card-row-skeleton \.poster-wrap\.skeleton/, "home catalog loading posters use shimmer geometry");
 assert.match(css, /\.modal-root \.detail-modal,\.modal-root \.form-dialog\{[^}]*border-radius:21px 21px 0 0/, "mobile quick actions use bottom-sheet geometry");
-assert.match(css, /\.av-delete-backdrop\{align-items:end;padding:0\}/, "account deletion confirmation uses mobile bottom-sheet layout");
+assert.match(css, /\.av-delete-backdrop\{display:grid;place-items:center;padding:16px\}/, "account deletion confirmation is centered with mobile edge spacing");
 assert.match(css, /\.av-onboarding-step \.av-onboarding-actions\{position:sticky/, "onboarding actions stay thumb-reachable while the step scrolls");
 assert.match(app, /dna\.meaningfulEntries === 1 \? "SIGNAL" : "SIGNALS"/, "Taste DNA uses singular and plural labels correctly");
 assert.doesNotMatch(app, /title="Surprise me">⤨|featured title[^<]*[‹›]/, "featured controls use SVG icons instead of missing glyphs");
@@ -539,6 +539,14 @@ assert.match(app, /const visibleLibrary = signedInUser \? state\.library : \[\]/
 assert.match(css, /\.toggle\[aria-checked="true"\] \{ background: var\(--accent\); \}/, "active settings toggle follows selected accent");
 assert.match(css, /\.auth-mode-switch \{ position:relative; overflow:hidden/, "auth sliding pill is clipped to its rounded track");
 assert.match(css, /\.auth-clean-card \{\s*position:relative/, "auth close control is anchored to its card");
+assert.match(css, /\.auth-mode-switch\{min-height:52px;flex-shrink:0/, "mobile auth switch keeps a stable touch target");
+assert.match(css, /#auth-gate \.auth-visual-panel\{display:none\}/, "desktop auth art panel is hidden on mobile");
+assert.match(css, /\.settings-rail\{display:flex;flex-wrap:nowrap/, "Settings tabs remain horizontally scrollable on mobile");
+assert.match(css, /\.av-profile-form>\.av-editor-tabs\{align-self:start/, "Edit Profile tabs do not stretch vertically");
+assert.match(css, /-webkit-box-shadow:0 0 0 1000px #121218 inset/, "Chrome autofill retains the dark auth field surface");
+assert.match(showcase, /av-profile-mini-stats/, "profile highlights retain the stats row");
+assert.doesNotMatch(showcase, /Profile strength/, "profile highlights remove the duplicate progress meter");
+assert.match(auth, /You already have an account with this email/, "duplicate signup uses plain-English recovery copy");
 assert.match(lists, /av-list-skeleton/, "Custom Lists loading uses card-shaped skeletons");
 assert.match(app, /state\.catalogReady && source\.length >=/, "leaderboard pagination waits until initial catalog loading completes");
 
@@ -900,7 +908,7 @@ assert.ok(profile.includes('data-action="remove-avatar"'), "profile editor expos
 assert.ok(profile.includes("publicAvatarPreset"), "public profiles render the saved avatar preset");
 assert.ok(profile.includes("publicBanner"), "public profiles render the saved banner preset");
 assert.ok(html.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is loaded in the app shell");
-assert.ok(html.includes("styles.css?v=20261231-p4-auth-v1") && serviceWorker.includes("/styles.css?v=20261231-p4-auth-v1"), "Phase 3 stylesheet cache key is synchronized");
+assert.ok(html.includes("styles.css?v=20270101-p4a-unslop-v1") && serviceWorker.includes("/styles.css?v=20270101-p4a-unslop-v1"), "Phase 3 stylesheet cache key is synchronized");
 assert.ok(serviceWorker.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is cached in the PWA shell");
 
 // Phase 3.5 library UX regression guards.
@@ -916,6 +924,6 @@ assert.match(libraryUx, /dataset\.motion==="reduce"/, "completion animation resp
 assert.match(libraryUxCss, /motif-jjk[\s\S]*motif-opm[\s\S]*motif-demon-slayer/, "signature completion motifs are included");
 assert.match(html, /library-ux\.js\?v=20261231-p3-5-library-v1/, "library UX JS is loaded");
 assert.match(html, /library-ux\.css\?v=20261231-p3-5-library-v1/, "library UX CSS is loaded");
-assert.match(serviceWorker, /animeverse-shell-v108/, "library UX bumps app shell to v107");
+assert.match(serviceWorker, /animeverse-shell-v109/, "library UX bumps app shell to v107");
 assert.ok(serviceWorker.includes("library-ux.js?v=20261231-p3-5-library-v1") && serviceWorker.includes("library-ux.css?v=20261231-p3-5-library-v1"), "library UX assets are cached");
 assert.ok(pagesBuild.includes("library-ux.js") && pagesBuild.includes("library-ux.css"), "Pages build copies, minifies and verifies library UX assets");
