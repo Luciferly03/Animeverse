@@ -16,16 +16,20 @@ const APP_ROUTES = new Set([
   "/lists",
 ]);
 
-const ENTITY_ROUTE = /^\/(?:lists|anime|manga|character)(?:\/[^/]+)*\/?$/;
+const ENTITY_ROUTE = /^\/(?:lists|anime|manga|character)(?:\/[^/]+)+\/?$/;
 
 export async function onRequest(context) {
-  const url = new URL(context.request.url);
-  const pathname = url.pathname.replace(/\/$/, "") || "/";
+  const { request, env } = context;
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return context.next();
+  }
+
+  const url = new URL(request.url);
+  const pathname = url.pathname.replace(/\/+$/, "") || "/";
 
   if (APP_ROUTES.has(pathname) || ENTITY_ROUTE.test(pathname)) {
-    const shellUrl = new URL("/index.html", url);
-    const shellRequest = new Request(shellUrl, context.request);
-    return context.env.ASSETS.fetch(shellRequest);
+    const shellUrl = new URL("/", url);
+    return env.ASSETS.fetch(new Request(shellUrl, request));
   }
 
   return context.next();

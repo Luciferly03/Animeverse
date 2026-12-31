@@ -26,13 +26,13 @@ for asset in canonical.js auth.js manga-bridge.js app.js sync.js profile.js prof
   test "$(wc -c < "dist/$asset")" -lt "$(wc -c < "$asset")"
 done
 test "$(wc -c < dist/styles.css)" -lt "$(wc -c < styles.css)"
-cp -a assets icons dist/
-cp -a functions dist/functions/
+cp -a assets icons functions dist/
 
 test -s dist/index.html
 test -s dist/404.html
 test -s dist/_headers
 test -s dist/_redirects
+test -s dist/functions/_middleware.js
 test -s dist/app.js
 test -s dist/error-reporting.js
 test -s dist/styles.css
