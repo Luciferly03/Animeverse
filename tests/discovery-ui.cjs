@@ -117,7 +117,7 @@ assert.match(profile, /AVMotion\?\.finish\(button, true\)/, "Edit Profile save h
 assert.match(css, /av-liquid-heart/, "favorite hearts use a liquid spring animation");
 assert.match(css, /av-skeleton-handoff/, "skeleton handoff uses opacity and transform");
 assert.match(css, /av-button-progress/, "async action buttons morph into progress indicators");
-assert.ok(serviceWorker.includes("/profile-showcase.js?v=20270101-p4a-unslop-v1") && serviceWorker.includes("/profile-showcase.css?v=20270101-p4a-unslop-v1"), "offline shell caches profile showcase assets");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20270101-p4a-unslop-v1") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr93-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
 const cacheName = serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1];
@@ -539,14 +539,6 @@ assert.match(app, /const visibleLibrary = signedInUser \? state\.library : \[\]/
 assert.match(css, /\.toggle\[aria-checked="true"\] \{ background: var\(--accent\); \}/, "active settings toggle follows selected accent");
 assert.match(css, /\.auth-mode-switch \{ position:relative; overflow:hidden/, "auth sliding pill is clipped to its rounded track");
 assert.match(css, /\.auth-clean-card \{\s*position:relative/, "auth close control is anchored to its card");
-assert.match(css, /\.auth-mode-switch\{min-height:52px;flex-shrink:0/, "mobile auth switch keeps a stable touch target");
-assert.match(css, /\.auth-visual-panel\{display:none!important\}/, "desktop auth art panel is hidden on mobile");
-assert.match(css, /\.settings-rail\{display:flex;flex-wrap:nowrap/, "Settings tabs remain horizontally scrollable on mobile");
-assert.match(css, /\.av-profile-form>\.av-editor-tabs\{align-self:start/, "Edit Profile tabs do not stretch vertically");
-assert.match(css, /-webkit-box-shadow:0 0 0 1000px #121218 inset!important/, "Chrome autofill retains the dark auth field surface");
-assert.match(showcase, /av-profile-mini-stats/, "profile highlights retain the stats row");
-assert.doesNotMatch(showcase, /Profile strength/, "profile highlights remove the duplicate progress meter");
-assert.match(auth, /You already have an account with this email/, "duplicate signup uses plain-English recovery copy");
 assert.match(css, /\.auth-mode-switch\{min-height:52px;flex-shrink:0/, "mobile auth switch keeps a stable touch target");
 assert.match(css, /\.auth-visual-panel\{display:none!important\}/, "desktop auth art panel is hidden on mobile");
 assert.match(css, /\.settings-rail\{display:flex;flex-wrap:nowrap/, "Settings tabs remain horizontally scrollable on mobile");
