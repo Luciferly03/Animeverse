@@ -4996,9 +4996,10 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 #auth-gate input:-webkit-autofill,
 #auth-gate input:-webkit-autofill:hover,
 #auth-gate input:-webkit-autofill:focus{
-  -webkit-box-shadow:0 0 0 1000px #121218 inset!important;
-  -webkit-text-fill-color:#fff!important;
+  -webkit-box-shadow:0 0 0 1000px #121218 inset;
+  -webkit-text-fill-color:#fff;
   caret-color:#fff;
+  transition:background-color 9999s ease-out 0s;
 }
 @media(max-width:767px){
   #auth-gate .auth-visual-panel{display:none!important}
