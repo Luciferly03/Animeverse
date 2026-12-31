@@ -77,15 +77,15 @@
     el.hidden = !value;
     el.classList.toggle("is-error", isError);
   }
-  function showSignupRecoveryMessage() {
+  function showSignupRecoveryMessage(value = "We couldn’t start signup with that email. If you already have an account, you can sign in or reset your password, or resend a verification code for a pending signup.") {
     const el = gate.querySelector("#auth-message");
     if (!el) return;
-    el.textContent = "We couldn’t start signup with that email. If you already have an account, you can sign in or reset your password.";
+    el.textContent = value;
     el.hidden = false;
     el.classList.add("is-error");
     const actions = document.createElement("div");
     actions.className = "auth-message-actions";
-    [["login","Sign in"],["reset","Reset password"]].forEach(([next,label]) => {
+    [["login","Sign in"],["reset","Reset password"],["resend","Resend verification code"]].forEach(([next,label]) => {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.signupRecoveryMode = next;
@@ -269,7 +269,28 @@
     const recoveryAction = event.target.closest("[data-signup-recovery-mode]");
     if (recoveryAction) {
       const email = gate.querySelector('input[name="email"]')?.value || "";
-      mode = recoveryAction.dataset.signupRecoveryMode;
+      const nextMode = recoveryAction.dataset.signupRecoveryMode;
+      if (nextMode === "resend") {
+        if (!email || busy) return;
+        busy = true;
+        recoveryAction.disabled = true;
+        try {
+          const { error } = await client.auth.resend({ type:"signup", email });
+          if (error) throw error;
+          pendingSignupEmail = email;
+          mode = "otp";
+          render();
+          startOtpResendCountdown();
+          showMessage("If a signup is awaiting verification, a fresh code is on its way.");
+        } catch {
+          showSignupRecoveryMessage("We couldn’t resend a signup code. Try signing in or resetting your password.");
+        } finally {
+          busy = false;
+          refreshAuthFormState();
+        }
+        return;
+      }
+      mode = nextMode;
       render();
       const emailInput = gate.querySelector('input[name="email"]');
       if (emailInput) emailInput.value = email;
