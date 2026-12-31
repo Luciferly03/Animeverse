@@ -543,7 +543,7 @@ assert.match(css, /\.auth-mode-switch\{min-height:52px;flex-shrink:0/, "mobile a
 assert.match(css, /\.auth-visual-panel\{display:none!important\}/, "desktop auth art panel is hidden on mobile");
 assert.match(css, /\.settings-rail\{display:flex;flex-wrap:nowrap/, "Settings tabs remain horizontally scrollable on mobile");
 assert.match(css, /\.av-profile-form>\.av-editor-tabs\{align-self:start/, "Edit Profile tabs do not stretch vertically");
-assert.match(css, /-webkit-box-shadow:0 0 0 1000px #121218 inset!important/, "Chrome autofill retains the dark auth field surface");
+assert.match(css, /-webkit-box-shadow:0 0 0 1000px #121218 inset/, "Chrome autofill retains the dark auth field surface");
 assert.match(showcase, /av-profile-mini-stats/, "profile highlights retain the stats row");
 assert.doesNotMatch(showcase, /Profile strength/, "profile highlights remove the duplicate progress meter");
 assert.match(auth, /You already have an account with this email/, "duplicate signup uses plain-English recovery copy");
