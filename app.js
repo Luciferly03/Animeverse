@@ -948,7 +948,7 @@ function filterPanel(type = "anime") {
       <label>Minimum rating<select class="select-field" data-filter="score"><option value="">Any rating</option>${[9, 8, 7, 6, 5].map((score) => `<option value="${score}" ${state.filters.score === String(score) ? "selected" : ""}>${score}+ / 10</option>`).join("")}</select></label>
       ${manga ? "" : `<label>Minimum episodes<select class="select-field" data-filter="episodes"><option value="">Any length</option>${[[1,"1+ episodes"],[13,"13+ episodes"],[26,"26+ episodes"],[50,"50+ episodes"]].map(([value,label]) => `<option value="${value}" ${state.filters.episodes === String(value) ? "selected" : ""}>${label}</option>`).join("")}</select></label>`}
     </div><div class="filter-actions"><button class="button button-primary button-small" type="button" data-action="apply-filters">Apply filters</button><button class="button button-secondary button-small" type="button" data-action="clear-filters">Clear all</button></div>
-  </details>`;
+  </details></div>`;
 }
 
 function normalizeSearchText(value) {
