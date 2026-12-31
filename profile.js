@@ -112,6 +112,7 @@ window.profileView = function() {
     const tasteDNA = topTasteGenres.length
       ? '<div class="av-taste-dna">' + topTasteGenres.map(([genre,weight]) => '<div class="av-dna-row"><span>' + esc(genre) + '</span><div><i style="width:' + Math.round(weight / maxTasteWeight * 100) + '%"></i></div></div>').join("") + '</div>'
       : '<p class="av-dna-empty">Add titles to your library to reveal your Taste DNA.</p>';
+    const profileCompleteness = Math.round(([profile.display_name, profile.username, profile.bio, profile.avatar_url, (profile.favorite_genres || []).length].filter(Boolean).length / 5) * 100);
     const statsMarkup = '<div class="av-profile-deep-stats">' +
       '<button type="button" data-profile-stat="episodes"><strong>' + episodesWatched.toLocaleString() + '</strong><span>EPISODES</span></button>' +
       '<button type="button" data-profile-stat="hours"><strong>' + (hoursWatched ? hoursWatched.toFixed(1) + 'h' : '—') + '</strong><span>HOURS</span></button>' +
@@ -144,10 +145,11 @@ window.profileView = function() {
           '<div class="av-profile-avatar av-profile-avatar-large">' + avatar + '</div>' +
           '<div class="av-profile-identity-copy"><div class="av-profile-name-row"><div><h1>' + esc(name) + '</h1><p class="av-profile-handle">' + (username ? '@' + esc(username) : 'Username not set') + '</p></div><span class="av-rank-badge">✦ ' + esc(rank) + '</span></div>' +
           '<p class="av-profile-bio">' + esc(bio) + '</p></div>' +
-          '<div class="av-profile-sharing"><button type="button" class="av-share-profile" data-action="share-profile" ' + (!username || !isPublic ? 'disabled' : '') + '>Share profile</button><button type="button" class="av-visibility-toggle" data-action="toggle-public-profile" aria-pressed="' + String(isPublic) + '">' + (isPublic ? 'Public profile' : 'Private profile') + '</button></div>' +
+          '<div class="av-profile-sharing"><button type="button" class="av-share-profile" data-action="share-profile" ' + (!username || !isPublic ? 'disabled' : '') + '>' + (username ? 'Copy profile link · @' + esc(username) : 'Share profile') + '</button><button type="button" class="av-visibility-toggle" data-action="toggle-public-profile" aria-pressed="' + String(isPublic) + '">' + (isPublic ? 'Public profile' : 'Private profile') + '</button></div>' +
           '<button class="av-edit-jump" type="button" data-action="toggle-profile-editor" aria-controls="av-profile-editor" aria-expanded="false">Edit profile <span>↗</span></button>' +
         '</div>' +
         '<div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + watching + '</strong><span>WATCHING</span></div><div><strong>' + completed + '</strong><span>COMPLETED</span></div><div><strong>' + genreCount + '</strong><span>GENRES</span></div></div>' + 
+        (profileCompleteness < 100 ? '<div class="av-profile-completeness"><div><span>PROFILE COMPLETENESS</span><strong>' + profileCompleteness + '%</strong></div><div class="av-profile-completeness-track"><i style="width:' + profileCompleteness + '%"></i></div></div>' : '') +
         statsMarkup + (username ? '<p class="av-profile-link-row">Public link: <code>/u/' + esc(username) + '</code></p>' : (window.AVSync?.state?.user ? '<p class="av-profile-link-row">Choose a username to create a shareable public link.</p>' : '')) +
       '</section>' +
       '<div class="av-profile-layout">' +
@@ -162,7 +164,7 @@ window.profileView = function() {
             '<div class="av-editor-group"><h3>Audio preference</h3><div class="av-profile-genres">' + [{v:"sub",t:"Sub"},{v:"dub",t:"Dub"},{v:"either",t:"Either"}].map(x=>'<label><input type="radio" name="pref_audio" value="'+x.v+'"'+(preferences.audio===x.v?' checked':'')+'><span>'+x.t+'</span></label>').join("") + '</div></div>' +
             '<div class="av-editor-group"><h3>Vibes you love</h3><div class="av-profile-genres">' + ["Dark Fantasy","OP Protagonist","Plot Twists","Emotional","World Building","10/10 Endings","Mind Games","Romance"].map(v=>'<label><input type="checkbox" name="vibe" value="'+v+'"'+((preferences.vibes||[]).includes(v)?' checked':'')+'><span>'+v+'</span></label>').join("") + '</div></div>' +
           '</div>' +
-          '</div><div class="av-editor-panel" data-editor-panel="look"><div class="av-editor-group"><h3>Profile banner</h3><div class="av-banner-presets"><label><input type="radio" name="banner_preset" data-banner-choice="crimson" value="crimson"' + ((preferences.banner_preset || "crimson") === "crimson" ? ' checked' : '') + '><span>Crimson</span></label><label><input type="radio" name="banner_preset" data-banner-choice="midnight" value="midnight"' + ((preferences.banner_preset || "crimson") === "midnight" ? ' checked' : '') + '><span>Midnight</span></label><label><input type="radio" name="banner_preset" data-banner-choice="nebula" value="nebula"' + ((preferences.banner_preset || "crimson") === "nebula" ? ' checked' : '') + '><span>Nebula</span></label></div></div><div class="av-editor-group"><h3>Choose an avatar</h3><div class="av-avatar-presets">' + avatarPresets.map(item=>'<button type="button" class="av-avatar-preset'+(preferences.avatar_preset===item.id?' is-selected':'')+'" data-avatar-preset="'+item.id+'" aria-label="Choose '+esc(item.label)+' avatar" aria-pressed="'+(preferences.avatar_preset===item.id?'true':'false')+'"><span>'+item.svg+'</span></button>').join("") + '</div><label class="av-upload-label" for="av-avatar-file" data-progress-target="avatar">Upload your own photo</label><input class="av-avatar-file" id="av-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"><small class="av-field-hint">JPG, PNG or WebP · up to 2 MB</small></div></div>' +
+          '</div><div class="av-editor-panel" data-editor-panel="look"><div class="av-editor-group"><h3>Profile banner</h3><div class="av-banner-presets"><label><input type="radio" name="banner_preset" data-banner-choice="crimson" value="crimson"' + ((preferences.banner_preset || "crimson") === "crimson" ? ' checked' : '') + '><span>Crimson</span></label><label><input type="radio" name="banner_preset" data-banner-choice="obsidian" value="obsidian"' + ((preferences.banner_preset || "crimson") === "obsidian" ? ' checked' : '') + '><span>Obsidian</span></label><label><input type="radio" name="banner_preset" data-banner-choice="sakura-dusk" value="sakura-dusk"' + ((preferences.banner_preset || "crimson") === "sakura-dusk" ? ' checked' : '') + '><span>Sakura Dusk</span></label><label><input type="radio" name="banner_preset" data-banner-choice="emerald" value="emerald"' + ((preferences.banner_preset || "crimson") === "emerald" ? ' checked' : '') + '><span>Emerald</span></label><label><input type="radio" name="banner_preset" data-banner-choice="midnight" value="midnight"' + ((preferences.banner_preset || "crimson") === "midnight" ? ' checked' : '') + '><span>Midnight</span></label><label><input type="radio" name="banner_preset" data-banner-choice="nebula" value="nebula"' + ((preferences.banner_preset || "crimson") === "nebula" ? ' checked' : '') + '><span>Nebula</span></label></div></div><div class="av-editor-group"><h3>Choose an avatar</h3><div class="av-avatar-presets">' + avatarPresets.map(item=>'<button type="button" class="av-avatar-preset'+(preferences.avatar_preset===item.id?' is-selected':'')+'" data-avatar-preset="'+item.id+'" aria-label="Choose '+esc(item.label)+' avatar" aria-pressed="'+(preferences.avatar_preset===item.id?'true':'false')+'"><span>'+item.svg+'</span></button>').join("") + '</div><div class="av-avatar-dropzone" tabindex="0" aria-label="Drop or paste a profile photo here"><label class="av-upload-label" for="av-avatar-file" data-progress-target="avatar">Upload your own photo</label><input class="av-avatar-file" id="av-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"><small class="av-field-hint">JPG, PNG or WebP · up to 2 MB · drop or paste supported</small></div><button class="av-remove-avatar" type="button" data-action="remove-avatar" ' + (profile.avatar_url ? '' : 'hidden') + '>Remove photo</button></div></div>' +
           '<div class="av-profile-actions"><button class="button button-primary" type="submit">Save changes</button><button class="button button-secondary" type="button" data-action="toggle-profile-editor">Cancel</button></div><p class="av-profile-message" id="av-profile-message" aria-live="polite"></p></form></section>' +
         '</main>' +
         '<aside class="av-profile-sidebar"><section class="av-profile-panel av-taste-card"><span class="av-panel-kicker">YOUR TASTE</span><h3>Taste summary</h3><p id="av-taste-summary">' + esc(tasteSummary(preferences, selected)) + '</p><h4 class="av-dna-heading">TASTE DNA</h4>' + tasteDNA + '<div class="av-about-divider"></div><div class="av-about-row"><span>Favorite genres</span><strong>' + (selected.length ? selected.length : '—') + '</strong></div><div class="av-about-genres">' + (selected.length ? selected.slice(0,6).map(g => '<span>' + esc(g) + '</span>').join("") : '<span>Pick your genres</span>') + '</div><div class="av-taste-vibes">' + ((preferences.vibes || []).length ? preferences.vibes.slice(0,4).map(v => '<span>' + esc(v) + '</span>').join("") : '<span>Add your favorite vibes</span>') + '</div></section><section class="av-profile-panel av-profile-tip"><span class="av-tip-icon">✦</span><strong>Your space. Your taste.</strong><p>Your profile is your anime journey, one title at a time.</p></section></aside>' +
@@ -348,13 +350,20 @@ window.profileView = function() {
       }
       return;
     }
+    if (event.target.closest("[data-action='remove-avatar']")) {
+      const button = event.target.closest("[data-action='remove-avatar']");
+      button.disabled = true;
+      try { await window.AVSync.removeAvatar(); window.render?.(); window.toast?.("Profile photo removed."); }
+      catch (error) { window.toast?.(error.message || "Could not remove your photo."); button.disabled = false; }
+      return;
+    }
     const presetButton = event.target.closest("[data-avatar-preset]");
-    if (!presetButton || !window.AVSync) return;
+    if (!presetButton || !presetButton.closest("#av-profile-form") || !window.AVSync) return;
     const current = window.AVSync.profile?.preferences || {};
     const message = document.querySelector("#av-profile-message");
     presetButton.disabled = true;
     try {
-      await window.AVSync.updateProfile({ preferences:{ ...current, avatar_preset:presetButton.dataset.avatarPreset } });
+      await window.AVSync.updateProfile({ avatar_url:null, preferences:{ ...current, avatar_preset:presetButton.dataset.avatarPreset } });
       window.render?.();
     } catch (error) {
       if (message) message.textContent = error.message || "Could not update avatar.";
@@ -427,9 +436,12 @@ window.profileView = function() {
     const message = document.querySelector("#av-profile-message");
     const uploadButton = document.querySelector("[data-progress-target=avatar]");
     window.AVMotion?.start(uploadButton);
-    if (message) message.textContent = "Uploading avatar…";
+    if (message) message.textContent = "Preparing your photo…";
     try {
-      await window.AVSync.uploadAvatar(file);
+      const cropped = await window.AVAvatarStudio.open(file);
+      if (!cropped) { if (message) message.textContent = "Photo selection cancelled."; return; }
+      if (message) message.textContent = "Uploading avatar…";
+      await window.AVSync.uploadAvatar(cropped);
       window.AVMotion?.finish(uploadButton, true);
       if (message) message.textContent = "Avatar updated.";
       await new Promise(resolve => window.setTimeout(resolve, 320));
@@ -439,6 +451,22 @@ window.profileView = function() {
       if (message) message.textContent = error.message || "Avatar upload failed.";
     }
   });
+
+  document.addEventListener("error", event => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || image.dataset.avatarFallback === "true") return;
+    const host = image.closest("#top-avatar,.av-profile-avatar,.av-avatar-preview,.av-friend-avatar,.av-chat-avatar");
+    if (!host) return;
+    image.dataset.avatarFallback = "true";
+    const imageName = String(image.alt || "").replace(/\s+avatar$/i, "").trim();
+    const hostName = String(host.getAttribute("aria-label") || "").trim();
+    const isOwnAvatar = Boolean(image.closest("#top-avatar,.av-profile-avatar,.av-avatar-preview"));
+    const name = imageName || hostName || (isOwnAvatar ? window.AVSync?.profile?.display_name : "") || "Anime fan";
+    const fallback = document.createElement("span");
+    fallback.className = "av-avatar-monogram";
+    fallback.textContent = String(name).trim().charAt(0).toUpperCase() || "A";
+    image.replaceWith(fallback);
+  }, true);
 
   window.addEventListener("animeverse:cloud-ready", () => {
     if (document.querySelector("#current-section")?.textContent === "PROFILE") window.render?.();
@@ -488,9 +516,12 @@ window.profileView = function() {
         const image = imageFor(item);
         return '<article class="av-public-title-card">' + (image ? '<img loading="lazy" src="' + esc(image) + '" alt="' + esc(titleFor(item)) + ' cover">' : '<div class="av-public-title-fallback">A</div>') + '<strong>' + esc(titleFor(item)) + '</strong><span>' + esc(item.status || 'In library') + '</span></article>';
       };
-      const avatar = profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="' + esc(profile.display_name) + ' avatar">' : esc((profile.display_name || 'A').charAt(0).toUpperCase());
+      const publicPrefs = profile.preferences && typeof profile.preferences === "object" ? profile.preferences : {};
+      const publicAvatarPreset = avatarPresets.find(item => item.id === publicPrefs.avatar_preset);
+      const avatar = profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="' + esc(profile.display_name) + ' avatar">' : publicAvatarPreset ? '<span class="av-avatar-emoji" aria-label="' + esc(publicAvatarPreset.label) + ' avatar">' + publicAvatarPreset.svg + '</span>' : esc((profile.display_name || 'A').charAt(0).toUpperCase());
+      const publicBanner = ["crimson","midnight","nebula","obsidian","sakura-dusk","emerald"].includes(publicPrefs.banner_preset) ? publicPrefs.banner_preset : "crimson";
       const genres = Array.isArray(profile.favorite_genres) ? profile.favorite_genres : [];
-      return '<div class="av-public-profile"><section class="av-profile-hero"><div class="av-profile-banner" data-banner-preset="' + esc('crimson') + '"><span class="av-banner-label">ANIMEVERSE COMMUNITY</span></div><div class="av-profile-identity"><div class="av-profile-avatar av-profile-avatar-large">' + avatar + '</div><div class="av-profile-identity-copy"><div class="av-profile-name-row"><div><h1>' + esc(profile.display_name || profile.username) + '</h1><p class="av-profile-handle">@' + esc(profile.username) + '</p></div><span class="av-rank-badge">✦ ' + rank + '</span></div><p class="av-profile-bio">' + esc(profile.bio || 'An ANIMEVERSE member.') + '</p></div><button type="button" class="av-share-profile" data-action="share-public-profile">Share profile</button></div><div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + episodes + '</strong><span>EPISODES</span></div><div><strong>' + average + '</strong><span>AVG RATING</span></div><div><strong>' + genres.length + '</strong><span>GENRES</span></div></div></section><section class="av-profile-panel av-top4-panel"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">SIGNATURE PICKS</span><h2>Top 4</h2></div></div><div class="av-top4-grid">' + (pinned.length ? pinned.map(cardFor).join('') : '<p class="av-top4-empty">No pinned titles yet.</p>') + '</div></section><section class="av-profile-panel"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">COLLECTION</span><h2>Anime & manga</h2></div></div><div class="av-public-library-grid">' + library.slice(0,24).map(cardFor).join('') + '</div></section>' + scoreEvolution + '<section class="av-profile-panel"><span class="av-panel-kicker">FAVORITE GENRES</span><div class="av-about-genres">' + genres.map(genre => '<span>' + esc(genre) + '</span>').join('') + '</div></section></div>';
+      return '<div class="av-public-profile"><section class="av-profile-hero"><div class="av-profile-banner" data-banner-preset="' + esc(publicBanner) + '"><span class="av-banner-label">ANIMEVERSE COMMUNITY</span></div><div class="av-profile-identity"><div class="av-profile-avatar av-profile-avatar-large">' + avatar + '</div><div class="av-profile-identity-copy"><div class="av-profile-name-row"><div><h1>' + esc(profile.display_name || profile.username) + '</h1><p class="av-profile-handle">@' + esc(profile.username) + '</p></div><span class="av-rank-badge">✦ ' + rank + '</span></div><p class="av-profile-bio">' + esc(profile.bio || 'An ANIMEVERSE member.') + '</p></div><button type="button" class="av-share-profile" data-action="share-public-profile">Share profile</button></div><div class="av-profile-statbar"><div><strong>' + library.length + '</strong><span>COLLECTION</span></div><div><strong>' + episodes + '</strong><span>EPISODES</span></div><div><strong>' + average + '</strong><span>AVG RATING</span></div><div><strong>' + genres.length + '</strong><span>GENRES</span></div></div></section><section class="av-profile-panel av-top4-panel"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">SIGNATURE PICKS</span><h2>Top 4</h2></div></div><div class="av-top4-grid">' + (pinned.length ? pinned.map(cardFor).join('') : '<p class="av-top4-empty">No pinned titles yet.</p>') + '</div></section><section class="av-profile-panel"><div class="av-profile-panel-head"><div><span class="av-panel-kicker">COLLECTION</span><h2>Anime & manga</h2></div></div><div class="av-public-library-grid">' + library.slice(0,24).map(cardFor).join('') + '</div></section>' + scoreEvolution + '<section class="av-profile-panel"><span class="av-panel-kicker">FAVORITE GENRES</span><div class="av-about-genres">' + genres.map(genre => '<span>' + esc(genre) + '</span>').join('') + '</div></section></div>';
     };
     window.profileView = publicProfileView;
     if (typeof state !== "undefined") state.route = "profile";
@@ -500,6 +531,10 @@ window.profileView = function() {
         const { data, error } = await window.AVSync.client.rpc("get_public_profile_by_username", { p_username: requestedUsername });
         if (error) throw error;
         publicData = data;
+        if (data?.profile && data.profile.is_public !== false) {
+          const { data: prefsRow } = await window.AVSync.client.from("profiles").select("preferences").eq("username", requestedUsername).eq("is_public", true).maybeSingle();
+          if (prefsRow?.preferences) publicData.profile.preferences = { avatar_preset:prefsRow.preferences.avatar_preset, banner_preset:prefsRow.preferences.banner_preset };
+        }
       } catch (error) {
         console.warn("Public profile could not be loaded:", error.message);
         publicData = null;

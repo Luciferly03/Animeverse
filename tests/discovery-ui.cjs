@@ -62,9 +62,12 @@ assert.ok(mobileNav.includes('data-route="friends"'), "Socials remains in the bo
 assert.ok(app.includes('["community", "leaderboards", "settings"]'), "Socials does not activate the overflow-menu button");
 assert.ok(pagesBuild.includes("profile-showcase.js") && pagesBuild.includes("profile-showcase.css") && pagesBuild.includes("chat.js") && pagesBuild.includes("sw-update.js") && pagesBuild.includes("sw-update.css"), "Cloudflare Pages artifact includes profile showcase and chat runtime files");
 assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes the motion runtime");
-assert.match(serviceWorker, /animeverse-shell-v105/, "Phase 2 auth assets invalidate the offline shell cache");
+assert.ok(pagesBuild.includes("cp index.html legal.html") && pagesBuild.includes("app.js avatar-studio.js sync.js"), "Pages copy step publishes avatar-studio.js");
+assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js avatar-studio.js") && pagesBuild.includes("app.js avatar-studio.js sync.js"), "Pages minification loop includes avatar-studio.js");
+assert.ok(pagesBuild.includes("test -s dist/avatar-studio.js"), "Pages artifact asserts avatar-studio.js exists");
+assert.match(serviceWorker, /animeverse-shell-v106/, "Phase 2 auth assets invalidate the offline shell cache");
 assert.match(serviceWorker, /auth\.js\?v=20261231-p2-auth-v1/, "auth UI is precached with the current release version");
-assert.match(serviceWorker, /styles\.css\?v=20261231-p2-auth-v1/, "auth styles are precached with the current release version");
+assert.match(serviceWorker, /styles\.css\?v=20261231-p3-avatar-v1/, "Phase 3 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
@@ -669,9 +672,9 @@ assert.equal((css.match(/:root\s*\{/g) || []).length, 1, "styles.css has one can
 assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no !important overrides");
 
 assert.ok(html.includes("app.js?v=20261230-pr110-v1"), "HTML references the updated motion-pass app bundle version");
-assert.match(html, /sync\.js\?v=20261227-pr98-v1/, "HTML references the repaired onboarding bundle version");
+assert.match(html, /sync\.js\?v=20261231-p3-avatar-v1/, "HTML references the Phase 3 sync bundle version");
 
-assert.match(serviceWorker, /sync\.js\?v=20261227-pr98-v1/, "offline shell precaches the repaired onboarding bundle");
+assert.match(serviceWorker, /sync\.js\?v=20261231-p3-avatar-v1/, "offline shell precaches the Phase 3 sync bundle");
 
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
@@ -878,3 +881,22 @@ assert.match(app, /icon\("star"\)/, "rating action uses the star icon instead of
 assert.doesNotMatch(css, /\.title-cover\.av-tilt-active/, "poster tilt styles are removed");
 assert.match(app, /\["Quick watch", \["Supernatural", "Thriller"\]\]/, "quick mood label does not duplicate the Weekend binge filter");
 assert.doesNotMatch(app, /\["Weekend binge", \["Supernatural", "Thriller"\]\]/, "Weekend binge appears only as the dedicated duration filter");
+
+// Phase 3 avatar regression guards.
+const avatarStudio = fs.readFileSync("avatar-studio.js", "utf8");
+new vm.Script(avatarStudio);
+assert.ok(avatarStudio.includes("async function validate(file)"), "avatar uploads validate image MIME and magic bytes");
+assert.ok(avatarStudio.includes("file.size>LIMIT"), "avatar cropper rejects files over 2 MiB");
+assert.ok(avatarStudio.includes("canvas.toBlob"), "avatar cropper exports through canvas re-encoding");
+assert.ok(avatarStudio.includes('canvas width="256" height="256"'), "avatar cropper exports at 256×256");
+const publicProfileMarkup = profile.slice(profile.indexOf("const publicProfileView"), profile.indexOf("window.profileView = publicProfileView"));
+assert.doesNotMatch(publicProfileMarkup, /profile\\.(?:email|dob|auth_metadata)/i, "public profile DOM rendering never references private profile fields");
+assert.ok(avatarStudio.includes('"image/webp"'), "avatar cropper prefers WebP output");
+assert.ok(sync.includes("removeAvatarObject(previousAvatar)"), "avatar replacement and removal clean up the old object");
+assert.ok(profile.includes("avatar_url:null, preferences:"), "choosing a preset clears an uploaded photo");
+assert.ok(profile.includes('data-action="remove-avatar"'), "profile editor exposes a remove-photo action");
+assert.ok(profile.includes("publicAvatarPreset"), "public profiles render the saved avatar preset");
+assert.ok(profile.includes("publicBanner"), "public profiles render the saved banner preset");
+assert.ok(html.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is loaded in the app shell");
+assert.ok(html.includes("styles.css?v=20261231-p3-avatar-v1") && serviceWorker.includes("/styles.css?v=20261231-p3-avatar-v1"), "Phase 3 stylesheet cache key is synchronized");
+assert.ok(serviceWorker.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is cached in the PWA shell");
