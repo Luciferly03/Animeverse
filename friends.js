@@ -92,7 +92,7 @@
   }
 
   function view() {
-    if (!sync()?.state?.user) return '<section class="av-friends-page av-friends-guest"><div class="av-social-guest-layout"><article class="av-social-guest-primary"><h1>Make your fandom social.</h1><p>Find friends, swap watchlists and talk through every twist.</p><button class="button button-primary" type="button" data-auth-open>Sign in or create account</button></article><aside class="av-social-guest-details" aria-label="Social features"><div><strong>Find your people</strong><p>Search by username and grow your circle.</p></div><div><strong>Shared collections</strong><p>Discover new titles through friends’ shelves.</p></div><div><strong>Private chats</strong><p>Talk one-on-one after a friend request is accepted.</p></div></aside></div></section>';
+    if (!sync()?.state?.user) return '<section class="av-friends-page av-friends-guest"><div class="av-social-guest-layout"><article class="av-social-guest-primary"><h1>Socials</h1><p>Find friends, swap watchlists and talk through every twist.</p><button class="button button-primary" type="button" data-auth-open>Sign in or create account</button></article><aside class="av-social-guest-details" aria-label="Social features"><div><strong>Find your people</strong><p>Search by username and grow your circle.</p></div><div><strong>Shared collections</strong><p>Discover new titles through friends’ shelves.</p></div><div><strong>Private chats</strong><p>Talk one-on-one after a friend request is accepted.</p></div></aside></div></section>';
     if (state.profileLoading) return '<section class="av-friends-page"><div class="av-friends-empty"><span class="av-search-spinner"></span><strong>Opening collection…</strong><p>Loading this member’s anime, manga, ratings and reviews.</p></div></section>';
     if (state.profileError) return '<section class="av-friends-page"><button type="button" class="av-friends-back" data-friend-back>← Back to Socials</button>' + empty("Could not open this collection", state.profileError) + '<button type="button" class="button button-primary" data-profile-retry>Try again</button></section>';
     if (state.profile) return profileView(state.profile);
@@ -352,8 +352,9 @@
   window.addEventListener("animeverse:route", event => {
     if (event.detail === "friends") { state.profile = null; void refresh(); }
   });
-  window.addEventListener("animeverse:cloud-ready", () => { ensureOwnPresence(); if (location.hash === "#friends") void refresh(); });
+  const isSocialRoute = () => location.hash === "#friends" || /^\/(socials|friends)(\/|$)/i.test(location.pathname || "");
+  window.addEventListener("animeverse:cloud-ready", () => { ensureOwnPresence(); if (isSocialRoute()) void refresh(); });
   window.addEventListener("animeverse:signed-out", clearPresence);
   window.addEventListener("beforeunload", clearPresence);
-  if (location.hash === "#friends") { window.AVApp?.render(); void refresh(); }
+  if (isSocialRoute()) { window.AVApp?.render(); void refresh(); }
 })();

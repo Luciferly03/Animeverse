@@ -95,6 +95,7 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
 
     await page.goto(new URL("/socials", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     await page.locator(".av-social-guest-layout").waitFor({ state: "visible", timeout: 20000 });
+    assert.equal((await page.locator(".av-social-guest-primary h1").textContent() || "").trim(), "Socials", "signed-out Socials must use the Socials heading");
     for (const feature of ["Find your people", "Shared collections", "Private chats"]) {
       assert.ok(await page.getByText(feature, { exact: true }).isVisible(), "signed-out Socials must preview " + feature);
     }
@@ -111,6 +112,8 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await page.locator("#auth-gate").waitFor({ state: "detached", timeout: 10000 });
 
     await page.goto(new URL("/library", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    await page.locator(".av-library-guest-hero").waitFor({ state: "visible", timeout: 20000 });
+    assert.equal((await page.locator(".av-library-guest-intro h1").textContent() || "").trim(), "Your Library", "signed-out Library must show the Your Library heading");
     const importButton = page.locator('[data-action="import-mal-xml"]');
     await importButton.waitFor({ state: "visible", timeout: 20000 });
     await importButton.click();
@@ -125,6 +128,12 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     await discoverFirstLink.waitFor({ state: "visible", timeout: 45000 });
     assert.match(await discoverFirstLink.getAttribute("href") || "", /^\/(anime|manga)\/\d+\//, "discover poster results must be real detail links");
     assert.ok(await page.locator(".catalog-grid .anime-card .anime-card-copy-link").first().getAttribute("href"), "discover title must be a real detail link");
+    const titleClamp = await page.locator(".catalog-grid .anime-card .card-title").first().evaluate(node => {
+      const style = getComputedStyle(node);
+      return { whiteSpace: style.whiteSpace, lineClamp: style.webkitLineClamp };
+    });
+    assert.equal(titleClamp.whiteSpace, "normal", "discover card titles must wrap across two lines");
+    assert.equal(titleClamp.lineClamp, "2", "discover card titles must use a two-line clamp");
 
     await page.goto(new URL("/profile", baseUrl).toString(), { waitUntil: "domcontentloaded" });
     await page.locator(".av-profile-guest").waitFor({ state: "visible", timeout: 20000 });
