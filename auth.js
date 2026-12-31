@@ -5,9 +5,15 @@
   window.animeverseSupabase = client;
   let mode = "login";
   let pendingSignupEmail = "";
+  let pendingSignupUsername = "";
   let otpResendSeconds = 0;
   let otpResendInterval = null;
   let busy = false;
+  const LAST_AUTH_METHOD_KEY = "animeverse-last-auth-method";
+  const PENDING_AUTH_METHOD_KEY = "animeverse-pending-auth-method";
+  function getLastAuthMethod() { try { const value = localStorage.getItem(LAST_AUTH_METHOD_KEY); return ["google","discord","email"].includes(value) ? value : ""; } catch { return ""; } }
+  function rememberAuthMethod(method) { if (!["google","discord","email"].includes(method)) return; try { localStorage.setItem(LAST_AUTH_METHOD_KEY, method); localStorage.removeItem(PENDING_AUTH_METHOD_KEY); } catch {} }
+  function consumePendingAuthMethod() { try { const method = localStorage.getItem(PENDING_AUTH_METHOD_KEY); if (["google","discord"].includes(method)) rememberAuthMethod(method); } catch {} }
   let signOutPending = false;
   let authInitializing = true;
   let recoveryLinkDetected = false;
@@ -76,6 +82,7 @@
   function render(message = "") {
     const signup = mode === "signup", otp = mode === "otp", reset = mode === "reset" || mode === "recovery-expired", update = mode === "update";
     const setPassword = mode === "set-password";
+    const lastUsedMethod = getLastAuthMethod();
     const title = otp ? "Check your inbox" : signup ? "Create your account" : reset ? "Reset your password" : update || setPassword ? "Create your password" : "Welcome to ANIMEVERSE";
     const subtitle = otp ? "Enter the verification code we sent to your email address." : signup ? "Start with your email. We’ll verify it before you create a password." : mode === "recovery-expired" ? "This link is expired or incomplete. Enter your email below to request a fresh reset link." : reset ? "We’ll send you a secure password reset link." : setPassword ? "Your email is verified. Now secure your ANIMEVERSE account." : update ? "Choose a strong new password." : "Your next favorite story is waiting.";
     const googleIcon = '<svg class="oauth-icon google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 18Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2Z"/></svg>';
@@ -85,20 +92,54 @@
       '<section class="auth-clean-card" aria-labelledby="auth-title"><button class="auth-close-button" type="button" data-auth-close aria-label="Close sign in and continue as guest">×</button>' +
       '<div class="auth-clean-heading"><div class="auth-kicker">YOUR UNIVERSE STARTS HERE</div><h1 id="auth-title">' + title + '</h1><p>' + subtitle + '</p></div>' +
       ((!reset && !update && !setPassword && !otp) ? '<div class="auth-mode-switch ' + (signup ? 'is-signup' : '') + '" role="group" aria-label="Account access"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Sign in</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Create account</button></div>' : '') +
-      '<form id="auth-form" class="auth-form auth-form-clean">' +
-      (!update && !setPassword && !otp ? '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
+      ((!reset && !update && !setPassword && !otp) ? '<div class="oauth-stack"><button class="oauth-button" type="button" data-provider="google">' + googleIcon + '<span>Continue with Google</span>' + (lastUsedMethod === "google" ? '<small class="auth-last-used">Last used</small>' : '') + '</button><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span>' + (lastUsedMethod === "discord" ? '<small class="auth-last-used">Last used</small>' : '') + '</button></div><div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH EMAIL</span></div>' : '') +      '<form id="auth-form" class="auth-form auth-form-clean">' +
+      (!update && !setPassword && !otp ? '<label><span class="auth-label-line">Email address' + (lastUsedMethod === "email" && !signup ? '<small class="auth-last-used">Last used</small>' : '') + '</span><input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>' : '') +
+      (signup ? '<label><span class="auth-label-line">Choose a username</span><div class="auth-username-wrap"><span aria-hidden="true">@</span><input name="username" type="text" minlength="3" maxlength="16" pattern="[A-Za-z0-9_.]{3,16}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="your_handle" required></div><small class="auth-field-hint" id="auth-username-hint" aria-live="polite">3–16 characters · letters, numbers, underscores, or a dot</small></label>' : '') +
       (otp ? '<label for="auth-otp-token">Email verification code<input id="auth-otp-token" class="auth-otp-token" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="10" pattern="[0-9]{6,10}" placeholder="Enter your code" aria-label="Email verification code, 6 to 10 digits" required></label><p class="auth-otp-help">Enter the full code from your email (6–10 digits). Didn’t get it? Check your Spam/Junk folder.</p><button type="button" class="auth-resend-code" data-resend-code disabled>Resend code in 60s</button><button type="button" class="auth-change-email" data-mode="signup">Use a different email</button>' : '') +
       ((!signup && !reset && !otp) ? '<label>Password<div class="auth-password-wrap"><input id="auth-password" name="password" type="password" ' + ((update || setPassword) ? 'minlength="8" ' : '') + 'autocomplete="' + ((update || setPassword) ? 'new-password' : 'current-password') + '" placeholder="' + (update || setPassword ? 'At least 8 characters' : 'Enter your password') + '" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password" aria-label="Show password" aria-pressed="false"><svg class="auth-eye-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg><svg class="auth-eye-off-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 3-.4"></path></svg></button></div></label>' : '') +
-      ((update || setPassword) ? '<label>Confirm password<div class="auth-password-wrap"><input id="auth-password-confirm" name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password-confirm" aria-label="Show password" aria-pressed="false"><svg class="auth-eye-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg><svg class="auth-eye-off-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 3-.4"></path></svg></button></div></label><small class="auth-password-hint">At least 8 characters, with uppercase, lowercase, and a number.</small>' : '') +
+      ((update || setPassword) ? '<div class="auth-password-strength" aria-live="polite"><div class="auth-strength-top"><span>Password strength</span><strong data-strength-label>Not started</strong></div><div class="auth-strength-meter" aria-hidden="true"><i></i><i></i><i></i></div><ul class="auth-password-requirements"><li data-rule="length">At least 8 characters</li><li data-rule="upper">One uppercase letter</li><li data-rule="lower">One lowercase letter</li><li data-rule="number">One number</li></ul></div><label><span class="auth-label-line">Confirm password</span><div class="auth-password-wrap"><input id="auth-password-confirm" name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required><button type="button" class="auth-password-toggle" data-auth-password-toggle="auth-password-confirm" aria-label="Show password" aria-pressed="false"><svg class="auth-eye-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg><svg class="auth-eye-off-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 3-.4"></path></svg></button></div></label><small class="auth-password-hint">At least 8 characters, with uppercase, lowercase, and a number.</small>' : '') +
       (mode === 'login' ? '<div class="auth-forgot-row"><button type="button" data-mode="reset">Forgot password?</button></div>' : reset ? '<div class="auth-forgot-row"><button type="button" data-mode="login">← Back to sign in</button></div>' : '') +
       '<button class="auth-submit auth-submit-clean" type="submit">' + (otp ? 'Verify code' : reset ? 'Send reset link' : update || setPassword ? 'Save password' : signup ? 'Next' : 'Sign in') + '<span>→</span></button></form>' +
-      ((!reset && !update && !setPassword && !otp) ? '<div class="auth-divider auth-divider-clean"><span>OR CONTINUE WITH</span></div><div class="oauth-stack"><button class="oauth-button" type="button" data-provider="google">' + googleIcon + '<span>Continue with Google</span></button><button class="oauth-button" type="button" data-provider="discord">' + discordIcon + '<span>Continue with Discord</span></button></div>' : '') +
+
       '<p id="auth-message" class="auth-message" role="status" aria-live="polite" hidden></p>' +
       '<p class="auth-terms auth-terms-clean">By continuing, you agree to ANIMEVERSE’s <a href="/legal.html#terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge its <a href="/legal.html#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p><button class="auth-guest-link" type="button" data-auth-guest>Continue exploring as guest</button></section>' +
       '<footer class="auth-clean-footer"><span>© ANIMEVERSE</span><span>DISCOVER. TRACK. CONNECT.</span></footer></div></main>';
     if (message) showMessage(message);
+    refreshAuthFormState();
     if (otp) setTimeout(() => gate.querySelector("[data-otp-digit=\"0\"]")?.focus(), 0);
   }
+  function refreshAuthFormState() {
+    const form = gate.querySelector("#auth-form"), submitButton = form?.querySelector(".auth-submit");
+    if (!form || !submitButton) return;
+    const data = new FormData(form), email = String(data.get("email") || "").trim();
+    const username = String(data.get("username") || "").trim(), password = String(data.get("password") || "");
+    const confirm = String(data.get("passwordConfirm") || "");
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const usernameValid = /^[A-Za-z0-9_.]{3,16}$/.test(username);
+    const rules = { length:password.length >= 8, upper:/[A-Z]/.test(password), lower:/[a-z]/.test(password), number:/[0-9]/.test(password) };
+    const strength = Object.values(rules).filter(Boolean).length, panel = gate.querySelector(".auth-password-strength");
+    if (panel) {
+      panel.dataset.strength = String(strength);
+      const label = panel.querySelector("[data-strength-label]");
+      if (label) label.textContent = !password ? "Not started" : strength <= 1 ? "Weak" : strength <= 3 ? "Getting there" : "Strong";
+      panel.querySelectorAll("[data-rule]").forEach(item => item.classList.toggle("is-met", !!rules[item.dataset.rule]));
+      panel.querySelectorAll(".auth-strength-meter i").forEach((bar,index) => bar.classList.toggle("is-filled", index < Math.min(3,Math.ceil(strength*3/4))));
+    }
+    let valid = false;
+    if (mode === "login") valid = emailValid && !!password;
+    else if (mode === "signup") valid = emailValid && usernameValid;
+    else if (mode === "reset" || mode === "recovery-expired") valid = emailValid;
+    else if (mode === "otp") valid = /^\d{6,10}$/.test(String(data.get("otp") || ""));
+    else if (mode === "update" || mode === "set-password") valid = Object.values(rules).every(Boolean) && password === confirm;
+    submitButton.disabled = busy || !valid;
+    const hint = gate.querySelector("#auth-username-hint");
+    if (hint) {
+      hint.textContent = !username ? "3–16 characters · letters, numbers, underscores, or a dot" : usernameValid ? "Looks good. Availability is confirmed during account setup." : "Use 3–16 letters, numbers, underscores, or dots.";
+      hint.classList.toggle("is-error", !!username && !usernameValid);
+      hint.classList.toggle("is-success", usernameValid);
+    }
+  }
+
   function setAccessMode(eventName) {
     document.querySelector("#intro")?.classList.add("hidden");
     document.body.classList.remove("auth-required");
@@ -118,6 +159,7 @@
     if (!client || busy) { showMessage("Authentication is unavailable. Refresh and try again.", true); return; }
     const data = new FormData(form);
     const email = String(data.get("email") || "").trim().toLowerCase();
+    const username = String(data.get("username") || "").trim().toLowerCase();
     const password = String(data.get("password") || "");
     const passwordConfirm = String(data.get("passwordConfirm") || "");
     busy = true;
@@ -130,8 +172,9 @@
       let result;
       if (mode === "signup") {
         if (!email) throw new Error("Enter your email address.");
+        if (!/^[a-zA-Z0-9_.]{3,16}$/.test(username)) throw new Error("Choose a username with 3–16 letters, numbers, underscores, or dots.");
         const temporaryPassword = "Av9K" + Array.from(crypto.getRandomValues(new Uint8Array(28)), b => b.toString(16).padStart(2, "0")).join("");
-        result = await client.auth.signUp({ email, password: temporaryPassword, options: { data: { password_setup_required: true } } });
+        result = await client.auth.signUp({ email, password: temporaryPassword, options: { data: { password_setup_required: true, username, display_name: username } } });
         if (result.error) throw result.error;
         if (result.data.session) { await client.auth.signOut({ scope:"local" }); throw new Error("Email confirmation is disabled in Supabase. Enable email confirmations to use OTP signup."); }
         if (Array.isArray(result.data.user?.identities) && result.data.user.identities.length === 0) {
@@ -139,6 +182,7 @@
           return;
         }
         pendingSignupEmail = email;
+        pendingSignupUsername = username;
         mode = "otp";
         startOtpResendCountdown();
         render();
@@ -193,6 +237,7 @@
         mode = "login"; render("Password updated. Sign in with your new password."); return;
       }
       if (result?.error) throw result.error;
+      if (mode === "login") rememberAuthMethod("email");
     } catch (error) { motionFailed = true; showMessage(error.message || "We couldn’t complete that request. Try again.", true); }
     finally {
       busy = false;
@@ -203,6 +248,7 @@
         submitButton.disabled = false;
         submitButton.innerHTML = (mode === "otp" ? "Verify code" : mode === "reset" || mode === "recovery-expired" ? "Send reset link" : mode === "update" || mode === "set-password" ? "Save password" : mode === "signup" ? "Next →" : "Sign in") + "<span>→</span>";
       }
+      refreshAuthFormState();
       if (motionStarted) window.AVMotion?.finish(button, !motionFailed);
     }
   }
@@ -218,12 +264,15 @@
     const providerButton = event.target.closest("[data-provider]");
     if (providerButton) {
       if (!client || busy) return;
-      busy = true; showMessage("Connecting to " + providerButton.dataset.provider + "…");
+      const provider = providerButton.dataset.provider;
+      try { localStorage.setItem(PENDING_AUTH_METHOD_KEY, provider); } catch {}
+      busy = true; showMessage("Connecting to " + provider + "…");
       providerButton.disabled = true;
       try {
-        const result = await client.auth.signInWithOAuth({ provider: providerButton.dataset.provider, options: { redirectTo: redirect() } });
+        const result = await client.auth.signInWithOAuth({ provider, options: { redirectTo: redirect(), ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : {}) } });
         if (result.error) throw result.error;
       } catch (error) {
+        try { localStorage.removeItem(PENDING_AUTH_METHOD_KEY); } catch {}
         busy = false;
         providerButton.disabled = false;
         showMessage(error.message || "Could not connect to this provider. Please try again.", true);
@@ -246,8 +295,10 @@
   });
   gate.addEventListener("input", event => {
     const input = event.target.closest("#auth-otp-token");
-    if (!input) return;
-    input.value = input.value.replace(/\D/g, "").slice(0, 10);
+    if (input) input.value = input.value.replace(/\D/g, "").slice(0, 10);
+    const usernameInput = event.target.closest('input[name="username"]');
+    if (usernameInput) usernameInput.value = usernameInput.value.replace(/[^a-zA-Z0-9_.]/g, "").slice(0, 16);
+    refreshAuthFormState();
   });
   gate.addEventListener("paste", event => {
     const input = event.target.closest("#auth-otp-token");
@@ -300,6 +351,7 @@
     return;
   }
   client.auth.onAuthStateChange((event, session) => {
+    if (session?.user && event === "SIGNED_IN") consumePendingAuthMethod();
     if (authInitializing || recoveryDismissed) return;
     if (event === "PASSWORD_RECOVERY") {
       if (!session) { showRecoveryExpired(); return; }
@@ -371,6 +423,7 @@
         : await client.auth.getSession();
       if (sessionResult.error) throw sessionResult.error;
       if (sessionResult.data.session?.user) {
+        consumePendingAuthMethod();
         if (sessionResult.data.session.user.user_metadata?.password_setup_required) {
           mode = "set-password";
           render();

@@ -433,7 +433,7 @@
     root.className = "av-overlay";
     const suggestedName = profile.display_name || state.user?.user_metadata?.display_name || "";
     const existingDob = profile.dob ? String(profile.dob).split("-") : [];
-    const existingUsername = profile.username && !profile.username.startsWith("user_") ? profile.username : "";
+    const existingUsername = (profile.username && !profile.username.startsWith("user_") ? profile.username : "") || String(state.user?.user_metadata?.username || "").trim().toLowerCase();
     const providers = state.user?.app_metadata?.providers || [];
     const needsGooglePassword = providers.includes("google") && !providers.includes("email");
     const identityStep = needsGooglePassword ? 2 : 1;
