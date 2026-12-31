@@ -6,8 +6,7 @@
   });
 
   const blockedProfileWords = ["fuck","shit","bitch","bastard","asshole","dick","pussy","cunt","motherfucker","slut","whore","nazi","terrorist","chutiya","madarchod","behenchod","bhosdi","gaand","randi","harami","kamina"];
-  function isLuciferUsernameException() { return String(state.user?.email || "").toLowerCase() === "animeversesupport@gmail.com"; }
-  function validUsernameFormat(value) { const clean = String(value || "").trim().toLowerCase(); return /^[a-z0-9_]{3,20}$/.test(clean) || (isLuciferUsernameException() && clean === "lucifer.ly"); }
+  function validUsernameFormat(value) { return /^[a-z0-9_.]{3,20}$/.test(String(value || "").trim().toLowerCase()); }
   function profileTextError(value, label) {
     const clean = String(value || "").toLowerCase()
       .replace(/[0]/g, "o").replace(/[1!]/g, "i").replace(/[3]/g, "e")
@@ -343,7 +342,7 @@
     if (nameError) throw new Error(nameError);
     const usernameError = profileTextError(allowed.username, "Username");
     if (usernameError) throw new Error(usernameError);
-    if (allowed.username && !validUsernameFormat(allowed.username)) throw new Error("Username must be 3–20 letters, numbers, or underscores.");
+    if (allowed.username && !validUsernameFormat(allowed.username)) throw new Error("Username must be 3–20 letters, numbers, underscores, or a dot.");
     if (allowed.username && allowed.username !== state.profile?.username && !await isUsernameAvailable(allowed.username)) throw new Error("That username is already taken. Try another one.");
     const { data, error } = await client.from("profiles").update({ ...allowed, updated_at: new Date().toISOString() }).eq("id",state.user.id).select("*").single();
     if (error) {
@@ -450,7 +449,7 @@
           <div class="av-onboarding-icon">✦</div><h2 id="av-onboarding-title">Create your identity.</h2>
           <p>This is how the ANIMEVERSE community will know you.</p>
           <label>Display name<input name="display_name" form="av-onboarding-form" maxlength="32" required value="${esc(suggestedName)}" placeholder="What should we call you?"></label>
-          <label>Unique username<div class="av-username-field"><span>@</span><input name="username" form="av-onboarding-form" maxlength="20" minlength="3" pattern="[a-zA-Z0-9_]{3,20}" required value="${esc(existingUsername)}" placeholder="your_handle" autocomplete="username"></div><small id="av-username-status">3–20 characters · letters, numbers, underscores</small></label>
+          <label>Unique username<div class="av-username-field"><span>@</span><input name="username" form="av-onboarding-form" maxlength="20" minlength="3" pattern="[a-zA-Z0-9_.]{3,20}" required value="${esc(existingUsername)}" placeholder="your_handle" autocomplete="username"></div><small id="av-username-status">3–20 characters · letters, numbers, underscores, or a dot</small></label>
           <p class="av-form-error" id="av-step-error" aria-live="polite"></p>
           <button type="button" class="av-primary" id="av-next-step">Continue <span>→</span></button>
         </div>
@@ -515,7 +514,7 @@
       checkTimer = setTimeout(async () => {
         const value = usernameInput.value.trim().toLowerCase();
         if (!validUsernameFormat(value)) {
-          usernameStatus.textContent = "Use 3–20 letters, numbers, or underscores.";
+          usernameStatus.textContent = "Use 3–20 letters, numbers, underscores, or a dot.";
           usernameStatus.className = "is-error";
           return;
         }
@@ -537,7 +536,7 @@
       const displayError = profileTextError(displayName, "Display name");
       const usernameError = profileTextError(username, "Username");
       if (displayError || usernameError) { error.textContent = displayError || usernameError; return; }
-      if (!validUsernameFormat(username)) { error.textContent = "Username must be 3–20 letters, numbers, or underscores."; return; }
+      if (!validUsernameFormat(username)) { error.textContent = "Username must be 3–20 letters, numbers, underscores, or a dot."; return; }
       const next = root.querySelector("#av-next-step");
       next.disabled = true; next.textContent = "Checking…";
       try {
