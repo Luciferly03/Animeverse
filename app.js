@@ -2539,14 +2539,14 @@ function detailPageView() {
   const availabilityUrl = "https://www.justwatch.com/" + regionCode + "/search?q=" + encodeURIComponent(titleOf(item));
   const providerList = officialStreams.length
     ? officialStreams.map((platform) => `<a class="provider-pill" href="${escapeHtml(platform.href)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark provider-brand-${platform.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")}" aria-hidden="true"><span>${escapeHtml(platform.name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase())}</span></span>${escapeHtml(platform.name)} ${icon("arrow")}</a>`)
-    : [`<a class="provider-pill" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>JW</span></span>Check legal availability · ${escapeHtml(regionLabel)} ${icon("arrow")}</a>`];
+    : [`<a class="provider-pill" href="${escapeHtml(availabilityUrl)}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true"><span>JW</span></span><span class="provider-pill-name">Check legal availability · ${escapeHtml(regionLabel)}</span> ${icon("arrow")}</a>`];
   const readPlatforms = [
     { name:"MANGA Plus", href:"https://mangaplus.shueisha.co.jp/titles", note:"Browse official Shueisha releases" },
     { name:"VIZ", href:"https://www.viz.com/search?search=" + encodeURIComponent(titleOf(item)), note:"Search the VIZ catalog" },
     { name:"BookWalker", href:"https://global.bookwalker.jp/search/?q=" + encodeURIComponent(titleOf(item)), note:"Search digital manga editions" },
     { name:"Kindle Store", href:"https://www.amazon.com/s?k=" + encodeURIComponent(titleOf(item) + " manga"), note:"Search ebook editions" },
   ];
-  const readLinks = `<div class="provider-pill-list">${readPlatforms.map((platform) => `<a class="provider-pill" href="${platform.href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${escapeHtml(platform.name.slice(0,2).toUpperCase())}</span>${escapeHtml(platform.name)} ${icon("arrow")}</a>`).join("")}</div>`;
+  const readLinks = `<div class="provider-pill-list">${readPlatforms.map((platform) => `<a class="provider-pill" href="${platform.href}" target="_blank" rel="noopener noreferrer"><span class="provider-logo provider-logo-mark" aria-hidden="true">${escapeHtml(platform.name.slice(0,2).toUpperCase())}</span><span class="provider-pill-name">${escapeHtml(platform.name)}</span> ${icon("arrow")}</a>`).join("")}</div>`;
   const visibleProviders = state.detailProvidersExpanded ? providerList : providerList.slice(0,6);
   const streams = `<div class="provider-pill-list ${state.detailProvidersExpanded ? "is-expanded" : ""}">${visibleProviders.join("")}</div>`;
   const providerToggle = providerList.length > 9 ? `<button class="provider-more-toggle" type="button" data-action="toggle-providers">${state.detailProvidersExpanded ? "Show fewer services" : `Show ${providerList.length - 6} more services`}</button>` : "";
