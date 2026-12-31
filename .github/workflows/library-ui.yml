@@ -70,9 +70,7 @@ jobs:
         run: node tests/friend-profile-filters.cjs
       - name: Test library insights and backup export
         run: node tests/library-ui.cjs
-      - name: Test library editor, score, dates and completion motion
-        run: node tests/library-editor.cjs
-      - name: Test MAL anime and manga editor
+      - name: Test MAL anime and manga editor, score, dates and completion motion
         run: node tests/library-editor.cjs
       - name: Test professional settings and data backup
         env:

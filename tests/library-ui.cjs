@@ -5,7 +5,7 @@ const fs = require("node:fs/promises");
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: "block" });
   await context.addInitScript(() => {
-    window.AVSync = { state: { user: { id: "library-ui-test-user", email: "library-ui@example.test" }, syncNow: async () => ({}) } };
+    window.AVSync = { state: { user: { id: "library-ui-test-user", email: "library-ui@example.test" } }, syncNow: async () => ({}) };
     localStorage.setItem("animeverse-intro", "false");
     localStorage.setItem("animeverse-library", JSON.stringify([
       { mal_id: 101, title: "Test Anime", type: "TV", episodes: 12, episodesWatched: 4, libraryStatus: "watching", progressDates: [new Date().toISOString().slice(0,10)], libraryEntry: { score: 8 } },

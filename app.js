@@ -1281,6 +1281,7 @@ function libraryStreak() {
   state.library.forEach(item => {
     (Array.isArray(item.progressDates) ? item.progressDates : []).forEach(value => { if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(value))) dates.add(String(value)); });
     (Array.isArray(item.progressLog) ? item.progressLog : []).forEach(entry => { const value = String(entry?.date || "").slice(0,10); if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) dates.add(value); });
+    [item.updated_at,item.libraryEntry?.updated_at].forEach(value => { const day = String(value || "").slice(0,10); if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day)) dates.add(day); });
   });
   const now = new Date(); const cursor = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
   const key = date => date.toISOString().slice(0,10);
@@ -1299,6 +1300,7 @@ function libraryView() {
   const filters = state.libraryMediaType === "manga" ? ["all", "plan to read", "reading", "on hold", "completed", "dropped"] : ["all", "plan to watch", "watching", "on hold", "completed", "dropped"];
   const filtered = state.libraryFilter === "all" ? activeMedia : activeMedia.filter(entry => entry.libraryStatus === state.libraryFilter);
   const count = status => activeMedia.filter(entry => entry.libraryStatus === status).length;
+  const countAll = status => state.library.filter(entry => entry.libraryStatus === status).length;
   const streak = libraryStreak();
   const progressFor = (items, manga) => {
     const current = items.reduce((sum, item) => sum + Math.max(0, Number(manga ? item.chaptersRead : item.episodesWatched) || 0), 0);
@@ -1310,10 +1312,10 @@ function libraryView() {
   const rated = state.library.map((item) => Number(item.libraryEntry?.score ?? item.score)).filter((score) => Number.isFinite(score) && score > 0);
   const average = rated.length ? (rated.reduce((sum, score) => sum + score, 0) / rated.length).toFixed(1) : "—";
   const statusStats = [
-    ["In progress", count("watching") + count("reading"), "Watching and reading"],
-    ["Completed", count("completed"), "Finished stories"],
-    ["Planning", count("plan to watch") + count("plan to read"), "Up next"],
-    ["On hold", count("on hold"), "Paused"],
+    ["In progress", countAll("watching") + countAll("reading"), "Watching and reading"],
+    ["Completed", countAll("completed"), "Finished stories"],
+    ["Planning", countAll("plan to watch") + countAll("plan to read"), "Up next"],
+    ["On hold", countAll("on hold"), "Paused"],
   ];
   const tabs = `<div class="library-tabs" data-glide-group role="group" aria-label="Filter library by status">${filters.map((filter) => `<button type="button" class="${state.libraryFilter === filter ? "active" : ""}" data-glide-pill aria-pressed="${state.libraryFilter === filter}" data-library-filter="${escapeHtml(filter)}">${filter.replace(/\b\w/g, (c) => c.toUpperCase())} <span>(${filter === "all" ? activeMedia.length : count(filter)})</span></button>`).join("")}</div>`;
   const mediaSwitcher = `<div class="av-library-toolbar"><div class="av-library-media-switch" role="group" aria-label="Choose library media"><button type="button" data-library-type="anime" aria-pressed="${state.libraryMediaType === "anime"}" class="${state.libraryMediaType === "anime" ? "is-active" : ""}">Anime <span>${animeItems.length}</span></button><button type="button" data-library-type="manga" aria-pressed="${state.libraryMediaType === "manga"}" class="${state.libraryMediaType === "manga" ? "is-active" : ""}">Manga <span>${mangaItems.length}</span></button></div><span class="av-library-entry-count" aria-live="polite">${filtered.length} ${filtered.length === 1 ? "entry" : "entries"}</span>${streak ? `<span class="av-watch-streak" title="Consecutive days with library progress">🔥 ${streak}-day streak</span>` : ""}</div>`;
@@ -1925,6 +1927,7 @@ async function openLibraryEditor(sourceItem) {
     : [["watching","Watching"],["completed","Completed"],["on_hold","On-Hold"],["dropped","Dropped"],["plan_to_watch","Plan to Watch"]];
   const poster = animeImage(item);
   const cover = poster || "";
+  const catalogReferenceDate = manga ? (item.published?.from || item.published?.prop?.from?.string || "") : (item.aired?.from || item.aired?.prop?.from?.string || "");
   const clamp = (value, max) => Math.max(0, Math.min(max || Number.MAX_SAFE_INTEGER, Number(value) || 0));
   const stepper = (name, label, value, max, suffix, optional = false) => {
     const maxAttr = max ? ' max="' + max + '"' : "";
@@ -1944,7 +1947,7 @@ async function openLibraryEditor(sourceItem) {
     '<label class="av-mal-label">Start Date<div class="av-mal-date-row"><input class="text-input" type="date" name="startDate" value="' + escapeHtml(startDate) + '"><button type="button" data-today="startDate">Today</button></div></label>' +
     '<label class="av-mal-label">Finish Date<div class="av-mal-date-row"><input class="text-input" type="date" name="endDate" value="' + escapeHtml(endDate) + '"><button type="button" data-today="endDate">Today</button></div></label>' +
     '</div>' +
-    '<p class="av-mal-note">' + (manga ? (totalChapters ? 'Catalog total: ' + totalChapters + ' chapters.' : 'Chapter total is not listed; enter your progress manually.') + ' ' + (totalVolumes ? 'Volume total: ' + totalVolumes + '.' : 'Volume total is unknown.') : (totalEpisodes ? 'Catalog total: ' + totalEpisodes + ' episodes.' : 'Episode total is not listed; enter your progress manually.')) + '</p>' +
+    '<p class="av-mal-note">' + (manga ? (totalChapters ? 'Catalog total: ' + totalChapters + ' chapters.' : 'Chapter total is not listed; enter your progress manually.') + ' ' + (totalVolumes ? 'Volume total: ' + totalVolumes + '.' : 'Volume total is unknown.') : (totalEpisodes ? 'Catalog total: ' + totalEpisodes + ' episodes.' : 'Episode total is not listed; enter your progress manually.')) + (catalogReferenceDate ? ' Catalog ' + (manga ? 'publishing' : 'airing') + ' reference: ' + escapeHtml(catalogReferenceDate) + '.' : '') + '</p>' +
     '<footer class="av-mal-actions">' + (existing ? '<button class="av-mal-remove" type="button" data-action="remove-library-entry" data-hold-delete title="Hold to remove this title">Remove from Library</button>' : '<span></span>') + '<div>' + (manga ? '' : '<button class="button button-secondary av-mark-completed" type="button" data-action="mark-completed">✓ Completed</button>') + '<button class="button button-secondary" type="button" data-action="close-modal">Cancel</button><button class="button button-primary" type="submit">Save to Library</button></div></footer>' +
     '</form></section></div>';
 
