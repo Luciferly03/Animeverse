@@ -32,6 +32,7 @@ test -s dist/index.html
 test -s dist/404.html
 test -s dist/_headers
 test -s dist/app.js
+test -s dist/error-reporting.js
 test -s dist/styles.css
 test -s dist/motion.js
 
