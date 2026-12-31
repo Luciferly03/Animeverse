@@ -68,7 +68,7 @@ jobs:
 
           # Every supported pathname must rewrite to the SPA shell.
           for route in /discover /recommendations /library /socials /friends /community /leaderboards /profile /settings /anime-manga /lists /lists/smoke-test /anime/1 /manga/1 /character/1; do
-            status="$(curl --silent --show-error --max-time 30 --output /tmp/av-route.html --write-out '%{http_code}' "$PAGES_PREVIEW_URL$route")"
+            status="$(curl --location --silent --show-error --max-time 30 --output /tmp/av-route.html --write-out '%{http_code}' "$PAGES_PREVIEW_URL$route")"
             if [ "$status" != "200" ] || ! grep -Fq 'id="page-content"' /tmp/av-route.html; then
               echo "Expected SPA HTTP 200 for $route, got $status"
               exit 1
