@@ -458,7 +458,7 @@ window.profileView = function() {
     const host = image.closest("#top-avatar,.av-profile-avatar,.av-avatar-preview,.av-friend-avatar,.av-chat-avatar");
     if (!host) return;
     image.dataset.avatarFallback = "true";
-    const imageName = String(image.alt || "").replace(/\\s+avatar$/i, "").trim();
+    const imageName = String(image.alt || "").replace(/\s+avatar$/i, "").trim();
     const hostName = String(host.getAttribute("aria-label") || "").trim();
     const isOwnAvatar = Boolean(image.closest("#top-avatar,.av-profile-avatar,.av-avatar-preview"));
     const name = imageName || hostName || (isOwnAvatar ? window.AVSync?.profile?.display_name : "") || "Anime fan";
