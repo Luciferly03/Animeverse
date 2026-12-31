@@ -63,10 +63,10 @@ const today = () => {
     await scoreWheel.locator('[data-wheel-number="10"]').click();
     if(await dialog.locator("[data-rating-caption]").innerText()!=="Masterpiece") throw new Error("Score 10 label should be Masterpiece.");
     if(await dialog.locator('[name="score"]').inputValue()!=="10") throw new Error("Score wheel selection failed.");
-    await wheel.evaluate(el=>el.scrollTo({left:el.scrollWidth,behavior:"instant"}));
-    await page.waitForFunction(()=>Number(document.querySelector('[name="episodesWatched"]')?.value)>1,{timeout:2000});
-    await wheel.evaluate(el=>el.scrollTo({left:0,behavior:"instant"}));
-    await page.waitForFunction(()=>Number(document.querySelector('[name="episodesWatched"]')?.value)===0,{timeout:2000});
+    if(await dialog.locator('[data-action="mark-completed"],.av-mark-completed').count()!==0) throw new Error("Duplicate Completed footer action must be removed.");
+    const startRow=dialog.locator('[name="startDate"]').locator("xpath=..");
+    const dateLayout=await startRow.evaluate(el=>{const input=el.querySelector("input"),button=el.querySelector("button"),a=input.getBoundingClientRect(),b=button.getBoundingClientRect(),p=el.getBoundingClientRect();return {inputRight:a.right,buttonRight:b.right,rowRight:p.right,buttonWidth:b.width};});
+    if(dateLayout.inputRight>dateLayout.rowRight+1||dateLayout.buttonRight>dateLayout.rowRight+1||dateLayout.buttonWidth>100) throw new Error("Today button or date input overflows its row: "+JSON.stringify(dateLayout));
     await dialog.locator('[name="entryStatus"]').selectOption("watching");
     if(await dialog.locator('[name="startDate"]').inputValue()!==today()) throw new Error("Watching did not auto-fill today's start date.");
     await dialog.locator('[data-today="endDate"]').click();
@@ -74,8 +74,8 @@ const today = () => {
     await dialog.locator('[name="endDate"]').fill("");
     await dialog.locator('[data-today="startDate"]').click();
     if(await dialog.locator('[name="startDate"]').inputValue()!==today()) throw new Error("Start date Today action failed.");
-    if(!await dialog.locator('[data-action="mark-completed"]').isVisible()) throw new Error("One-tap Completed button is missing.");
-    await dialog.locator('[data-action="mark-completed"]').click();
+    await dialog.locator('[data-status-choice="completed"]').click();
+    await dialog.locator('button[type="submit"]').click();
     await page.waitForFunction(()=>!document.querySelector(".av-mal-editor"));
     if (!(await page.locator(".av-completion-overlay").count())) throw new Error("Completed status did not trigger its CSS animation.");
     await page.evaluate(() => { document.documentElement.dataset.motion = "reduce"; window.dispatchEvent(new CustomEvent("animeverse:library-complete", { detail: { title: "Jujutsu Kaisen", mal_id: 40748 } })); });
@@ -95,7 +95,8 @@ const today = () => {
     await dialog.waitFor();
     await dialog.locator('[data-rating-choice="10"]').click();
     await dialog.locator('[data-today="startDate"]').click();
-    await dialog.locator('[data-action="mark-completed"]').click();
+    await dialog.locator('[data-status-choice="completed"]').click();
+    await dialog.locator('button[type="submit"]').click();
     await page.waitForFunction(()=>!document.querySelector(".av-mal-editor"));
     if(await dialog.locator('[name="episodesWatched"]').count()!==0) throw new Error("Completed action did not close the editor.");
     await page.locator('[data-edit-library="anime:101"]').click();
