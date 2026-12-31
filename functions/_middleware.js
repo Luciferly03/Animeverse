@@ -25,7 +25,7 @@ export async function onRequest(context) {
   if (APP_ROUTES.has(pathname) || ENTITY_ROUTE.test(pathname)) {
     const shellUrl = new URL("/index.html", url);
     const shellRequest = new Request(shellUrl, context.request);
-    return context.next({ request: shellRequest });
+    return context.env.ASSETS.fetch(shellRequest);
   }
 
   return context.next();
