@@ -333,7 +333,7 @@
         audio: ["sub","dub","either"].includes(changes.preferences.audio) ? changes.preferences.audio : (state.profile?.preferences?.audio || "sub"),
         vibes: Array.isArray(changes.preferences.vibes) ? changes.preferences.vibes.filter(v => ["Dark Fantasy","OP Protagonist","Plot Twists","Emotional","World Building","10/10 Endings","Mind Games","Romance"].includes(v)) : (state.profile?.preferences?.vibes || []),
         avatar_preset: ["moon","fox","fire","sakura","sword","dragon","star","mask"].includes(changes.preferences.avatar_preset) ? changes.preferences.avatar_preset : (state.profile?.preferences?.avatar_preset || ""),
-        banner_preset: ["crimson","midnight","nebula"].includes(changes.preferences.banner_preset) ? changes.preferences.banner_preset : (state.profile?.preferences?.banner_preset || "crimson"),
+        banner_preset: ["crimson","midnight","nebula","obsidian","sakura-dusk","emerald"].includes(changes.preferences.banner_preset) ? changes.preferences.banner_preset : (state.profile?.preferences?.banner_preset || "crimson"),
         top4: Array.isArray(changes.preferences.top4) ? changes.preferences.top4.filter(key => typeof key === "string" && /^(anime|manga):[a-zA-Z0-9_-]+$/.test(key)).slice(0,4) : (state.profile?.preferences?.top4 || [])
       } : (state.profile?.preferences || { format:"both", length:"medium", audio:"sub", vibes:[], avatar_preset:"", banner_preset:"crimson", top4:[] }),
       is_public: typeof changes.is_public === "boolean" ? changes.is_public : state.profile?.is_public !== false
@@ -354,25 +354,39 @@
       const { error: privateError } = await client.from("profile_private_details").upsert(privatePayload, { onConflict:"user_id" });
       if (privateError) throw privateError;
     }
+    const previousAvatar = state.profile?.avatar_url || null;
     state.profile = { ...data, dob: Object.prototype.hasOwnProperty.call(changes, "dob") ? (changes.dob || null) : (state.profile?.dob || null), country_region: changes.country_region ?? state.profile?.country_region ?? "India", product_updates_opt_in: changes.product_updates_opt_in ?? state.profile?.product_updates_opt_in ?? false };
+    if (Object.prototype.hasOwnProperty.call(changes, "avatar_url") && !state.profile.avatar_url && previousAvatar) await removeAvatarObject(previousAvatar);
     write("animeverse-name", data.display_name);
     window.dispatchEvent(new CustomEvent("animeverse:profile", { detail: state.profile }));
     return state.profile;
   }
 
+  async function removeAvatarObject(url) {
+    if (!state.user || !url) return;
+    const prefix = SUPABASE_URL + "/storage/v1/object/public/avatars/";
+    if (!String(url).startsWith(prefix)) return;
+    const path = decodeURIComponent(String(url).slice(prefix.length));
+    if (!path.startsWith(state.user.id + "/") || !/^avatar-[a-zA-Z0-9-]+\.(jpg|png|webp)$/.test(path.split("/").pop())) return;
+    const { error } = await client.storage.from("avatars").remove([path]);
+    if (error) console.warn("Avatar cleanup deferred:", error.message);
+  }
+
   async function uploadAvatar(file) {
     if (!state.user) throw new Error("Please sign in first.");
-    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Choose a JPG, PNG, or WebP image.");
-    if (file.size > 2 * 1024 * 1024) throw new Error("Avatar must be 2 MB or smaller.");
+    if (window.AVAvatarStudio) await window.AVAvatarStudio.validate(file);
+    else if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 2 * 1024 * 1024) throw new Error("Choose a JPG, PNG, or WebP image under 2 MB.");
     const ext = file.type.split("/")[1].replace("jpeg","jpg");
     const uniqueId = window.crypto?.randomUUID?.() || (Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
     const path = state.user.id + "/avatar-" + uniqueId + "." + ext;
+    const previousAvatar = state.profile?.avatar_url || null;
     const { error: uploadError } = await client.storage.from("avatars").upload(path,file,{ upsert:false, contentType:file.type, cacheControl:"3600" });
     if (uploadError) throw uploadError;
     const { data } = client.storage.from("avatars").getPublicUrl(path);
     const { data: profile, error } = await client.from("profiles").update({ avatar_url:data.publicUrl, updated_at:new Date().toISOString() }).eq("id",state.user.id).select("*").single();
-    if (error) throw error;
+    if (error) { await client.storage.from("avatars").remove([path]); throw error; }
     state.profile = { ...profile, dob: state.profile?.dob || null };
+    if (previousAvatar && previousAvatar !== data.publicUrl) await removeAvatarObject(previousAvatar);
     window.dispatchEvent(new CustomEvent("animeverse:profile", { detail: state.profile }));
     return state.profile;
   }
@@ -478,7 +492,7 @@
         <div class="av-onboarding-step" data-step="${avatarStep}" hidden>
           <div class="av-onboarding-icon">◎</div><h2>Add your profile picture.</h2>
           <p>Choose a look that feels like you. Upload a photo or start with one of these presets.</p>
-          <div class="av-avatar-studio">
+          <div class="av-avatar-studio av-avatar-dropzone" tabindex="0" aria-label="Drop or paste a profile photo here">
             <button type="button" class="av-avatar-preview" id="av-onboarding-avatar-preview" aria-label="Choose a profile photo" title="Choose a profile photo">${profile.avatar_url ? '<img src="' + esc(profile.avatar_url) + '" alt="Profile picture">' : '<span class="av-avatar-monogram">' + esc(String(profile.display_name || profile.username || state.user?.email?.split("@")[0] || "A").trim().charAt(0).toUpperCase() || "A") + '</span>'}</button>
             <div class="av-avatar-upload-copy"><strong>YOUR PROFILE PHOTO <span class="av-optional">OPTIONAL</span></strong><p>JPG, PNG or WebP · max 2 MB.</p><button type="button" class="av-upload-button" id="av-upload-photo">Upload photo</button><input class="av-file-input" name="avatar" id="av-onboarding-avatar" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload profile photo"></div>
           </div>
@@ -585,7 +599,7 @@
       const error = root.querySelector("#av-finish-error");
       button.disabled = true; button.textContent = "Finishing setup…"; error.textContent = "";
       try {
-        const avatar = avatarInput.files?.[0];
+        const avatar = processedAvatarFile;
         if (avatar) await uploadAvatar(avatar);
         else if (avatarPresetTouched || !state.profile?.avatar_url) await updateProfile({ avatar_url:avatarPresetTouched ? null : state.profile?.avatar_url, preferences:{ ...(state.profile?.preferences || {}), avatar_preset:selectedAvatarPreset } });
         const { data, error: completeError } = await client.from("profiles").update({ onboarding_completed:true, updated_at:new Date().toISOString() }).eq("id",state.user.id).select("*").single();
@@ -691,6 +705,7 @@
     void loadAnimePicks("");
     const avatarInput = root.querySelector("#av-onboarding-avatar");
     const avatarPreview = root.querySelector("#av-onboarding-avatar-preview");
+    let processedAvatarFile = null;
     let selectedAvatarPreset = profile.preferences?.avatar_preset || "moon";
     let avatarPresetTouched = false;
     const setAvatarPreset = preset => {
@@ -701,6 +716,7 @@
       avatarPreview.innerHTML = '<span class="av-avatar-monogram av-avatar-monogram-art">'+artwork+'</span>';
       root.querySelectorAll("[data-avatar-preset]").forEach(button => button.setAttribute("aria-pressed",String(button.dataset.avatarPreset === preset)));
       avatarInput.value = "";
+      processedAvatarFile = null;
       root.querySelector("#av-finish-error").textContent = "";
     };
     root.querySelector("#av-upload-photo").addEventListener("click", () => avatarInput.click());
@@ -708,19 +724,20 @@
     root.querySelectorAll("[data-avatar-preset]").forEach(button => button.addEventListener("click", () => setAvatarPreset(button.dataset.avatarPreset)));
     if (!profile.avatar_url) setAvatarPreset(selectedAvatarPreset);
     else root.querySelectorAll("[data-avatar-preset]").forEach(button => button.setAttribute("aria-pressed",String(button.dataset.avatarPreset === profile.preferences?.avatar_preset)));
-    avatarInput.addEventListener("change", () => {
+    avatarInput.addEventListener("change", async () => {
       const file = avatarInput.files?.[0];
       if (!file) return;
-      const preview = avatarPreview;
-      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 2 * 1024 * 1024) {
-        root.querySelector("#av-finish-error").textContent = "Choose a JPG, PNG, or WebP image under 2 MB.";
-        avatarInput.value = "";
-        return;
+      try {
+        processedAvatarFile = await window.AVAvatarStudio.open(file);
+        if (!processedAvatarFile) { avatarInput.value = ""; return; }
+        root.querySelector("#av-finish-error").textContent = "";
+        const reader = new FileReader();
+        reader.onload = () => { avatarPreview.innerHTML = '<img src="' + reader.result + '" alt="Profile picture preview">'; };
+        reader.readAsDataURL(processedAvatarFile);
+      } catch (error) {
+        root.querySelector("#av-finish-error").textContent = error.message || "Could not process this photo.";
+        avatarInput.value = ""; processedAvatarFile = null;
       }
-      root.querySelector("#av-finish-error").textContent = "";
-      const reader = new FileReader();
-      reader.onload = () => { preview.innerHTML = '<img src="' + reader.result + '" alt="Profile picture preview">'; };
-      reader.readAsDataURL(file);
     });
 
     
@@ -826,7 +843,7 @@
     return data;
   }
 
-  window.AVSync = { validateProfileText: profileTextError, client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, isUsernameAvailable, deleteAccount, syncNow, queue, findFriend, searchUsers, sendFriendRequest, getFriendCenter, getFriendsCenter:getFriendCenter, getFriends:getFriendCenter, respondFriendRequest, removeFriend, getFriendProfile };
+  window.AVSync = { validateProfileText: profileTextError, client, get state(){ return state; }, get profile(){ return state.profile; }, refreshProfile:loadProfile, updateProfile, uploadAvatar, removeAvatar:() => updateProfile({ avatar_url:null }), isUsernameAvailable, deleteAccount, syncNow, queue, findFriend, searchUsers, sendFriendRequest, getFriendCenter, getFriendsCenter:getFriendCenter, getFriends:getFriendCenter, respondFriendRequest, removeFriend, getFriendProfile };
   window.addEventListener("animeverse:authenticated", start);
   window.addEventListener("animeverse:signed-out", () => {
     state.user = null; state.profile = null; state.ready = false; state.startPromise = null;
