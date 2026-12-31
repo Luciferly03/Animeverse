@@ -5130,3 +5130,11 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 .av-list-starter-templates strong{font-size:10px}
 .av-list-starter-templates small{color:#918b99;font-size:9px;line-height:1.45}
 @media(max-width:540px){.av-list-starter-templates{grid-template-columns:1fr}.av-list-starter-templates button{min-height:58px}}
+
+
+.av-mal-stepper-value{display:flex;min-width:0;align-items:center;justify-content:center;gap:4px;padding:0 4px}
+.av-mal-stepper-value input{width:48%;flex:1 1 auto;min-width:0}
+.av-mal-stepper-value b{flex:0 0 auto;color:#9e98a5;font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+.av-mal-stepper-value b:before{content:"/";margin-right:4px;color:#68636f}
+.av-mal-stepper button{width:36px;height:36px;min-width:36px;min-height:36px}
+@media(max-width:440px){.av-mal-stepper{grid-template-columns:36px minmax(0,1fr) 36px;gap:5px}.av-mal-stepper button{width:36px;height:36px;min-width:36px;min-height:36px}.av-mal-stepper-value{gap:2px;padding:0 2px}.av-mal-stepper-value b{font-size:10px}}
