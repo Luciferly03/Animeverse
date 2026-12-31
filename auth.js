@@ -245,7 +245,7 @@
       }
       if (result?.error) throw result.error;
       if (mode === "login") rememberAuthMethod("email");
-    } catch (error) { motionFailed = true; showMessage(error.message || "We couldn’t complete that request. Try again.", true); }
+    } catch (error) { motionFailed = true; if (mode === "signup" && /already registered|already exists|user exists|email already/i.test(error.message || "")) showSignupRecoveryMessage(); else showMessage(error.message || "We couldn’t complete that request. Try again.", true); }
     finally {
       busy = false;
       const resendButton = gate.querySelector("[data-resend-code]");
