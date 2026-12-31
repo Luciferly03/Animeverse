@@ -681,10 +681,14 @@ assert.match(css, /\.settings-theme-preview \{ border-color: transparent/, "Sett
 assert.equal((css.match(/:root\s*\{/g) || []).length, 1, "styles.css has one canonical :root token block");
 assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no !important overrides");
 
-assert.ok(html.includes("app.js?v=20270101-p4b-core-v1"), "HTML references the updated motion-pass app bundle version");
+assert.ok(html.includes("app.js?v=20270101-p4b-fixes-v2"), "HTML references the Phase 4B follow-up app bundle version");
+assert.ok(html.includes("styles.css?v=20270101-p4b-fixes-v2"), "HTML references the Phase 4B follow-up stylesheet version");
 assert.match(html, /sync\.js\?v=20261231-p3-avatar-v1/, "HTML references the Phase 3 sync bundle version");
 
 assert.match(serviceWorker, /sync\.js\?v=20261231-p3-avatar-v1/, "offline shell precaches the Phase 3 sync bundle");
+assert.match(serviceWorker, /animeverse-shell-v111/, "offline shell cache is bumped for the Phase 4B review fixes");
+assert.match(serviceWorker, /app\.js\?v=20270101-p4b-fixes-v2/, "offline shell precaches the Phase 4B follow-up app bundle");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4b-fixes-v2/, "offline shell precaches the Phase 4B follow-up stylesheet");
 
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
@@ -704,6 +708,7 @@ assert.match(app, /provider-pill-list[\s\S]*provider-pill/, "Where to watch and 
 assert.match(app, /trailer-thumbnail[\s\S]*img\.youtube\.com/, "Title details use a YouTube trailer thumbnail with a play affordance");
 assert.match(app, /const rows = ranked\.slice\(3\)/, "Leaderboard rows begin at rank four");
 assert.match(app, /const podium = ranked\.slice\(0,3\)/, "Leaderboard podium uses the true top three");
+assert.match(app, /providerList\.length > 6/, "Streaming provider expansion appears whenever more than six services exist");
 assert.match(app, /class="leaderboard-podium"/, "Leaderboard renders a dedicated top-three podium");
 assert.doesNotMatch(app, /av-mark-completed/, "Library editor has no duplicate Completed footer action");
 assert.match(lists, /data-list-template="weekend"[\s\S]*data-list-template="mind"[\s\S]*data-list-template="comfort"/, "Empty custom lists offer three starter templates");
