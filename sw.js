@@ -15,7 +15,7 @@ const APP_SHELL = [
   "/profile-showcase.js?v=20270101-p4a-unslop-v1",
   "/profile-showcase.css?v=20261227-pr93-v1",
   "/friends.js?v=20261231-p1-v2",
-  "/chat.js?v=20270101-p4a-unslop-v1",
+  "/chat.js?v=20261227-pr93-v1",
   "/manifest.json",
   "/icons/animeverse.svg",
   "/sw-update.js?v=20261227-pr93-v1",
