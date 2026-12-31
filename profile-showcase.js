@@ -56,7 +56,6 @@
     const section = '<section class="av-profile-panel av-profile-showcase" aria-label="Profile highlights">' +
       '<div class="av-showcase-top"><div><span class="av-panel-kicker">YOUR JOURNEY, AT A GLANCE</span><h2>Profile highlights</h2><p>Little milestones that make your anime journey yours.</p></div><span class="av-level-chip">LEVEL '+(1+Math.floor((library.length+completed*2+earned*3)/10))+'</span></div>' +
       '<div class="av-showcase-grid">' +
-        '<div class="av-profile-completion"><div class="av-completion-head"><strong>Profile strength</strong><b>'+completeness+'%</b></div><div class="av-completion-track" role="progressbar" aria-label="Profile completeness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+completeness+'"><i style="width:'+completeness+'%"></i></div><small>'+(completeness===100?'Looking sharp. Your profile is complete.':'Add a photo, bio, genres or banner to make your profile stand out.')+'</small></div>' +
         '<div class="av-profile-mini-stats"><div><strong>'+watching+'</strong><span>IN PROGRESS</span></div><div><strong>'+earned+'/'+badges.length+'</strong><span>BADGES EARNED</span></div><div><strong>'+progress.size+'</strong><span>ACTIVE DAYS</span></div></div>' +
       '</div>' +
       '<div class="av-showcase-divider"></div><div class="av-showcase-section-head"><div><h3>Achievements</h3><p>Earn badges as your collection grows.</p></div><span>'+earned+' unlocked</span></div>' +
