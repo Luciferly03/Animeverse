@@ -2010,7 +2010,7 @@ async function openLibraryEditor(sourceItem) {
     if (stepButton) {
       const input = form.elements[stepButton.dataset.step];
       if (!input) return;
-      const max = stepButton.dataset.step === "chaptersRead" ? totalChapters : totalVolumes;
+      const max = stepButton.dataset.step === "chaptersRead" ? totalChapters : stepButton.dataset.step === "volumesRead" ? totalVolumes : totalEpisodes;
       input.value = String(clamp(Number(input.value) + Number(stepButton.dataset.delta),max));
       return;
     }
