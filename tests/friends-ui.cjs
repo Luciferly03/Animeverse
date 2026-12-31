@@ -12,6 +12,15 @@ const { chromium } = require("playwright");
     window.AVSync = {
       state: { user: { id:"user-1" } },
       profile: { username:"tester" },
+      client: {
+        channel: topic => ({
+          on() { return this; },
+          subscribe(callback) { callback?.("SUBSCRIBED"); return this; },
+          track: async () => ({ error:null }),
+          presenceState: () => topic.endsWith("friend-1") ? { "user-2":[{ online:true }] } : {}
+        }),
+        removeChannel: async () => "ok"
+      },
       getFriendCenter: async () => ({ friends:window.__friends, incoming:[], outgoing:[] }),
       removeFriend: async id => {
         window.__removedFriends.push(id);
@@ -27,6 +36,8 @@ const { chromium } = require("playwright");
   });
   await page.addScriptTag({ path: path.join(__dirname, "..", "friends.js") });
   await page.evaluate(() => window.AVFriends.refresh());
+  assert.equal(await page.locator("#av-online-count").textContent(), "1", "Socials shows the number of friends currently online");
+  assert.equal(await page.locator(".av-friend-status").textContent(), "ONLINE", "friend presence renders a confirmed online state");
   const openRemove = async () => {
     await page.locator(".av-friend-more summary").click();
     await page.locator('[data-friend-remove="friend-1"]').click();
