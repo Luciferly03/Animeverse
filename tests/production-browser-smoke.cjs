@@ -97,7 +97,7 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     })));
     assert.ok(mangaEntryIntegrity.length > 0, "Manga leaderboard must render ranked entries");
     for (const entry of mangaEntryIntegrity) {
-      assert.match(entry.href || "", /^\\/(anime|manga)\\/\\d+\\//, "podium and list entries must link to a real title detail page");
+      assert.match(entry.href || "", /^\/(anime|manga)\/\d+\//, "podium and list entries must link to a real title detail page");
       assert.ok(entry.posterAlt.trim(), "podium and list posters must have descriptive alt text");
     }
 
