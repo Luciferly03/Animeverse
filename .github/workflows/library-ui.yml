@@ -15,6 +15,7 @@ on:
       - "tests/settings.cjs"
       - "tests/smoke.cjs"
       - "tests/friend-profile-filters.cjs"
+      - "tests/auth-recovery.cjs"
       - "sw.js"
       - ".github/workflows/library-ui.yml"
   pull_request:
@@ -29,6 +30,7 @@ on:
       - "tests/settings.cjs"
       - "tests/smoke.cjs"
       - "tests/friend-profile-filters.cjs"
+      - "tests/auth-recovery.cjs"
       - "sw.js"
       - ".github/workflows/library-ui.yml"
   workflow_dispatch:
@@ -66,6 +68,8 @@ jobs:
           done
           cat /tmp/animeverse-server.log
           exit 1
+      - name: Test auth signup, OTP recovery and responsive auth redesign
+        run: node tests/auth-recovery.cjs
       - name: Test social profile collection filters
         run: node tests/friend-profile-filters.cjs
       - name: Test library insights and backup export
