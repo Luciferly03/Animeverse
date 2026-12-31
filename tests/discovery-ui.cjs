@@ -878,3 +878,17 @@ assert.match(app, /icon\("star"\)/, "rating action uses the star icon instead of
 assert.doesNotMatch(css, /\.title-cover\.av-tilt-active/, "poster tilt styles are removed");
 assert.match(app, /\["Quick watch", \["Supernatural", "Thriller"\]\]/, "quick mood label does not duplicate the Weekend binge filter");
 assert.doesNotMatch(app, /\["Weekend binge", \["Supernatural", "Thriller"\]\]/, "Weekend binge appears only as the dedicated duration filter");
+
+\n// Phase 3 avatar regression guards.
+const avatarStudio = fs.readFileSync("avatar-studio.js", "utf8");
+assert.match(avatarStudio, /async function validate\\(file\\)/, "avatar uploads validate image MIME and magic bytes");
+assert.match(avatarStudio, /file\\.size>LIMIT/, "avatar cropper rejects files over 2 MiB");
+assert.match(avatarStudio, /canvas\\.toBlob/, "avatar cropper exports through canvas re-encoding");
+assert.match(avatarStudio, /image\\/webp/, "avatar cropper prefers WebP output");
+assert.match(sync, /removeAvatarObject\\(previousAvatar\\)/, "avatar replacement and removal clean up the old object");
+assert.match(profile, /avatar_url:null, preferences:/, "choosing a preset clears an uploaded photo");
+assert.match(profile, /data-action="remove-avatar"/, "profile editor exposes a remove-photo action");
+assert.match(profile, /publicAvatarPreset/, "public profiles render the saved avatar preset");
+assert.match(profile, /publicBanner/, "public profiles render the saved banner preset");
+assert.match(html, /avatar-studio\\.js\\?v=20261231-p3-avatar-v1/, "avatar crop studio is loaded in the app shell");
+assert.match(serviceWorker, /avatar-studio\\.js\\?v=20261231-p3-avatar-v1/, "avatar crop studio is cached in the PWA shell");
