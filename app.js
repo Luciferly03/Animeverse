@@ -1375,11 +1375,12 @@ function leaderboardView() {
   const source = safeCatalog(manga ? (state.topMangaRated.length ? state.topMangaRated : state.manga) : state.topRated);
   const ranked = [...source].filter(item => Number(item.score) > 0 && Number.isInteger(Number(sourceId(item))) && Number(sourceId(item)) > 0 && titleOf(item).trim()).sort((a,b) => Number(b.score) - Number(a.score)).slice(0,20);
   const rows = ranked.slice(3).map((item,index) => {
+    const rank = index + 4;
     const resource = manga ? "manga" : "anime";
     const href = titlePath(resource, sourceId(item), titleOf(item));
     const title = titleOf(item);
     return `<a class="rank-row rank-row-premium" href="${escapeHtml(href)}" aria-label="Open ${escapeHtml(title)} details">
-      <div class="rank-number rank-position rank-position-${index+1}">${index < 3 ? ["01","02","03"][index] : String(index+1).padStart(2,"0")}</div>
+      <div class="rank-number rank-position rank-position-${index+1}">${String(rank).padStart(2,"0")}</div>
       <div class="rank-poster">${animeImage(item, "medium") ? `<img ${index < 10 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} src="${escapeHtml(animeImage(item, "medium"))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
       <div class="rank-copy"><div class="rank-title">${escapeHtml(title)}</div><div class="rank-meta"><span class="rank-kind">${escapeHtml(item.type || (manga ? "Manga" : "Anime"))}</span>${(item.year || item.published?.prop?.from?.year) ? `<span class="rank-year">${escapeHtml(item.year || item.published?.prop?.from?.year)}</span>` : ""}</div></div>
       <div class="rank-score"><strong>${Number(item.score).toFixed(2)}</strong><small>/ 10</small></div>
@@ -3268,6 +3269,7 @@ async function handleClick(event) {
     return;
   }
   if (target.dataset.key && (target.dataset.hero === "save" || target.dataset.save)) {
+    if (!window.AVSync?.state?.user) { window.dispatchEvent(new CustomEvent("animeverse:auth-context", { detail: { message: "Sign in to save this title to your library." } })); document.querySelector("#top-signin")?.click(); return; }
     const item = findItem(target.dataset.key);
     if (item) openLibraryEditor(item);
     return;
@@ -3392,6 +3394,7 @@ async function handleClick(event) {
     return;
   }
   if (target.dataset.save) {
+    if (!window.AVSync?.state?.user) { window.dispatchEvent(new CustomEvent("animeverse:auth-context", { detail: { message: "Sign in to save this title to your library." } })); document.querySelector("#top-signin")?.click(); return; }
     const key = String(target.dataset.save);
     const libraryCard = target.closest(".library-card");
     if (libraryCard) {
