@@ -1380,8 +1380,8 @@ function leaderboardView() {
     const href = titlePath(resource, sourceId(item), titleOf(item));
     const title = titleOf(item);
     return `<a class="rank-row rank-row-premium" href="${escapeHtml(href)}" aria-label="Open ${escapeHtml(title)} details">
-      <div class="rank-number rank-position rank-position-${index+1}">${String(rank).padStart(2,"0")}</div>
-      <div class="rank-poster">${animeImage(item, "medium") ? `<img ${index < 10 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} src="${escapeHtml(animeImage(item, "medium"))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
+      <div class="rank-number rank-position rank-position-${rank}">${String(rank).padStart(2,"0")}</div>
+      <div class="rank-poster">${animeImage(item, "medium") ? `<img ${index < 7 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} src="${escapeHtml(animeImage(item, "medium"))}" alt="${escapeHtml(title)} poster" decoding="async">` : ""}</div>
       <div class="rank-copy"><div class="rank-title">${escapeHtml(title)}</div><div class="rank-meta"><span class="rank-kind">${escapeHtml(item.type || (manga ? "Manga" : "Anime"))}</span>${(item.year || item.published?.prop?.from?.year) ? `<span class="rank-year">${escapeHtml(item.year || item.published?.prop?.from?.year)}</span>` : ""}</div></div>
       <div class="rank-score"><strong>${Number(item.score).toFixed(2)}</strong><small>/ 10</small></div>
       
