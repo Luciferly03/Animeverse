@@ -17,8 +17,13 @@ const { chromium } = require("playwright");
     window.AVSync = {
       state: { user: { id: "user-1" } },
       client: {
-        channel: () => ({ on() { return this; }, subscribe() { return this; } }),
-        removeChannel: async () => "ok"
+        channel: () => ({ on() { return this; }, subscribe(callback) { window.__chatStatus = callback; return this; } }),
+        removeChannel: async () => "ok",
+        from: () => ({ select: () => ({ in: async () => ({ data:[
+          { message_id:"message-1", emoji:"🔥", user_id:"user-1" },
+          { message_id:"message-1", emoji:"🔥", user_id:"friend-1" },
+          { message_id:"message-1", emoji:"❤️", user_id:"friend-1" }
+        ] }) }) })
       }
     };
     window.AVApp = { toast: message => { window.__lastToast = message; } };
@@ -65,6 +70,12 @@ const { chromium } = require("playwright");
     throw new Error("Conversation did not open: " + JSON.stringify(debug));
   });
   await page.locator(".av-chat-message").first().waitFor();
+  await page.locator('[data-chat-message="message-1"] .av-chat-reaction-chip').first().waitFor();
+  assert.equal(await page.locator('[data-chat-message="message-1"] .av-chat-reaction-chip').first().textContent(), "🔥 2", "reaction counts are grouped per emoji");
+  assert.ok(await page.locator(".av-chat-day-divider").count() >= 1, "messages are grouped under day separators");
+  assert.ok(await page.locator(".av-chat-message.is-grouped").count() >= 1, "consecutive messages from the same sender are visually grouped");
+  await page.evaluate(() => window.__chatStatus?.("CHANNEL_ERROR"));
+  assert.match(await page.locator(".av-chat-connection-state").textContent(), /RECONNECTING/, "realtime errors show that polling sync is active");
   const thread = page.locator(".av-chat-thread");
   await thread.evaluate(node => { node.scrollTop = Math.min(120, node.scrollHeight - node.clientHeight); });
   const savedScrollTop = await thread.evaluate(node => node.scrollTop);
@@ -76,8 +87,11 @@ const { chromium } = require("playwright");
   assert.ok(Math.abs(restoredScrollTop - savedScrollTop) <= 2, "polling preserves the reader's scroll position away from the bottom");
   assert.equal(await page.locator(".av-chat-message img").count(), 0, "message content is escaped, not rendered as HTML");
   assert.match(await page.locator(".av-chat-message p").first().textContent(), /<img/);
-  await page.locator('#av-chat-compose textarea').fill("Hello from the browser test");
-  await page.locator("#av-chat-compose").evaluate(form => form.requestSubmit());
+  const composer = page.locator('#av-chat-compose textarea');
+  await composer.fill("First line\nSecond line\nThird line");
+  await page.waitForFunction(() => Number.parseFloat(document.querySelector("#av-chat-compose textarea").style.height) > 40, null, { timeout:3000 });
+  await composer.fill("Hello from the browser test");
+  await composer.press("Enter");
   await page.getByText("Hello from the browser test").waitFor();
   assert.ok(await page.evaluate(() => window.__chatCalls.some(call => call.name === "animeverse_chat_send")), "send RPC called");
   await page.locator('[data-chat-message="message-2"] [data-chat-actions-toggle]').click();
@@ -108,6 +122,6 @@ const { chromium } = require("playwright");
   await page.evaluate(() => window.AVChat.open("friend-2"));
   await page.locator(".av-chat-thread-head").waitFor();
   assert.equal(await page.locator(".av-chat-thread-head strong").textContent(), "Goat", "selected Socials friend opens directly");
-  console.log("PASS: friend sync, direct open, inbox, unread count, escaped messages, send, report, block, and unblock.");
+  console.log("PASS: friend sync, live presence, day/message grouping, reaction counts, unread count, escaped messages, mobile composer, realtime fallback, send, report, block, and unblock.");
   await browser.close();
 })().catch(error => { console.error(error); process.exit(1); });
