@@ -207,6 +207,7 @@ async function newPage(browser, base, route = "/") {
     // OAuth-first order, Google account picker, and remembered email method.
     const oauthPage = await newPage(browser, base);
     await installMock(oauthPage);
+    await oauthPage.locator("[data-auth-open]").click();
     const oauthMarkup = await oauthPage.locator("#auth-gate").innerHTML();
     assert.ok(oauthMarkup.indexOf('class="oauth-stack"') < oauthMarkup.indexOf('id="auth-form"'), "OAuth buttons appear before email/password");
     await oauthPage.getByRole("button", { name: "Continue with Google" }).click();
@@ -217,6 +218,7 @@ async function newPage(browser, base, route = "/") {
 
     const rememberedPage = await newPage(browser, base);
     await installMock(rememberedPage);
+    await rememberedPage.locator("[data-auth-open]").click();
     await rememberedPage.locator('input[name="email"]').fill("fan@example.com");
     await rememberedPage.locator('input[name="password"]').fill("StrongPass9");
     await rememberedPage.locator("#auth-form").evaluate(form => form.requestSubmit());
