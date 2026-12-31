@@ -43,7 +43,7 @@ const today = () => {
     const animeStatuses=await dialog.locator('[name="entryStatus"] option').evaluateAll(nodes=>nodes.map(n=>n.value));
     if(JSON.stringify(animeStatuses)!==JSON.stringify(["watching","completed","on_hold","dropped","plan_to_watch"])) throw new Error("Anime status options are incorrect.");
     if(await dialog.locator('[name="episodesWatched"]').getAttribute("data-max")!=="24") throw new Error("Anime episode maximum is missing.");
-    const episodeStepper=dialog.locator('.av-mal-stepper').filter({has:dialog.locator('[name="episodesWatched"]')});
+    const episodeStepper=dialog.locator('[name="episodesWatched"]').locator("xpath=ancestor::div[contains(@class,'av-mal-stepper')]");
     if(await episodeStepper.count()!==1) throw new Error("Episode progress stepper is missing.");
     if(await episodeStepper.locator('[data-step="episodesWatched"]').count()!==2) throw new Error("Episode progress stepper must have decrement and increment controls.");
     await episodeStepper.locator('[data-delta="1"]').click();
