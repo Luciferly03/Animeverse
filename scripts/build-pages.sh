@@ -11,7 +11,7 @@ mkdir -p dist
 # Keep SQL migrations, tests, internal docs, Wrangler config, and source-only
 # Worker/companion files out of the Pages artifact.
 cp index.html legal.html canonical.js auth.js manga-bridge.js app.js sync.js profile.js profile-showcase.js friends.js chat.js custom-lists.js motion.js error-reporting.js styles.css custom-lists.css profile-showcase.css sw-update.js sw-update.css \
-  manifest.json manifest.webmanifest robots.txt sitemap.xml llms.txt sw.js _headers dist/
+  manifest.json manifest.webmanifest robots.txt sitemap.xml llms.txt sw.js _headers _redirects dist/
 
 # Cloudflare Pages serves this file for unknown paths when it is at the output root.
 cp 404.html dist/404.html
@@ -31,6 +31,7 @@ cp -a assets icons dist/
 test -s dist/index.html
 test -s dist/404.html
 test -s dist/_headers
+test -s dist/_redirects
 test -s dist/app.js
 test -s dist/error-reporting.js
 test -s dist/styles.css
