@@ -16,6 +16,7 @@
   function closeChannel() {
     if (state.channel && api()?.client) api().client.removeChannel(state.channel);
     clearTimeout(state.typingTimer); clearTimeout(state.typingIdle); state.typing=false;
+    state.messagesRequest++;
     state.channel = null;
     if (state.poll) clearInterval(state.poll);
     state.poll = null;
@@ -146,6 +147,7 @@
           else list.push({emoji:row.emoji,count:1,mine:row.user_id===userId()});
         });
       }catch{}}
+      if(state.active?.conversation_id!==conversationId || requestId!==state.messagesRequest) return;
       await rpc("animeverse_chat_mark_read",{p_conversation_id:conversationId});
       try { const me=userId(); const {data:row}=await api().client.from("direct_conversations").select("user_low,user_high,user_low_last_read_at,user_high_last_read_at").eq("id",conversationId).maybeSingle(); const otherRead=row?(row.user_low===me?row.user_high_last_read_at:row.user_low_last_read_at):null; const latestMine=state.messages.filter(m=>m.sender_id===me).slice(-1)[0]; state.seen=!!(latestMine&&otherRead&&new Date(otherRead)>=new Date(latestMine.created_at)); } catch { state.seen=false; }
       const inboxItem=state.inbox.find(item=>item.friend_id===state.active?.friend_id);
