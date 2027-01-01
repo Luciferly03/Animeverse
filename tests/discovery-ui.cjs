@@ -724,7 +724,7 @@ assert.match(css, /rgba\(255,255,255,\.85\)/, "Hero active controls have high-co
 assert.match(css, /\.breadcrumb\.is-home #current-section\{display:none\}/, "Desktop hides the redundant Home breadcrumb label");
 assert.match(app, /socialProfile = state\.route === "friends" \? window\.AVFriends\?\.getProfile/, "Public friend profiles contribute a nested Socials breadcrumb");
 assert.match(friends, /getProfile:\(\) => state\.profile/, "Friends exposes its active public profile for breadcrumb rendering");
-assert.ok(html.includes("friends.js?v=20270101-p4c-socials-v1") && serviceWorker.includes("/friends.js?v=20270101-p4c-socials-v1"), "Friends breadcrumb asset cache key is synchronized");
+assert.ok(html.includes("friends.js?v=20270101-p4c-rescue-pr1-v2") && serviceWorker.includes("/friends.js?v=20270101-p4c-rescue-pr1-v2"), "Friends breadcrumb asset cache key is synchronized");
 
 assert.match(css, /\.av-mal-date-row input[^}]*box-sizing:border-box/, "Library date inputs stay within their row");
 
@@ -989,8 +989,8 @@ assert.match(css, /\.av-chat-day-divider\{[^}]*font-size:11px/, "chat day divide
 assert.match(css, /height:100dvh;max-height:100dvh/, "mobile chat fills the dynamic viewport");
 assert.match(css, /env\(safe-area-inset-bottom,0px\)/, "chat composer respects the iOS bottom safe area");
 assert.match(css, /av-chat-bubble-skeletons/, "chat skeleton styles are present");
-assert.ok(html.includes("sync.js?v=20270101-p4c-socials-v2") && html.includes("friends.js?v=20270101-p4c-socials-v1") && html.includes("chat.js?v=20270101-p4c-rescue-pr1-v1"), "Phase 4C JS assets use the new cache version");
-assert.ok(serviceWorker.includes("animeverse-shell-v116") && serviceWorker.includes("sync.js?v=20270101-p4c-socials-v2") && serviceWorker.includes("friends.js?v=20270101-p4c-socials-v1") && serviceWorker.includes("chat.js?v=20270101-p4c-rescue-pr1-v1"), "Phase 4C assets and PWA shell cache are synchronized");
+assert.ok(html.includes("sync.js?v=20270101-p4c-socials-v2") && html.includes("friends.js?v=20270101-p4c-rescue-pr1-v2") && html.includes("chat.js?v=20270101-p4c-rescue-pr1-v1"), "Phase 4C JS assets use the new cache version");
+assert.ok(serviceWorker.includes("animeverse-shell-v116") && serviceWorker.includes("sync.js?v=20270101-p4c-socials-v2") && serviceWorker.includes("friends.js?v=20270101-p4c-rescue-pr1-v2") && serviceWorker.includes("chat.js?v=20270101-p4c-rescue-pr1-v1"), "Phase 4C assets and PWA shell cache are synchronized");
 assert.ok(pagesBuild.includes("friends.js") && pagesBuild.includes("chat.js"), "Pages build continues to copy and minify Socials and chat modules");
 
 assert.match(app, /libraryProgressPicker\("episodesWatched",progress,totalEpisodes,"Episodes Watched","episodes"\)/, "episode progress uses the upgraded wheel picker");
@@ -1007,3 +1007,10 @@ assert.match(fs.readFileSync("chat.js", "utf8"), /av-chat-share-search/, "collec
 assert.match(fs.readFileSync("styles.css", "utf8"), /av-chat-share-cover/, "collection sharing renders poster thumbnails");
 assert.match(fs.readFileSync("app.js", "utf8"), /Detailed score breakdown \(optional\)/, "rating sub-scores remain in the optional detailed breakdown");
 assert.match(fs.readFileSync("styles.css", "utf8"), /av-profile-editor \.av-editor-panel\[data-editor-panel="basics"\]/, "profile editor uses responsive structured sections");
+
+assert.match(css, /\.av-chat-thread-panel\{position:relative/, "collection picker has a positioned desktop anchor");
+assert.match(css, /\.av-chat-share-picker\{[^}]*bottom:108px[^}]*display:flex;flex-direction:column/, "desktop collection picker stays above the composer and pins its header");
+assert.match(css, /\.av-chat-share-close\{[^}]*min-width:44px;min-height:44px/, "collection picker close control meets 44px touch target");
+assert.match(css, /\.av-subscore-options button\{[^}]*min-width:44px;min-height:44px/, "rating subscore controls meet 44px touch target");
+assert.match(chat, /new URL\(item\.image,location\.origin\)/, "shared collection poster URLs are protocol validated");
+assert.ok(html.includes("friends.js?v=20270101-p4c-rescue-pr1-v2") && serviceWorker.includes("/friends.js?v=20270101-p4c-rescue-pr1-v2"), "Friends cache key is synchronized after the Taste Match update");
