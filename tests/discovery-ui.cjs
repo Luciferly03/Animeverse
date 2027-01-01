@@ -1009,7 +1009,7 @@ assert.match(fs.readFileSync("app.js", "utf8"), /Detailed score breakdown \(opti
 assert.match(fs.readFileSync("styles.css", "utf8"), /av-profile-editor \.av-editor-panel\[data-editor-panel="basics"\]/, "profile editor uses responsive structured sections");
 
 assert.match(css, /\.av-chat-thread-panel\{position:relative/, "collection picker has a positioned desktop anchor");
-assert.match(css, /\.av-chat-share-picker\{[^}]*bottom:108px[^}]*display:flex;flex-direction:column/, "desktop collection picker stays above the composer and pins its header");
+assert.match(css, /\.av-chat-share-picker\{[^}]*display:flex;flex-direction:column;bottom:108px/, "desktop collection picker stays above the composer and pins its header");
 assert.match(css, /\.av-chat-share-close\{[^}]*min-width:44px;min-height:44px/, "collection picker close control meets 44px touch target");
 assert.match(css, /\.av-subscore-options button\{[^}]*min-width:44px;min-height:44px/, "rating subscore controls meet 44px touch target");
 assert.match(chat, /new URL\(item\.image,location\.origin\)/, "shared collection poster URLs are protocol validated");
