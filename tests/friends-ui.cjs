@@ -37,9 +37,11 @@ const { chromium } = require("playwright");
   await page.locator("[data-referral-qr-close]").click();
   await page.locator(".av-referral-qr-modal").waitFor({ state:"detached" });
   await page.locator("[data-presence-toggle]").click();
+  await page.waitForFunction(() => document.querySelector("[data-presence-toggle]")?.getAttribute("aria-pressed") === "false");
   assert.equal(await page.locator("[data-presence-toggle]").getAttribute("aria-pressed"), "false", "activity visibility can be disabled");
   assert.equal(await page.evaluate(() => window.AVSync.profile.preferences.show_activity), false, "activity visibility preference persists through AVSync");
   await page.locator("[data-presence-toggle]").click();
+  await page.waitForFunction(() => document.querySelector("[data-presence-toggle]")?.getAttribute("aria-pressed") === "true");
   assert.equal(await page.locator("[data-presence-toggle]").getAttribute("aria-pressed"), "true", "activity visibility can be re-enabled");
   const openRemove = async () => {
     await page.locator(".av-friend-more summary").click();
