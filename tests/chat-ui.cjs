@@ -118,6 +118,8 @@ const { chromium } = require("playwright");
   await page.locator('[data-chat-message="message-2"] [data-chat-delete]').click();
   await page.locator('[data-chat-delete-confirm]').click();
   await page.waitForFunction(() => window.__chatCalls.some(call => call.name === "animeverse_chat_delete_message"));
+  await page.locator('[data-chat-message="message-1"] [data-chat-actions-toggle]').click();
+  await page.locator('[data-chat-message="message-1"] [data-chat-actions-toggle]').click();
   await page.locator('[data-chat-report="message-1"]').click();
   await page.locator("[data-chat-report-form]").waitFor();
   await page.locator("[data-chat-report-cancel]").click();
