@@ -122,7 +122,7 @@ assert.match(profile, /AVMotion\?\.finish\(button, true\)/, "Edit Profile save h
 assert.match(css, /av-liquid-heart/, "favorite hearts use a liquid spring animation");
 assert.match(css, /av-skeleton-handoff/, "skeleton handoff uses opacity and transform");
 assert.match(css, /av-button-progress/, "async action buttons morph into progress indicators");
-assert.ok(serviceWorker.includes("/profile-showcase.js?v=20270101-p4c-rescue-pr1-v1") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr93-v1"), "offline shell caches profile showcase assets");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20270101-p4c-bugbash-v2") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr93-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
 const cacheName = serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1];
