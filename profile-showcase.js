@@ -29,7 +29,9 @@
     const library = signedIn ? read("animeverse-library", []) : [];
     const ratings = signedIn ? read("animeverse-ratings", {}) : {};
     const firstImpressions = signedIn ? read("animeverse-first-impressions", {}) : {};
-    const scoreEvolution = window.renderScoreEvolution?.(firstImpressions, ratings, true) || "";
+    const localRatings = read("animeverse-ratings", {});
+    const localFirstImpressions = read("animeverse-first-impressions", {});
+    const scoreEvolution = window.renderScoreEvolution?.(localFirstImpressions, localRatings, true) || "";
     const completed = library.filter(item => String(item.libraryStatus || "").toLowerCase() === "completed").length;
     const rated = library.filter(item => { const score = Number(ratings[window.animeKey?.(item) || ""] || 0); return score >= 1 && score <= 10; }).length;
     const genres = new Set([...(Array.isArray(profile.favorite_genres) ? profile.favorite_genres : []), ...library.flatMap(item => (Array.isArray(item.genres) ? item.genres : []).map(g => typeof g === "string" ? g : g?.name).filter(Boolean))]);
