@@ -5176,7 +5176,7 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 .av-chat-layout{min-height:0}
 .av-chat-thread-panel{min-height:0}
 .av-chat-thread{overscroll-behavior:contain;scrollbar-gutter:stable}
-.av-chat-compose{position:sticky;bottom:0;z-index:2;flex-shrink:0;background:#101016;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.av-chat-compose{position:sticky;bottom:0;z-index:2;display:flex;flex-direction:column;align-items:stretch;flex-shrink:0;background:#101016;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .av-chat-compose-line{display:flex;align-items:flex-end;gap:8px;width:100%;min-width:0}
 .av-chat-compose-line textarea{flex:1;min-height:42px;max-height:120px;resize:none}
 .av-chat-compose-line>button{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid rgba(255,255,255,.12);border-radius:11px;color:#fff;background:rgba(255,255,255,.055);font-size:18px;cursor:pointer}
