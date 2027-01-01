@@ -964,6 +964,8 @@ assert.match(friends, /av-social-slim-header/, "Socials uses the slim editorial 
 assert.match(friends, /data-referral-qr-open/, "one Invite friends action opens the combined link and QR sheet");
 assert.doesNotMatch(friends, /av-referral-panel|av-friends-orbit/, "redundant invite panel and orb hero are removed");
 assert.match(friends, /show_activity === false/, "activity visibility opt-out prevents presence publication");
+assert.match(friends, /config:\\{ private:true, presence:/, "presence uses private realtime channels and fails closed without authorization");
+assert.match(friends, /presence\\.unavailable\\.add\\(id\\)/, "unavailable private presence is not misreported as offline");
 assert.match(friends, /data-presence-toggle/, "members can control their own activity visibility");
 assert.match(sync, /show_activity: typeof changes\.preferences\.show_activity === "boolean"/, "activity visibility persists in the existing profile preferences");
 assert.match(chat, /function renderMessages\(\)/, "chat messages render with grouped timestamps and pending states");
