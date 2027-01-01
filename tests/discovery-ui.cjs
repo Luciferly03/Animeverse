@@ -954,7 +954,7 @@ assert.match(libraryUx, /dataset\.motion==="reduce"/, "completion animation resp
 assert.match(libraryUxCss, /motif-jjk[\s\S]*motif-opm[\s\S]*motif-demon-slayer/, "signature completion motifs are included");
 assert.match(html, /library-ux\.js\?v=20261231-p3-5-library-v1/, "library UX JS is loaded");
 assert.match(html, /library-ux\.css\?v=20261231-p3-5-library-v1/, "library UX CSS is loaded");
-assert.match(serviceWorker, /animeverse-shell-v112/, "library UX bumps app shell to v107");
+assert.match(serviceWorker, /animeverse-shell-v113/, "Phase 4C follow-up invalidates the app shell cache");
 assert.ok(serviceWorker.includes("library-ux.js?v=20261231-p3-5-library-v1") && serviceWorker.includes("library-ux.css?v=20261231-p3-5-library-v1"), "library UX assets are cached");
 assert.ok(pagesBuild.includes("library-ux.js") && pagesBuild.includes("library-ux.css"), "Pages build copies, minifies and verifies library UX assets");
 
@@ -975,9 +975,16 @@ assert.match(chat, /if\(!currentWindow\|\|!nextWindow\)/, "wholesale chat render
 assert.match(chat, /currentThread\.innerHTML=nextThread\.innerHTML/, "live updates patch only the message thread instead of replacing the chat dialog");
 assert.match(chat, /state\.messages\.push\(message\)/, "messages appear optimistically before the send RPC resolves");
 assert.match(chat, /dayLabel\(message\.created_at\)/, "chat messages include Today/Yesterday date grouping");
+assert.match(chat, /if\(label!==lastDay\)\{[\s\S]*?previous=null;/, "message grouping resets across date dividers");
+assert.match(chat, /state\.messages\.filter\(m=>!m\._pending&&!m\._failed\)\.map\(m=>m\.id\)/, "reaction queries exclude unsaved optimistic message IDs");
+assert.match(css, /\.av-chat-send-failed button\{[^}]*font-size:12px/, "chat retry control remains legible on mobile");
+assert.match(css, /\.av-chat-thread-head \.av-chat-block\{[^}]*font-size:12px/, "mobile block action remains legible");
+assert.match(css, /\.av-presence-visibility\{[^}]*font-size:12px/, "activity visibility control remains legible");
+assert.match(css, /\.av-social-slim-stats\{[^}]*font-size:12px/, "Socials stats remain legible");
+assert.match(css, /\.av-chat-day-divider\{[^}]*font-size:11px/, "chat day divider meets the 11px minimum");
 assert.match(css, /height:100dvh;max-height:100dvh/, "mobile chat fills the dynamic viewport");
 assert.match(css, /env\(safe-area-inset-bottom,0px\)/, "chat composer respects the iOS bottom safe area");
 assert.match(css, /av-chat-bubble-skeletons/, "chat skeleton styles are present");
-assert.ok(html.includes("friends.js?v=20270101-p4c-socials-v1") && html.includes("chat.js?v=20270101-p4c-socials-v1"), "Phase 4C JS assets use the new cache version");
-assert.ok(serviceWorker.includes("animeverse-shell-v112") && serviceWorker.includes("friends.js?v=20270101-p4c-socials-v1") && serviceWorker.includes("chat.js?v=20270101-p4c-socials-v1"), "Phase 4C assets and PWA shell cache are synchronized");
+assert.ok(html.includes("sync.js?v=20270101-p4c-socials-v2") && html.includes("friends.js?v=20270101-p4c-socials-v1") && html.includes("chat.js?v=20270101-p4c-socials-v1"), "Phase 4C JS assets use the new cache version");
+assert.ok(serviceWorker.includes("animeverse-shell-v113") && serviceWorker.includes("sync.js?v=20270101-p4c-socials-v2") && serviceWorker.includes("friends.js?v=20270101-p4c-socials-v1") && serviceWorker.includes("chat.js?v=20270101-p4c-socials-v1"), "Phase 4C assets and PWA shell cache are synchronized");
 assert.ok(pagesBuild.includes("friends.js") && pagesBuild.includes("chat.js"), "Pages build continues to copy and minify Socials and chat modules");
