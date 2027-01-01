@@ -70,7 +70,7 @@ assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js
 assert.ok(pagesBuild.includes("test -s dist/avatar-studio.js"), "Pages artifact asserts avatar-studio.js exists");
 assert.match(serviceWorker, /animeverse-shell-v114/, "Phase 2 auth assets invalidate the offline shell cache");
 assert.match(serviceWorker, /auth\.js\?v=20270101-p4b-fixes-v2/, "auth UI is precached with the current release version");
-assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-socials-v1/, "Phase 3 styles are precached with the current release version");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-bugbash-v1/, "Phase 3 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
