@@ -10,6 +10,7 @@ const serviceWorker = fs.readFileSync("sw.js", "utf8");
 const mangaBridgeSource = fs.readFileSync("manga-bridge.js", "utf8");
 const showcase = fs.readFileSync("profile-showcase.js", "utf8");
 const friends = fs.readFileSync("friends.js", "utf8");
+const sync = fs.readFileSync("sync.js", "utf8");
 const auth = fs.readFileSync("auth.js", "utf8");
 const motion = fs.readFileSync("motion.js", "utf8");
 const lists = fs.readFileSync("custom-lists.js", "utf8");
