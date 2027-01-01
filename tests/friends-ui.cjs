@@ -11,7 +11,8 @@ const { chromium } = require("playwright");
     window.__removedFriends = [];
     window.AVSync = {
       state: { user: { id:"user-1" } },
-      profile: { username:"tester" },
+      profile: { username:"tester", preferences:{} },
+      updateProfile: async changes => { window.AVSync.profile.preferences = { ...window.AVSync.profile.preferences, ...changes.preferences }; return window.AVSync.profile; },
       getFriendCenter: async () => ({ friends:window.__friends, incoming:[], outgoing:[] }),
       removeFriend: async id => {
         window.__removedFriends.push(id);
@@ -27,6 +28,21 @@ const { chromium } = require("playwright");
   });
   await page.addScriptTag({ path: path.join(__dirname, "..", "friends.js") });
   await page.evaluate(() => window.AVFriends.refresh());
+  assert.equal(await page.locator(".av-social-slim-header h1").textContent(), "Socials", "signed-in Socials uses the slim header");
+  assert.equal(await page.locator(".av-referral-panel").count(), 0, "the separate invite panel is removed");
+  await page.locator("[data-referral-qr-open]").click();
+  await page.locator(".av-referral-qr-dialog").waitFor();
+  assert.ok((await page.locator("#av-referral-link").inputValue()).endsWith("/?ref=tester"), "invite sheet includes the personal link");
+  assert.equal(await page.locator(".av-referral-qr-large").count(), 1, "invite sheet combines the QR code and link");
+  await page.locator("[data-referral-qr-close]").click();
+  await page.locator(".av-referral-qr-modal").waitFor({ state:"detached" });
+  await page.locator("[data-presence-toggle]").click();
+  await page.waitForFunction(() => document.querySelector("[data-presence-toggle]")?.getAttribute("aria-pressed") === "false");
+  assert.equal(await page.locator("[data-presence-toggle]").getAttribute("aria-pressed"), "false", "activity visibility can be disabled");
+  assert.equal(await page.evaluate(() => window.AVSync.profile.preferences.show_activity), false, "activity visibility preference persists through AVSync");
+  await page.locator("[data-presence-toggle]").click();
+  await page.waitForFunction(() => document.querySelector("[data-presence-toggle]")?.getAttribute("aria-pressed") === "true");
+  assert.equal(await page.locator("[data-presence-toggle]").getAttribute("aria-pressed"), "true", "activity visibility can be re-enabled");
   const openRemove = async () => {
     await page.locator(".av-friend-more summary").click();
     await page.locator('[data-friend-remove="friend-1"]').click();

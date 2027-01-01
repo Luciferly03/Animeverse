@@ -10,6 +10,7 @@ const serviceWorker = fs.readFileSync("sw.js", "utf8");
 const mangaBridgeSource = fs.readFileSync("manga-bridge.js", "utf8");
 const showcase = fs.readFileSync("profile-showcase.js", "utf8");
 const friends = fs.readFileSync("friends.js", "utf8");
+const sync = fs.readFileSync("sync.js", "utf8");
 const auth = fs.readFileSync("auth.js", "utf8");
 const motion = fs.readFileSync("motion.js", "utf8");
 const lists = fs.readFileSync("custom-lists.js", "utf8");
@@ -67,9 +68,9 @@ assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes 
 assert.ok(pagesBuild.includes("cp index.html legal.html") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages copy step publishes avatar-studio.js");
 assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js library-ux.js avatar-studio.js") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages minification loop includes avatar-studio.js");
 assert.ok(pagesBuild.includes("test -s dist/avatar-studio.js"), "Pages artifact asserts avatar-studio.js exists");
-assert.match(serviceWorker, /animeverse-shell-v111/, "Phase 2 auth assets invalidate the offline shell cache");
+assert.match(serviceWorker, /animeverse-shell-v113/, "Phase 2 auth assets invalidate the offline shell cache");
 assert.match(serviceWorker, /auth\.js\?v=20270101-p4b-fixes-v2/, "auth UI is precached with the current release version");
-assert.match(serviceWorker, /styles\.css\?v=20270101-p4b-fixes-v2/, "Phase 3 styles are precached with the current release version");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-socials-v1/, "Phase 3 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
@@ -649,7 +650,7 @@ assert.match(proxy, /export const config = \{\s*matcher:/, "proxy.js owns the Ve
 
 assert.match(app, /\[404, 429\]\.includes\(primaryError\.status\)/, "catalog falls back when Tenrai lacks an endpoint as well as during outages");
 
-const sync = fs.readFileSync("sync.js", "utf8");
+
 
 assert.equal((sync.match(/id="av-anime-search"/g) || []).length, 1, "onboarding Step 3 renders exactly one anime search input");
 assert.match(sync, /onboardingFallbackAnime/, "onboarding favorites have a local fallback catalog");
@@ -682,13 +683,13 @@ assert.equal((css.match(/:root\s*\{/g) || []).length, 1, "styles.css has one can
 assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no !important overrides");
 
 assert.ok(html.includes("app.js?v=20270101-p4b-fixes-v2"), "HTML references the Phase 4B follow-up app bundle version");
-assert.ok(html.includes("styles.css?v=20270101-p4b-fixes-v2"), "HTML references the Phase 4B follow-up stylesheet version");
-assert.match(html, /sync\.js\?v=20261231-p3-avatar-v1/, "HTML references the Phase 3 sync bundle version");
+assert.ok(html.includes("styles.css?v=20270101-p4c-socials-v1"), "HTML references the Phase 4B follow-up stylesheet version");
+assert.match(html, /sync\.js\?v=20270101-p4c-socials-v2/, "HTML references the Phase 4C sync bundle version");
 
-assert.match(serviceWorker, /sync\.js\?v=20261231-p3-avatar-v1/, "offline shell precaches the Phase 3 sync bundle");
-assert.match(serviceWorker, /animeverse-shell-v111/, "offline shell cache is bumped for the Phase 4B review fixes");
+assert.match(serviceWorker, /sync\.js\?v=20270101-p4c-socials-v2/, "offline shell precaches the Phase 4C sync bundle");
+assert.match(serviceWorker, /animeverse-shell-v113/, "offline shell cache is bumped for the Phase 4B review fixes");
 assert.match(serviceWorker, /app\.js\?v=20270101-p4b-fixes-v2/, "offline shell precaches the Phase 4B follow-up app bundle");
-assert.match(serviceWorker, /styles\.css\?v=20270101-p4b-fixes-v2/, "offline shell precaches the Phase 4B follow-up stylesheet");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-socials-v1/, "offline shell precaches the Phase 4C stylesheet");
 
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
@@ -719,7 +720,7 @@ assert.match(css, /rgba\(255,255,255,\.85\)/, "Hero active controls have high-co
 assert.match(css, /\.breadcrumb\.is-home #current-section\{display:none\}/, "Desktop hides the redundant Home breadcrumb label");
 assert.match(app, /socialProfile = state\.route === "friends" \? window\.AVFriends\?\.getProfile/, "Public friend profiles contribute a nested Socials breadcrumb");
 assert.match(friends, /getProfile:\(\) => state\.profile/, "Friends exposes its active public profile for breadcrumb rendering");
-assert.ok(html.includes("friends.js?v=20270101-p4b-fixes-v2") && serviceWorker.includes("/friends.js?v=20270101-p4b-fixes-v2"), "Friends breadcrumb asset cache key is synchronized");
+assert.ok(html.includes("friends.js?v=20270101-p4c-socials-v1") && serviceWorker.includes("/friends.js?v=20270101-p4c-socials-v1"), "Friends breadcrumb asset cache key is synchronized");
 
 assert.match(css, /\.av-mal-date-row input[^}]*box-sizing:border-box/, "Library date inputs stay within their row");
 
@@ -937,7 +938,7 @@ assert.ok(profile.includes('data-action="remove-avatar"'), "profile editor expos
 assert.ok(profile.includes("publicAvatarPreset"), "public profiles render the saved avatar preset");
 assert.ok(profile.includes("publicBanner"), "public profiles render the saved banner preset");
 assert.ok(html.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is loaded in the app shell");
-assert.ok(html.includes("styles.css?v=20270101-p4b-fixes-v2") && serviceWorker.includes("/styles.css?v=20270101-p4b-fixes-v2"), "Phase 3 stylesheet cache key is synchronized");
+assert.ok(html.includes("styles.css?v=20270101-p4c-socials-v1") && serviceWorker.includes("/styles.css?v=20270101-p4c-socials-v1"), "Phase 3 stylesheet cache key is synchronized");
 assert.ok(serviceWorker.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is cached in the PWA shell");
 
 // Phase 3.5 library UX regression guards.
@@ -953,6 +954,37 @@ assert.match(libraryUx, /dataset\.motion==="reduce"/, "completion animation resp
 assert.match(libraryUxCss, /motif-jjk[\s\S]*motif-opm[\s\S]*motif-demon-slayer/, "signature completion motifs are included");
 assert.match(html, /library-ux\.js\?v=20261231-p3-5-library-v1/, "library UX JS is loaded");
 assert.match(html, /library-ux\.css\?v=20261231-p3-5-library-v1/, "library UX CSS is loaded");
-assert.match(serviceWorker, /animeverse-shell-v111/, "library UX bumps app shell to v107");
+assert.match(serviceWorker, /animeverse-shell-v113/, "Phase 4C follow-up invalidates the app shell cache");
 assert.ok(serviceWorker.includes("library-ux.js?v=20261231-p3-5-library-v1") && serviceWorker.includes("library-ux.css?v=20261231-p3-5-library-v1"), "library UX assets are cached");
 assert.ok(pagesBuild.includes("library-ux.js") && pagesBuild.includes("library-ux.css"), "Pages build copies, minifies and verifies library UX assets");
+
+
+// Phase 4C Socials, presence privacy and chat reliability regression guards.
+assert.match(friends, /av-social-slim-header/, "Socials uses the slim editorial header");
+assert.match(friends, /data-referral-qr-open/, "one Invite friends action opens the combined link and QR sheet");
+assert.doesNotMatch(friends, /av-referral-panel|av-friends-orbit/, "redundant invite panel and orb hero are removed");
+assert.match(friends, /show_activity === false/, "activity visibility opt-out prevents presence publication");
+assert.match(friends, /config:\{ private:true, presence:/, "presence uses private realtime channels and fails closed without authorization");
+assert.match(friends, /presence\.unavailable\.add\(id\)/, "unavailable private presence is not misreported as offline");
+assert.match(friends, /data-presence-toggle/, "members can control their own activity visibility");
+assert.match(sync, /show_activity: typeof changes\.preferences\.show_activity === "boolean"/, "activity visibility persists in the existing profile preferences");
+assert.match(chat, /function renderMessages\(\)/, "chat messages render with grouped timestamps and pending states");
+assert.match(chat, /data-chat-retry/, "failed optimistic messages expose an inline retry action");
+assert.match(chat, /av-chat-bubble-skeletons/, "initial chat loading uses message bubble skeletons");
+assert.match(chat, /if\(!currentWindow\|\|!nextWindow\)/, "wholesale chat render is limited to first mount");
+assert.match(chat, /currentThread\.innerHTML=nextThread\.innerHTML/, "live updates patch only the message thread instead of replacing the chat dialog");
+assert.match(chat, /state\.messages\.push\(message\)/, "messages appear optimistically before the send RPC resolves");
+assert.match(chat, /dayLabel\(message\.created_at\)/, "chat messages include Today/Yesterday date grouping");
+assert.match(chat, /if\(label!==lastDay\)\{[\s\S]*?previous=null;/, "message grouping resets across date dividers");
+assert.match(chat, /state\.messages\.filter\(m=>!m\._pending&&!m\._failed\)\.map\(m=>m\.id\)/, "reaction queries exclude unsaved optimistic message IDs");
+assert.match(css, /\.av-chat-send-failed button\{[^}]*font-size:12px/, "chat retry control remains legible on mobile");
+assert.ok(css.includes(".av-chat-thread-head .av-chat-block{display:block;flex:0 0 auto;min-height:32px;padding:7px 8px;font-size:12px}"), "mobile block action remains legible");
+assert.match(css, /\.av-presence-visibility\{[^}]*font-size:12px/, "activity visibility control remains legible");
+assert.match(css, /\.av-social-slim-stats\{[^}]*font-size:12px/, "Socials stats remain legible");
+assert.match(css, /\.av-chat-day-divider\{[^}]*font-size:11px/, "chat day divider meets the 11px minimum");
+assert.match(css, /height:100dvh;max-height:100dvh/, "mobile chat fills the dynamic viewport");
+assert.match(css, /env\(safe-area-inset-bottom,0px\)/, "chat composer respects the iOS bottom safe area");
+assert.match(css, /av-chat-bubble-skeletons/, "chat skeleton styles are present");
+assert.ok(html.includes("sync.js?v=20270101-p4c-socials-v2") && html.includes("friends.js?v=20270101-p4c-socials-v1") && html.includes("chat.js?v=20270101-p4c-socials-v1"), "Phase 4C JS assets use the new cache version");
+assert.ok(serviceWorker.includes("animeverse-shell-v113") && serviceWorker.includes("sync.js?v=20270101-p4c-socials-v2") && serviceWorker.includes("friends.js?v=20270101-p4c-socials-v1") && serviceWorker.includes("chat.js?v=20270101-p4c-socials-v1"), "Phase 4C assets and PWA shell cache are synchronized");
+assert.ok(pagesBuild.includes("friends.js") && pagesBuild.includes("chat.js"), "Pages build continues to copy and minify Socials and chat modules");

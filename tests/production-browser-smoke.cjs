@@ -107,6 +107,10 @@ const normalize = value => String(value || "").normalize("NFKD").replace(/[\u030
     for (const feature of ["Find your people", "Shared collections", "Private chats"]) {
       assert.ok(await page.getByText(feature, { exact: true }).isVisible(), "signed-out Socials must preview " + feature);
     }
+    assert.equal(await page.locator("[data-presence-id], [data-presence-toggle]").count(), 0, "signed-out visitors never receive friend presence UI");
+    await page.setViewportSize({ width:390, height:844 });
+    assert.ok(await page.locator(".av-social-guest-layout").evaluate(node => node.scrollWidth <= window.innerWidth), "signed-out Socials stays within the 390px mobile viewport");
+    await page.setViewportSize({ width:1365, height:900 });
     await page.getByRole("button", { name: "Sign in or create account", exact: true }).click();
     await page.locator("[data-auth-close]").waitFor({ state: "visible", timeout: 10000 });
     const closeInsideCard = await page.locator("[data-auth-close]").evaluate(button => {
