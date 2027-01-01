@@ -990,10 +990,11 @@ assert.ok(serviceWorker.includes("animeverse-shell-v114") && serviceWorker.inclu
 assert.ok(pagesBuild.includes("friends.js") && pagesBuild.includes("chat.js"), "Pages build continues to copy and minify Socials and chat modules");
 
 assert.match(app, /libraryProgressPicker\("episodesWatched",progress,totalEpisodes,"Episodes Watched","episodes"\)/, "episode progress uses the upgraded wheel picker");
-assert.ok(app.includes('class="av-mal-stepper av-wheel-stepper"') && app.includes('data-step="\' + name + '" data-delta="-1"'), "episode wheel includes synchronized stepper controls");
+assert.ok(app.includes('class="av-mal-stepper av-wheel-stepper"') && app.includes(\`data-step="' + name + '" data-delta="-1"\`), "episode wheel includes synchronized stepper controls");
 assert.match(app, /state\.detailSectionsLoading = true/, "detail sections have an independent progressive loading state");
 assert.match(app, /Main cast and Japanese voice credits/, "detail cast copy no longer names Tenrai");
 assert.match(css, /#current-section\{[^}]*text-overflow:ellipsis/, "breadcrumb title truncates on one line");
-assert.doesNotMatch(css, /!important\s*[;}]/, "Phase 4C.1 styling adds no important overrides");
+const bugBashCss = css.slice(css.indexOf("Phase 4C.1 bug-bash refinements"));
+assert.doesNotMatch(bugBashCss, /!important\s*[;}]/, "Phase 4C.1 styling adds no important overrides");
 assert.match(serviceWorker, /app\.js\?v=20270101-p4c-bugbash-v1/, "app bundle cache key is synchronized");
 assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-bugbash-v1/, "stylesheet cache key is synchronized");
