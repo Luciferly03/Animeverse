@@ -5219,3 +5219,29 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 }
 @keyframes av-chat-slide-in{from{opacity:.75;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.av-chat-bubble-skeletons i,.av-chat-thread-panel{animation:none}}
+
+/* Phase 4C.1 bug-bash refinements */
+.breadcrumb{display:flex;align-items:center;min-width:0;max-width:min(460px,44vw);overflow:hidden;white-space:nowrap}
+.breadcrumb-parent{flex:0 0 auto;white-space:nowrap;font-size:12px}
+#current-section{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.character-credit .cast-copy small.voice-credit{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.character-credit .cast-copy small.voice-credit img{flex:0 0 16px;width:16px;height:16px;border-radius:50%;object-fit:cover}
+.provider-pill-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.av-mal-editor .av-rating-picker{grid-template-columns:repeat(6,minmax(0,1fr))}
+.av-mal-editor .av-rating-unrated{grid-column:span 2}
+.av-library-backdrop{place-items:center}
+.av-wheel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.av-wheel-stepper{display:flex;align-items:center;gap:6px}
+.av-wheel-stepper>button{width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.05);color:#fff;font-size:19px}
+.av-wheel-stepper .av-mal-stepper-value{display:flex;align-items:center;gap:5px}
+.av-wheel-stepper input{width:54px;min-height:34px;text-align:center;font-variant-numeric:tabular-nums}
+.av-wheel-stepper b{color:#a9a2af;font-size:11px}
+.av-number-wheel{scroll-snap-type:x mandatory;scroll-padding-inline:50%}
+.av-number-wheel .av-wheel-number{flex:0 0 42px;scroll-snap-align:center}
+.av-profile-guest .button-primary,.av-library-empty .button-primary,.av-social-guest-layout .button-primary{color:#fff}
+.av-social-guest-layout{align-content:start;padding-top:12px}
+#splash:has(~ #auth-gate:not([hidden])){display:none}
+.home-discovery-preview .card-row{mask-image:linear-gradient(90deg,#000 0%,#000 92%,transparent 100%)}
+.hero-controls>button:not(.hero-shuffle){color:#fff;opacity:.92}
+.av-achievement-icon svg{width:18px;height:18px;display:block}
+@media(max-width:640px){.av-mal-editor .av-rating-picker{grid-template-columns:repeat(4,minmax(0,1fr))}}
