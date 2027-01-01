@@ -54,6 +54,31 @@
     let cover="";try{const imageUrl=new URL(parts[5]||"");if(["https:","http:"].includes(imageUrl.protocol))cover='<img class="av-chat-rich-image" src="'+esc(imageUrl.href)+'" alt="" loading="lazy">';}catch{}
     return '<a class="av-chat-rich-card" href="'+esc(href)+'">'+(cover||'<span class="av-chat-rich-cover">✦</span>')+'<span class="av-chat-rich-copy"><small>'+type+' · ANIMEVERSE PICK</small><strong>'+esc(title)+'</strong><em>'+esc(progress)+'</em></span><span class="av-chat-rich-arrow">↗</span></a>';
   }
+  function dayLabel(value) {
+    const date=new Date(value), today=new Date(), yesterday=new Date();
+    if(!Number.isFinite(date.getTime())) return "Earlier";
+    today.setHours(0,0,0,0); yesterday.setDate(yesterday.getDate()-1); yesterday.setHours(0,0,0,0);
+    const stamp=new Date(date); stamp.setHours(0,0,0,0);
+    if(stamp.getTime()===today.getTime()) return "Today";
+    if(stamp.getTime()===yesterday.getTime()) return "Yesterday";
+    return date.toLocaleDateString([],{month:"long",day:"numeric",year:date.getFullYear()===today.getFullYear()?undefined:"numeric"});
+  }
+  function renderMessages() {
+    if(state.loading&&!state.messages.length) return '<div class="av-chat-bubble-skeletons" aria-label="Loading messages"><i></i><i></i><i></i></div>';
+    if(!state.messages.length) return '<div class="av-chat-empty"><span>✦</span><strong>Start your conversation</strong><p>Anime debates start here.</p><div class="av-chat-icebreakers"><button type="button" data-chat-icebreaker="👋 Hey! What are you watching right now?">👋 What are you watching?</button><button type="button" data-chat-icebreaker="🔥 Drop your Top 3 anime">🔥 Drop your Top 3 anime</button><button type="button" data-chat-icebreaker="⚔️ Ready for a debate?">⚔️ Ready for a debate?</button></div></div>';
+    const me=userId(), latestMine=state.messages.filter(message=>message.sender_id===me).slice(-1)[0];
+    let html="", previous=null, lastDay="";
+    state.messages.forEach(message=>{
+      const date=new Date(message.created_at), label=dayLabel(message.created_at);
+      if(label!==lastDay){html+='<div class="av-chat-day-divider"><span>'+esc(label)+'</span></div>';lastDay=label;}
+      const grouped=!!(previous&&previous.sender_id===message.sender_id&&Math.abs(date-new Date(previous.created_at))<5*60*1000);
+      const mine=message.sender_id===me, reaction=state.reactions[message.id]||"";
+      const time=Number.isFinite(date.getTime())?date.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"";
+      html+='<article class="av-chat-message '+(mine?'is-mine ':'')+(grouped?'is-grouped':'')+'" data-chat-message="'+esc(message.id)+'">'+messageBody(message)+'<time>'+esc(time)+'</time><div class="av-chat-message-actions"><button type="button" class="av-chat-actions-toggle" data-chat-actions-toggle aria-label="Message actions" aria-haspopup="true" aria-expanded="false">•••</button><div class="av-chat-message-action-list"><button type="button" data-chat-react="🔥" data-chat-message-id="'+esc(message.id)+'" aria-label="React with fire">🔥</button><button type="button" data-chat-react="❤️" data-chat-message-id="'+esc(message.id)+'" aria-label="React with heart">❤️</button><button type="button" data-chat-react="😂" data-chat-message-id="'+esc(message.id)+'" aria-label="React with laughter">😂</button><button type="button" data-chat-react="👀" data-chat-message-id="'+esc(message.id)+'" aria-label="React with eyes">👀</button><button type="button" data-chat-copy="'+esc(message.id)+'">Copy</button>'+(mine?'<button type="button" data-chat-delete="'+esc(message.id)+'">Delete</button>':'<button type="button" data-chat-report="'+esc(message.id)+'">Report</button>')+'</div></div>'+(reaction?'<small class="av-chat-reaction-preview">'+esc(reaction)+'</small>':'')+(message._pending?'<small class="av-chat-send-state" role="status">Sending…</small>':message._failed?'<span class="av-chat-send-failed"><small>Not sent</small><button type="button" data-chat-retry="'+esc(message.id)+'">Retry</button></span>':(mine&&message.id===latestMine?.id?'<small class="av-chat-read-status">'+(state.seen?'Seen ✓✓':'Sent ✓')+'</small>':''))+'</article>';
+      previous=message;
+    });
+    return html;
+  }
   function render() {
     let host=root();
     if(!state.open){host?.remove();return;}
@@ -71,17 +96,38 @@
         const online=window.AVFriends?.presenceFor?.(item.friend_id)==="online";
         return '<button type="button" class="av-chat-inbox-item '+(selected?'is-active':'')+'" data-chat-select="'+esc(item.friend_id)+'"><span class="av-chat-avatar-wrap"><span class="av-chat-avatar">'+(item.avatar_url?'<img src="'+esc(item.avatar_url)+'" alt="">':esc((item.display_name||item.username||"?").slice(0,1).toUpperCase()))+'</span><i class="av-chat-presence-dot '+(online?'is-online':'is-offline')+'"></i></span><span class="av-chat-inbox-copy"><strong>'+esc(item.display_name||item.username)+'</strong><small>@'+esc(item.username)+'</small><em>'+esc(item.last_message||"Start a conversation")+'</em></span><span class="av-chat-row-meta"><time>'+esc(relativeTime(item.last_message_at))+'</time>'+(Number(item.unread_count)>0?'<b class="av-chat-unread">'+(Number(item.unread_count)>99?'99+':Number(item.unread_count))+'</b>':'')+'</span><span class="av-chat-chevron">›</span></button>';
       }).join("")||'<div class="av-chat-state">No friends match that search.</div>';
-    const messages=state.messages.length?state.messages.map(message=>{
-      const mine=message.sender_id===me, reaction=state.reactions[message.id]||"";
-      return '<article class="av-chat-message '+(mine?'is-mine':'')+'" data-chat-message="'+esc(message.id)+'">'+messageBody(message)+'<time>'+new Date(message.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</time><div class="av-chat-message-actions"><button type="button" class="av-chat-actions-toggle" data-chat-actions-toggle aria-label="Message actions" aria-haspopup="true" aria-expanded="false">•••</button><div class="av-chat-message-action-list"><button type="button" data-chat-react="🔥" data-chat-message-id="'+esc(message.id)+'" aria-label="React with fire">🔥</button><button type="button" data-chat-react="❤️" data-chat-message-id="'+esc(message.id)+'" aria-label="React with heart">❤️</button><button type="button" data-chat-react="😂" data-chat-message-id="'+esc(message.id)+'" aria-label="React with laughter">😂</button><button type="button" data-chat-react="👀" data-chat-message-id="'+esc(message.id)+'" aria-label="React with eyes">👀</button><button type="button" data-chat-copy="'+esc(message.id)+'">Copy</button>'+(mine?'<button type="button" data-chat-delete="'+esc(message.id)+'">Delete</button>':'<button type="button" data-chat-report="'+esc(message.id)+'">Report</button>')+'</div></div>'+(reaction?'<small class="av-chat-reaction-preview">'+esc(reaction)+'</small>':'')+(mine&&message.id===state.messages.filter(m=>m.sender_id===me).slice(-1)[0]?.id?'<small class="av-chat-read-status">'+(state.seen?'Seen ✓✓':'Sent ✓')+'</small>':'')+'</article>';
-    }).join(""):'<div class="av-chat-empty"><span>✦</span><strong>Start your conversation</strong><p>Anime debates start here.</p><div class="av-chat-icebreakers"><button type="button" data-chat-icebreaker="👋 Hey! What are you watching right now?">👋 What are you watching?</button><button type="button" data-chat-icebreaker="🔥 Drop your Top 3 anime">🔥 Drop your Top 3 anime</button><button type="button" data-chat-icebreaker="⚔️ Ready for a debate?">⚔️ Ready for a debate?</button></div></div>';
+    const messages=renderMessages();
     const thread=activeFriend
-      ? '<section class="av-chat-thread-panel"><header class="av-chat-thread-head"><button type="button" class="av-chat-back" data-chat-back aria-label="Back to conversations">←</button><span class="av-chat-avatar">'+(activeFriend.avatar_url?'<img src="'+esc(activeFriend.avatar_url)+'" alt="">':esc((activeFriend.display_name||activeFriend.username||"?").slice(0,1).toUpperCase()))+'</span><div><strong>'+esc(activeFriend.display_name||activeFriend.username)+'</strong><small>@'+esc(activeFriend.username)+(window.AVFriends?.presenceFor?.(activeFriend.friend_id)==="online"?' · <i class="av-chat-online-label">online</i>':'')+'</small></div><button type="button" class="av-chat-collection" data-chat-view-collection="'+esc(activeFriend.username)+'">Collection</button><button type="button" class="av-chat-block" data-chat-block="'+esc(activeFriend.friend_id)+'">Block</button><button type="button" class="av-chat-thread-close" data-chat-close aria-label="Close messages">×</button></header><div class="av-chat-thread" aria-live="polite">'+(state.loading?'<p class="av-chat-state">Loading messages…</p>':messages)+(state.typing?'<div class="av-chat-typing"><i></i><i></i><i></i><span>typing…</span></div>':'')+'</div><form class="av-chat-compose" id="av-chat-compose"><div class="av-chat-emoji-row" aria-label="Quick reactions"><button type="button" data-chat-emoji="🔥">🔥</button><button type="button" data-chat-emoji="😂">😂</button><button type="button" data-chat-emoji="❤️">❤️</button><button type="button" data-chat-emoji="👀">👀</button><button type="button" data-chat-emoji="✨">✨</button></div><div class="av-chat-compose-line"><button type="button" data-chat-share-open aria-label="Share from collection" title="Share anime or manga">＋</button><textarea name="body" maxlength="2000" rows="1" placeholder="Message '+esc(activeFriend.display_name||activeFriend.username)+'…" required></textarea><button type="submit" '+(state.sending?'disabled':'')+' aria-label="Send message">↑</button></div></form></section>'
+      ? '<section class="av-chat-thread-panel"><header class="av-chat-thread-head"><button type="button" class="av-chat-back" data-chat-back aria-label="Back to conversations">←</button><span class="av-chat-avatar">'+(activeFriend.avatar_url?'<img src="'+esc(activeFriend.avatar_url)+'" alt="">':esc((activeFriend.display_name||activeFriend.username||"?").slice(0,1).toUpperCase()))+'</span><div><strong>'+esc(activeFriend.display_name||activeFriend.username)+'</strong><small>@'+esc(activeFriend.username)+(window.AVFriends?.presenceFor?.(activeFriend.friend_id)==="online"?' · <i class="av-chat-online-label">online</i>':'')+'</small></div><button type="button" class="av-chat-collection" data-chat-view-collection="'+esc(activeFriend.username)+'">Collection</button><button type="button" class="av-chat-block" data-chat-block="'+esc(activeFriend.friend_id)+'">Block</button><button type="button" class="av-chat-thread-close" data-chat-close aria-label="Close messages">×</button></header><div class="av-chat-thread" aria-live="polite">'+messages+(state.typing?'<div class="av-chat-typing"><i></i><i></i><i></i><span>typing…</span></div>':'')+'</div><form class="av-chat-compose" id="av-chat-compose"><div class="av-chat-emoji-row" aria-label="Quick reactions"><button type="button" data-chat-emoji="🔥">🔥</button><button type="button" data-chat-emoji="😂">😂</button><button type="button" data-chat-emoji="❤️">❤️</button><button type="button" data-chat-emoji="👀">👀</button><button type="button" data-chat-emoji="✨">✨</button></div><div class="av-chat-compose-line"><button type="button" data-chat-share-open aria-label="Share from collection" title="Share anime or manga">＋</button><textarea name="body" maxlength="2000" rows="1" placeholder="Message '+esc(activeFriend.display_name||activeFriend.username)+'…" required></textarea><button type="submit" '+(state.sending?'disabled':'')+' aria-label="Send message">↑</button></div></form></section>'
       : '<section class="av-chat-thread-panel av-chat-no-thread"><div class="av-chat-empty"><span>✦</span><strong>Your conversations</strong><p>Choose a friend to start chatting.</p></div></section>';
     const confirm=state.confirmBlock?'<div class="av-chat-confirm-backdrop" data-chat-confirm-backdrop><section class="av-chat-confirm" role="alertdialog" aria-modal="true" aria-labelledby="av-chat-confirm-title"><span class="av-chat-confirm-icon">!</span><h3 id="av-chat-confirm-title">Block @'+esc(state.confirmBlock.username)+'?</h3><p>This will remove them from your friends list and stop private messages between you.</p><div><button type="button" data-chat-block-cancel>Cancel</button><button type="button" data-chat-block-confirm>Block Member</button></div></section></div>':'';
     const confirmDelete=state.confirmDelete?'<div class="av-chat-confirm-backdrop" data-chat-delete-backdrop><section class="av-chat-confirm" role="alertdialog" aria-modal="true" aria-labelledby="av-chat-delete-title"><span class="av-chat-confirm-icon">!</span><h3 id="av-chat-delete-title">Delete this message?</h3><p>This message will be removed from the conversation. This action cannot be undone.</p><div><button type="button" data-chat-delete-cancel>Cancel</button><button type="button" data-chat-delete-confirm>Delete message</button></div></section></div>':'';
     const confirmReport=state.confirmReport?'<div class="av-chat-confirm-backdrop" data-chat-report-backdrop><form class="av-chat-confirm av-chat-report-form" data-chat-report-form role="dialog" aria-modal="true" aria-labelledby="av-chat-report-title"><span class="av-chat-confirm-icon">!</span><h3 id="av-chat-report-title">Report this message</h3><p>Tell us what is wrong. Reports are reviewed to help keep the community safe.</p><label>Reason<select name="reason" required><option value="harassment">Harassment</option><option value="hate">Hate</option><option value="spam">Spam</option><option value="sexual_content">Sexual content</option><option value="threats">Threats</option><option value="other" selected>Other</option></select></label><label>Optional context<textarea name="details" maxlength="1000" rows="3" placeholder="Add context (avoid sensitive personal information)."></textarea></label><div><button type="button" data-chat-report-cancel>Cancel</button><button type="submit">Submit report</button></div></form></div>':'';
-    host.innerHTML='<div class="av-chat-backdrop" data-chat-close><section class="av-chat-window '+(activeFriend?'has-active-thread':'')+'" role="dialog" aria-modal="true" aria-label="ANIMEVERSE messages"><header class="av-chat-main-head"><div><span class="av-friends-kicker">ANIMEVERSE DIRECT</span><h2>Messages</h2></div><button type="button" data-chat-close aria-label="Close messages">×</button></header><div class="av-chat-layout"><aside class="av-chat-inbox"><div class="av-chat-inbox-title">'+(state.blockedOpen?'BLOCKED MEMBERS':'YOUR FRIENDS')+' <span>'+(state.blockedOpen?state.blocked.length:inbox.length)+'</span><button type="button" data-chat-blocked-toggle>'+(state.blockedOpen?'Friends':'Blocked')+'</button></div>'+(state.blockedOpen?list:'<label class="av-chat-search"><span>⌕</span><input type="search" data-chat-search placeholder="Search friends…" value="'+esc(state.search)+'" autocomplete="off"></label><p class="av-chat-safety-note">Only accepted friends can message you.</p>'+(inbox.length?list:'<div class="av-chat-state">Your friends will appear here once Socials has loaded.</div>'))+'</aside>'+thread+'</div>'+(state.error?'<p class="av-chat-error">'+esc(state.error)+'</p>':'')+'</section></div>'+confirm+confirmDelete+confirmReport;
+    const markup='<div class="av-chat-backdrop" data-chat-close><section class="av-chat-window '+(activeFriend?'has-active-thread':'')+'" role="dialog" aria-modal="true" aria-label="ANIMEVERSE messages"><header class="av-chat-main-head"><div><span class="av-friends-kicker">ANIMEVERSE DIRECT</span><h2>Messages</h2></div><button type="button" data-chat-close aria-label="Close messages">×</button></header><div class="av-chat-layout"><aside class="av-chat-inbox"><div class="av-chat-inbox-title">'+(state.blockedOpen?'BLOCKED MEMBERS':'YOUR FRIENDS')+' <span>'+(state.blockedOpen?state.blocked.length:inbox.length)+'</span><button type="button" data-chat-blocked-toggle>'+(state.blockedOpen?'Friends':'Blocked')+'</button></div>'+(state.blockedOpen?list:'<label class="av-chat-search"><span>⌕</span><input type="search" data-chat-search placeholder="Search friends…" value="'+esc(state.search)+'" autocomplete="off"></label><p class="av-chat-safety-note">Only accepted friends can message you.</p>'+(inbox.length?list:'<div class="av-chat-state">Your friends will appear here once Socials has loaded.</div>'))+'</aside>'+thread+'</div>'+(state.error?'<p class="av-chat-error">'+esc(state.error)+'</p>':'')+'</section></div>'+confirm+confirmDelete+confirmReport;
+    const nextHost=document.createElement("div");
+    nextHost.innerHTML=markup;
+    const currentWindow=host.querySelector(".av-chat-window"), nextWindow=nextHost.querySelector(".av-chat-window");
+    if(!currentWindow||!nextWindow){
+      host.innerHTML=markup;
+    } else {
+      currentWindow.className=nextWindow.className;
+      const currentInbox=currentWindow.querySelector(".av-chat-inbox"), nextInbox=nextWindow.querySelector(".av-chat-inbox");
+      if(currentInbox&&nextInbox) currentInbox.innerHTML=nextInbox.innerHTML;
+      const currentPanel=currentWindow.querySelector(".av-chat-thread-panel"), nextPanel=nextWindow.querySelector(".av-chat-thread-panel");
+      if(currentPanel&&nextPanel&&currentPanel.classList.contains("av-chat-no-thread")===nextPanel.classList.contains("av-chat-no-thread")){
+        currentPanel.className=nextPanel.className;
+        const currentHead=currentPanel.querySelector(".av-chat-thread-head"), nextHead=nextPanel.querySelector(".av-chat-thread-head");
+        if(currentHead&&nextHead) currentHead.replaceWith(nextHead);
+        const currentThread=currentPanel.querySelector(".av-chat-thread"), nextThread=nextPanel.querySelector(".av-chat-thread");
+        if(currentThread&&nextThread) currentThread.innerHTML=nextThread.innerHTML;
+      } else if(currentPanel&&nextPanel) currentPanel.replaceWith(nextPanel);
+      const currentError=currentWindow.querySelector(".av-chat-error"), nextError=nextWindow.querySelector(".av-chat-error");
+      if(currentError&&nextError) currentError.textContent=nextError.textContent;
+      else if(currentError) currentError.remove();
+      else if(nextError) currentWindow.appendChild(nextError);
+      host.querySelectorAll(".av-chat-confirm-backdrop").forEach(node=>node.remove());
+      nextHost.querySelectorAll(".av-chat-confirm-backdrop").forEach(node=>host.appendChild(node));
+    }
     const threadNode=host.querySelector(".av-chat-thread");
     if(threadNode){
       if(state.forceScroll || wasNearBottom){threadNode.scrollTop=threadNode.scrollHeight;state.forceScroll=false;}
@@ -114,7 +160,9 @@
     try {
       const data=await rpc("animeverse_chat_messages",{p_conversation_id:conversationId,p_limit:60});
       if(state.active?.conversation_id!==conversationId) return;
-      state.messages=Array.isArray(data)?data:[];
+      const serverMessages=Array.isArray(data)?data:[];
+      const pendingMessages=state.messages.filter(message=>message._failed || message._pending);
+      state.messages=[...serverMessages,...pendingMessages.filter(pending=>pending._failed || !serverMessages.some(message=>message.sender_id===pending.sender_id&&message.body===pending.body&&Math.abs(new Date(message.created_at)-new Date(pending.created_at))<120000))].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
       state.reactions={};
       if(state.messages.length){try{const ids=state.messages.map(m=>m.id);const {data:rows}=await api().client.from("direct_message_reactions").select("message_id,emoji").in("message_id",ids);(rows||[]).forEach(row=>{state.reactions[row.message_id]=(state.reactions[row.message_id]||"")+row.emoji;});}catch{}}
       await rpc("animeverse_chat_mark_read",{p_conversation_id:conversationId});
@@ -164,16 +212,34 @@
     closeChannel(); state.open=true; state.blockedOpen=false; state.active=null; state.messages=[]; state.error="";
     render(); await loadInbox(); subscribe();
   }
-  async function send(event) {
-    event.preventDefault();
-    const form=event.target, field=form.elements.body, body=String(field.value||"").trim();
+  async function sendBody(body, existingId=null) {
     if(!body||!state.active?.conversation_id||state.sending) return;
-    state.sending=true; render();
+    const field=root()?.querySelector("#av-chat-compose textarea");
+    let message=existingId?state.messages.find(item=>String(item.id)===String(existingId)):null;
+    if(!message){
+      const id="pending-"+Date.now()+"-"+state.messages.length;
+      message={id,sender_id:userId(),body,created_at:new Date().toISOString(),_pending:true};
+      state.messages.push(message);
+    } else { message._pending=true; message._failed=false; delete message.send_error; }
+    state.sending=true; state.error=""; state.forceScroll=true;
+    if(field&&!existingId) field.value="";
+    render();
     try {
-      await rpc("animeverse_chat_send",{p_conversation_id:state.active.conversation_id,p_body:body});
+      const saved=await rpc("animeverse_chat_send",{p_conversation_id:state.active.conversation_id,p_body:body});
+      if(saved&&typeof saved==="object"&&saved.id) state.messages=state.messages.map(item=>String(item.id)===String(message.id)?saved:item);
+      else state.messages=state.messages.filter(item=>String(item.id)!==String(message.id));
       state.sending=false; state.forceScroll=true;
       await loadMessages(); await loadInbox();
-    } catch(error) { state.sending=false; state.error=error.message||"Message could not be sent."; render(); }
+    } catch(error) {
+      state.sending=false; message._pending=false; message._failed=true; message.send_error=error.message||"Message could not be sent.";
+      state.error=""; render();
+    }
+  }
+  async function send(event) {
+    event.preventDefault();
+    const field=event.target.elements.body, body=String(field.value||"").trim();
+    if(!body||!state.active?.conversation_id||state.sending) return;
+    void sendBody(body);
   }
   document.addEventListener("input",event=>{
     if(event.target.matches("[data-chat-search]")) { const pos=event.target.selectionStart;state.search=event.target.value;render();const input=root()?.querySelector("[data-chat-search]");if(input){input.focus();input.setSelectionRange(pos,pos);}return; }
@@ -196,6 +262,8 @@
     if(target.matches("[data-chat-report-backdrop]")||target.closest("[data-chat-report-cancel]")){state.confirmReport=null;render();return;}
     if(target.closest("[data-chat-delete-confirm]")){const messageId=state.confirmDelete;state.confirmDelete=null;if(!messageId)return;try{await rpc("animeverse_chat_delete_message",{p_message_id:messageId});toast("Message deleted.");await loadMessages();await loadInbox();}catch(error){toast(error.message||"Could not delete message. Apply the chat reactions migration first.");}return;}
     if(target.closest("[data-chat-block-confirm]")){const friend=state.confirmBlock; if(!friend)return;try{await rpc("animeverse_chat_block_user",{p_friend_id:friend.friend_id});state.confirmBlock=null;toast("Member blocked.");state.active=null;state.messages=[];closeChannel();await loadInbox();state.blockedOpen=true;await loadBlocked();window.AVApp?.render();}catch(error){state.confirmBlock=null;toast(error.message||"Could not block this member.");render();}return;}
+    const retry=target.closest("[data-chat-retry]");
+    if(retry){const message=state.messages.find(item=>String(item.id)===retry.dataset.chatRetry);if(message)void sendBody(message.body,message.id);return;}
     const ice=target.closest("[data-chat-icebreaker]");if(ice){const field=root()?.querySelector("#av-chat-compose textarea");if(field){field.value=ice.dataset.chatIcebreaker;field.focus();}return;}
     const react=target.closest("[data-chat-react]");if(react){try{await rpc("animeverse_chat_react_message",{p_message_id:react.dataset.chatMessageId,p_emoji:react.dataset.chatReact});await loadMessages();}catch(error){toast(error.message||"Could not add reaction. Apply the chat reactions migration first.");}return;}
     const emoji=target.closest("[data-chat-emoji]");
@@ -206,7 +274,7 @@
       if(!items.length){toast("Your collection is empty. Add a title to your library first.");return;}
       const picker=document.createElement("section");picker.className="av-chat-share-picker";
       const heading=document.createElement("strong");heading.textContent="Share from your collection";picker.appendChild(heading);
-      items.slice(0,80).forEach(item=>{const button=document.createElement("button");button.type="button";button.className="av-chat-share-item";const label=document.createElement("span");label.textContent=item.title+" · "+item.type.toUpperCase();button.appendChild(label);button.addEventListener("click",async()=>{const type=item.type==="manga"?"manga":"anime";const progress=item.total?item.progress+" / "+item.total+(type==="manga"?" chapters":" episodes"):"Progress not set";const url=location.origin+"/#title/"+type+"/"+encodeURIComponent(item.id);const details=[item.status||"In your library",item.score?("Score "+item.score):""].filter(Boolean).join(" · ");const body="🎴 ANIMEVERSE PICK | "+type+" | "+item.title+" | "+progress+(details?" · "+details:"")+" | "+url+" | "+(item.image||"");try{await rpc("animeverse_chat_send",{p_conversation_id:state.active.conversation_id,p_body:body});picker.remove();await loadMessages();await loadInbox();}catch(error){toast(error.message||"Could not share this title.");}});picker.appendChild(button);});
+      items.slice(0,80).forEach(item=>{const button=document.createElement("button");button.type="button";button.className="av-chat-share-item";const label=document.createElement("span");label.textContent=item.title+" · "+item.type.toUpperCase();button.appendChild(label);button.addEventListener("click",async()=>{const type=item.type==="manga"?"manga":"anime";const progress=item.total?item.progress+" / "+item.total+(type==="manga"?" chapters":" episodes"):"Progress not set";const url=location.origin+"/#title/"+type+"/"+encodeURIComponent(item.id);const details=[item.status||"In your library",item.score?("Score "+item.score):""].filter(Boolean).join(" · ");const body="🎴 ANIMEVERSE PICK | "+type+" | "+item.title+" | "+progress+(details?" · "+details:"")+" | "+url+" | "+(item.image||"");picker.remove();void sendBody(body);});picker.appendChild(button);});
       const close=document.createElement("button");close.type="button";close.textContent="Close";close.addEventListener("click",()=>picker.remove());picker.appendChild(close);root()?.querySelector(".av-chat-thread-panel")?.appendChild(picker);return;
     }
     if(emoji){const field=root()?.querySelector("#av-chat-compose textarea");if(field){field.value=(field.value||"")+emoji.dataset.chatEmoji;field.focus();}return;}
