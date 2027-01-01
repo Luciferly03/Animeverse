@@ -68,7 +68,7 @@ assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes 
 assert.ok(pagesBuild.includes("cp index.html legal.html") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages copy step publishes avatar-studio.js");
 assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js library-ux.js avatar-studio.js") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages minification loop includes avatar-studio.js");
 assert.ok(pagesBuild.includes("test -s dist/avatar-studio.js"), "Pages artifact asserts avatar-studio.js exists");
-assert.match(serviceWorker, /animeverse-shell-v112/, "Phase 2 auth assets invalidate the offline shell cache");
+assert.match(serviceWorker, /animeverse-shell-v113/, "Phase 2 auth assets invalidate the offline shell cache");
 assert.match(serviceWorker, /auth\.js\?v=20270101-p4b-fixes-v2/, "auth UI is precached with the current release version");
 assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-socials-v1/, "Phase 3 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
@@ -687,7 +687,7 @@ assert.ok(html.includes("styles.css?v=20270101-p4c-socials-v1"), "HTML reference
 assert.match(html, /sync\.js\?v=20261231-p3-avatar-v1/, "HTML references the Phase 3 sync bundle version");
 
 assert.match(serviceWorker, /sync\.js\?v=20261231-p3-avatar-v1/, "offline shell precaches the Phase 3 sync bundle");
-assert.match(serviceWorker, /animeverse-shell-v112/, "offline shell cache is bumped for the Phase 4B review fixes");
+assert.match(serviceWorker, /animeverse-shell-v113/, "offline shell cache is bumped for the Phase 4B review fixes");
 assert.match(serviceWorker, /app\.js\?v=20270101-p4b-fixes-v2/, "offline shell precaches the Phase 4B follow-up app bundle");
 assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-socials-v1/, "offline shell precaches the Phase 4C stylesheet");
 
@@ -978,7 +978,7 @@ assert.match(chat, /dayLabel\(message\.created_at\)/, "chat messages include Tod
 assert.match(chat, /if\(label!==lastDay\)\{[\s\S]*?previous=null;/, "message grouping resets across date dividers");
 assert.match(chat, /state\.messages\.filter\(m=>!m\._pending&&!m\._failed\)\.map\(m=>m\.id\)/, "reaction queries exclude unsaved optimistic message IDs");
 assert.match(css, /\.av-chat-send-failed button\{[^}]*font-size:12px/, "chat retry control remains legible on mobile");
-assert.match(css, /\.av-chat-thread-head \.av-chat-block\{[^}]*font-size:12px/, "mobile block action remains legible");
+assert.ok(css.includes(".av-chat-thread-head .av-chat-block{display:block;flex:0 0 auto;min-height:32px;padding:7px 8px;font-size:12px}"), "mobile block action remains legible");
 assert.match(css, /\.av-presence-visibility\{[^}]*font-size:12px/, "activity visibility control remains legible");
 assert.match(css, /\.av-social-slim-stats\{[^}]*font-size:12px/, "Socials stats remain legible");
 assert.match(css, /\.av-chat-day-divider\{[^}]*font-size:11px/, "chat day divider meets the 11px minimum");
