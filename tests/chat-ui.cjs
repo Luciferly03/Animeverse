@@ -67,6 +67,13 @@ const { chromium } = require("playwright");
     }));
     throw new Error("Conversation did not open: " + JSON.stringify(debug));
   });
+  const mobileLayout = await page.evaluate(() => {
+    const backdrop=document.querySelector(".av-chat-backdrop"), win=document.querySelector(".av-chat-window"), composer=document.querySelector(".av-chat-compose");
+    return { viewport:window.innerHeight, backdrop:backdrop?.getBoundingClientRect().height, window:win?.getBoundingClientRect().height, composerBottom:composer?.getBoundingClientRect().bottom, safeArea:getComputedStyle(composer).paddingBottom };
+  });
+  assert.ok(Math.abs(mobileLayout.window-mobileLayout.viewport)<=2, "mobile chat fills the 390×844 dynamic viewport");
+  assert.ok(mobileLayout.composerBottom<=mobileLayout.viewport+2, "composer remains within the mobile viewport");
+  assert.match(styles, /env\\(safe-area-inset-bottom,0px\\)/, "composer includes the iOS safe-area inset");
   await page.locator(".av-chat-message").first().waitFor();
   const thread = page.locator(".av-chat-thread");
   await thread.evaluate(node => { node.scrollTop = Math.min(120, node.scrollHeight - node.clientHeight); });
