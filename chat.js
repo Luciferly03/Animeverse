@@ -120,6 +120,13 @@
         if(currentHead&&nextHead) currentHead.replaceWith(nextHead);
         const currentThread=currentPanel.querySelector(".av-chat-thread"), nextThread=nextPanel.querySelector(".av-chat-thread");
         if(currentThread&&nextThread) currentThread.innerHTML=nextThread.innerHTML;
+        const currentCompose=currentPanel.querySelector(".av-chat-compose"), nextCompose=nextPanel.querySelector(".av-chat-compose");
+        if(currentCompose&&nextCompose){
+          const currentSubmit=currentCompose.querySelector('button[type="submit"]'), nextSubmit=nextCompose.querySelector('button[type="submit"]');
+          if(currentSubmit&&nextSubmit) currentSubmit.disabled=nextSubmit.disabled;
+          const currentField=currentCompose.querySelector("textarea"), nextField=nextCompose.querySelector("textarea");
+          if(currentField&&nextField) currentField.placeholder=nextField.placeholder;
+        }
       } else if(currentPanel&&nextPanel) currentPanel.replaceWith(nextPanel);
       const currentError=currentWindow.querySelector(".av-chat-error"), nextError=nextWindow.querySelector(".av-chat-error");
       if(currentError&&nextError) currentError.textContent=nextError.textContent;
