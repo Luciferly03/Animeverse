@@ -5208,7 +5208,8 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
  .av-chat-layout:has(.av-chat-thread-panel:not(.av-chat-no-thread)) .av-chat-thread-panel{display:flex;animation:av-chat-slide-in .2s ease-out both}
  .av-chat-back{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;font-size:20px}
  .av-chat-thread-head{flex:0 0 auto;min-height:58px;padding:8px 10px}
- .av-chat-thread-head .av-chat-collection,.av-chat-thread-head .av-chat-block{display:none}
+ .av-chat-thread-head .av-chat-collection{display:none}
+ .av-chat-thread-head .av-chat-block{display:block;flex:0 0 auto;padding:7px 8px;font-size:9px}
  .av-chat-thread{flex:1;min-height:0;padding:13px 12px 18px;overflow-y:auto;overscroll-behavior:contain}
  .av-chat-compose{padding:9px 10px calc(10px + env(safe-area-inset-bottom,0px))}
  .av-chat-emoji-row{overflow-x:auto;max-width:100%;padding-bottom:4px}
