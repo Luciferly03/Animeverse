@@ -310,7 +310,7 @@
     state.profileFilter = "all";
     void openProfile(target.dataset.socialProfile || target.dataset.friendProfile || "");
   }, true);
-  document.addEventListener("click", event => {
+  document.addEventListener("click", async event => {
     const clicked = event.target instanceof Element ? event.target : event.target?.parentElement;
     if (!clicked) return;
     const removeBackdrop = clicked.closest("[data-friend-remove-backdrop]");
