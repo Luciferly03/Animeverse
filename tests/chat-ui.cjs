@@ -39,6 +39,7 @@ const { chromium } = require("playwright");
       else if (name === "animeverse_chat_messages") data = window.__chatMessages.slice();
       else if (name === "animeverse_chat_mark_read") data = true;
       else if (name === "animeverse_chat_send") {
+        if (window.__failNextChatSend) { window.__failNextChatSend = false; return { data:null, error:{ message:"Temporary network failure" } }; }
         window.__chatMessages.push({ id: "message-2", sender_id: "user-1", body: args.p_body, created_at: new Date().toISOString() });
         data = window.__chatMessages[window.__chatMessages.length - 1];
       } else if (name === "animeverse_chat_report_message") data = "report-1";
