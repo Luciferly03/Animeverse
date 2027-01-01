@@ -5240,7 +5240,7 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 .av-number-wheel .av-wheel-number{flex:0 0 42px;scroll-snap-align:center}
 .av-profile-guest .button-primary,.av-library-empty .button-primary,.av-social-guest-layout .button-primary{color:#fff}
 .av-social-guest-layout{align-content:start;padding-top:12px}
-#splash:has(~ #auth-gate:not([hidden])){display:none}
+body:has(#auth-gate:not([hidden])) #splash{display:none}
 .home-discovery-preview .card-row{mask-image:linear-gradient(90deg,#000 0%,#000 92%,transparent 100%)}
 .hero-controls>button:not(.hero-shuffle){color:#fff;opacity:.92}
 .av-achievement-icon svg{width:18px;height:18px;display:block}
