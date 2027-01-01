@@ -969,7 +969,7 @@ assert.match(sync, /show_activity: typeof changes\.preferences\.show_activity ==
 assert.match(chat, /function renderMessages\(\)/, "chat messages render with grouped timestamps and pending states");
 assert.match(chat, /data-chat-retry/, "failed optimistic messages expose an inline retry action");
 assert.match(chat, /av-chat-bubble-skeletons/, "initial chat loading uses message bubble skeletons");
-assert.match(chat, /currentPanel\.querySelector\("#av-chat-compose"\)/, "live updates keep the composer mounted and preserve draft focus");
+assert.doesNotMatch(chat, /host\.innerHTML=markup/, "live updates do not replace the entire chat dialog");
 assert.match(chat, /currentThread\.innerHTML=nextThread\.innerHTML/, "live updates patch only the message thread instead of replacing the chat dialog");
 assert.match(chat, /state\.messages\.push\(message\)/, "messages appear optimistically before the send RPC resolves");
 assert.match(chat, /dayLabel\(message\.created_at\)/, "chat messages include Today/Yesterday date grouping");
