@@ -682,8 +682,8 @@ assert.match(css, /\.settings-theme-preview \{ border-color: transparent/, "Sett
 assert.equal((css.match(/:root\s*\{/g) || []).length, 1, "styles.css has one canonical :root token block");
 assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no !important overrides");
 
-assert.ok(html.includes("app.js?v=20270101-p4b-fixes-v2"), "HTML references the Phase 4B follow-up app bundle version");
-assert.ok(html.includes("styles.css?v=20270101-p4c-socials-v1"), "HTML references the Phase 4B follow-up stylesheet version");
+assert.ok(html.includes("app.js?v=20270101-p4c-bugbash-v1"), "HTML references the Phase 4B follow-up app bundle version");
+assert.ok(html.includes("styles.css?v=20270101-p4c-bugbash-v1"), "HTML references the Phase 4B follow-up stylesheet version");
 assert.match(html, /sync\.js\?v=20270101-p4c-socials-v2/, "HTML references the Phase 4C sync bundle version");
 
 assert.match(serviceWorker, /sync\.js\?v=20270101-p4c-socials-v2/, "offline shell precaches the Phase 4C sync bundle");
@@ -840,7 +840,7 @@ assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter wh
 assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
 assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
 
-assert.ok(html.includes("app.js?v=20270101-p4b-fixes-v2") && serviceWorker.includes("/app.js?v=20270101-p4c-bugbash-v1"), "HTML and offline shell use the same editorial app bundle");
+assert.ok(html.includes("app.js?v=20270101-p4c-bugbash-v1") && serviceWorker.includes("/app.js?v=20270101-p4c-bugbash-v1"), "HTML and offline shell use the same editorial app bundle");
 
 
 // Deterministic Taste Engine guardrails: hard exclusions precede scoring,
@@ -938,7 +938,7 @@ assert.ok(profile.includes('data-action="remove-avatar"'), "profile editor expos
 assert.ok(profile.includes("publicAvatarPreset"), "public profiles render the saved avatar preset");
 assert.ok(profile.includes("publicBanner"), "public profiles render the saved banner preset");
 assert.ok(html.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is loaded in the app shell");
-assert.ok(html.includes("styles.css?v=20270101-p4c-socials-v1") && serviceWorker.includes("/styles.css?v=20270101-p4c-bugbash-v1"), "Phase 3 stylesheet cache key is synchronized");
+assert.ok(html.includes("styles.css?v=20270101-p4c-bugbash-v1") && serviceWorker.includes("/styles.css?v=20270101-p4c-bugbash-v1"), "Phase 3 stylesheet cache key is synchronized");
 assert.ok(serviceWorker.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is cached in the PWA shell");
 
 // Phase 3.5 library UX regression guards.
