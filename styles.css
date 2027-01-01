@@ -852,7 +852,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 
 
 /* Account profile, onboarding, and cloud sync */
-.av-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(5,5,9,.84);backdrop-filter:blur(18px)}
+.av-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(5,5,9,.84);}
 .av-dialog{width:min(100%,620px);max-height:min(90vh,900px);overflow:auto;padding:30px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:#14131a;box-shadow:0 30px 100px rgba(0,0,0,.55)}
 .av-kicker{color:#ff6875;font-size:10px;font-weight:800;letter-spacing:.18em}
 .av-dialog h2{margin:12px 0 7px;font-size:clamp(25px,5vw,34px)}
@@ -5275,7 +5275,7 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
 .av-profile-editor .av-profile-genres span{min-height:36px;display:inline-flex;align-items:center;padding:8px 12px;font-size:12px;line-height:1.25}
 .av-preference-grid{gap:14px}
 .av-preference-grid .av-profile-genres span{font-size:12px}
-.av-profile-editor .av-profile-actions{position:sticky;bottom:0;z-index:5;margin:0 -22px;padding:14px 22px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);background:rgba(14,14,19,.96);backdrop-filter:blur(14px)}
+.av-profile-editor .av-profile-actions{position:sticky;bottom:0;z-index:5;margin:0 -22px;padding:14px 22px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);background:rgba(14,14,19,.96);}
 .av-profile-editor .av-profile-actions .button{min-height:44px;font-size:12px}
 .av-rating-breakdown{margin:14px 0;padding:14px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(255,255,255,.025)}
 .av-rating-breakdown>summary{min-height:36px;display:flex;align-items:center;cursor:pointer;color:#e9e4ed;font-size:13px;font-weight:700}
