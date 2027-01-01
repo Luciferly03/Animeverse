@@ -5283,7 +5283,7 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
 .av-subscore-picker{min-width:0;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(0,0,0,.12)}
 .av-subscore-picker legend{padding:0 5px;color:#d9d3df;font-size:12px;font-weight:700}
 .av-subscore-options{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
-.av-subscore-options button{min-width:0;min-height:36px;border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#aaa4b1;background:#191820;font-size:12px}
+.av-subscore-options button{min-width:0;min-height:44px;border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#aaa4b1;background:#191820;font-size:12px}
 .av-subscore-options button.is-selected{border-color:#ff687b;color:#fff;background:rgba(255,71,87,.22)}
 .av-first-impression-dialog{width:min(440px,calc(100vw - 28px));padding:clamp(18px,4vw,26px)}
 .av-first-impression-dialog h2{font-size:clamp(20px,4vw,26px);line-height:1.15}
@@ -5331,8 +5331,8 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
  .av-profile-editor .av-editor-panel[data-editor-panel="basics"]>label:last-child{grid-column:auto}
  .av-profile-editor .av-editor-group{padding:13px}
  .av-profile-editor .av-profile-actions{margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
- .av-subscore-options{gap:3px}
- .av-subscore-options button{min-width:44px;min-height:44px;font-size:11px}
+ .av-subscore-options{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+ .av-subscore-options button{min-width:0;min-height:44px;font-size:11px}
  .av-chat-share-picker{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 8px);max-height:min(72dvh,620px);padding:15px;border-radius:18px}
  .av-chat-share-item{min-height:66px}
  .av-taste-match{padding:15px}
@@ -5343,11 +5343,5 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
  .av-chat-share-item,.av-profile-editor .av-profile-genres span{transition:none}
 }
 
-/* Gemini review follow-up: readable labels and minimum touch targets. */
-.av-profile-statbar span,.av-profile-deep-stats span,.av-chat-message time,.av-chat-share-copy small,.av-taste-match li small{font-size:11px}
-.av-chat-share-close{width:44px;height:44px;min-width:44px;min-height:44px}
-.av-subscore-options button{min-width:44px;min-height:44px}
 .av-chat-thread-panel{position:relative}
-.av-chat-share-picker{display:flex;flex-direction:column;bottom:108px;overflow:hidden}
-.av-chat-share-list{flex:1 1 auto;min-height:0;overflow:auto}
-@media(max-width:700px){.av-chat-share-picker{bottom:calc(env(safe-area-inset-bottom) + 8px)}}
+
