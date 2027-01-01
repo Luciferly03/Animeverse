@@ -720,7 +720,7 @@ assert.match(css, /rgba\(255,255,255,\.85\)/, "Hero active controls have high-co
 assert.match(css, /\.breadcrumb\.is-home #current-section\{display:none\}/, "Desktop hides the redundant Home breadcrumb label");
 assert.match(app, /socialProfile = state\.route === "friends" \? window\.AVFriends\?\.getProfile/, "Public friend profiles contribute a nested Socials breadcrumb");
 assert.match(friends, /getProfile:\(\) => state\.profile/, "Friends exposes its active public profile for breadcrumb rendering");
-assert.ok(html.includes("friends.js?v=20270101-p4b-fixes-v2") && serviceWorker.includes("/friends.js?v=20270101-p4b-fixes-v2"), "Friends breadcrumb asset cache key is synchronized");
+assert.ok(html.includes("friends.js?v=20270101-p4c-socials-v1") && serviceWorker.includes("/friends.js?v=20270101-p4c-socials-v1"), "Friends breadcrumb asset cache key is synchronized");
 
 assert.match(css, /\.av-mal-date-row input[^}]*box-sizing:border-box/, "Library date inputs stay within their row");
 
