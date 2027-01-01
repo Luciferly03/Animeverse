@@ -5262,10 +5262,11 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
 .av-profile-deep-stats button{min-width:0;min-height:64px;padding:10px 8px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.025);text-align:left}
 .av-profile-deep-stats strong{display:block;font-size:16px;font-variant-numeric:tabular-nums}
 .av-profile-deep-stats span{display:block;margin-top:4px;color:#898391;font-size:11px;letter-spacing:.07em}
-.av-profile-editor{margin:20px 0;padding:0;overflow:hidden}
+/* Edit Profile remains a scrollable viewport sheet; do not clip its form. */
+.av-profile-editor:not([hidden]){overflow-y:auto;overflow-x:hidden;margin:0;padding:0}
 .av-profile-editor>.av-profile-panel-head{padding:22px 22px 0}
-.av-profile-editor .av-profile-form{max-width:none;padding:0 22px 22px;display:grid;gap:18px}
-.av-profile-editor .av-editor-tabs{position:sticky;top:70px;z-index:4}
+.av-profile-editor .av-profile-form{max-width:none;padding:20px 22px 22px;display:grid;align-content:start;gap:18px}
+.av-profile-editor .av-editor-tabs{position:relative;top:auto;z-index:4;margin:0 0 14px;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .av-profile-editor .av-editor-panel{display:grid;gap:18px;min-width:0}
 .av-profile-editor .av-editor-panel[data-editor-panel="basics"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .av-profile-editor .av-editor-panel[data-editor-panel="basics"]>label:last-child{grid-column:1/-1}
@@ -5325,8 +5326,8 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
  .av-profile-statbar>div{padding:7px 8px;border-right:0}
  .av-profile-deep-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .av-profile-editor>.av-profile-panel-head{padding:18px 16px 0}
- .av-profile-editor .av-profile-form{padding:0 16px 16px}
- .av-profile-editor .av-editor-tabs{top:60px;margin:0 0 12px}
+ .av-profile-editor .av-profile-form{padding:16px 16px 16px;align-content:start}
+ .av-profile-editor .av-editor-tabs{position:relative;top:auto;margin:0 0 14px;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
  .av-profile-editor .av-editor-panel[data-editor-panel="basics"]{grid-template-columns:minmax(0,1fr)}
  .av-profile-editor .av-editor-panel[data-editor-panel="basics"]>label:last-child{grid-column:auto}
  .av-profile-editor .av-editor-group{padding:13px}
@@ -5345,3 +5346,15 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
 
 .av-chat-thread-panel{position:relative}
 
+
+
+/* PR #128 Edit Profile visual rescue: tabs stay in document flow and the glide pill is the sole active indicator. */
+.av-profile-editor:not([hidden]){overflow-y:auto;overflow-x:hidden;margin:0;padding:0}
+.av-profile-editor .av-profile-form{align-content:start}
+.av-profile-editor .av-editor-tabs{position:relative;top:auto;margin:0 0 14px;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.av-profile-editor .av-editor-tabs.has-glide-active button.is-active{background:transparent;box-shadow:none}
+@media(max-width:640px){
+ .av-profile-editor:not([hidden]){overflow-y:auto;overflow-x:hidden;margin:0;padding:0 0 calc(92px + env(safe-area-inset-bottom))}
+ .av-profile-editor .av-profile-form{padding:16px 16px 16px;align-content:start}
+ .av-profile-editor .av-editor-tabs{position:relative;top:auto;margin:0 0 14px;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}

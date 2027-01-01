@@ -72,7 +72,7 @@ assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes 
 assert.ok(pagesBuild.includes("cp index.html legal.html") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages copy step publishes avatar-studio.js");
 assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js library-ux.js avatar-studio.js") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages minification loop includes avatar-studio.js");
 assert.ok(pagesBuild.includes("test -s dist/avatar-studio.js"), "Pages artifact asserts avatar-studio.js exists");
-assert.match(serviceWorker, /animeverse-shell-v116/, "Phase 2 auth assets invalidate the offline shell cache");
+assert.match(serviceWorker, /animeverse-shell-v117/, "Phase 2 auth assets invalidate the offline shell cache");
 assert.match(serviceWorker, /auth\.js\?v=20270101-p4b-fixes-v2/, "auth UI is precached with the current release version");
 assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-rescue-pr1-v1/, "Phase 3 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
@@ -687,11 +687,11 @@ assert.equal((css.match(/:root\s*\{/g) || []).length, 1, "styles.css has one can
 assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no !important overrides");
 
 assert.ok(html.includes("app.js?v=20270101-p4c-rescue-pr1-v1"), "HTML references the Phase 4B follow-up app bundle version");
-assert.ok(html.includes("styles.css?v=20270101-p4c-rescue-pr1-v1"), "HTML references the Phase 4B follow-up stylesheet version");
+assert.ok(html.includes("styles.css?v=20270101-p4c-rescue-pr1-v2"), "HTML references the Phase 4B follow-up stylesheet version");
 assert.match(html, /sync\.js\?v=20270101-p4c-socials-v2/, "HTML references the Phase 4C sync bundle version");
 
 assert.match(serviceWorker, /sync\.js\?v=20270101-p4c-socials-v2/, "offline shell precaches the Phase 4C sync bundle");
-assert.match(serviceWorker, /animeverse-shell-v116/, "offline shell cache is bumped for the Phase 4B review fixes");
+assert.match(serviceWorker, /animeverse-shell-v117/, "offline shell cache is bumped for the Phase 4B review fixes");
 assert.match(serviceWorker, /app\.js\?v=20270101-p4c-rescue-pr1-v1/, "offline shell precaches the Phase 4B follow-up app bundle");
 assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-rescue-pr1-v1/, "offline shell precaches the Phase 4C stylesheet");
 
@@ -942,7 +942,7 @@ assert.ok(profile.includes('data-action="remove-avatar"'), "profile editor expos
 assert.ok(profile.includes("publicAvatarPreset"), "public profiles render the saved avatar preset");
 assert.ok(profile.includes("publicBanner"), "public profiles render the saved banner preset");
 assert.ok(html.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is loaded in the app shell");
-assert.ok(html.includes("styles.css?v=20270101-p4c-rescue-pr1-v1") && serviceWorker.includes("/styles.css?v=20270101-p4c-rescue-pr1-v1"), "Phase 3 stylesheet cache key is synchronized");
+assert.ok(html.includes("styles.css?v=20270101-p4c-rescue-pr1-v2") && serviceWorker.includes("/styles.css?v=20270101-p4c-rescue-pr1-v2"), "Phase 3 stylesheet cache key is synchronized");
 assert.ok(serviceWorker.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is cached in the PWA shell");
 
 // Phase 3.5 library UX regression guards.
@@ -958,7 +958,7 @@ assert.match(libraryUx, /dataset\.motion==="reduce"/, "completion animation resp
 assert.match(libraryUxCss, /motif-jjk[\s\S]*motif-opm[\s\S]*motif-demon-slayer/, "signature completion motifs are included");
 assert.match(html, /library-ux\.js\?v=20261231-p3-5-library-v1/, "library UX JS is loaded");
 assert.match(html, /library-ux\.css\?v=20261231-p3-5-library-v1/, "library UX CSS is loaded");
-assert.match(serviceWorker, /animeverse-shell-v116/, "Phase 4C follow-up invalidates the app shell cache");
+assert.match(serviceWorker, /animeverse-shell-v117/, "Phase 4C follow-up invalidates the app shell cache");
 assert.ok(serviceWorker.includes("library-ux.js?v=20261231-p3-5-library-v1") && serviceWorker.includes("library-ux.css?v=20261231-p3-5-library-v1"), "library UX assets are cached");
 assert.ok(pagesBuild.includes("library-ux.js") && pagesBuild.includes("library-ux.css"), "Pages build copies, minifies and verifies library UX assets");
 
@@ -990,7 +990,7 @@ assert.match(css, /height:100dvh;max-height:100dvh/, "mobile chat fills the dyna
 assert.match(css, /env\(safe-area-inset-bottom,0px\)/, "chat composer respects the iOS bottom safe area");
 assert.match(css, /av-chat-bubble-skeletons/, "chat skeleton styles are present");
 assert.ok(html.includes("sync.js?v=20270101-p4c-socials-v2") && html.includes("friends.js?v=20270101-p4c-rescue-pr1-v2") && html.includes("chat.js?v=20270101-p4c-rescue-pr1-v1"), "Phase 4C JS assets use the new cache version");
-assert.ok(serviceWorker.includes("animeverse-shell-v116") && serviceWorker.includes("sync.js?v=20270101-p4c-socials-v2") && serviceWorker.includes("friends.js?v=20270101-p4c-rescue-pr1-v2") && serviceWorker.includes("chat.js?v=20270101-p4c-rescue-pr1-v1"), "Phase 4C assets and PWA shell cache are synchronized");
+assert.ok(serviceWorker.includes("animeverse-shell-v117") && serviceWorker.includes("sync.js?v=20270101-p4c-socials-v2") && serviceWorker.includes("friends.js?v=20270101-p4c-rescue-pr1-v2") && serviceWorker.includes("chat.js?v=20270101-p4c-rescue-pr1-v1"), "Phase 4C assets and PWA shell cache are synchronized");
 assert.ok(pagesBuild.includes("friends.js") && pagesBuild.includes("chat.js"), "Pages build continues to copy and minify Socials and chat modules");
 
 assert.match(app, /libraryProgressPicker\("episodesWatched",progress,totalEpisodes,"Episodes Watched","episodes"\)/, "episode progress uses the upgraded wheel picker");
@@ -1015,3 +1015,12 @@ assert.match(css, /\.av-subscore-options button\{[^}]*min-width:0;min-height:44p
 assert.match(css, /@media\(max-width:700px\)\{[\s\S]*?\.av-subscore-options\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\);gap:6px\}[\s\S]*?\.av-subscore-options button\{min-width:0;min-height:44px/, "mobile rating breakdown uses a five-column grid with 44px touch targets");
 assert.match(chat, /new URL\(item\.image,location\.origin\)/, "shared collection poster URLs are protocol validated");
 assert.ok(html.includes("friends.js?v=20270101-p4c-rescue-pr1-v2") && serviceWorker.includes("/friends.js?v=20270101-p4c-rescue-pr1-v2"), "Friends cache key is synchronized after the Taste Match update");
+
+
+// PR #128 Edit Profile visual regression guards.
+assert.match(css, /\.av-profile-editor \.av-editor-tabs\{position:relative;top:auto/, "Edit Profile tabs remain in normal flow instead of sticking over fields");
+assert.match(css, /\.av-profile-editor \.av-profile-form\{align-content:start\}/, "Edit Profile form content starts at the top without a stretched blank grid gap");
+assert.match(css, /\.av-profile-editor:not\(\[hidden\]\)\{overflow-y:auto;overflow-x:hidden;margin:0;padding:0\}/, "Edit Profile sheet remains scrollable and does not inherit clipped overflow or margins");
+assert.match(css, /\.av-profile-editor \.av-editor-tabs\.has-glide-active button\.is-active\{background:transparent;box-shadow:none\}/, "Edit Profile uses only the glide pill for its active tab indicator");
+assert.ok(html.includes("styles.css?v=20270101-p4c-rescue-pr1-v2") && serviceWorker.includes("/styles.css?v=20270101-p4c-rescue-pr1-v2"), "PR #128 editor fix synchronizes the stylesheet cache key");
+assert.match(serviceWorker, /animeverse-shell-v117/, "PR #128 editor fix invalidates the offline app shell");
