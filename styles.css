@@ -5164,6 +5164,7 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 .av-social-slim-actions .button{min-height:40px;padding:0 14px;font-size:11px}
 .av-presence-visibility{min-height:36px;padding:0 10px;border:0;color:var(--muted);background:transparent;font-size:10px;cursor:pointer}
 .av-presence-visibility[aria-pressed="false"]{color:#d7a3a8}
+.av-friend-status.is-private{color:#9d95a6;border-color:rgba(157,149,166,.18);background:rgba(157,149,166,.07)}
 .av-presence-visibility:disabled{opacity:.55;cursor:wait}
 .av-referral-qr-dialog .av-invite-link-label{align-self:flex-start;margin:2px 0 5px;color:#a8a2ae;font:700 9px "Inter",sans-serif;letter-spacing:.12em}
 .av-invite-link-input{width:100%;min-width:0;padding:10px 12px;border:1px solid rgba(255,255,255,.13);border-radius:9px;color:#f4f1f5;background:#0d0d12;font-size:11px}
@@ -5216,4 +5217,4 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
  .av-chat-message{max-width:88%}
 }
 @keyframes av-chat-slide-in{from{opacity:.75;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
-@media(prefers-reduced-motion:reduce){.av-chat-bubble-skeletons i,.av-chat-thread-panel{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.av-chat-bubble-skeletons i,.av-chat-thread-panel{animation:none}}
