@@ -956,3 +956,25 @@ assert.match(html, /library-ux\.css\?v=20261231-p3-5-library-v1/, "library UX CS
 assert.match(serviceWorker, /animeverse-shell-v111/, "library UX bumps app shell to v107");
 assert.ok(serviceWorker.includes("library-ux.js?v=20261231-p3-5-library-v1") && serviceWorker.includes("library-ux.css?v=20261231-p3-5-library-v1"), "library UX assets are cached");
 assert.ok(pagesBuild.includes("library-ux.js") && pagesBuild.includes("library-ux.css"), "Pages build copies, minifies and verifies library UX assets");
+
+
+// Phase 4C Socials, presence privacy and chat reliability regression guards.
+assert.match(friends, /av-social-slim-header/, "Socials uses the slim editorial header");
+assert.match(friends, /data-referral-qr-open/, "one Invite friends action opens the combined link and QR sheet");
+assert.doesNotMatch(friends, /av-referral-panel|av-friends-orbit/, "redundant invite panel and orb hero are removed");
+assert.match(friends, /show_activity === false/, "activity visibility opt-out prevents presence publication");
+assert.match(friends, /data-presence-toggle/, "members can control their own activity visibility");
+assert.match(sync, /show_activity: typeof changes\.preferences\.show_activity === "boolean"/, "activity visibility persists in the existing profile preferences");
+assert.match(chat, /function renderMessages\(\)/, "chat messages render with grouped timestamps and pending states");
+assert.match(chat, /data-chat-retry/, "failed optimistic messages expose an inline retry action");
+assert.match(chat, /av-chat-bubble-skeletons/, "initial chat loading uses message bubble skeletons");
+assert.match(chat, /currentPanel\.querySelector\("#av-chat-compose"\)/, "live updates keep the composer mounted and preserve draft focus");
+assert.match(chat, /currentThread\.innerHTML=nextThread\.innerHTML/, "live updates patch only the message thread instead of replacing the chat dialog");
+assert.match(chat, /state\.messages\.push\(message\)/, "messages appear optimistically before the send RPC resolves");
+assert.match(chat, /dayLabel\(message\.created_at\)/, "chat messages include Today/Yesterday date grouping");
+assert.match(css, /height:100dvh;max-height:100dvh/, "mobile chat fills the dynamic viewport");
+assert.match(css, /env\(safe-area-inset-bottom,0px\)/, "chat composer respects the iOS bottom safe area");
+assert.match(css, /av-chat-bubble-skeletons/, "chat skeleton styles are present");
+assert.ok(html.includes("friends.js?v=20270101-p4c-socials-v1") && html.includes("chat.js?v=20270101-p4c-socials-v1"), "Phase 4C JS assets use the new cache version");
+assert.ok(serviceWorker.includes("animeverse-shell-v112") && serviceWorker.includes("friends.js?v=20270101-p4c-socials-v1") && serviceWorker.includes("chat.js?v=20270101-p4c-socials-v1"), "Phase 4C assets and PWA shell cache are synchronized");
+assert.ok(pagesBuild.includes("friends.js") && pagesBuild.includes("chat.js"), "Pages build continues to copy and minify Socials and chat modules");
