@@ -684,9 +684,9 @@ assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no 
 
 assert.ok(html.includes("app.js?v=20270101-p4b-fixes-v2"), "HTML references the Phase 4B follow-up app bundle version");
 assert.ok(html.includes("styles.css?v=20270101-p4c-socials-v1"), "HTML references the Phase 4B follow-up stylesheet version");
-assert.match(html, /sync\.js\?v=20261231-p3-avatar-v1/, "HTML references the Phase 3 sync bundle version");
+assert.match(html, /sync\.js\?v=20270101-p4c-socials-v2/, "HTML references the Phase 4C sync bundle version");
 
-assert.match(serviceWorker, /sync\.js\?v=20261231-p3-avatar-v1/, "offline shell precaches the Phase 3 sync bundle");
+assert.match(serviceWorker, /sync\.js\?v=20270101-p4c-socials-v2/, "offline shell precaches the Phase 4C sync bundle");
 assert.match(serviceWorker, /animeverse-shell-v113/, "offline shell cache is bumped for the Phase 4B review fixes");
 assert.match(serviceWorker, /app\.js\?v=20270101-p4b-fixes-v2/, "offline shell precaches the Phase 4B follow-up app bundle");
 assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-socials-v1/, "offline shell precaches the Phase 4C stylesheet");
