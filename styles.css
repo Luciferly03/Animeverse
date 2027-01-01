@@ -5358,3 +5358,18 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
  .av-profile-editor .av-profile-form{padding:16px 16px 16px;align-content:start}
  .av-profile-editor .av-editor-tabs{position:relative;top:auto;margin:0 0 14px;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+
+/* PR #128 Socials + chat compactness fixes; retain the Edit Profile rescue. */
+.av-friends-tabs{align-items:center;gap:6px}
+.av-friends-tabs>button:not(.button){display:inline-flex;align-items:center;justify-content:center;min-height:44px;height:44px;max-height:44px;padding:10px 12px;line-height:1.2;text-align:center;white-space:nowrap}
+@media(max-width:700px){
+ .av-friends-tabs>button:not(.button){min-height:44px;height:44px;max-height:44px;padding:10px 8px}
+ .av-friends-tabs>.button{min-height:44px}
+}
+.av-chat-message-footer{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:24px;margin-top:5px}
+.av-chat-message-footer time{display:block;flex:0 0 auto;margin:0;color:#898390;font-size:9px;line-height:1.2;white-space:nowrap}
+.av-chat-message-footer .av-chat-message-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:4px;margin:0;opacity:.9}
+.av-chat-message-footer .av-chat-actions-toggle{display:grid;place-items:center;width:28px;height:24px;min-width:28px;min-height:24px;padding:0;margin:0}
+.av-chat-message-footer .av-chat-message-action-list{align-items:center;gap:4px}
+.av-chat-message-footer .av-chat-read-status{display:block;flex:0 0 auto;margin:0;font-size:8px;line-height:1.2;white-space:nowrap}
