@@ -335,7 +335,7 @@ const dnaFixtures = [
 const dnaRatings = { "anime:701": 10, "anime:702": 5, "anime:703": 10 };
 const dna = recommendationHelpers.buildRecommendationTasteDNA(dnaFixtures, dnaRatings);
 assert.ok(dna.genreWeights.Action > dna.genreWeights.Comedy, "completed and highly rated titles carry more Taste DNA weight");
-assert.equal(dna.genreWeights.Thriller, 0, "a dropped thriller does not create a negative or positive genre vote");
+assert.equal(dna.genreWeights.Thriller, undefined, "a dropped thriller does not create a negative or positive genre vote");
 assert.equal(dna.toneWeights.betrayal, undefined, "a single dropped dark show cannot distort the user's tone profile");
 const scoredFixtures = [
   { mal_id: 710, title: "Short Action Story", type: "TV", media_type: "anime", score: 8.2, episodes: 12, status: "Finished Airing", genres: [{ name: "Action" }] },
