@@ -40,7 +40,8 @@ const { chromium } = require("playwright");
       else if (name === "animeverse_chat_mark_read") data = true;
       else if (name === "animeverse_chat_send") {
         if (window.__failNextChatSend) { window.__failNextChatSend = false; return { data:null, error:{ message:"Temporary network failure" } }; }
-        window.__chatMessages.push({ id: "message-2", sender_id: "user-1", body: args.p_body, created_at: new Date().toISOString() });
+        window.__chatSendCount = (window.__chatSendCount || 0) + 1;
+        window.__chatMessages.push({ id: "message-" + (window.__chatSendCount + 1), sender_id: "user-1", body: args.p_body, created_at: new Date().toISOString() });
         data = window.__chatMessages[window.__chatMessages.length - 1];
       } else if (name === "animeverse_chat_report_message") data = "report-1";
       else if (name === "animeverse_chat_react_message") data = true;
@@ -103,7 +104,8 @@ const { chromium } = require("playwright");
   await page.locator('[data-chat-retry]').waitFor();
   assert.ok(await page.locator(".av-chat-send-failed").isVisible(), "failed optimistic send remains visible with retry");
   await page.locator('[data-chat-retry]').click();
-  await page.getByText("This message should retry").waitFor();
+  await page.locator('[data-chat-message="message-2"]').waitFor();
+  await page.locator(".av-chat-send-state").waitFor({ state:"detached" });
   assert.ok(await page.evaluate(() => window.__chatCalls.filter(call => call.name === "animeverse_chat_send").length >= 2), "retry resubmits the original message body");
   await draftField.fill("Hello from the browser test");
   await page.locator("#av-chat-compose").evaluate(form => form.requestSubmit());
