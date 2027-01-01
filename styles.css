@@ -3416,7 +3416,7 @@ input,select,textarea { accent-color: var(--accent); }
 .av-chat-inbox-copy small,.av-chat-thread-head small{color:#8f8996;font-size:9px}
 .av-chat-inbox-copy em{overflow:hidden;color:#aaa4af;font-size:9px;font-style:normal;text-overflow:ellipsis;white-space:nowrap}
 .av-chat-unread{display:grid;place-items:center;flex:0 0 19px;width:19px;height:19px;border-radius:50%;color:#fff;background:var(--accent);font-size:9px}
-.av-chat-thread-panel{display:flex;flex-direction:column;min-width:0;min-height:0;background:radial-gradient(ellipse at 70% 0%,rgba(255,71,87,.055),transparent 38%),#101016}
+.av-chat-thread-panel{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;background:radial-gradient(ellipse at 70% 0%,rgba(255,71,87,.055),transparent 38%),#101016}
 .av-chat-thread-head{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid rgba(255,255,255,.08)}
 .av-chat-thread-head>div{display:grid;flex:1;min-width:0;gap:3px}
 .av-chat-back{display:none;width:31px;height:31px;border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#eee;background:rgba(255,255,255,.05)}
@@ -5257,11 +5257,11 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
 .av-profile-statbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .av-profile-statbar>div{min-width:0;padding:0 12px}
 .av-profile-statbar strong{font-size:clamp(15px,2vw,19px)}
-.av-profile-statbar span{font-size:9px;letter-spacing:.08em}
+.av-profile-statbar span{font-size:11px;letter-spacing:.08em}
 .av-profile-deep-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
 .av-profile-deep-stats button{min-width:0;min-height:64px;padding:10px 8px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.025);text-align:left}
 .av-profile-deep-stats strong{display:block;font-size:16px;font-variant-numeric:tabular-nums}
-.av-profile-deep-stats span{display:block;margin-top:4px;color:#898391;font-size:9px;letter-spacing:.07em}
+.av-profile-deep-stats span{display:block;margin-top:4px;color:#898391;font-size:11px;letter-spacing:.07em}
 .av-profile-editor{margin:20px 0;padding:0;overflow:hidden}
 .av-profile-editor>.av-profile-panel-head{padding:22px 22px 0}
 .av-profile-editor .av-profile-form{max-width:none;padding:0 22px 22px;display:grid;gap:18px}
@@ -5291,22 +5291,22 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
 .av-first-impression-dialog #first-impression-form{display:grid;gap:12px}
 .av-first-impression-dialog .dialog-label{margin:0;font-size:12px}
 .av-first-impression-dialog select{min-height:42px;margin-top:7px}
-.av-chat-message time{margin-top:8px;font-size:10px;line-height:1.2;letter-spacing:.01em}
+.av-chat-message time{margin-top:8px;font-size:11px;line-height:1.2;letter-spacing:.01em}
 .av-chat-message{padding:11px 13px}
 .av-chat-message.is-grouped{margin-top:-5px}
-.av-chat-share-picker{position:absolute;z-index:8;left:12px;right:12px;bottom:calc(100% + 8px);max-height:min(58%,460px);padding:14px;gap:10px;border:1px solid rgba(255,255,255,.13);border-radius:17px;background:rgba(20,20,27,.98);backdrop-filter:blur(18px)}
+.av-chat-share-picker{position:absolute;z-index:8;left:12px;right:12px;bottom:108px;display:flex;flex-direction:column;max-height:min(58%,460px);overflow:hidden;padding:14px;gap:10px;border:1px solid rgba(255,255,255,.13);border-radius:17px;background:rgba(20,20,27,.98);backdrop-filter:blur(18px)}
 .av-chat-share-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .av-chat-share-head strong{font-size:14px}
-.av-chat-share-close{width:36px;height:36px;border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#f3eef5;background:rgba(255,255,255,.05);font-size:22px}
+.av-chat-share-close{width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#f3eef5;background:rgba(255,255,255,.05);font-size:22px}
 .av-chat-share-search{width:100%;min-width:0;min-height:42px;padding:0 12px;border:1px solid rgba(255,255,255,.11);border-radius:10px;color:#fff;background:#101015;font-size:13px}
-.av-chat-share-list{display:grid;gap:7px;overflow:auto;min-height:0}
+.av-chat-share-list{display:grid;flex:1 1 auto;gap:7px;overflow:auto;min-height:0}
 .av-chat-share-item{display:flex;align-items:center;gap:11px;min-height:68px;padding:8px;border:1px solid rgba(255,255,255,.07);border-radius:11px;text-align:left;background:rgba(255,255,255,.035);transition:background .16s,border-color .16s}
 .av-chat-share-item:hover,.av-chat-share-item:focus-visible{border-color:rgba(255,71,87,.45);background:rgba(255,71,87,.09)}
 .av-chat-share-cover{display:grid;place-items:center;flex:0 0 42px;width:42px;height:54px;overflow:hidden;border-radius:7px;color:#ff8494;background:#29212b}
 .av-chat-share-cover img{width:100%;height:100%;object-fit:cover}
 .av-chat-share-copy{display:grid;gap:5px;min-width:0}
 .av-chat-share-copy strong{overflow:hidden;color:#f5f1f7;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
-.av-chat-share-copy small{color:#a39ba9;font-size:10px;letter-spacing:.05em}
+.av-chat-share-copy small{color:#a39ba9;font-size:11px;letter-spacing:.05em}
 .av-chat-share-empty{margin:8px 0;color:#a39ba9;font-size:12px;text-align:center}
 .av-taste-match{gap:14px;padding:20px;border-radius:17px}
 .av-taste-match-head{align-items:flex-start}
@@ -5315,7 +5315,7 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
 .av-taste-match-progress i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff4757,#ff8793)}
 .av-taste-match li{min-height:48px;padding:10px 12px}
 .av-taste-match li span{font-size:12px}
-.av-taste-match li small{font-size:10px}
+.av-taste-match li small{font-size:11px}
 @media(max-width:700px){
  .av-profile-identity{align-items:flex-start;padding:0 15px 16px}
  .av-profile-avatar-large{width:76px;height:76px;min-width:76px;flex-basis:76px;margin-top:-32px}
@@ -5332,7 +5332,7 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
  .av-profile-editor .av-editor-group{padding:13px}
  .av-profile-editor .av-profile-actions{margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
  .av-subscore-options{gap:3px}
- .av-subscore-options button{min-height:34px;font-size:11px}
+ .av-subscore-options button{min-width:44px;min-height:44px;font-size:11px}
  .av-chat-share-picker{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 8px);max-height:min(72dvh,620px);padding:15px;border-radius:18px}
  .av-chat-share-item{min-height:66px}
  .av-taste-match{padding:15px}
@@ -5342,3 +5342,12 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
 @media(prefers-reduced-motion:reduce){
  .av-chat-share-item,.av-profile-editor .av-profile-genres span{transition:none}
 }
+
+/* Gemini review follow-up: readable labels and minimum touch targets. */
+.av-profile-statbar span,.av-profile-deep-stats span,.av-chat-message time,.av-chat-share-copy small,.av-taste-match li small{font-size:11px}
+.av-chat-share-close{width:44px;height:44px;min-width:44px;min-height:44px}
+.av-subscore-options button{min-width:44px;min-height:44px}
+.av-chat-thread-panel{position:relative}
+.av-chat-share-picker{display:flex;flex-direction:column;bottom:108px;overflow:hidden}
+.av-chat-share-list{flex:1 1 auto;min-height:0;overflow:auto}
+@media(max-width:700px){.av-chat-share-picker{bottom:calc(env(safe-area-inset-bottom) + 8px)}}
