@@ -5158,11 +5158,11 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 .av-social-slim-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px 0 18px;border-bottom:1px solid var(--line)}
 .av-social-slim-header h1{margin:4px 0 3px;color:var(--text);font:750 clamp(24px,3vw,32px) "Space Grotesk","Inter",sans-serif;letter-spacing:-.045em}
 .av-social-slim-header p{margin:0;color:var(--muted);font-size:11px;line-height:1.55}
-.av-social-slim-stats{display:flex;flex-wrap:wrap;gap:14px;margin-top:11px;color:var(--muted);font-size:10px}
+.av-social-slim-stats{display:flex;flex-wrap:wrap;gap:14px;margin-top:11px;color:var(--muted);font-size:12px}
 .av-social-slim-stats strong{margin-right:3px;color:var(--text);font-variant-numeric:tabular-nums}
 .av-social-slim-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
 .av-social-slim-actions .button{min-height:40px;padding:0 14px;font-size:11px}
-.av-presence-visibility{min-height:36px;padding:0 10px;border:0;color:var(--muted);background:transparent;font-size:10px;cursor:pointer}
+.av-presence-visibility{min-height:36px;padding:0 10px;border:0;color:var(--muted);background:transparent;font-size:12px;cursor:pointer}
 .av-presence-visibility[aria-pressed="false"]{color:#d7a3a8}
 .av-friend-status.is-private{color:#9d95a6;border-color:rgba(157,149,166,.18);background:rgba(157,149,166,.07)}
 .av-presence-visibility:disabled{opacity:.55;cursor:wait}
@@ -5183,11 +5183,11 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
 .av-chat-compose-line>button[type="submit"]{border:0;background:linear-gradient(120deg,#ff5968,#e9384b)}
 .av-chat-message.is-grouped{margin-top:-5px}
 .av-chat-message.is-grouped>time{display:none}
-.av-chat-day-divider{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:12px 0 5px;color:#8f8996;font-size:9px}
+.av-chat-day-divider{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:12px 0 5px;color:#8f8996;font-size:11px}
 .av-chat-day-divider:before,.av-chat-day-divider:after{content:"";height:1px;flex:1;background:rgba(255,255,255,.075)}
 .av-chat-send-state,.av-chat-send-failed{display:block;margin-top:5px;color:#b9aab1;font-size:9px;text-align:right}
 .av-chat-send-failed{color:#ff9ca4}
-.av-chat-send-failed button{margin-left:8px;padding:2px 7px;border:1px solid rgba(255,120,132,.35);border-radius:6px;color:#fff;background:rgba(255,71,87,.12);font-size:9px;cursor:pointer}
+.av-chat-send-failed button{min-height:28px;margin-left:8px;padding:3px 9px;border:1px solid rgba(255,120,132,.35);border-radius:6px;color:#fff;background:rgba(255,71,87,.12);font-size:12px;cursor:pointer}
 .av-chat-bubble-skeletons{display:flex;flex:1;flex-direction:column;justify-content:flex-end;gap:12px;padding:18px}
 .av-chat-bubble-skeletons i{display:block;width:min(66%,300px);height:48px;border-radius:14px 14px 14px 4px;background:linear-gradient(100deg,#1b1a22 20%,#292630 40%,#1b1a22 60%);background-size:220% 100%;animation:av-chat-skeleton 1.25s ease-in-out infinite}
 .av-chat-bubble-skeletons i:nth-child(2){align-self:flex-end;width:min(54%,250px);height:40px;border-radius:14px 14px 4px 14px}
@@ -5209,7 +5209,7 @@ body:has(.av-social-guest-layout) .av-friends-page{width:100%}
  .av-chat-back{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;font-size:20px}
  .av-chat-thread-head{flex:0 0 auto;min-height:58px;padding:8px 10px}
  .av-chat-thread-head .av-chat-collection{display:none}
- .av-chat-thread-head .av-chat-block{display:block;flex:0 0 auto;padding:7px 8px;font-size:9px}
+ .av-chat-thread-head .av-chat-block{display:block;flex:0 0 auto;min-height:32px;padding:7px 8px;font-size:12px}
  .av-chat-thread{flex:1;min-height:0;padding:13px 12px 18px;overflow-y:auto;overscroll-behavior:contain}
  .av-chat-compose{padding:9px 10px calc(10px + env(safe-area-inset-bottom,0px))}
  .av-chat-emoji-row{overflow-x:auto;max-width:100%;padding-bottom:4px}
