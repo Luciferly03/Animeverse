@@ -688,8 +688,8 @@ assert.match(html, /sync\.js\?v=20270101-p4c-socials-v2/, "HTML references the P
 
 assert.match(serviceWorker, /sync\.js\?v=20270101-p4c-socials-v2/, "offline shell precaches the Phase 4C sync bundle");
 assert.match(serviceWorker, /animeverse-shell-v114/, "offline shell cache is bumped for the Phase 4B review fixes");
-assert.match(serviceWorker, /app\\.js\\?v=20270101-p4c-bugbash-v1/, "offline shell precaches the Phase 4B follow-up app bundle");
-assert.match(serviceWorker, /styles\\.css\\?v=20270101-p4c-bugbash-v1/, "offline shell precaches the Phase 4C stylesheet");
+assert.match(serviceWorker, /app\.js\?v=20270101-p4c-bugbash-v1/, "offline shell precaches the Phase 4B follow-up app bundle");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-bugbash-v1/, "offline shell precaches the Phase 4C stylesheet");
 
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
