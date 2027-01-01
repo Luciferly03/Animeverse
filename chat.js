@@ -1,6 +1,6 @@
 (() => {
   // Keep the conversation inbox fresh even when no thread is selected.
-  const state = { open:false, inbox:[], blocked:[], blockedOpen:false, active:null, messages:[], loading:false, sending:false, error:"", channel:null, poll:null, search:"", confirmBlock:null, confirmDelete:null, confirmReport:null, typing:false, typingTimer:null, typingIdle:null, typingLastSent:0, seen:false, reactions:{}, forceScroll:false };
+  const state = { open:false, inbox:[], blocked:[], blockedOpen:false, active:null, messages:[], loading:false, sending:false, error:"", channel:null, poll:null, search:"", confirmBlock:null, confirmDelete:null, confirmReport:null, typing:false, typingTimer:null, typingIdle:null, typingLastSent:0, seen:false, reactions:{}, forceScroll:false, loadedConversationId:null };
   const api = () => window.AVSync;
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const root = () => document.getElementById("av-chat-root");
@@ -156,7 +156,7 @@
   async function loadMessages() {
     const conversationId=state.active?.conversation_id;
     if(!conversationId) return;
-    state.loading=state.messages.length===0; render();
+    state.loading=state.loadedConversationId!==conversationId; render();
     try {
       const data=await rpc("animeverse_chat_messages",{p_conversation_id:conversationId,p_limit:60});
       if(state.active?.conversation_id!==conversationId) return;
@@ -174,7 +174,7 @@
     } catch(error) {
       if(state.active?.conversation_id===conversationId) state.error=error.message||"Could not load messages.";
     } finally {
-      if(state.active?.conversation_id===conversationId) { state.loading=false; render(); }
+      if(state.active?.conversation_id===conversationId) { state.loading=false; state.loadedConversationId=conversationId; render(); }
     }
   }
   function subscribe() {
@@ -283,7 +283,7 @@
     const copy=target.closest("[data-chat-copy]");
     if(copy){const message=state.messages.find(item=>String(item.id)===copy.dataset.chatCopy);if(message){try{await navigator.clipboard.writeText(message.body);toast("Message copied.");}catch{toast("Could not copy this message.");}}return;}
     const select=target.closest("[data-chat-select]");
-    if(select){const friend=state.inbox.find(item=>item.friend_id===select.dataset.chatSelect);if(friend){state.blockedOpen=false;closeChannel();state.active=friend;state.messages=[];render();try{const id=friend.conversation_id||await rpc("animeverse_chat_get_or_create",{p_friend_id:friend.friend_id});state.active={...friend,conversation_id:id};await loadMessages();subscribe();}catch(error){state.error=error.message;render();}}return;}
+    if(select){const friend=state.inbox.find(item=>item.friend_id===select.dataset.chatSelect);if(friend){state.blockedOpen=false;closeChannel();state.active=friend;state.messages=[];state.loadedConversationId=null;render();try{const id=friend.conversation_id||await rpc("animeverse_chat_get_or_create",{p_friend_id:friend.friend_id});state.active={...friend,conversation_id:id};await loadMessages();subscribe();}catch(error){state.error=error.message;render();}}return;}
     if(target.closest("[data-chat-back]")){state.active=null;state.messages=[];subscribe();render();return;}
     const block=target.closest("[data-chat-block]");
     if(block){state.confirmBlock={friend_id:block.dataset.chatBlock,username:state.active?.username||"member"};render();return;}
