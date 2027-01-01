@@ -24,10 +24,11 @@
       const heroEnd=html.indexOf("</section>");
       return heroEnd<0?html:html.slice(0,heroEnd+10)+publicSection+html.slice(heroEnd+10);
     }
-    const profile = window.AVSync?.profile || {};
-    const library = read("animeverse-library", []);
-    const ratings = read("animeverse-ratings", {});
-    const firstImpressions = read("animeverse-first-impressions", {});
+    const signedIn = !!window.AVSync?.state?.user;
+    const profile = signedIn ? (window.AVSync?.profile || {}) : {};
+    const library = signedIn ? read("animeverse-library", []) : [];
+    const ratings = signedIn ? read("animeverse-ratings", {}) : {};
+    const firstImpressions = signedIn ? read("animeverse-first-impressions", {}) : {};
     const scoreEvolution = window.renderScoreEvolution?.(firstImpressions, ratings, true) || "";
     const completed = library.filter(item => String(item.libraryStatus || "").toLowerCase() === "completed").length;
     const rated = library.filter(item => { const score = Number(ratings[window.animeKey?.(item) || ""] || 0); return score >= 1 && score <= 10; }).length;
@@ -40,7 +41,7 @@
       { icon:"✓", title:"Finisher", detail:"Complete 5 titles", earned:completed >= 5, progress:Math.min(completed,5)+"/5" },
       { icon:"⌘", title:"Genre explorer", detail:"Explore 5 genres", earned:genres.size >= 5, progress:Math.min(genres.size,5)+"/5" },
       { icon:"↗", title:"On a roll", detail:"Build a 7-day activity streak", earned:streak(progress) >= 7, progress:Math.min(streak(progress),7)+"/7" },
-      { icon:"✦", title:"Curator", detail:"Save 25 titles to your collection", earned:library.length >= 25, progress:Math.min(library.length,25)+"/25" }
+      { icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg>', title:"Curator", detail:"Save 25 titles to your collection", earned:library.length >= 25, progress:Math.min(library.length,25)+"/25" }
     ];
     const earned = badges.filter(b => b.earned).length;
     const now = new Date(); now.setHours(0,0,0,0);

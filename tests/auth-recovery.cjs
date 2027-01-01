@@ -281,7 +281,7 @@ async function newPage(browser, base, route = "/") {
     assert.match(auth, /showSignupRecoveryMessage/);
     assert.match(css, /auth-visual-panel/);
     assert.match(css, /auth-mobile-brand/);
-    assert.ok(sw.includes("animeverse-shell-v113"));
+    assert.ok(sw.includes("animeverse-shell-v114"));
     assert.match(css, /\.auth-mode-switch\{min-height:52px;flex-shrink:0/);
     assert.match(css, /#auth-gate \.auth-visual-panel\{display:none\}/);
     assert.match(css, /\.settings-rail\{display:flex;flex-wrap:nowrap/);

@@ -68,9 +68,9 @@ assert.ok(pagesBuild.includes("motion.js"), "Cloudflare Pages artifact includes 
 assert.ok(pagesBuild.includes("cp index.html legal.html") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages copy step publishes avatar-studio.js");
 assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js library-ux.js avatar-studio.js") && pagesBuild.includes("app.js library-ux.js library-ux.css avatar-studio.js sync.js"), "Pages minification loop includes avatar-studio.js");
 assert.ok(pagesBuild.includes("test -s dist/avatar-studio.js"), "Pages artifact asserts avatar-studio.js exists");
-assert.match(serviceWorker, /animeverse-shell-v113/, "Phase 2 auth assets invalidate the offline shell cache");
+assert.match(serviceWorker, /animeverse-shell-v114/, "Phase 2 auth assets invalidate the offline shell cache");
 assert.match(serviceWorker, /auth\.js\?v=20270101-p4b-fixes-v2/, "auth UI is precached with the current release version");
-assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-socials-v1/, "Phase 3 styles are precached with the current release version");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-bugbash-v1/, "Phase 3 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
@@ -118,7 +118,7 @@ assert.match(profile, /AVMotion\?\.finish\(button, true\)/, "Edit Profile save h
 assert.match(css, /av-liquid-heart/, "favorite hearts use a liquid spring animation");
 assert.match(css, /av-skeleton-handoff/, "skeleton handoff uses opacity and transform");
 assert.match(css, /av-button-progress/, "async action buttons morph into progress indicators");
-assert.ok(serviceWorker.includes("/profile-showcase.js?v=20270101-p4a-unslop-v1") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr93-v1"), "offline shell caches profile showcase assets");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20270101-p4c-bugbash-v1") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr93-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
 const cacheName = serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1];
@@ -682,14 +682,14 @@ assert.match(css, /\.settings-theme-preview \{ border-color: transparent/, "Sett
 assert.equal((css.match(/:root\s*\{/g) || []).length, 1, "styles.css has one canonical :root token block");
 assert.ok((css.match(/!important/g) || []).length <= 573, "visual audit adds no !important overrides");
 
-assert.ok(html.includes("app.js?v=20270101-p4b-fixes-v2"), "HTML references the Phase 4B follow-up app bundle version");
-assert.ok(html.includes("styles.css?v=20270101-p4c-socials-v1"), "HTML references the Phase 4B follow-up stylesheet version");
+assert.ok(html.includes("app.js?v=20270101-p4c-bugbash-v1"), "HTML references the Phase 4B follow-up app bundle version");
+assert.ok(html.includes("styles.css?v=20270101-p4c-bugbash-v1"), "HTML references the Phase 4B follow-up stylesheet version");
 assert.match(html, /sync\.js\?v=20270101-p4c-socials-v2/, "HTML references the Phase 4C sync bundle version");
 
 assert.match(serviceWorker, /sync\.js\?v=20270101-p4c-socials-v2/, "offline shell precaches the Phase 4C sync bundle");
-assert.match(serviceWorker, /animeverse-shell-v113/, "offline shell cache is bumped for the Phase 4B review fixes");
-assert.match(serviceWorker, /app\.js\?v=20270101-p4b-fixes-v2/, "offline shell precaches the Phase 4B follow-up app bundle");
-assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-socials-v1/, "offline shell precaches the Phase 4C stylesheet");
+assert.match(serviceWorker, /animeverse-shell-v114/, "offline shell cache is bumped for the Phase 4B review fixes");
+assert.match(serviceWorker, /app\.js\?v=20270101-p4c-bugbash-v1/, "offline shell precaches the Phase 4B follow-up app bundle");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-bugbash-v1/, "offline shell precaches the Phase 4C stylesheet");
 
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
@@ -799,7 +799,7 @@ assert.ok(css.includes(".av-profile-guest{width:100%;max-width:none"), "signed-o
 assert.ok(css.includes(".hero-poster-skeleton"), "featured hero skeleton reserves the poster's final geometry");
 
 assert.equal(cacheName, serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1], "cache version is read from the service worker source");
-assert.ok(html.includes('src="/app.js?v=20270101-p4b-fixes-v2"') && serviceWorker.includes('/app.js?v=20270101-p4b-fixes-v2'), "HTML and offline shell reference the current application bundle");
+assert.ok(html.includes('src="/app.js?v=20270101-p4c-bugbash-v1"') && serviceWorker.includes('/app.js?v=20270101-p4c-bugbash-v1'), "HTML and offline shell reference the current application bundle");
 assert.doesNotMatch(app, /class="poster-rating"/, "anime cards show their rating only once in metadata");
 assert.doesNotMatch(app, /class="home-welcome"/, "Home has one featured hero rather than stacked banners");
 assert.ok(app.includes('<h1>${escapeHtml(titleOf(featured))}</h1>'), "featured Home title is the page h1");
@@ -840,7 +840,7 @@ assert.match(app, /data-home-year-filter/, "Coming soon exposes a year filter wh
 assert.match(css, /\.home-year-filter/, "Coming soon year filter has matching premium styling");
 assert.match(css, /auth-mode-switch::before[^}]*top:6px; bottom:6px; left:6px; width:calc\(50% - 6px\)/, "auth sliding pill is inset from the outer track");
 
-assert.ok(html.includes("app.js?v=20270101-p4b-fixes-v2") && serviceWorker.includes("/app.js?v=20270101-p4b-fixes-v2"), "HTML and offline shell use the same editorial app bundle");
+assert.ok(html.includes("app.js?v=20270101-p4c-bugbash-v1") && serviceWorker.includes("/app.js?v=20270101-p4c-bugbash-v1"), "HTML and offline shell use the same editorial app bundle");
 
 
 // Deterministic Taste Engine guardrails: hard exclusions precede scoring,
@@ -938,7 +938,7 @@ assert.ok(profile.includes('data-action="remove-avatar"'), "profile editor expos
 assert.ok(profile.includes("publicAvatarPreset"), "public profiles render the saved avatar preset");
 assert.ok(profile.includes("publicBanner"), "public profiles render the saved banner preset");
 assert.ok(html.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is loaded in the app shell");
-assert.ok(html.includes("styles.css?v=20270101-p4c-socials-v1") && serviceWorker.includes("/styles.css?v=20270101-p4c-socials-v1"), "Phase 3 stylesheet cache key is synchronized");
+assert.ok(html.includes("styles.css?v=20270101-p4c-bugbash-v1") && serviceWorker.includes("/styles.css?v=20270101-p4c-bugbash-v1"), "Phase 3 stylesheet cache key is synchronized");
 assert.ok(serviceWorker.includes("avatar-studio.js?v=20261231-p3-avatar-v1"), "avatar crop studio is cached in the PWA shell");
 
 // Phase 3.5 library UX regression guards.
@@ -954,7 +954,7 @@ assert.match(libraryUx, /dataset\.motion==="reduce"/, "completion animation resp
 assert.match(libraryUxCss, /motif-jjk[\s\S]*motif-opm[\s\S]*motif-demon-slayer/, "signature completion motifs are included");
 assert.match(html, /library-ux\.js\?v=20261231-p3-5-library-v1/, "library UX JS is loaded");
 assert.match(html, /library-ux\.css\?v=20261231-p3-5-library-v1/, "library UX CSS is loaded");
-assert.match(serviceWorker, /animeverse-shell-v113/, "Phase 4C follow-up invalidates the app shell cache");
+assert.match(serviceWorker, /animeverse-shell-v114/, "Phase 4C follow-up invalidates the app shell cache");
 assert.ok(serviceWorker.includes("library-ux.js?v=20261231-p3-5-library-v1") && serviceWorker.includes("library-ux.css?v=20261231-p3-5-library-v1"), "library UX assets are cached");
 assert.ok(pagesBuild.includes("library-ux.js") && pagesBuild.includes("library-ux.css"), "Pages build copies, minifies and verifies library UX assets");
 
@@ -986,5 +986,15 @@ assert.match(css, /height:100dvh;max-height:100dvh/, "mobile chat fills the dyna
 assert.match(css, /env\(safe-area-inset-bottom,0px\)/, "chat composer respects the iOS bottom safe area");
 assert.match(css, /av-chat-bubble-skeletons/, "chat skeleton styles are present");
 assert.ok(html.includes("sync.js?v=20270101-p4c-socials-v2") && html.includes("friends.js?v=20270101-p4c-socials-v1") && html.includes("chat.js?v=20270101-p4c-socials-v1"), "Phase 4C JS assets use the new cache version");
-assert.ok(serviceWorker.includes("animeverse-shell-v113") && serviceWorker.includes("sync.js?v=20270101-p4c-socials-v2") && serviceWorker.includes("friends.js?v=20270101-p4c-socials-v1") && serviceWorker.includes("chat.js?v=20270101-p4c-socials-v1"), "Phase 4C assets and PWA shell cache are synchronized");
+assert.ok(serviceWorker.includes("animeverse-shell-v114") && serviceWorker.includes("sync.js?v=20270101-p4c-socials-v2") && serviceWorker.includes("friends.js?v=20270101-p4c-socials-v1") && serviceWorker.includes("chat.js?v=20270101-p4c-socials-v1"), "Phase 4C assets and PWA shell cache are synchronized");
 assert.ok(pagesBuild.includes("friends.js") && pagesBuild.includes("chat.js"), "Pages build continues to copy and minify Socials and chat modules");
+
+assert.match(app, /libraryProgressPicker\("episodesWatched",progress,totalEpisodes,"Episodes Watched","episodes"\)/, "episode progress uses the upgraded wheel picker");
+assert.ok(app.includes('class="av-mal-stepper av-wheel-stepper"') && app.includes(`data-step="' + name + '" data-delta="-1"`), "episode wheel includes synchronized stepper controls");
+assert.match(app, /state\.detailSectionsLoading = true/, "detail sections have an independent progressive loading state");
+assert.match(app, /Main cast and Japanese voice credits/, "detail cast copy no longer names Tenrai");
+assert.match(css, /#current-section\{[^}]*text-overflow:ellipsis/, "breadcrumb title truncates on one line");
+const bugBashCss = css.slice(css.indexOf("Phase 4C.1 bug-bash refinements"));
+assert.doesNotMatch(bugBashCss, /!important\s*[;}]/, "Phase 4C.1 styling adds no important overrides");
+assert.match(serviceWorker, /app\.js\?v=20270101-p4c-bugbash-v1/, "app bundle cache key is synchronized");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-bugbash-v1/, "stylesheet cache key is synchronized");
