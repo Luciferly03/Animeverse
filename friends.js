@@ -7,16 +7,18 @@
     : '<span>' + esc(String(person?.display_name || person?.username || "?").trim().charAt(0).toUpperCase()) + '</span>';
   const empty = (title,copy) => '<div class="av-friends-empty"><span aria-hidden="true"></span><strong>' + esc(title) + '</strong><p>' + esc(copy) + '</p></div>';
   const count = value => Array.isArray(value) ? value.length : 0;
-  const presence = { own:null, channels:new Map(), online:new Set(), known:new Set(), timers:new Map() };
-  const presenceFor = id => presence.online.has(String(id)) ? "online" : "offline";
+  const presence = { own:null, channels:new Map(), online:new Set(), known:new Set(), unavailable:new Set(), timers:new Map() };
+  const presenceFor = id => presence.unavailable.has(String(id)) ? "private" : presence.online.has(String(id)) ? "online" : "offline";
   function paintPresence() {
     document.querySelectorAll(".av-friend-status[data-presence-id]").forEach(node => {
       const id = node.dataset.presenceId, known = presence.known.has(id), online = presence.online.has(id);
       node.classList.toggle("is-online", known && online);
       node.classList.toggle("is-offline", known && !online);
+      const unavailable = presence.unavailable.has(id);
       node.classList.toggle("is-checking", !known);
-      node.textContent = !known ? "CHECKING" : online ? "ONLINE" : "OFFLINE";
-      node.setAttribute("aria-label", !known ? "Checking online status" : online ? "Online" : "Offline");
+      node.classList.toggle("is-private", unavailable);
+      node.textContent = unavailable ? "PRIVATE" : !known ? "CHECKING" : online ? "ONLINE" : "OFFLINE";
+      node.setAttribute("aria-label", unavailable ? "Presence is private or unavailable" : !known ? "Checking online status" : online ? "Online" : "Offline");
     });
   }
   function ensureOwnPresence() {
@@ -28,7 +30,7 @@
       return;
     }
     if (presence.own) return;
-    const channel = client.channel("animeverse-presence:" + user.id, { config:{ presence:{ key:user.id } } });
+    const channel = client.channel("animeverse-presence:" + user.id, { config:{ private:true, presence:{ key:user.id } } });
     presence.own = channel;
     channel.subscribe(async status => {
       if (status !== "SUBSCRIBED") return;
@@ -44,18 +46,19 @@
     const wanted = new Set((Array.isArray(friends) ? friends : []).map(person => String(person.id || "")).filter(id => id && id !== user.id));
     for (const [id, channel] of presence.channels) {
       if (wanted.has(id)) continue;
-      client.removeChannel(channel); presence.channels.delete(id); presence.online.delete(id); presence.known.delete(id);
+      client.removeChannel(channel); presence.channels.delete(id); presence.online.delete(id); presence.known.delete(id); presence.unavailable.delete(id);
       clearTimeout(presence.timers.get(id)); presence.timers.delete(id);
     }
     wanted.forEach(id => {
       if (presence.channels.has(id)) return;
-      const channel = client.channel("animeverse-presence:" + id, { config:{ presence:{ key:user.id } } });
-      const timer=setTimeout(()=>{if(!presence.known.has(id)){presence.known.add(id);presence.online.delete(id);paintPresence();}},2500);
+      const channel = client.channel("animeverse-presence:" + id, { config:{ private:true, presence:{ key:user.id } } });
+      const timer=setTimeout(()=>{if(!presence.known.has(id)){presence.known.add(id);presence.online.delete(id);presence.unavailable.add(id);paintPresence();}},2500);
       presence.timers.set(id,timer);
       presence.channels.set(id, channel);
       const update = () => {
         const snapshot = channel.presenceState() || {};
         presence.known.add(id);
+        presence.unavailable.delete(id);
         clearTimeout(presence.timers.get(id)); presence.timers.delete(id);
         if (Object.keys(snapshot).length) presence.online.add(id); else presence.online.delete(id);
         paintPresence();
@@ -67,7 +70,7 @@
         if (status === "SUBSCRIBED") update();
         else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           clearTimeout(presence.timers.get(id)); presence.timers.delete(id);
-          presence.known.add(id); presence.online.delete(id); paintPresence();
+          presence.known.add(id); presence.online.delete(id); presence.unavailable.add(id); paintPresence();
         }
       });
     });
@@ -79,7 +82,7 @@
       if (presence.own) client.removeChannel(presence.own);
       presence.channels.forEach(channel => client.removeChannel(channel));
     }
-    presence.own = null; presence.channels.clear(); presence.online.clear(); presence.known.clear();
+    presence.own = null; presence.channels.clear(); presence.online.clear(); presence.known.clear(); presence.unavailable.clear();
     presence.timers.forEach(timer=>clearTimeout(timer)); presence.timers.clear();
   }
 
