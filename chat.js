@@ -70,7 +70,7 @@
     let html="", previous=null, lastDay="";
     state.messages.forEach(message=>{
       const date=new Date(message.created_at), label=dayLabel(message.created_at);
-      if(label!==lastDay){html+='<div class="av-chat-day-divider"><span>'+esc(label)+'</span></div>';lastDay=label;}
+      if(label!==lastDay){html+='<div class="av-chat-day-divider"><span>'+esc(label)+'</span></div>';lastDay=label;previous=null;}
       const grouped=!!(previous&&previous.sender_id===message.sender_id&&Math.abs(date-new Date(previous.created_at))<5*60*1000);
       const mine=message.sender_id===me, reaction=state.reactions[message.id]||"";
       const time=Number.isFinite(date.getTime())?date.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"";
@@ -171,7 +171,8 @@
       const pendingMessages=state.messages.filter(message=>message._failed || message._pending);
       state.messages=[...serverMessages,...pendingMessages.filter(pending=>pending._failed || !serverMessages.some(message=>message.sender_id===pending.sender_id&&message.body===pending.body&&Math.abs(new Date(message.created_at)-new Date(pending.created_at))<120000))].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
       state.reactions={};
-      if(state.messages.length){try{const ids=state.messages.map(m=>m.id);const {data:rows}=await api().client.from("direct_message_reactions").select("message_id,emoji").in("message_id",ids);(rows||[]).forEach(row=>{state.reactions[row.message_id]=(state.reactions[row.message_id]||"")+row.emoji;});}catch{}}
+      const ids=state.messages.filter(m=>!m._pending&&!m._failed).map(m=>m.id);
+      if(ids.length){try{const {data:rows}=await api().client.from("direct_message_reactions").select("message_id,emoji").in("message_id",ids);(rows||[]).forEach(row=>{state.reactions[row.message_id]=(state.reactions[row.message_id]||"")+row.emoji;});}catch{}}
       await rpc("animeverse_chat_mark_read",{p_conversation_id:conversationId});
       try { const me=userId(); const {data:row}=await api().client.from("direct_conversations").select("user_low,user_high,user_low_last_read_at,user_high_last_read_at").eq("id",conversationId).maybeSingle(); const otherRead=row?(row.user_low===me?row.user_high_last_read_at:row.user_low_last_read_at):null; const latestMine=state.messages.filter(m=>m.sender_id===me).slice(-1)[0]; state.seen=!!(latestMine&&otherRead&&new Date(otherRead)>=new Date(latestMine.created_at)); } catch { state.seen=false; }
       const inboxItem=state.inbox.find(item=>item.friend_id===state.active?.friend_id);
