@@ -650,7 +650,7 @@ assert.match(proxy, /export const config = \{\s*matcher:/, "proxy.js owns the Ve
 
 assert.match(app, /\[404, 429\]\.includes\(primaryError\.status\)/, "catalog falls back when Tenrai lacks an endpoint as well as during outages");
 
-const sync = fs.readFileSync("sync.js", "utf8");
+
 
 assert.equal((sync.match(/id="av-anime-search"/g) || []).length, 1, "onboarding Step 3 renders exactly one anime search input");
 assert.match(sync, /onboardingFallbackAnime/, "onboarding favorites have a local fallback catalog");
