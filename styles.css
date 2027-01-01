@@ -1756,7 +1756,7 @@ html[data-theme="light"] .page-content .hero h3 {
 
 
 /* ANIMEVERSE library editor: horizontal, swipeable number wheels */
-.av-library-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:rgba(4,4,8,.78);backdrop-filter:blur(14px);animation:av-library-fade .18s ease}
+.av-library-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:rgba(4,4,8,.78);animation:av-library-fade .18s ease}
 .av-library-editor{position:relative;width:min(100%,520px);max-height:min(90dvh,850px);overflow:auto;padding:26px;border:1px solid rgba(255,255,255,.11);border-radius:22px;background:linear-gradient(145deg,rgba(30,27,37,.98),rgba(14,14,20,.99));box-shadow:0 28px 90px rgba(0,0,0,.58),0 0 45px rgba(255,71,87,.1);color:#f7f4f8;animation:av-library-rise .24s cubic-bezier(.2,.8,.2,1)}
 .av-library-editor .modal-close{position:absolute;right:16px;top:16px}
 .av-library-editor-heading{padding-right:34px;margin-bottom:22px}
