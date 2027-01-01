@@ -74,7 +74,7 @@ assert.ok(pagesBuild.includes("for asset in canonical.js auth.js manga-bridge.js
 assert.ok(pagesBuild.includes("test -s dist/avatar-studio.js"), "Pages artifact asserts avatar-studio.js exists");
 assert.match(serviceWorker, /animeverse-shell-v116/, "Phase 2 auth assets invalidate the offline shell cache");
 assert.match(serviceWorker, /auth\.js\?v=20270101-p4b-fixes-v2/, "auth UI is precached with the current release version");
-assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-bugbash-v2/, "Phase 3 styles are precached with the current release version");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-rescue-pr1-v1/, "Phase 3 styles are precached with the current release version");
 assert.match(serviceWorker, /motion\.js\?v=20261230-pr110-v1/, "motion runtime is precached by the service worker");
 assert.match(html, /mobile-search-toggle/, "mobile topbar exposes the expandable search control");
 assert.match(motion, /prefers-reduced-motion: reduce/, "motion runtime respects reduced-motion preferences");
@@ -122,7 +122,7 @@ assert.match(profile, /AVMotion\?\.finish\(button, true\)/, "Edit Profile save h
 assert.match(css, /av-liquid-heart/, "favorite hearts use a liquid spring animation");
 assert.match(css, /av-skeleton-handoff/, "skeleton handoff uses opacity and transform");
 assert.match(css, /av-button-progress/, "async action buttons morph into progress indicators");
-assert.ok(serviceWorker.includes("/profile-showcase.js?v=20270101-p4c-bugbash-v2") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr93-v1"), "offline shell caches profile showcase assets");
+assert.ok(serviceWorker.includes("/profile-showcase.js?v=20270101-p4c-rescue-pr1-v1") && serviceWorker.includes("/profile-showcase.css?v=20261227-pr93-v1"), "offline shell caches profile showcase assets");
 assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/, "JS and CSS use online-first revalidation");
 assert.match(serviceWorker, /return \(await caches\.match\(request\)\) \|\| Response\.error\(\)/, "JS/CSS retain cached offline fallback");
 const cacheName = serviceWorker.match(/^const CACHE_NAME = ["']([^"']+)["'];?$/m)?.[1];
@@ -692,8 +692,8 @@ assert.match(html, /sync\.js\?v=20270101-p4c-socials-v2/, "HTML references the P
 
 assert.match(serviceWorker, /sync\.js\?v=20270101-p4c-socials-v2/, "offline shell precaches the Phase 4C sync bundle");
 assert.match(serviceWorker, /animeverse-shell-v116/, "offline shell cache is bumped for the Phase 4B review fixes");
-assert.match(serviceWorker, /app\.js\?v=20270101-p4c-bugbash-v2/, "offline shell precaches the Phase 4B follow-up app bundle");
-assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-bugbash-v2/, "offline shell precaches the Phase 4C stylesheet");
+assert.match(serviceWorker, /app\.js\?v=20270101-p4c-rescue-pr1-v1/, "offline shell precaches the Phase 4B follow-up app bundle");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-rescue-pr1-v1/, "offline shell precaches the Phase 4C stylesheet");
 
 assert.match(sync, /client\.from\("profile_private_details"\)\.select\("\*"\)/, "DOB and private settings load from the owner-only private table");
 assert.match(sync, /cover_url: cover, status: entry\.status/, "library sync writes the canonical cover_url column");
@@ -1000,8 +1000,8 @@ assert.match(app, /Main cast and Japanese voice credits/, "detail cast copy no l
 assert.match(css, /#current-section\{[^}]*text-overflow:ellipsis/, "breadcrumb title truncates on one line");
 const bugBashCss = css.slice(css.indexOf("Phase 4C.1 bug-bash refinements"));
 assert.doesNotMatch(bugBashCss, /!important\s*[;}]/, "Phase 4C.1 styling adds no important overrides");
-assert.match(serviceWorker, /app\.js\?v=20270101-p4c-bugbash-v2/, "app bundle cache key is synchronized");
-assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-bugbash-v2/, "stylesheet cache key is synchronized");
+assert.match(serviceWorker, /app\.js\?v=20270101-p4c-rescue-pr1-v1/, "app bundle cache key is synchronized");
+assert.match(serviceWorker, /styles\.css\?v=20270101-p4c-rescue-pr1-v1/, "stylesheet cache key is synchronized");
 
 assert.match(fs.readFileSync("chat.js", "utf8"), /av-chat-share-search/, "collection sharing includes a searchable title picker");
 assert.match(fs.readFileSync("styles.css", "utf8"), /av-chat-share-cover/, "collection sharing renders poster thumbnails");
