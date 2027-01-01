@@ -32,7 +32,7 @@ const { chromium } = require("playwright");
   assert.equal(await page.locator(".av-referral-panel").count(), 0, "the separate invite panel is removed");
   await page.locator("[data-referral-qr-open]").click();
   await page.locator(".av-referral-qr-dialog").waitFor();
-  assert.match(await page.locator("#av-referral-link").inputValue(), /\\/\\?ref=tester$/, "invite sheet includes the personal link");
+  assert.equal(await page.locator("#av-referral-link").inputValue(), "http://localhost/?ref=tester", "invite sheet includes the personal link");
   assert.equal(await page.locator(".av-referral-qr-large").count(), 1, "invite sheet combines the QR code and link");
   await page.locator("[data-referral-qr-close]").click();
   await page.locator(".av-referral-qr-modal").waitFor({ state:"detached" });
