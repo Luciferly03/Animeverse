@@ -5294,7 +5294,7 @@ body:has(#auth-gate:not([hidden])) #splash{display:none}
 .av-chat-message time{margin-top:8px;font-size:11px;line-height:1.2;letter-spacing:.01em}
 .av-chat-message{padding:11px 13px}
 .av-chat-message.is-grouped{margin-top:-5px}
-.av-chat-share-picker{position:absolute;z-index:8;left:12px;right:12px;bottom:108px;display:flex;flex-direction:column;max-height:min(58%,460px);overflow:hidden;padding:14px;gap:10px;border:1px solid rgba(255,255,255,.13);border-radius:17px;background:rgba(20,20,27,.98);backdrop-filter:blur(18px)}
+.av-chat-share-picker{position:absolute;z-index:8;left:12px;right:12px;display:flex;flex-direction:column;bottom:108px;max-height:min(58%,460px);overflow:hidden;padding:14px;gap:10px;border:1px solid rgba(255,255,255,.13);border-radius:17px;background:rgba(20,20,27,.98);backdrop-filter:blur(18px)}
 .av-chat-share-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .av-chat-share-head strong{font-size:14px}
 .av-chat-share-close{width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#f3eef5;background:rgba(255,255,255,.05);font-size:22px}
